@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "JSON tree preview",
+    "description": "Opens .json, .jsonc, .json5, .jsonl and .ndjson files in the right Sidebar as a collapsible, colour-coded tree with rainbow brackets, expand controls, sort keys, search and filtering (which also filters table rows and diff lines), a configurable key info summary panel (regex and path-expression rules that merge matched fields into interactive, expandable JSON summaries, with auto-matched, manually created, saved, exported/imported and deletable templates plus built-in template restore), array table view (also reachable from a table icon on object-array nodes) with nested subtables and pinned/reordered/resizable columns, copy path/value, locate in source, optional source editor, paste-JSON viewing (including a JSON Paste sidebar tab that works without opening a file), JSON Schema validation with clear errors, unsupported-keyword and no-constraint warnings, keyboard navigation, JSONPath querying, JSON/CSV/YAML export, Base64/URL/JWT/timestamp value decoding, a git-style JSON diff view with local file loading and unified patch copy, and a plugin panel for toggling built-in features and adding local plugin scripts. Parse errors show the line, column and offending line with a caret."
+  }
+}

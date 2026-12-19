@@ -1,0 +1,53 @@
+{
+  "name": "json-tree-kit",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Standalone embeddable JSON/JSONL tree viewer with plugin kernel, bundled feature plugins, and optional React host adapters.",
+  "license": "MIT",
+  "types": "types/api.d.ts",
+  "keywords": [
+    "json",
+    "jsonl",
+    "ndjson",
+    "json-viewer",
+    "jsonpath",
+    "json-diff",
+    "tree-view",
+    "json-schema",
+    "embeddable"
+  ],
+  "exports": {
+    ".": "./dist/json-tree-kit.esm.js",
+    "./iife": "./dist/json-tree-kit.iife.js",
+    "./cjs": "./dist/json-tree-kit.cjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "plugins",
+    "types",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:check": "node scripts/build.mjs --check",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "verify": "node scripts/build.mjs --check && node --test \"tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "diff": "^9.0.0",
+    "diff2html": "^3.8.17",
+    "esbuild": "0.28.2",
+    "jsdom": "^27.4.0",
+    "json5": "^2.2.3",
+    "jsonc-parser": "^3.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "main": "dist/json-tree-kit.cjs",
+  "module": "dist/json-tree-kit.esm.js"
+}

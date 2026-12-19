@@ -1,0 +1,9 @@
+export const DEF_ID = 'json-tree-kit/json';
+export const NS = 'jsonTreeKit';
+export const C = 'json-tree-kit';
+export const ROW_H = 20;
+export const OVERSCAN = 30;
+export const FALLBACK_ROWS = 60;
+export const EXTENSIONS = ['json', 'jsonc', 'json5', 'jsonl', 'ndjson'];
+export const VERSION = __JSON_TREE_KIT_VERSION__;
+export const API_VERSION = 3;
