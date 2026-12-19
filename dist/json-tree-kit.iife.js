@@ -16557,7 +16557,7 @@ var JsonTreeKit = (() => {
   var OVERSCAN = 30;
   var FALLBACK_ROWS = 60;
   var EXTENSIONS = ["json", "jsonc", "json5", "jsonl", "ndjson"];
-  var VERSION = "0.1.0";
+  var VERSION = "0.1.1";
   var API_VERSION = 3;
 
   // src/client/style.js
@@ -21742,6 +21742,174 @@ var JsonTreeKit = (() => {
     };
   }
 
+  // src/client/compact-json-tree.js
+  function createCompactJsonTree({ h: h2, C: C2, React: React3 }) {
+    const { useEffect, useMemo, useState } = React3;
+    function chevron2() {
+      return h2(
+        "svg",
+        { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
+        h2("path", {
+          d: "M4.5 2.5 8 6l-3.5 3.5",
+          stroke: "currentColor",
+          strokeWidth: 1.4,
+          strokeLinecap: "round",
+          strokeLinejoin: "round"
+        })
+      );
+    }
+    function initialOpenIds(tree, depth) {
+      if (depth == null) return defaultExpanded(tree);
+      const next = /* @__PURE__ */ new Set([tree.rootId]);
+      for (let i = 0; i < tree.nodes.length; i++) {
+        const node = tree.nodes[i];
+        if (node.depth <= depth && isContainer(node)) next.add(node.id);
+      }
+      return next;
+    }
+    return function CompactJsonTree({
+      value,
+      ariaLabel,
+      className,
+      fallbackClassName,
+      fallbackText,
+      nodeLimit = 2e3,
+      defaultOpenDepth,
+      treeAttributes,
+      fallbackAttributes
+    }) {
+      const tree = useMemo(() => buildTree(value), [value]);
+      const [openIds, setOpenIds] = useState(() => initialOpenIds(tree, defaultOpenDepth));
+      useEffect(() => {
+        setOpenIds(initialOpenIds(tree, defaultOpenDepth));
+      }, [tree, defaultOpenDepth]);
+      const rows = useMemo(() => computeRows(tree, null, openIds), [tree, openIds]);
+      const plainJson = useMemo(() => {
+        try {
+          const text2 = JSON.stringify(value);
+          return typeof text2 === "string" ? text2 : "";
+        } catch (error) {
+          return "";
+        }
+      }, [value]);
+      if (tree.nodes.length > nodeLimit) {
+        const text2 = typeof fallbackText === "string" ? fallbackText : JSON.stringify(value, null, 2);
+        return h2("pre", Object.assign({}, fallbackAttributes || {}, {
+          className: fallbackClassName,
+          "data-json": plainJson
+        }), text2);
+      }
+      const toggle = (id) => {
+        setOpenIds((previous) => {
+          const next = new Set(previous);
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+          return next;
+        });
+      };
+      const rendered = rows.map((row) => {
+        if (row.isClose) {
+          const closeOf = row.closeOf;
+          const bracket = (closeOf.kind === "array" ? "]" : "}") + (row.comma ? "," : "");
+          return h2(
+            "div",
+            {
+              key: row.id,
+              className: C2 + "-row",
+              "data-depth": row.depth,
+              "data-branch": "false",
+              "data-close": "true",
+              "aria-hidden": "true",
+              role: "presentation",
+              style: { paddingLeft: 10 + row.depth * 14 + 18 + "px" }
+            },
+            row.depth > 0 ? h2("span", { className: C2 + "-guides", style: { left: "10px", width: row.depth * 14 + "px" } }) : null,
+            h2("span", { className: C2 + "-punct " + C2 + "-brace" }, bracket)
+          );
+        }
+        const node = row;
+        const branch = isContainer(node);
+        const expandable = branch && node.childCount > 0;
+        const open = expandable && openIds.has(node.id);
+        const parent = node.parentId >= 0 ? tree.nodes[node.parentId] : null;
+        const comma = !!parent && parent.childIds[parent.childIds.length - 1] !== node.id;
+        const labelNode = node.parentId < 0 ? null : node.inArray ? [
+          h2("span", { key: "k", className: C2 + "-index" }, String(node.key)),
+          h2("span", { key: "c", className: C2 + "-colon" }, ":")
+        ] : [
+          h2("span", { key: "k", className: C2 + "-key" }, JSON.stringify(node.key)),
+          h2("span", { key: "c", className: C2 + "-colon" }, ":")
+        ];
+        const commaSpan = comma ? h2("span", { key: "m", className: C2 + "-punct" }, ",") : null;
+        let body;
+        if (branch) {
+          const bracket = node.kind === "array" ? ["[", "]"] : ["{", "}"];
+          if (!expandable) {
+            body = [
+              h2("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0]),
+              h2("span", { key: "e", className: C2 + "-punct " + C2 + "-brace" }, bracket[1]),
+              commaSpan
+            ];
+          } else if (open) {
+            body = [h2("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0])];
+          } else {
+            body = [
+              h2("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0]),
+              h2("span", { key: "d", className: C2 + "-punct" }, "…"),
+              h2("span", { key: "e", className: C2 + "-punct " + C2 + "-brace" }, bracket[1]),
+              commaSpan,
+              h2("span", { key: "n", className: C2 + "-count" }, String(node.childCount)),
+              node.childCount > 0 ? h2("span", { key: "p", className: C2 + "-preview" }, node.preview) : null
+            ];
+          }
+        } else {
+          body = [
+            h2("span", {
+              key: "v",
+              className: C2 + "-prim",
+              "data-kind": node.kind,
+              title: node.kind === "string" ? node.value : void 0
+            }, primitiveText(node)),
+            commaSpan
+          ];
+        }
+        return h2(
+          "div",
+          {
+            key: node.id,
+            className: C2 + "-row",
+            "data-depth": node.depth,
+            "data-branch": expandable ? "true" : "false",
+            "data-open": expandable && open ? "true" : "false",
+            role: "treeitem",
+            "aria-level": node.depth + 1,
+            "aria-expanded": expandable ? open ? "true" : "false" : void 0,
+            tabIndex: expandable ? 0 : -1,
+            style: { paddingLeft: 10 + node.depth * 14 + "px" },
+            onClick: expandable ? () => toggle(node.id) : void 0,
+            onKeyDown: expandable ? (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                toggle(node.id);
+              }
+            } : void 0
+          },
+          node.depth > 0 ? h2("span", { className: C2 + "-guides", style: { left: "10px", width: node.depth * 14 + "px" } }) : null,
+          h2("span", { className: C2 + "-chev", "aria-hidden": true }, expandable ? chevron2() : null),
+          labelNode,
+          h2("span", { className: C2 + "-value" }, body),
+          h2("span", { className: C2 + "-fill" })
+        );
+      });
+      return h2("div", Object.assign({}, treeAttributes || {}, {
+        className,
+        "data-json": plainJson,
+        role: "tree",
+        "aria-label": ariaLabel
+      }), rendered);
+    };
+  }
+
   // plugins/key-summary.js
   var MESSAGES2 = {
     en: {
@@ -22213,6 +22381,7 @@ var JsonTreeKit = (() => {
       const C2 = core.prefix;
       const React3 = core.React;
       const { useState, useEffect, useMemo, useRef } = React3;
+      const CompactJsonTree = createCompactJsonTree({ h: h2, C: C2, React: React3 });
       function useController(controller2) {
         const [, force] = useState(0);
         useEffect(() => {
@@ -22355,145 +22524,15 @@ var JsonTreeKit = (() => {
         const ruleSyntaxOf = (rule) => rule && rule.syntax === "path" ? "path" : "regex";
         const invalidMessageOf = (rule) => core.translate(ruleSyntaxOf(rule) === "path" ? "ksInvalidPath" : "ksInvalidRegex");
         const SUMMARY_TREE_NODE_LIMIT = 2e3;
-        function summaryChevron() {
-          return h2(
-            "svg",
-            { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
-            h2("path", {
-              d: "M4.5 2.5 8 6l-3.5 3.5",
-              stroke: "currentColor",
-              strokeWidth: 1.4,
-              strokeLinecap: "round",
-              strokeLinejoin: "round"
-            })
-          );
-        }
         function SummaryJsonTree({ value, label }) {
-          const tree2 = useMemo(() => buildTree(value), [value]);
-          const [openIds, setOpenIds] = useState(() => defaultExpanded(tree2));
-          useEffect(() => {
-            setOpenIds(defaultExpanded(tree2));
-          }, [tree2]);
-          const rows = useMemo(() => computeRows(tree2, null, openIds), [tree2, openIds]);
-          const plainJson = useMemo(() => {
-            try {
-              const text2 = JSON.stringify(value);
-              return typeof text2 === "string" ? text2 : "";
-            } catch (error) {
-              return "";
-            }
-          }, [value]);
-          if (tree2.nodes.length > SUMMARY_TREE_NODE_LIMIT) {
-            return h2("pre", { className: C2 + "-ks-hitjson", "data-json": plainJson }, formatProjectedJson({ value }));
-          }
-          const toggle = (id) => {
-            setOpenIds((prev) => {
-              const next = new Set(prev);
-              if (next.has(id)) next.delete(id);
-              else next.add(id);
-              return next;
-            });
-          };
-          const rendered = rows.map((row) => {
-            if (row.isClose) {
-              const closeOf = row.closeOf;
-              const bracket = (closeOf.kind === "array" ? "]" : "}") + (row.comma ? "," : "");
-              return h2(
-                "div",
-                {
-                  key: row.id,
-                  className: C2 + "-row",
-                  "data-depth": row.depth,
-                  "data-branch": "false",
-                  "data-close": "true",
-                  "aria-hidden": "true",
-                  role: "presentation",
-                  style: { paddingLeft: 10 + row.depth * 14 + 18 + "px" }
-                },
-                row.depth > 0 ? h2("span", { className: C2 + "-guides", style: { left: "10px", width: row.depth * 14 + "px" } }) : null,
-                h2("span", { className: C2 + "-punct " + C2 + "-brace" }, bracket)
-              );
-            }
-            const node = row;
-            const branch = isContainer(node);
-            const expandable = branch && node.childCount > 0;
-            const open = expandable && openIds.has(node.id);
-            const parent = node.parentId >= 0 ? tree2.nodes[node.parentId] : null;
-            const comma = !!parent && parent.childIds[parent.childIds.length - 1] !== node.id;
-            const labelNode = node.parentId < 0 ? null : node.inArray ? [
-              h2("span", { key: "k", className: C2 + "-index" }, String(node.key)),
-              h2("span", { key: "c", className: C2 + "-colon" }, ":")
-            ] : [
-              h2("span", { key: "k", className: C2 + "-key" }, JSON.stringify(node.key)),
-              h2("span", { key: "c", className: C2 + "-colon" }, ":")
-            ];
-            const commaSpan = comma ? h2("span", { key: "m", className: C2 + "-punct" }, ",") : null;
-            let body;
-            if (branch) {
-              const bracket = node.kind === "array" ? ["[", "]"] : ["{", "}"];
-              if (!expandable) {
-                body = [
-                  h2("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0]),
-                  h2("span", { key: "e", className: C2 + "-punct " + C2 + "-brace" }, bracket[1]),
-                  commaSpan
-                ];
-              } else if (open) {
-                body = [h2("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0])];
-              } else {
-                body = [
-                  h2("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0]),
-                  h2("span", { key: "d", className: C2 + "-punct" }, "…"),
-                  h2("span", { key: "e", className: C2 + "-punct " + C2 + "-brace" }, bracket[1]),
-                  commaSpan,
-                  h2("span", { key: "n", className: C2 + "-count" }, String(node.childCount)),
-                  node.childCount > 0 ? h2("span", { key: "p", className: C2 + "-preview" }, node.preview) : null
-                ];
-              }
-            } else {
-              body = [
-                h2("span", {
-                  key: "v",
-                  className: C2 + "-prim",
-                  "data-kind": node.kind,
-                  title: node.kind === "string" ? node.value : void 0
-                }, primitiveText(node)),
-                commaSpan
-              ];
-            }
-            return h2(
-              "div",
-              {
-                key: node.id,
-                className: C2 + "-row",
-                "data-depth": node.depth,
-                "data-branch": expandable ? "true" : "false",
-                "data-open": expandable && open ? "true" : "false",
-                role: "treeitem",
-                "aria-level": node.depth + 1,
-                "aria-expanded": expandable ? open ? "true" : "false" : void 0,
-                tabIndex: expandable ? 0 : -1,
-                style: { paddingLeft: 10 + node.depth * 14 + "px" },
-                onClick: expandable ? () => toggle(node.id) : void 0,
-                onKeyDown: expandable ? (event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    toggle(node.id);
-                  }
-                } : void 0
-              },
-              node.depth > 0 ? h2("span", { className: C2 + "-guides", style: { left: "10px", width: node.depth * 14 + "px" } }) : null,
-              h2("span", { className: C2 + "-chev", "aria-hidden": true }, expandable ? summaryChevron() : null),
-              labelNode,
-              h2("span", { className: C2 + "-value" }, body),
-              h2("span", { className: C2 + "-fill" })
-            );
-          });
-          return h2("div", {
+          return h2(CompactJsonTree, {
+            value,
+            ariaLabel: label || core.translate("ksTitle"),
             className: C2 + "-ks-hitjson " + C2 + "-ks-summarytree",
-            "data-json": plainJson,
-            role: "tree",
-            "aria-label": label || core.translate("ksTitle")
-          }, rendered);
+            fallbackClassName: C2 + "-ks-hitjson",
+            fallbackText: formatProjectedJson({ value }),
+            nodeLimit: SUMMARY_TREE_NODE_LIMIT
+          });
         }
         const renderRuleBody = (rule, index, includeInvalid = true) => {
           if (invalidByRuleIndex.has(index)) {
@@ -23456,6 +23495,13 @@ var JsonTreeKit = (() => {
     }
     return { ok: true, matches, truncated };
   }
+  function parseQueryAst(expression) {
+    try {
+      return { ok: true, segments: parseQuery(expression) };
+    } catch (error) {
+      return { ok: false, error: error && error.message ? error.message : String(error) };
+    }
+  }
 
   // plugins/query.js
   var MESSAGES3 = {
@@ -23468,7 +23514,19 @@ var JsonTreeKit = (() => {
       qryError: "Query error",
       qryTruncated: "Only the first matches are shown",
       qryClear: "Clear query",
-      qryCopy: "Copy JSONPath",
+      qryCopyPath: "Copy JSONPath",
+      qryGenerate: "Generate JSONPath",
+      qryGenOperator: "Operator",
+      qryGenValue: "Value",
+      qryGenNumberPlaceholder: "e.g. 100",
+      qryGenStringPlaceholder: "Enter text to compare",
+      qryGenValueInvalid: "Enter a valid number",
+      qryGenReturn: "Return",
+      qryGenModeValue: "Values only",
+      qryGenModeElement: "Whole elements",
+      qryGenPreview: "Generated JSONPath",
+      qryGenApply: "Apply",
+      qryGenCancel: "Cancel",
       qryHelp: "JSONPath syntax help",
       qryHelpTitle: "Supported JSONPath syntax",
       qryHelpRoot: "Root & keys",
@@ -23490,7 +23548,19 @@ var JsonTreeKit = (() => {
       qryError: "查询错误",
       qryTruncated: "仅显示前部分匹配",
       qryClear: "清除查询",
-      qryCopy: "复制 JSONPath",
+      qryCopyPath: "复制 JSONPath",
+      qryGenerate: "生成JSONPath",
+      qryGenOperator: "运算符",
+      qryGenValue: "比较值",
+      qryGenNumberPlaceholder: "例如 100",
+      qryGenStringPlaceholder: "输入要比较的文本",
+      qryGenValueInvalid: "请输入有效的数字",
+      qryGenReturn: "返回内容",
+      qryGenModeValue: "仅返回值",
+      qryGenModeElement: "整个数组元素",
+      qryGenPreview: "生成的 JSONPath",
+      qryGenApply: "应用",
+      qryGenCancel: "取消",
       qryHelp: "JSONPath 语法帮助",
       qryHelpTitle: "支持的 JSONPath 语法",
       qryHelpRoot: "根与键",
@@ -23515,36 +23585,95 @@ var JsonTreeKit = (() => {
     { label: "qryHelpOperators", items: ["==", "!=", "<", "<=", ">", ">=", "&&", "||", "!", "( )"] },
     { label: "qryHelpLiterals", items: ["'text'", '"text"', "10", "-1.5", "true", "false", "null"] }
   ];
-  function previewValue(value) {
-    let text2;
-    if (typeof value === "string") text2 = JSON.stringify(value);
-    else if (value === null) text2 = "null";
-    else if (typeof value === "object") text2 = JSON.stringify(value);
-    else text2 = String(value);
-    return text2.length > 80 ? text2.slice(0, 77) + "…" : text2;
+  function asJsonPath(path) {
+    if (!path) return "";
+    if (path === "$" || path.startsWith("$.") || path.startsWith("$[")) return path;
+    return path.startsWith("[") ? "$" + path : "$." + path;
+  }
+  var IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+  function pathFromSegments(segments) {
+    let out = "";
+    for (const segment2 of segments) {
+      if (segment2.kind === "key") {
+        out += IDENTIFIER.test(segment2.key) ? "." + segment2.key : "[" + JSON.stringify(segment2.key) + "]";
+      } else if (segment2.kind === "index") {
+        out += "[" + segment2.index + "]";
+      } else {
+        return null;
+      }
+    }
+    return out;
+  }
+  function filterTarget(path) {
+    const normalized = asJsonPath(path);
+    if (!normalized) return null;
+    const parsed = parseQueryAst(normalized);
+    if (!parsed.ok) return null;
+    const segments = parsed.segments;
+    let arrayIndex = -1;
+    for (let i = 0; i < segments.length; i++) {
+      const kind = segments[i].kind;
+      if (kind === "index") arrayIndex = i;
+      else if (kind !== "key") return null;
+    }
+    if (arrayIndex === -1) return null;
+    const prefixText = pathFromSegments(segments.slice(0, arrayIndex));
+    const relativeText = pathFromSegments(segments.slice(arrayIndex + 1));
+    if (prefixText == null || relativeText == null) return null;
+    return {
+      prefix: "$" + prefixText,
+      relative: relativeText,
+      relativeRef: "@" + relativeText
+    };
+  }
+  function isScalarKind(kind) {
+    return kind === "number" || kind === "string" || kind === "boolean" || kind === "null";
+  }
+  function operatorsFor(kind) {
+    return kind === "number" || kind === "string" ? [">", ">=", "<", "<=", "==", "!="] : ["==", "!="];
+  }
+  function defaultOperator(kind) {
+    return kind === "number" ? ">" : "==";
+  }
+  function literalFor(kind, text2, booleanText) {
+    if (kind === "number") {
+      const trimmed = String(text2 == null ? "" : text2).trim();
+      if (!trimmed) return null;
+      const number = Number(trimmed);
+      return Number.isFinite(number) ? String(number) : null;
+    }
+    if (kind === "string") return JSON.stringify(String(text2 == null ? "" : text2));
+    if (kind === "boolean") return booleanText === "false" ? "false" : "true";
+    if (kind === "null") return "null";
+    return null;
+  }
+  function buildFilterExpression(target, operator, literal, mode) {
+    const expression = target.prefix + "[?(" + target.relativeRef + " " + operator + " " + literal + ")]";
+    return mode === "element" ? expression : expression + target.relative;
   }
   var query_default = {
     id: "query",
     title: { zh: "JSONPath 查询", en: "JSONPath query" },
-    description: { zh: "用 JSONPath 查询当前 JSON，列出匹配节点并点击定位", en: "Query the current JSON with JSONPath, list matches and jump to them" },
+    description: { zh: "用 JSONPath 查询当前 JSON，以 JSON 数组列出匹配节点的路径和值", en: "Query the current JSON with JSONPath and list matched paths and values as JSON" },
     activate(core) {
       const h2 = core.h;
       const C2 = core.prefix;
       const React3 = core.React;
       const { useEffect, useMemo, useRef, useState } = React3;
+      const CompactJsonTree = createCompactJsonTree({ h: h2, C: C2, React: React3 });
       const disposeLocale = core.locale.add(MESSAGES3);
       const stopStyles = core.styles.add(`
 .${C2}-querybox{position:relative;display:flex;align-items:center;gap:4px;flex:1 1 220px;min-width:160px;max-width:360px;height:24px;padding:0 4px 0 8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base)}
 .${C2}-querybox:focus-within{border-color:var(--jt-brand-primary)}
 .${C2}-querybox input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:12px}
 .${C2}-querybox input::placeholder{color:var(--jt-state-idle-primary)}
-.${C2}-querycopy,.${C2}-queryclear,.${C2}-queryhelp{flex:none;border:0;background:transparent;color:var(--jt-label-secondary);cursor:pointer;line-height:1;border-radius:4px}
-.${C2}-querycopy{height:18px;padding:0 4px;font:inherit;font-size:11px;white-space:nowrap}
-.${C2}-queryclear{padding:0 2px;font-size:14px}
-.${C2}-queryhelp{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;padding:0;font-size:11px;font-weight:600}
-.${C2}-querycopy:hover:not(:disabled),.${C2}-queryclear:hover,.${C2}-queryhelp:hover,.${C2}-queryhelp[aria-expanded="true"]{background:var(--jt-bg-layer-2);color:var(--jt-label-primary)}
-.${C2}-querycopy:disabled{opacity:.45;cursor:default}
-.${C2}-querycopy:focus-visible,.${C2}-queryclear:focus-visible,.${C2}-queryhelp:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:0}
+.${C2}-queryclear,.${C2}-queryhelp{flex:none;background:transparent;color:var(--jt-label-secondary);cursor:pointer;line-height:1}
+.${C2}-queryclear{border:0;border-radius:4px;padding:0 2px;font-size:14px}
+.${C2}-queryhelp{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:1px solid var(--jt-border-l1);border-radius:50%;background:var(--jt-bg-base)}
+.${C2}-queryhelp svg{display:block}
+.${C2}-queryclear:hover,.${C2}-queryhelp:hover,.${C2}-queryhelp[aria-expanded="true"]{background:var(--jt-bg-layer-2);color:var(--jt-label-primary)}
+.${C2}-queryhelp:hover,.${C2}-queryhelp[aria-expanded="true"]{border-color:var(--jt-brand-primary)}
+.${C2}-queryclear:focus-visible,.${C2}-queryhelp:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C2}-queryhelpbody{position:absolute;top:calc(100% + 6px);right:0;z-index:40;width:min(340px,calc(100vw - 24px));max-height:min(380px,60vh);overflow:auto;padding:8px 10px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;line-height:1.45;text-align:left;white-space:normal}
 .${C2}-queryhelptitle{font-size:11.5px;font-weight:600;margin-bottom:6px}
 .${C2}-queryhelpgroup{display:flex;gap:8px;padding:2px 0}
@@ -23552,12 +23681,29 @@ var JsonTreeKit = (() => {
 .${C2}-queryhelpexamples{display:flex;flex-wrap:wrap;gap:3px 4px;min-width:0}
 .${C2}-queryhelpcode{padding:0 3px;border-radius:3px;background:var(--jt-bg-layer-2);color:var(--jt-brand-primary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;white-space:pre}
 .${C2}-queryhelpnote{margin-top:6px;padding-top:6px;border-top:1px solid var(--jt-border-l1);color:var(--jt-label-secondary);font-size:10.5px}
+.${C2}-querytree{margin-top:2px;padding:4px 0;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);overflow:hidden}
+.${C2}-querygen{position:relative;display:inline-flex;flex:none}
+.${C2}-querygenbody{position:absolute;bottom:calc(100% + 6px);right:0;z-index:40;width:min(340px,calc(100vw - 24px));padding:9px 10px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;line-height:1.45;text-align:left;white-space:normal}
+.${C2}-querygentitle{font-size:11.5px;font-weight:600;margin-bottom:6px}
+.${C2}-querygenrow{display:flex;align-items:center;gap:6px;margin:5px 0}
+.${C2}-querygenlabel{flex:none;width:68px;color:var(--jt-label-secondary)}
+.${C2}-querygenselect,.${C2}-querygeninput{flex:1 1 auto;min-width:0;height:24px;padding:0 6px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px}
+.${C2}-querygenselect:focus-visible,.${C2}-querygeninput:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-querygenmodes{display:flex;flex:1 1 auto;gap:4px;min-width:0}
+.${C2}-querygenmode{flex:1 1 auto;height:24px;padding:0 6px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-secondary);font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+.${C2}-querygenmode:hover{color:var(--jt-label-primary)}
+.${C2}-querygenmode[aria-pressed="true"]{border-color:var(--jt-brand-primary);background:var(--jt-bg-layer-2);color:var(--jt-label-primary)}
+.${C2}-querygenpreview{margin-top:6px;padding-top:6px;border-top:1px solid var(--jt-border-l1)}
+.${C2}-querygencode{display:block;margin-top:3px;padding:4px 6px;border-radius:5px;background:var(--jt-bg-layer-2);color:var(--jt-brand-primary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.4;word-break:break-all;max-height:90px;overflow:auto;white-space:pre-wrap}
+.${C2}-querygenerror{margin-top:3px;color:var(--jt-state-error-primary);font-size:10.5px}
+.${C2}-querygenactions{display:flex;justify-content:flex-end;gap:6px;margin-top:7px}
+.${C2}-querygenbtn{height:24px;padding:0 9px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;cursor:pointer}
+.${C2}-querygenbtn[data-primary="true"]{border-color:var(--jt-brand-primary);background:var(--jt-interactive-bg-active)}
+.${C2}-querygenbtn:disabled{opacity:.45;cursor:default}
+.${C2}-querygenbtn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C2}-querypanel{flex:none;max-height:220px;overflow:auto;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);padding:4px 6px;font-size:11px}
 .${C2}-queryhead{position:sticky;top:-4px;display:flex;align-items:center;gap:6px;padding:3px 6px;margin:0 -2px 2px;background:var(--jt-bg-layer-1);color:var(--jt-label-secondary);font-size:10.5px}
-.${C2}-queryrow{display:flex;align-items:baseline;gap:8px;width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:11px;padding:2px 6px;border-radius:4px;cursor:pointer;text-align:left}
-.${C2}-queryrow:hover{background:var(--jt-bg-layer-2)}
-.${C2}-querypath{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-brand-primary)}
-.${C2}-queryval{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-label-secondary)}
+.${C2}-queryjson{margin:0;padding:6px 8px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-primary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 .${C2}-querymsg{padding:4px 6px;color:var(--jt-label-secondary)}
 .${C2}-querymsg[data-error="true"]{color:var(--jt-state-error-primary)}
 `);
@@ -23605,18 +23751,9 @@ var JsonTreeKit = (() => {
       }
       function QueryBox({ context }) {
         const query = useQuery();
-        const [copied, setCopied] = useState(false);
         const [helpOpen, setHelpOpen] = useState(false);
         const rootRef = useRef(null);
         useEffect(() => store.refresh(), [context.storageKey]);
-        useEffect(() => {
-          setCopied(false);
-        }, [query]);
-        useEffect(() => {
-          if (!copied) return void 0;
-          const timer = setTimeout(() => setCopied(false), 1400);
-          return () => clearTimeout(timer);
-        }, [copied]);
         useEffect(() => {
           if (!helpOpen) return void 0;
           const onPointer = (event) => {
@@ -23632,7 +23769,6 @@ var JsonTreeKit = (() => {
             document.removeEventListener("keydown", onKey);
           };
         }, [helpOpen]);
-        const expression = query.trim();
         return h2(
           "div",
           { className: C2 + "-querybox", ref: rootRef },
@@ -23655,18 +23791,6 @@ var JsonTreeKit = (() => {
               }
             }
           }),
-          h2("button", {
-            type: "button",
-            className: C2 + "-querycopy",
-            "data-json-tree-query-copy": "true",
-            title: core.translate("qryCopy"),
-            "aria-label": core.translate("qryCopy"),
-            disabled: !expression,
-            onClick: () => {
-              if (!expression) return;
-              if (core.copy(expression)) setCopied(true);
-            }
-          }, copied ? core.translate("copied") : core.translate("qryCopy")),
           query ? h2("button", {
             type: "button",
             className: C2 + "-queryclear",
@@ -23683,7 +23807,24 @@ var JsonTreeKit = (() => {
             "aria-haspopup": "dialog",
             "aria-expanded": helpOpen ? "true" : "false",
             onClick: () => setHelpOpen((value) => !value)
-          }, "?"),
+          }, h2(
+            "svg",
+            {
+              width: 12,
+              height: 12,
+              viewBox: "0 0 16 16",
+              fill: "none",
+              "aria-hidden": true
+            },
+            h2("path", {
+              d: "M5.8 6.1a2.2 2.2 0 1 1 3.7 1.6c-.8.6-1.5 1.1-1.5 2.1",
+              stroke: "currentColor",
+              strokeWidth: 1.5,
+              strokeLinecap: "round",
+              strokeLinejoin: "round"
+            }),
+            h2("circle", { cx: 8, cy: 12.1, r: 0.85, fill: "currentColor" })
+          )),
           helpOpen ? h2(
             "div",
             {
@@ -23710,6 +23851,24 @@ var JsonTreeKit = (() => {
           ) : null
         );
       }
+      function QueryResultTree({ value, json }) {
+        return h2(CompactJsonTree, {
+          value,
+          ariaLabel: core.translate("qryTitle"),
+          className: C2 + "-querytree",
+          fallbackClassName: C2 + "-queryjson",
+          fallbackText: json,
+          nodeLimit: 5e4,
+          defaultOpenDepth: 1,
+          treeAttributes: {
+            "data-json-tree-query-json": "true",
+            "data-json-tree-query-tree": "true"
+          },
+          fallbackAttributes: {
+            "data-json-tree-query-json": "true"
+          }
+        });
+      }
       function QueryPanel({ context }) {
         const query = useQuery();
         const tree = context.tree;
@@ -23719,6 +23878,10 @@ var JsonTreeKit = (() => {
           if (!expression || !tree) return null;
           return evaluateJsonPath(rootValue, expression);
         }, [query, rootValue, tree]);
+        const resultValue = useMemo(() => {
+          if (!result || !result.ok) return [];
+          return result.matches.slice(0, DISPLAY_LIMIT).map((match) => ({ path: match.path, value: match.value }));
+        }, [result]);
         if (!result) return null;
         if (!result.ok) {
           return h2(
@@ -23732,8 +23895,8 @@ var JsonTreeKit = (() => {
           );
         }
         const matches = result.matches;
-        const shown = matches.slice(0, DISPLAY_LIMIT);
         const more = result.truncated || matches.length > DISPLAY_LIMIT;
+        const json = JSON.stringify(resultValue, null, 2);
         return h2(
           "div",
           { className: C2 + "-querypanel", "data-json-tree-query": "true" },
@@ -23744,21 +23907,191 @@ var JsonTreeKit = (() => {
             h2("span", null, matches.length + " " + core.translate("qryMatches")),
             more ? h2("span", null, core.translate("qryTruncated")) : null
           ),
-          matches.length === 0 ? h2("div", { className: C2 + "-querymsg", "data-error": "false" }, core.translate("qryNoMatch")) : shown.map((match) => h2(
-            "button",
+          matches.length === 0 ? h2("div", { className: C2 + "-querymsg", "data-error": "false" }, core.translate("qryNoMatch")) : h2(QueryResultTree, { value: resultValue, json })
+        );
+      }
+      function CopyJsonPathButton() {
+        const [copied, setCopied] = useState(false);
+        useEffect(() => {
+          if (!copied) return void 0;
+          const timer = setTimeout(() => setCopied(false), 1400);
+          return () => clearTimeout(timer);
+        }, [copied]);
+        const label = core.translate("qryCopyPath");
+        return h2("button", {
+          type: "button",
+          className: C2 + "-copy",
+          "data-json-tree-query-copy-jsonpath": "true",
+          title: label,
+          "aria-label": label,
+          onClick: () => {
+            const path = asJsonPath(core.getSelectedPath());
+            if (path && core.copy(path)) setCopied(true);
+          }
+        }, copied ? core.translate("copied") : label);
+      }
+      function GenerateJsonPathAction() {
+        const selected = core.getSelectedNode();
+        const selectedPath = core.getSelectedPath();
+        const kind = selected && isScalarKind(selected.kind) ? selected.kind : "";
+        const target = kind ? filterTarget(selectedPath) : null;
+        const allowedOps = operatorsFor(kind);
+        const fallbackOp = defaultOperator(kind);
+        const [open, setOpen] = useState(false);
+        const [operator, setOperator] = useState(fallbackOp);
+        const [text2, setText] = useState("");
+        const [booleanText, setBooleanText] = useState(selected && selected.value === false ? "false" : "true");
+        const [mode, setMode] = useState("value");
+        const rootRef = useRef(null);
+        useEffect(() => {
+          setOpen(false);
+          setOperator(defaultOperator(kind));
+          setText("");
+          setBooleanText(selected && selected.value === false ? "false" : "true");
+          setMode("value");
+        }, [selectedPath, kind]);
+        useEffect(() => {
+          if (!open) return void 0;
+          const onPointer = (event) => {
+            if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
+          };
+          const onKey = (event) => {
+            if (event.key === "Escape") setOpen(false);
+          };
+          document.addEventListener("mousedown", onPointer);
+          document.addEventListener("keydown", onKey);
+          return () => {
+            document.removeEventListener("mousedown", onPointer);
+            document.removeEventListener("keydown", onKey);
+          };
+        }, [open]);
+        if (!target || !kind) return null;
+        const activeOp = allowedOps.includes(operator) ? operator : fallbackOp;
+        const literal = literalFor(kind, text2, booleanText);
+        const expression = literal == null ? "" : buildFilterExpression(target, activeOp, literal, mode);
+        const invalidNumber = kind === "number" && text2.trim() !== "" && literal == null;
+        const label = core.translate("qryGenerate");
+        const valueInput = kind === "number" || kind === "string" ? h2("input", {
+          type: kind === "number" ? "number" : "text",
+          step: kind === "number" ? "any" : void 0,
+          className: C2 + "-querygeninput",
+          "data-json-tree-generate-value": "true",
+          "aria-label": core.translate("qryGenValue"),
+          value: text2,
+          placeholder: core.translate(kind === "number" ? "qryGenNumberPlaceholder" : "qryGenStringPlaceholder"),
+          onChange: (event) => setText(event.target.value)
+        }) : kind === "boolean" ? h2(
+          "select",
+          {
+            className: C2 + "-querygenselect",
+            "data-json-tree-generate-value": "true",
+            "aria-label": core.translate("qryGenValue"),
+            value: booleanText,
+            onChange: (event) => setBooleanText(event.target.value)
+          },
+          h2("option", { value: "true" }, "true"),
+          h2("option", { value: "false" }, "false")
+        ) : null;
+        return h2(
+          "div",
+          { className: C2 + "-querygen", ref: rootRef },
+          h2("button", {
+            type: "button",
+            className: C2 + "-copy",
+            "data-json-tree-generate-jsonpath": "true",
+            title: label,
+            "aria-label": label,
+            "aria-haspopup": "dialog",
+            "aria-expanded": open ? "true" : "false",
+            onClick: () => setOpen((value) => !value)
+          }, label),
+          open ? h2(
+            "div",
             {
-              key: match.path,
-              type: "button",
-              className: C2 + "-queryrow",
-              "data-query-path": match.path,
-              title: match.path,
-              onClick: () => {
-                core.selectPath(match.path);
-              }
+              className: C2 + "-querygenbody",
+              "data-json-tree-generate-panel": "true",
+              role: "dialog",
+              "aria-label": label
             },
-            h2("span", { className: C2 + "-querypath" }, match.path),
-            h2("span", { className: C2 + "-queryval" }, previewValue(match.value))
-          ))
+            h2("div", { className: C2 + "-querygentitle" }, label),
+            h2(
+              "div",
+              { className: C2 + "-querygenrow" },
+              h2("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenOperator")),
+              h2("select", {
+                className: C2 + "-querygenselect",
+                "data-json-tree-generate-op": "true",
+                "aria-label": core.translate("qryGenOperator"),
+                value: activeOp,
+                onChange: (event) => setOperator(event.target.value)
+              }, allowedOps.map((op) => h2("option", { key: op, value: op }, op)))
+            ),
+            valueInput ? h2(
+              "div",
+              { className: C2 + "-querygenrow" },
+              h2("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenValue")),
+              valueInput
+            ) : null,
+            invalidNumber ? h2("div", { className: C2 + "-querygenerror" }, core.translate("qryGenValueInvalid")) : null,
+            h2(
+              "div",
+              { className: C2 + "-querygenrow" },
+              h2("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenReturn")),
+              h2(
+                "div",
+                {
+                  className: C2 + "-querygenmodes",
+                  role: "group",
+                  "aria-label": core.translate("qryGenReturn")
+                },
+                h2("button", {
+                  type: "button",
+                  className: C2 + "-querygenmode",
+                  "data-json-tree-generate-mode": "value",
+                  "aria-pressed": mode === "value" ? "true" : "false",
+                  onClick: () => setMode("value")
+                }, core.translate("qryGenModeValue")),
+                h2("button", {
+                  type: "button",
+                  className: C2 + "-querygenmode",
+                  "data-json-tree-generate-mode": "element",
+                  "aria-pressed": mode === "element" ? "true" : "false",
+                  onClick: () => setMode("element")
+                }, core.translate("qryGenModeElement"))
+              )
+            ),
+            h2(
+              "div",
+              { className: C2 + "-querygenpreview" },
+              h2("div", { className: C2 + "-querygenlabel" }, core.translate("qryGenPreview")),
+              h2("code", {
+                className: C2 + "-querygencode",
+                "data-json-tree-generate-preview": "true"
+              }, expression || "—")
+            ),
+            h2(
+              "div",
+              { className: C2 + "-querygenactions" },
+              h2("button", {
+                type: "button",
+                className: C2 + "-querygenbtn",
+                "data-json-tree-generate-cancel": "true",
+                onClick: () => setOpen(false)
+              }, core.translate("qryGenCancel")),
+              h2("button", {
+                type: "button",
+                className: C2 + "-querygenbtn",
+                "data-json-tree-generate-apply": "true",
+                "data-primary": "true",
+                disabled: !expression,
+                onClick: () => {
+                  if (!expression) return;
+                  store.setQuery(expression);
+                  setOpen(false);
+                }
+              }, core.translate("qryGenApply"))
+            )
+          ) : null
         );
       }
       const stopToolbar = core.toolbar.add({
@@ -23769,6 +24102,19 @@ var JsonTreeKit = (() => {
         id: "query-results",
         render: (context) => h2(QueryPanel, { context })
       });
+      const stopFooter = core.footer.add({
+        id: "query-copy-jsonpath",
+        when: () => !!core.getSelectedNode(),
+        render: () => h2(CopyJsonPathButton)
+      });
+      const stopGenerateFooter = core.footer.add({
+        id: "query-generate-jsonpath",
+        when: () => {
+          const node = core.getSelectedNode();
+          return !!node && isScalarKind(node.kind) && !!filterTarget(core.getSelectedPath());
+        },
+        render: () => h2(GenerateJsonPathAction)
+      });
       return () => {
         try {
           stopToolbar();
@@ -23776,6 +24122,14 @@ var JsonTreeKit = (() => {
         }
         try {
           stopPanel();
+        } catch (error) {
+        }
+        try {
+          stopFooter();
+        } catch (error) {
+        }
+        try {
+          stopGenerateFooter();
         } catch (error) {
         }
         try {
