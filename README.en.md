@@ -457,7 +457,6 @@ See [`types/api.d.ts`](types/api.d.ts) for the complete types.
 - This package, `json-tree-kit`, is a host-agnostic viewer and plugin kernel. The DSH sidebar adapter package `dsh-json-tree-preview` is maintained in a separate repository: <https://github.com/babycannotsay/dsh-json-tree-preview>; it depends on this package and handles DSH-side integration.
 - The adapter package is responsible for DSH host-specific parts: it integrates into the right sidebar using `betterSidebar.registerFileViewer`, `documentPreviews.register`, and the `sidebar.right.tab.document` slot; uses `registerTab` to register the “JSON Paste” tab (rendering `JsonPasteTab`); loads the host's native editor and injects it through `extraPlugins`, while configuring `excludePlugins: ['source-editor']`, `globalName: 'DshJsonTree'`, `storageKeyPrefix: 'dsh-json-tree:'`, etc.
 - The two packages are independent repositories with independent builds. This package's build produces only `dist/json-tree-kit.{esm.js,cjs,iife.js}` and contains no DSH dependencies or sidebar code; when DSH provides an editor component, the built-in `source-editor` can also use it through `globalThis.__dshJsonTreeEditorExports__.TextEditor`, and falls back to the built-in textarea when it is absent.
-- This package's `locale/zh.json` and `locale/en.json` contain only `meta.title` / `meta.description` for plugin marketplace display and are **not runtime dictionaries**; runtime copy is inlined in `src/client/i18n.js` and in each plugin's `locale` registrations.
 
 ## Limitations and Caveats
 
@@ -483,8 +482,8 @@ npm run verify      # build:check + all tests
 ```
 
 - The build script [`scripts/build.mjs`](scripts/build.mjs) uses `src/client/index.js` as its sole entry point: the ESM and CJS outputs use `platform: browser` and `target: es2020`, with `react` / `react-dom` / `react-dom/client` as external; the IIFE uses `globalName: 'JsonTreeKit'` and bundles React / ReactDOM. None of the three is minified, and each output passes a `node --check` syntax check after it is built.
-- Tests use Node's built-in test runner, jsdom, and @testing-library/react, covering pure models such as tree / table / Schema / key info summary, parsing and expansion persistence, the plugin kernel (registration, rollback, filtering, storage), feature plugins (search, JSONPath, export, string decoding, diff, table, key-summary, Schema), full UI interactions under jsdom, and loading and consistency of the three bundles; currently all 108 items pass. `examples/demo.html` has no automated smoke test.
-- `package.json`'s `files` allowlist is `dist`, `src`, `plugins`, `types`, `LICENSE`, `README.md`, `README.en.md`, and does not include `examples/`, `scripts/`, `locale/`, `tests/`; if they need to be included in the published package, adjust this explicitly before publishing.
+- Tests use Node's built-in test runner, jsdom, and @testing-library/react, covering pure models such as tree / table / Schema / key info summary, parsing and expansion persistence, the plugin kernel (registration, rollback, filtering, storage), feature plugins (search, JSONPath, export, string decoding, diff, table, key-summary, Schema), full UI interactions under jsdom, and loading and consistency of the three bundles; currently all 110 items pass. `examples/demo.html` has no automated smoke test.
+- `package.json`'s `files` allowlist is `dist`, `src`, `plugins`, `types`, `LICENSE`, `README.md`, `README.en.md`, and does not include `examples/`, `scripts/`, `tests/`; if they need to be included in the published package, adjust this explicitly before publishing.
 - After modifying `src/` or `plugins/`, run `npm run build` to update `dist` (`build:check` compares the generated output byte-for-byte with the existing files), then run `npm run verify`.
 
 Directory structure:
@@ -498,6 +497,5 @@ types/api.d.ts      Public type declarations (framework-agnostic, no dependency 
 scripts/build.mjs   esbuild build and dist verification script
 examples/demo.html  Standalone HTML example (file selection, example switching, theme / language switching)
 tests/              Node tests (tests/*.test.mjs)
-locale/             Chinese and English metadata for plugin marketplace display (not runtime dictionaries)
 dist/               Build outputs: json-tree-kit.esm.js, json-tree-kit.cjs, json-tree-kit.iife.js
 ```

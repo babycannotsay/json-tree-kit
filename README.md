@@ -457,7 +457,6 @@ interface JsonTreePlugin {
 - 本包 `json-tree-kit` 是宿主无关的查看器与插件内核。DSH 侧边栏适配包 `dsh-json-tree-preview` 维护在独立仓库：<https://github.com/babycannotsay/dsh-json-tree-preview>，它依赖本包并负责 DSH 侧接入。
 - 适配包负责 DSH 宿主相关部分：用 `betterSidebar.registerFileViewer`、`documentPreviews.register` 与 `sidebar.right.tab.document` 槽位接入右侧栏；用 `registerTab` 注册“JSON 粘贴”页签（渲染 `JsonPasteTab`）；加载宿主原生编辑器并通过 `extraPlugins` 注入，同时配置 `excludePlugins: ['source-editor']`、`globalName: 'DshJsonTree'`、`storageKeyPrefix: 'dsh-json-tree:'` 等。
 - 两个包是独立仓库、独立构建。本包构建只产出 `dist/json-tree-kit.{esm.js,cjs,iife.js}`，不包含任何 DSH 依赖或侧边栏代码；DSH 提供编辑器组件时，内置 `source-editor` 也能通过 `globalThis.__dshJsonTreeEditorExports__.TextEditor` 使用它，没有时退回内置 textarea。
-- 本包 `locale/zh.json` 与 `locale/en.json` 只包含插件市场展示用的 `meta.title` / `meta.description`，**不是运行时词典**；运行时文案内联在 `src/client/i18n.js` 与各插件的 `locale` 注册中。
 
 ## 限制与注意事项
 
@@ -483,8 +482,8 @@ npm run verify      # build:check + 全部测试
 ```
 
 - 构建脚本 [`scripts/build.mjs`](scripts/build.mjs) 以 `src/client/index.js` 为唯一入口：ESM 与 CJS 产物 `platform: browser`、`target: es2020`，`react` / `react-dom` / `react-dom/client` 为 external；IIFE `globalName: 'JsonTreeKit'` 打包 React / ReactDOM。三者都不压缩，每个产物构建后都会通过 `node --check` 语法检查。
-- 测试基于 Node 内置 test runner、jsdom 与 @testing-library/react，覆盖树 / 表格 / Schema / Key summary 等纯模型、解析与展开持久化、插件内核（注册、回滚、过滤、存储）、功能插件（搜索、JSONPath、导出、值解析、diff、表格、key-summary、Schema）、jsdom 下的完整 UI 交互，以及三个 bundle 的加载与一致性；当前共 108 项全部通过。`examples/demo.html` 没有自动化冒烟测试。
-- `package.json` 的 `files` 白名单为 `dist`、`src`、`plugins`、`types`、`LICENSE`、`README.md`、`README.en.md`，不包含 `examples/`、`scripts/`、`locale/`、`tests/`；发布前如需带上它们要显式调整。
+- 测试基于 Node 内置 test runner、jsdom 与 @testing-library/react，覆盖树 / 表格 / Schema / Key summary 等纯模型、解析与展开持久化、插件内核（注册、回滚、过滤、存储）、功能插件（搜索、JSONPath、导出、值解析、diff、表格、key-summary、Schema）、jsdom 下的完整 UI 交互，以及三个 bundle 的加载与一致性；当前共 110 项全部通过。`examples/demo.html` 没有自动化冒烟测试。
+- `package.json` 的 `files` 白名单为 `dist`、`src`、`plugins`、`types`、`LICENSE`、`README.md`、`README.en.md`，不包含 `examples/`、`scripts/`、`tests/`；发布前如需带上它们要显式调整。
 - 修改 `src/` 或 `plugins/` 后请运行 `npm run build` 更新 `dist`（`build:check` 会比较生成结果与现有文件是否逐字节一致），再运行 `npm run verify`。
 
 目录结构：
@@ -498,6 +497,5 @@ types/api.d.ts      公共类型声明（框架无关，不依赖 @types/react�
 scripts/build.mjs   esbuild 构建与 dist 校验脚本
 examples/demo.html  独立 HTML 示例（文件选择、示例切换、主题 / 语言切换）
 tests/              Node 测试（tests/*.test.mjs）
-locale/             插件市场展示用中英文元数据（非运行时词典）
 dist/               构建产物：json-tree-kit.esm.js、json-tree-kit.cjs、json-tree-kit.iife.js
 ```
