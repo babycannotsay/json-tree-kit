@@ -17,7 +17,10 @@
     "embeddable"
   ],
   "exports": {
-    ".": "./dist/json-tree-kit.esm.js",
+    ".": {
+      "types": "./types/api.d.ts",
+      "default": "./dist/json-tree-kit.esm.js"
+    },
     "./iife": "./dist/json-tree-kit.iife.js",
     "./cjs": "./dist/json-tree-kit.cjs",
     "./package.json": "./package.json"
@@ -47,6 +50,18 @@
     "jsonc-parser": "^3.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   },
   "main": "dist/json-tree-kit.cjs",
   "module": "dist/json-tree-kit.esm.js"
