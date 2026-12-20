@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  inferType, mergeTypes, toTypeName, generateTypeScript, generateJsonSchema,
+  inferType,
+  mergeTypes,
+  toTypeName,
+  generateTypeScript,
+  generateJsonSchema,
 } from '../src/models/typegen-model.js';
 
 const DIALECT = 'https://json-schema.org/draft/2020-12/schema';
@@ -53,8 +57,14 @@ test('merges object fields across array samples and distinguishes missing from n
   ];
   const ts = generateTypeScript(value);
   assert.match(ts, /^export type Root = Array<RootItem>;\n/);
-  assert.match(ts, /export interface RootItem \{\n  id: number;\n  note\?: null;\n  profile: RootItemProfile;\n  tags: Array<string \| number>;\n  optionalOnlyHere\?: null;\n\}/);
-  assert.match(ts, /export interface RootItemProfile \{\n  name: string;\n  plan\?: string;\n  seats\?: number;\n  trial\?: boolean;\n\}/);
+  assert.match(
+    ts,
+    /export interface RootItem \{\n  id: number;\n  note\?: null;\n  profile: RootItemProfile;\n  tags: Array<string \| number>;\n  optionalOnlyHere\?: null;\n\}/,
+  );
+  assert.match(
+    ts,
+    /export interface RootItemProfile \{\n  name: string;\n  plan\?: string;\n  seats\?: number;\n  trial\?: boolean;\n\}/,
+  );
 
   assert.match(generateTypeScript([{ value: null }, { value: null }]), /\n  value: null;\n/);
   assert.match(generateTypeScript([{ value: null }, {}]), /\n  value\?: null;\n/);
@@ -66,7 +76,14 @@ test('merges nested object arrays, nested objects and union variants determinist
   const value = {
     orders: [
       { id: 1, billing: { plan: 'pro', seats: 2 }, lines: [{ sku: 'a', qty: 1 }] },
-      { id: 2, billing: { plan: 'free', trial: true }, lines: [{ sku: 'b', qty: 2, note: null }, { sku: 'c', qty: 3 }] },
+      {
+        id: 2,
+        billing: { plan: 'free', trial: true },
+        lines: [
+          { sku: 'b', qty: 2, note: null },
+          { sku: 'c', qty: 3 },
+        ],
+      },
     ],
     mix: [1, 'x', true, null, { a: 1 }, { a: 'x', b: false }],
     matrix: [[1], [2, 'x']],
@@ -75,8 +92,14 @@ test('merges nested object arrays, nested objects and union variants determinist
   assert.match(ts, /\n  orders: Array<RootOrdersItem>;\n/);
   assert.match(ts, /\n  mix: Array<string \| number \| boolean \| RootMixItem \| null>;\n/);
   assert.match(ts, /\n  matrix: Array<Array<string \| number>>;\n/);
-  assert.match(ts, /export interface RootOrdersItem \{\n  id: number;\n  billing: RootOrdersItemBilling;\n  lines: Array<RootOrdersItemLinesItem>;\n\}/);
-  assert.match(ts, /export interface RootOrdersItemBilling \{\n  plan: string;\n  seats\?: number;\n  trial\?: boolean;\n\}/);
+  assert.match(
+    ts,
+    /export interface RootOrdersItem \{\n  id: number;\n  billing: RootOrdersItemBilling;\n  lines: Array<RootOrdersItemLinesItem>;\n\}/,
+  );
+  assert.match(
+    ts,
+    /export interface RootOrdersItemBilling \{\n  plan: string;\n  seats\?: number;\n  trial\?: boolean;\n\}/,
+  );
   assert.match(ts, /export interface RootOrdersItemLinesItem \{\n  sku: string;\n  qty: number;\n  note\?: null;\n\}/);
   assert.match(ts, /export interface RootMixItem \{\n  a: string \| number;\n  b\?: boolean;\n\}/);
   assert.equal(ts, generateTypeScript(value));
@@ -88,12 +111,22 @@ test('TypeScript output supports root primitives, empty containers, quoted keys 
   assert.equal(generateTypeScript(true, { name: 'flag' }), 'export type Flag = boolean;\n');
   assert.equal(generateTypeScript([]), 'export type Root = Array<unknown>;\n');
   assert.equal(generateTypeScript({}), 'export interface Root {\n  [key: string]: unknown;\n}\n');
-  assert.match(generateTypeScript([{ a: 1 }], { name: 'items' }), /^export type Items = Array<ItemsItem>;\n\nexport interface ItemsItem \{/);
+  assert.match(
+    generateTypeScript([{ a: 1 }], { name: 'items' }),
+    /^export type Items = Array<ItemsItem>;\n\nexport interface ItemsItem \{/,
+  );
   assert.match(generateTypeScript({ a: 1 }, { name: '123' }), /^export interface T123 \{/);
-  const ts = generateTypeScript({
-    'first-name': 1, '123': true, '': null, __proto__: { polluted: 1 },
-    foo_bar: { a: 1 }, fooBar: { b: 2 },
-  }, { name: 'api response' });
+  const ts = generateTypeScript(
+    {
+      'first-name': 1,
+      123: true,
+      '': null,
+      __proto__: { polluted: 1 },
+      foo_bar: { a: 1 },
+      fooBar: { b: 2 },
+    },
+    { name: 'api response' },
+  );
   assert.match(ts, /^export interface ApiResponse \{/);
   assert.match(ts, /\n  "first-name": number;\n/);
   assert.match(ts, /\n  "123": boolean;\n/);
@@ -111,7 +144,8 @@ test('mergeTypes is order-stable and ignores unknown only when a concrete type e
   assert.deepEqual(mergeTypes({ kind: 'unknown' }, a), a);
   assert.deepEqual(mergeTypes(null, undefined), { kind: 'unknown' });
   assert.deepEqual(inferType([undefined, 'x', 1, 'x']), {
-    kind: 'array', element: { kind: 'union', variants: [{ kind: 'string' }, { kind: 'number' }] },
+    kind: 'array',
+    element: { kind: 'union', variants: [{ kind: 'string' }, { kind: 'number' }] },
   });
   const nested = generateTypeScript([{ value: null }, { value: { a: 1, b: 'x' } }, { value: { a: 2, c: true } }]);
   assert.match(nested, /\n  value: RootItemValue \| null;\n/);
@@ -120,7 +154,8 @@ test('mergeTypes is order-stable and ignores unknown only when a concrete type e
 
 test('JSON Schema uses draft 2020-12, required lists, $defs and nullable unions', () => {
   const value = {
-    id: 1, note: null,
+    id: 1,
+    note: null,
     tags: ['a', 1, null],
     rows: [
       { id: 1, value: null, nested: { a: 1, shared: 'x' } },
@@ -134,7 +169,8 @@ test('JSON Schema uses draft 2020-12, required lists, $defs and nullable unions'
   assert.deepEqual(schema.required, ['id', 'note', 'tags', 'rows', 'maybe']);
   assert.deepEqual(schema.properties.note, { type: 'null' });
   assert.deepEqual(schema.properties.tags, {
-    type: 'array', items: { type: ['string', 'number', 'null'] },
+    type: 'array',
+    items: { type: ['string', 'number', 'null'] },
   });
   assert.deepEqual(schema.properties.rows, { type: 'array', items: { $ref: '#/$defs/RootRowsItem' } });
   assert.deepEqual(schema.$defs.RootRowsItem.required, ['id', 'nested']);
@@ -157,7 +193,9 @@ test('JSON Schema handles primitive roots, empty containers, unknown values and 
   assert.deepEqual(schemaOf({}), { $schema: DIALECT, title: 'Root', type: 'object' });
   assert.deepEqual(schemaOf([{ a: 1 }]).$defs.RootItem.required, ['a']);
   assert.deepEqual(schemaOf([{ a: 1 }, {}]).$defs.RootItem, { type: 'object', properties: { a: { type: 'number' } } });
-  assert.deepEqual(schemaOf({ value: { a: 1 } }).$defs, { RootValue: { type: 'object', properties: { a: { type: 'number' } }, required: ['a'] } });
+  assert.deepEqual(schemaOf({ value: { a: 1 } }).$defs, {
+    RootValue: { type: 'object', properties: { a: { type: 'number' } }, required: ['a'] },
+  });
   assert.deepEqual(schemaOf('x', { name: 'api response' }), { $schema: DIALECT, title: 'ApiResponse', type: 'string' });
   assert.ok(generateJsonSchema({}).endsWith('\n'));
 });

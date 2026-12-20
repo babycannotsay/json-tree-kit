@@ -1,5 +1,9 @@
-﻿node_modules/
+node_modules/
 *.log
 .DS_Store
 *.tgz
+*.zip
 test.json
+
+# Generated large test fixtures
+samples/large/

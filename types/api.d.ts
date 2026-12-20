@@ -1,5 +1,5 @@
 /**
- * Public type declarations for json-tree-kit 0.1.0.
+ * Public type declarations for json-tree-kit 0.1.4.
  *
  * The package ships framework-neutral declarations: no dependency on
  * `@types/react` is required. Components are typed as callable components
@@ -69,11 +69,7 @@ export interface JsonTreeBodyProps extends Omit<JsonTreeViewProps, 'content'> {
 }
 
 export type JsonTreeComponent<P = {}> = (props: P) => any;
-export type JsonTreeCreateElement = (
-  type: any,
-  props?: any,
-  ...children: any[]
-) => any;
+export type JsonTreeCreateElement = (type: any, props?: any, ...children: any[]) => any;
 
 /** Minimal structural surface of React supplied to plugin `activate(core)`. */
 export interface JsonTreeReactLike {
@@ -107,9 +103,7 @@ export interface JsonTreeCloseRow {
   comma: boolean;
 }
 
-export type JsonTreeRow =
-  | (JsonTreeNode & { isClose?: never; closeOf?: never; comma?: never })
-  | JsonTreeCloseRow;
+export type JsonTreeRow = (JsonTreeNode & { isClose?: never; closeOf?: never; comma?: never }) | JsonTreeCloseRow;
 
 export interface JsonTreeLocation {
   line: number;
@@ -130,10 +124,7 @@ export type JsonTreeParseResult<T> =
 export type JsonTreeLocaleMessages = Record<string, Record<string, string>>;
 
 export interface JsonTreeLocaleService {
-  getLocale?: () =>
-    | { active?: string | null; [key: string]: unknown }
-    | null
-    | undefined;
+  getLocale?: () => { active?: string | null; [key: string]: unknown } | null | undefined;
 }
 
 export interface JsonTreeSelectionSnapshot {
@@ -280,10 +271,7 @@ export interface JsonTreePluginCore {
   [key: string]: unknown;
 }
 
-export type JsonTreePluginCleanup =
-  | void
-  | (() => void)
-  | { dispose(): void };
+export type JsonTreePluginCleanup = void | (() => void) | { dispose(): void };
 
 export type JsonTreePluginActivate = (core: JsonTreePluginCore) => JsonTreePluginCleanup;
 
@@ -297,9 +285,7 @@ export interface JsonTreePlugin {
 }
 
 export type JsonTreePluginFeature =
-  | JsonTreePlugin
-  | JsonTreePluginActivate
-  | { id?: string; owner?: string; activate: JsonTreePluginActivate };
+  JsonTreePlugin | JsonTreePluginActivate | { id?: string; owner?: string; activate: JsonTreePluginActivate };
 
 export interface JsonTreePluginRecord {
   id: string;
@@ -549,7 +535,7 @@ export function inferType(value: unknown): JsonTreeInferredType;
 /** Merge two inferred types. `unknown` is ignored when a concrete type is available. */
 export function mergeTypes(
   left: JsonTreeInferredType | null | undefined,
-  right: JsonTreeInferredType | null | undefined
+  right: JsonTreeInferredType | null | undefined,
 ): JsonTreeInferredType;
 /** Generate named TypeScript interfaces / type aliases. Missing fields become optional; `null` stays explicit. */
 export function generateTypeScript(value: unknown, options?: JsonTreeTypegenOptions): string;
@@ -560,7 +546,7 @@ export function buildTree(rootValue: unknown): JsonTreeModel;
 export function computeRows(
   tree: JsonTreeModel,
   expanded: ReadonlySet<number>,
-  openSet?: ReadonlySet<number> | null
+  openSet?: ReadonlySet<number> | null,
 ): JsonTreeRow[];
 export function defaultExpanded(tree?: JsonTreeModel | null): Set<number>;
 export function nodePath(tree: JsonTreeModel, node: JsonTreeNode): string;

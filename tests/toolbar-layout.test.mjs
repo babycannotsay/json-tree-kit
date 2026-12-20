@@ -26,14 +26,16 @@ function mount(content, props = {}, options = {}) {
   const viewer = createViewer(createJsonTree, options);
   disposeViewer = viewer.dispose;
   const View = viewer.SidebarJsonViewer;
-  return render(React.createElement(View, {
-    content: JSON.stringify(content),
-    path: `D:/tmp/toolbar-${mountSeq}.json`,
-    scope: { sessionId: `toolbar-${mountSeq}` },
-    mtimeMs: 1,
-    onReload: () => {},
-    ...props,
-  }));
+  return render(
+    React.createElement(View, {
+      content: JSON.stringify(content),
+      path: `D:/tmp/toolbar-${mountSeq}.json`,
+      scope: { sessionId: `toolbar-${mountSeq}` },
+      mtimeMs: 1,
+      onReload: () => {},
+      ...props,
+    }),
+  );
 }
 
 const toolbarOf = (container) => {
@@ -52,7 +54,10 @@ test('all views share one view switch and the toolbar survives table and source 
     assert.ok(group);
     return group;
   });
-  const labels = () => within(viewSwitch).getAllByRole('button').map((button) => button.getAttribute('data-mode'));
+  const labels = () =>
+    within(viewSwitch)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('data-mode'));
   const modeButton = (id) => container.querySelector(`[data-toolbar] .json-tree-kit-viewswitch [data-mode="${id}"]`);
   assert.deepEqual(labels(), ['tree', 'table', 'source', 'diff']);
   assert.equal(within(viewSwitch).getByRole('button', { name: 'Tree' }).getAttribute('aria-pressed'), 'true');
@@ -103,7 +108,8 @@ test('filter and JSONPath share one slot switch and keep their own inputs', asyn
   });
   assert.equal(filterToggle.getAttribute('aria-pressed'), 'true');
   const dock = container.querySelector('[data-result-dock]');
-  const tabIds = () => Array.from(dock.querySelectorAll('[data-result-tab]')).map((tab) => tab.getAttribute('data-result-tab'));
+  const tabIds = () =>
+    Array.from(dock.querySelectorAll('[data-result-tab]')).map((tab) => tab.getAttribute('data-result-tab'));
   const tabsBefore = tabIds();
   assert.deepEqual(tabsBefore, ['strings', 'query', 'typegen', 'search']);
   const searchTab = dock.querySelector('[data-result-tab="search"]');
@@ -186,7 +192,11 @@ test('compact toolbars move collapsible tree tools into More and keep core actio
     window.dispatchEvent(new Event('resize'));
   });
   await waitFor(() => assert.equal(toolbar.getAttribute('data-toolbar-layout'), 'compact'));
-  assert.equal(Boolean(toolbar.querySelector('[data-group="tree"]')), false, 'collapsible tree tools leave the compact main bar');
+  assert.equal(
+    Boolean(toolbar.querySelector('[data-group="tree"]')),
+    false,
+    'collapsible tree tools leave the compact main bar',
+  );
   const actions = toolbar.querySelector('[data-group="actions"]');
   assert.ok(actions.querySelector('[data-export-toggle]'));
   assert.ok(actions.querySelector('[data-paste-json]'));
@@ -229,8 +239,11 @@ test('plugin toolbar metadata controls placement, order and compact collapsing',
   assert.match(firstButton.getAttribute('aria-label') || firstButton.textContent, /Custom first action/);
   const treeGroup = toolbar.querySelector('[data-group="tree"]');
   const labels = Array.from(treeGroup.querySelectorAll('button')).map((button) => button.textContent);
-  assert.ok(labels.findIndex((label) => /Custom collapsible tool/.test(label)) < labels.findIndex((label) => /Sort keys/.test(label)),
-    'order 15 should place the custom tool before sort-keys at order 20');
+  assert.ok(
+    labels.findIndex((label) => /Custom collapsible tool/.test(label)) <
+      labels.findIndex((label) => /Sort keys/.test(label)),
+    'order 15 should place the custom tool before sort-keys at order 20',
+  );
 
   act(() => {
     window.innerWidth = 500;
@@ -248,7 +261,9 @@ test('plugin core setFindMode reveals the shared Find bar and enterView reaches 
   let capturedCore = null;
   const plugin = {
     id: 'toolbar-core-bridge-test',
-    activate(core) { capturedCore = core; },
+    activate(core) {
+      capturedCore = core;
+    },
   };
   const { container } = mount([{ id: 9 }], {}, { extraPlugins: [plugin] });
   await screen.findByRole('tree');
@@ -265,7 +280,12 @@ test('plugin core setFindMode reveals the shared Find bar and enterView reaches 
   assert.equal(capturedCore.setFindMode('search'), true);
   assert.equal(capturedCore.setFindMode('bogus'), false);
   assert.equal(capturedCore.enterView('source'), true);
-  await waitFor(() => assert.equal(toolbar.querySelector('.json-tree-kit-viewswitch [data-mode="source"]').getAttribute('aria-pressed'), 'true'));
+  await waitFor(() =>
+    assert.equal(
+      toolbar.querySelector('.json-tree-kit-viewswitch [data-mode="source"]').getAttribute('aria-pressed'),
+      'true',
+    ),
+  );
   assert.equal(Boolean(container.querySelector('[data-toolbar]')), true);
   assert.equal(capturedCore.enterView('missing-view'), false);
 });
@@ -288,7 +308,9 @@ test('iconless custom modes and toolbar actions keep their labels visible in com
         order: 50,
         collapsible: false,
         label: 'Iconless action',
-        onClick: () => { actionClicks += 1; },
+        onClick: () => {
+          actionClicks += 1;
+        },
       });
     },
   };
@@ -318,9 +340,15 @@ test('iconless custom modes and toolbar actions keep their labels visible in com
       window.innerWidth = width;
       window.dispatchEvent(new Event('resize'));
     });
-    await waitFor(() => assert.equal(toolbar.getAttribute('data-toolbar-layout'), width === 800 ? 'medium' : 'compact'));
+    await waitFor(() =>
+      assert.equal(toolbar.getAttribute('data-toolbar-layout'), width === 800 ? 'medium' : 'compact'),
+    );
     assert.notEqual(window.getComputedStyle(sourceLabel).display, 'none', `source label stays visible at ${width}px`);
-    assert.notEqual(window.getComputedStyle(actionButton.querySelector('.json-tree-kit-btn-label')).display, 'none', `action label stays visible at ${width}px`);
+    assert.notEqual(
+      window.getComputedStyle(actionButton.querySelector('.json-tree-kit-btn-label')).display,
+      'none',
+      `action label stays visible at ${width}px`,
+    );
   }
 
   fireEvent.click(sourceButton);

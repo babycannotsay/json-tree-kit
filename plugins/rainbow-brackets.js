@@ -2,7 +2,10 @@
 export default {
   id: 'rainbow-brackets',
   title: { zh: '彩虹括号', en: 'Rainbow brackets' },
-  description: { zh: '按嵌套层级给树视图和表格详情中的花括号、方括号着色，成对开闭的括号颜色相同', en: 'Colours curly and square brackets by nesting depth in the tree view and table details, so matching open/close pairs share a colour' },
+  description: {
+    zh: '按嵌套层级给树视图和表格详情中的花括号、方括号着色，成对开闭的括号颜色相同',
+    en: 'Colours curly and square brackets by nesting depth in the tree view and table details, so matching open/close pairs share a colour',
+  },
   activate(core) {
     const C = core.prefix;
     const LIGHT = ['#e45649', '#b76b00', '#2f8f3f', '#0b72b5', '#9c3fb0', '#00838f'];
@@ -28,7 +31,11 @@ export default {
 
     const stopStyles = core.styles.add(rules.join('\n'));
     return () => {
-      try { stopStyles(); } catch (error) { /* ignore */ }
+      try {
+        stopStyles();
+      } catch (error) {
+        /* ignore */
+      }
     };
   },
 };

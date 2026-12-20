@@ -1,0 +1,324 @@
+{
+  "generatedAt": "2026-12-20T11:56:22.814Z",
+  "node": "v24.19.0",
+  "platform": "win32 x64",
+  "iterationsNote": "median unless noted; gc() before each run",
+  "results": [
+    {
+      "name": "records-20k (280k nodes)",
+      "bytes": 4407827,
+      "jsonl": false,
+      "phases": {
+        "parse": {
+          "label": "parse",
+          "ms": 13.4,
+          "runs": [13.6, 13.4, 12.4]
+        },
+        "buildTree": {
+          "label": "buildTree",
+          "ms": 45,
+          "runs": [54.2, 45, 39.5]
+        },
+        "buildSourceMap": {
+          "label": "buildSourceMap",
+          "ms": 118,
+          "runs": [118.9, 118, 111.9]
+        },
+        "findSourceOffset": {
+          "label": "findSourceOffset",
+          "ms": 10.4,
+          "runs": [10.4, 11, 7.5]
+        },
+        "defaultRows": {
+          "label": "computeRows(default)",
+          "ms": 2.8,
+          "runs": [2.8, 3, 1.2]
+        },
+        "expandAllRows": {
+          "label": "computeRows(expand all)",
+          "ms": 13,
+          "runs": [12.3, 13.2, 13]
+        },
+        "buildTableModel": {
+          "label": "buildTableModel",
+          "ms": 46.6,
+          "runs": [44.3, 50.4, 46.6]
+        },
+        "tableSort": {
+          "label": "sortTableRows",
+          "ms": 4.5,
+          "runs": [4.5, 5, 3.7]
+        },
+        "tableFilter": {
+          "label": "filterTableRows",
+          "ms": 4.7,
+          "runs": [5.3, 4.7, 3.7]
+        },
+        "searchScan": {
+          "label": "searchScan",
+          "ms": 17.3,
+          "runs": [17.5, 17.1]
+        }
+      },
+      "root": "array[20000]",
+      "nodes": 280001,
+      "containerNodes": 60001,
+      "locate": {
+        "path": "[19979].latencyMs",
+        "offset": 4403354
+      },
+      "expandedRows": 340002,
+      "table": {
+        "columns": 9,
+        "rows": 20000,
+        "truncated": false,
+        "sortKey": "p:[\"id\"]",
+        "sortedFilteredRows": 6878
+      },
+      "search": {
+        "query": "info",
+        "matches": 6667
+      },
+      "treeHeapMB": 73.2,
+      "structuredCloneTreeMs": 401.8,
+      "structuredCloneNodes": 280001,
+      "totalMs": 1779
+    },
+    {
+      "name": "array-100k synthetic (existing test)",
+      "bytes": 3577781,
+      "jsonl": false,
+      "phases": {
+        "parse": {
+          "label": "parse",
+          "ms": 19.7,
+          "runs": [20.1, 19.4, 19.7]
+        },
+        "buildTree": {
+          "label": "buildTree",
+          "ms": 69.3,
+          "runs": [67.5, 69.3, 70.1]
+        },
+        "buildSourceMap": {
+          "label": "buildSourceMap",
+          "ms": 170.8,
+          "runs": [170.8, 180.8, 161.5]
+        },
+        "findSourceOffset": {
+          "label": "findSourceOffset",
+          "ms": 11,
+          "runs": [15.2, 9.8, 11]
+        },
+        "defaultRows": {
+          "label": "computeRows(default)",
+          "ms": 5,
+          "runs": [5.7, 5, 4.7]
+        },
+        "expandAllRows": {
+          "label": "computeRows(expand all)",
+          "ms": 47.8,
+          "runs": [48, 47.8, 45.5]
+        },
+        "buildTableModel": {
+          "label": "buildTableModel",
+          "ms": 59.7,
+          "runs": [57.5, 59.7, 64.7]
+        },
+        "tableSort": {
+          "label": "sortTableRows",
+          "ms": 9.6,
+          "runs": [9.6, 9.9, 8.9]
+        },
+        "tableFilter": {
+          "label": "filterTableRows",
+          "ms": 8.6,
+          "runs": [8.6, 8.7, 8.5]
+        },
+        "searchScan": {
+          "label": "searchScan",
+          "ms": 24.4,
+          "runs": [21.4, 27.4]
+        }
+      },
+      "root": "array[100000]",
+      "nodes": 400001,
+      "containerNodes": 200001,
+      "locate": {
+        "path": "[99899].nested.deep",
+        "offset": 3574166
+      },
+      "expandedRows": 600002,
+      "table": {
+        "columns": 2,
+        "rows": 100000,
+        "truncated": false,
+        "sortKey": "p:[\"i\"]",
+        "sortedFilteredRows": 40951
+      },
+      "search": {
+        "query": "999",
+        "matches": 840
+      },
+      "treeHeapMB": 150.5,
+      "structuredCloneTreeMs": 645.8,
+      "structuredCloneNodes": 400001,
+      "totalMs": 2802
+    },
+    {
+      "name": "records-100k (1.4M nodes)",
+      "bytes": 22194674,
+      "jsonl": false,
+      "phases": {
+        "parse": {
+          "label": "parse",
+          "ms": 62.7,
+          "runs": [61.9, 65.1, 62.7]
+        },
+        "buildTree": {
+          "label": "buildTree",
+          "ms": 220.5,
+          "runs": [207.1, 261.5, 220.5]
+        },
+        "buildSourceMap": {
+          "label": "buildSourceMap",
+          "ms": 897.1,
+          "runs": [902.9, 897.1, 879.4]
+        },
+        "findSourceOffset": {
+          "label": "findSourceOffset",
+          "ms": 36.2,
+          "runs": [35, 37.4, 36.2]
+        },
+        "defaultRows": {
+          "label": "computeRows(default)",
+          "ms": 8.6,
+          "runs": [11.5, 8.6, 5.9]
+        },
+        "expandAllRows": {
+          "label": "computeRows(expand all)",
+          "ms": 112.4,
+          "runs": [112.4, 112.9, 95.2]
+        },
+        "buildTableModel": {
+          "label": "buildTableModel",
+          "ms": 404.1,
+          "runs": [404.1, 414.1, 395.2]
+        },
+        "tableSort": {
+          "label": "sortTableRows",
+          "ms": 24.1,
+          "runs": [23.9, 24.3, 24.1]
+        },
+        "tableFilter": {
+          "label": "filterTableRows",
+          "ms": 20.7,
+          "runs": [20.7, 20.7, 20.3]
+        },
+        "searchScan": {
+          "label": "searchScan",
+          "ms": 89.4,
+          "runs": [90.8, 88]
+        }
+      },
+      "root": "array[100000]",
+      "nodes": 1400001,
+      "containerNodes": 300001,
+      "locate": {
+        "path": "[99899].latencyMs",
+        "offset": 22172374
+      },
+      "expandedRows": 1700002,
+      "table": {
+        "columns": 9,
+        "rows": 100000,
+        "truncated": false,
+        "sortKey": "p:[\"id\"]",
+        "sortedFilteredRows": 40951
+      },
+      "search": {
+        "query": "info",
+        "matches": 33334
+      },
+      "treeHeapMB": 327.1,
+      "totalMs": 7238
+    },
+    {
+      "name": "jsonl-100k (700k nodes)",
+      "bytes": 15039112,
+      "jsonl": true,
+      "phases": {
+        "parse": {
+          "label": "parse",
+          "ms": 49.2,
+          "runs": [50.9, 45.9, 49.2]
+        },
+        "buildTree": {
+          "label": "buildTree",
+          "ms": 101.2,
+          "runs": [101, 101.2, 118.8]
+        },
+        "buildSourceMap": {
+          "label": "buildSourceMap",
+          "ms": 372.5,
+          "runs": [376.3, 372.5, 365.6]
+        },
+        "findSourceOffset": {
+          "label": "findSourceOffset",
+          "ms": 8.4,
+          "runs": [8.8, 8.4, 3.9]
+        },
+        "defaultRows": {
+          "label": "computeRows(default)",
+          "ms": 6.3,
+          "runs": [6.5, 3.2, 6.3]
+        },
+        "expandAllRows": {
+          "label": "computeRows(expand all)",
+          "ms": 35.3,
+          "runs": [36.1, 35.3, 34]
+        },
+        "buildTableModel": {
+          "label": "buildTableModel",
+          "ms": 202.2,
+          "runs": [210.4, 202.2, 190.2]
+        },
+        "tableSort": {
+          "label": "sortTableRows",
+          "ms": 12.1,
+          "runs": [10.1, 12.1, 12.4]
+        },
+        "tableFilter": {
+          "label": "filterTableRows",
+          "ms": 12.5,
+          "runs": [12.5, 12.4, 12.7]
+        },
+        "searchScan": {
+          "label": "searchScan",
+          "ms": 54.1,
+          "runs": [54.1, 54.1]
+        }
+      },
+      "root": "array[100000]",
+      "nodes": 700001,
+      "containerNodes": 100001,
+      "locate": {
+        "path": "[99899].latencyMs",
+        "offset": 15024013
+      },
+      "expandedRows": 800002,
+      "table": {
+        "columns": 6,
+        "rows": 100000,
+        "truncated": false,
+        "sortKey": "p:[\"id\"]",
+        "sortedFilteredRows": 40951
+      },
+      "search": {
+        "query": "info",
+        "matches": 33334
+      },
+      "treeHeapMB": 162.2,
+      "totalMs": 3484
+    }
+  ]
+}

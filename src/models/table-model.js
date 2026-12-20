@@ -69,10 +69,10 @@ function buildColumn(path) {
 }
 
 export function buildTableModel(tree, arrayNode, options) {
-  const maxDepth = options && Number.isInteger(options.maxDepth) && options.maxDepth > 0
-    ? options.maxDepth : TABLE_MAX_DEPTH;
-  const maxColumns = options && Number.isInteger(options.maxColumns) && options.maxColumns > 0
-    ? options.maxColumns : TABLE_MAX_COLUMNS;
+  const maxDepth =
+    options && Number.isInteger(options.maxDepth) && options.maxDepth > 0 ? options.maxDepth : TABLE_MAX_DEPTH;
+  const maxColumns =
+    options && Number.isInteger(options.maxColumns) && options.maxColumns > 0 ? options.maxColumns : TABLE_MAX_COLUMNS;
   const rowIds = (arrayNode && arrayNode.childIds) || [];
   const root = { path: [], children: new Map() };
 
@@ -173,9 +173,14 @@ export function tableSortValue(node) {
   if (node.kind === 'boolean') return { missing: false, type: 2, value: node.value ? 1 : 0 };
   if (node.kind === 'null') return { missing: false, type: 3, value: '' };
   if (node.kind === 'array' || node.kind === 'object') {
-    const count = node.kind === 'array'
-      ? (Array.isArray(node.value) ? node.value.length : 0)
-      : (node.value && typeof node.value === 'object' ? Object.keys(node.value).length : 0);
+    const count =
+      node.kind === 'array'
+        ? Array.isArray(node.value)
+          ? node.value.length
+          : 0
+        : node.value && typeof node.value === 'object'
+          ? Object.keys(node.value).length
+          : 0;
     return { missing: false, type: node.kind === 'array' ? 5 : 6, value: count };
   }
   const text = node.kind === 'string' ? JSON.stringify(node.value) : String(node.value);
@@ -286,19 +291,19 @@ function delimitedTableCell(value, delimiter) {
    its effective column order, including pinned-first order. */
 export function serializeTableRows(rows, columns, format) {
   const delimiter = format === 'tsv' ? '\t' : ',';
-  const list = (columns || []).map((column) => (
-    typeof column === 'string' ? { id: column, label: column } : column
-  )).filter(Boolean);
+  const list = (columns || [])
+    .map((column) => (typeof column === 'string' ? { id: column, label: column } : column))
+    .filter(Boolean);
   if (list.length === 0) return '';
-  const lines = [list.map((column) => delimitedTableCell(
-    column.label != null ? column.label : column.id,
-    delimiter,
-  )).join(delimiter)];
-  for (const row of (rows || [])) {
-    lines.push(list.map((column) => delimitedTableCell(
-      tableExportCell(rowCell(row, column.id)),
-      delimiter,
-    )).join(delimiter));
+  const lines = [
+    list
+      .map((column) => delimitedTableCell(column.label != null ? column.label : column.id, delimiter))
+      .join(delimiter),
+  ];
+  for (const row of rows || []) {
+    lines.push(
+      list.map((column) => delimitedTableCell(tableExportCell(rowCell(row, column.id)), delimiter)).join(delimiter),
+    );
   }
   return lines.join('\n');
 }
@@ -316,8 +321,7 @@ export function normalizeTableLayout(raw, columns) {
     const id = rawPinned[i];
     if (available.has(id)) pinnedSet.add(id);
   }
-  const finalOrder = order.filter((id) => pinnedSet.has(id))
-    .concat(order.filter((id) => !pinnedSet.has(id)));
+  const finalOrder = order.filter((id) => pinnedSet.has(id)).concat(order.filter((id) => !pinnedSet.has(id)));
   const pinned = finalOrder.filter((id) => pinnedSet.has(id));
   const widths = {};
   const rawWidths = raw.widths;

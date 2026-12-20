@@ -60,9 +60,7 @@ export function mergeTypes(left, right) {
   for (const variant of variants) {
     if (variant.kind === 'unknown') continue;
     if (variant.kind === 'array') {
-      array = array
-        ? { kind: 'array', element: mergeTypes(array.element, variant.element) }
-        : variant;
+      array = array ? { kind: 'array', element: mergeTypes(array.element, variant.element) } : variant;
     } else if (variant.kind === 'object') {
       object = object ? mergeObjects(object, variant) : variant;
     } else {
@@ -79,12 +77,18 @@ export function mergeTypes(left, right) {
 }
 
 function words(raw) {
-  return String(raw).replace(/[^A-Za-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+  return String(raw)
+    .replace(/[^A-Za-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
 }
 
 /** Convert arbitrary text into a safe PascalCase TypeScript identifier stem. */
 export function toTypeName(raw, fallback = 'Root') {
-  let name = words(raw).map((word) => word[0].toUpperCase() + word.slice(1)).join('');
+  let name = words(raw)
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join('');
   if (!name) name = fallback;
   if (/^[0-9]/.test(name)) name = 'T' + name;
   return name;
@@ -110,7 +114,10 @@ function planTypes(rootType, rawName) {
       names.set(type, name);
       definitions.push({ name, node: type });
       for (const field of type.fields) {
-        const part = words(field.key).map((word) => word[0].toUpperCase() + word.slice(1)).join('') || 'Field';
+        const part =
+          words(field.key)
+            .map((word) => word[0].toUpperCase() + word.slice(1))
+            .join('') || 'Field';
         visit(field.type, name + part);
       }
     } else if (type.kind === 'array') {
@@ -125,7 +132,10 @@ function planTypes(rootType, rawName) {
     names.set(rootType, rootName);
     definitions.push({ name: rootName, node: rootType });
     for (const field of rootType.fields) {
-      const part = words(field.key).map((word) => word[0].toUpperCase() + word.slice(1)).join('') || 'Field';
+      const part =
+        words(field.key)
+          .map((word) => word[0].toUpperCase() + word.slice(1))
+          .join('') || 'Field';
       visit(field.type, rootName + part);
     }
   } else {
@@ -192,7 +202,8 @@ function schemaType(type, plan, inline) {
       return { type: 'array', items: schemaType(type.element, plan, false) };
     case 'union': {
       const primitive = type.variants.every((variant) =>
-        ['string', 'number', 'boolean', 'null'].includes(variant.kind));
+        ['string', 'number', 'boolean', 'null'].includes(variant.kind),
+      );
       if (primitive) return { type: type.variants.map((variant) => variant.kind) };
       return { anyOf: type.variants.map((variant) => schemaType(variant, plan, false)) };
     }

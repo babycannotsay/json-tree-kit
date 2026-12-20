@@ -16,8 +16,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 const SELF = 'dom-assertion-hygiene.test.mjs';
 const testsDir = new URL('.', import.meta.url);
 
-const DOM_LOOKUP = /querySelector(?:All)?|query(?:All)?By\w*|get(?:All)?By\w*|find(?:All)?By\w*|activeElement|nextElementSibling|previousElementSibling|firstElementChild|lastElementChild|parentElement/;
-const PRIMITIVE_RESULT = /\.(?:hidden|disabled|checked|textContent|innerHTML|value|tabIndex|length|tagName|nodeName|selected|open|id|className|type|name)\b|(?:getAttribute|hasAttribute|contains|includes|match|startsWith|endsWith)\(/;
+const DOM_LOOKUP =
+  /querySelector(?:All)?|query(?:All)?By\w*|get(?:All)?By\w*|find(?:All)?By\w*|activeElement|nextElementSibling|previousElementSibling|firstElementChild|lastElementChild|parentElement/;
+const PRIMITIVE_RESULT =
+  /\.(?:hidden|disabled|checked|textContent|innerHTML|value|tabIndex|length|tagName|nodeName|selected|open|id|className|type|name)\b|(?:getAttribute|hasAttribute|contains|includes|match|startsWith|endsWith)\(/;
 const LITERAL = /^(?:'[^']*'|"[^"]*"|`[^`]*`|true|false|null|undefined|-?\d[\d.]*)$/;
 
 function assertCalls(source) {
@@ -88,7 +90,8 @@ test('DOM assertions compare booleans instead of serializing jsdom element trees
     for (const call of assertCalls(source)) {
       const [actual, expected] = topLevelArgs(call.text);
       if (!actual || !expected || !DOM_LOOKUP.test(actual)) continue;
-      if (PRIMITIVE_RESULT.test(actual) || /^(?:Boolean|String|Number)\(/.test(actual) || /===|!==/.test(actual)) continue;
+      if (PRIMITIVE_RESULT.test(actual) || /^(?:Boolean|String|Number)\(/.test(actual) || /===|!==/.test(actual))
+        continue;
       // A DOM lookup directly against null/undefined or another DOM value can
       // stringify a React-owned jsdom node when the assertion fails.
       if (/^(?:null|undefined)$/.test(expected) || !LITERAL.test(expected)) {

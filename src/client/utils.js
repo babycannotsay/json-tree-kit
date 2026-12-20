@@ -1,31 +1,49 @@
 /* Browser-safe helpers: glyphs, per-document UI state, clipboard and error text. */
 import React from 'react';
-import { decodeStoredExpansion } from '../models/tree-model.js';
+import { decodeStoredExpansion, encodeStoredExpansion } from '../models/tree-model.js';
 
 const h = React.createElement;
 
 function chevron() {
-  return h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
+  return h(
+    'svg',
+    { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
     h('path', {
       d: 'M4.5 2.5 8 6l-3.5 3.5',
-      stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round',
-    }));
+      stroke: 'currentColor',
+      strokeWidth: 1.4,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+    }),
+  );
 }
 
 function expandGlyph() {
-  return h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
+  return h(
+    'svg',
+    { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
     h('path', {
       d: 'M2 4.5 6 8l4-3.5',
-      stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round',
-    }));
+      stroke: 'currentColor',
+      strokeWidth: 1.4,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+    }),
+  );
 }
 
 function collapseGlyph() {
-  return h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
+  return h(
+    'svg',
+    { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
     h('path', {
       d: 'M2 7.5 6 4l4 3.5',
-      stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round',
-    }));
+      stroke: 'currentColor',
+      strokeWidth: 1.4,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+    }),
+  );
 }
 
 /* ------------------------------------------------------------------- rows */
@@ -66,7 +84,9 @@ function writeStored(key, openIds) {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
     window.localStorage.setItem(key, encodeStoredExpansion(openIds, 5000));
-  } catch (error) { /* a full or blocked store must not break the viewer */ }
+  } catch (error) {
+    /* a full or blocked store must not break the viewer */
+  }
 }
 
 function copyText(text) {
@@ -75,7 +95,9 @@ function copyText(text) {
       navigator.clipboard.writeText(text);
       return true;
     }
-  } catch (error) { /* fall through to the legacy path */ }
+  } catch (error) {
+    /* fall through to the legacy path */
+  }
   try {
     if (typeof document === 'undefined' || !document.body) return false;
     const area = document.createElement('textarea');

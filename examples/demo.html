@@ -1,247 +1,401 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>json-tree-kit · Standalone HTML Demo</title>
-<style>
-  :root { color-scheme: light dark; font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #f3f5f8; color: #1f2329; min-height: 100vh; }
-  body[data-theme="dark"] { background: #17181b; color: #e6e8ec; }
-  .page { display: flex; flex-direction: column; gap: 10px; width: 100%; height: 100vh; height: 100dvh; padding: 10px 12px 12px; }
-  .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-  .head h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
-  .head p { margin: 0; font-size: 12px; color: #6b7280; }
-  body[data-theme="dark"] .head p { color: #9aa1ad; }
-  .card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; background: #fff; border: 1px solid #dfe3ea; border-radius: 12px; box-shadow: 0 6px 24px rgba(15, 23, 42, .06); overflow: hidden; }
-  body[data-theme="dark"] .card { background: #1e1f22; border-color: #353840; box-shadow: 0 8px 28px rgba(0, 0, 0, .35); }
-  .bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid #e6e9ef; background: #fafbfc; }
-  body[data-theme="dark"] .bar { background: #232529; border-color: #353840; }
-  .bar label { font-size: 12px; color: #5b6472; display: inline-flex; align-items: center; gap: 5px; }
-  body[data-theme="dark"] .bar label { color: #aeb5c0; }
-  .bar select, .bar button { font: inherit; font-size: 12px; border: 1px solid #cfd5df; border-radius: 6px; background: #fff; color: inherit; padding: 5px 9px; }
-  body[data-theme="dark"] .bar select, body[data-theme="dark"] .bar button { background: #2a2d33; border-color: #444955; }
-  .bar button { cursor: pointer; }
-  .bar button:hover { border-color: #3b6ef5; color: #3b6ef5; }
-  .file-btn { position: relative; overflow: hidden; }
-  .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  .status { margin-left: auto; font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; }
-  body[data-theme="dark"] .status { color: #9aa1ad; }
-  #viewer { flex: 1 1 auto; min-height: 0; }
-  code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; background: rgba(127,127,127,.12); padding: 1px 5px; border-radius: 4px; }
-</style>
-</head>
-<body data-theme="light">
-<div class="page">
-  <div class="head">
-    <h1>json-tree-kit</h1>
-    <p id="subtitle">独立 JSON / JSONL 树查看器 · 单个 IIFE bundle 即可嵌入任意 HTML</p>
-  </div>
-  <div class="card">
-    <div class="bar">
-      <span class="file-btn"><button type="button" id="fileBtn">打开 JSON 文件</button><input id="fileInput" type="file" accept=".json,.jsonc,.json5,.jsonl,.ndjson,application/json,text/plain"></span>
-      <label><span id="sampleLabel">示例</span>
-        <select id="sampleSelect">
-          <option value="object">嵌套对象 / 数组</option>
-          <option value="table">对象数组（表格视图）</option>
-          <option value="jsonl">JSONL 文本</option>
-          <option value="strings">字符串解析（Base64 / URL / 转义 / 时间等）</option>
-        </select>
-      </label>
-      <label><span id="themeLabel">主题</span>
-        <select id="themeSelect">
-          <option value="auto">跟随系统</option>
-          <option value="light">浅色</option>
-          <option value="dark">深色</option>
-        </select>
-      </label>
-      <label><span id="langLabel">语言</span>
-        <select id="langSelect">
-          <option value="auto">自动</option>
-          <option value="zh">中文</option>
-          <option value="en">English</option>
-        </select>
-      </label>
-      <span class="status" id="status"></span>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>json-tree-kit · Standalone HTML Demo</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f5f8;
+        color: #1f2329;
+        min-height: 100vh;
+      }
+      body[data-theme='dark'] {
+        background: #17181b;
+        color: #e6e8ec;
+      }
+      .page {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        padding: 10px 12px 12px;
+      }
+      .head {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .head h1 {
+        font-size: 18px;
+        margin: 0;
+        letter-spacing: 0.2px;
+      }
+      .head p {
+        margin: 0;
+        font-size: 12px;
+        color: #6b7280;
+      }
+      body[data-theme='dark'] .head p {
+        color: #9aa1ad;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        background: #fff;
+        border: 1px solid #dfe3ea;
+        border-radius: 12px;
+        box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+      }
+      body[data-theme='dark'] .card {
+        background: #1e1f22;
+        border-color: #353840;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 10px 12px;
+        border-bottom: 1px solid #e6e9ef;
+        background: #fafbfc;
+      }
+      body[data-theme='dark'] .bar {
+        background: #232529;
+        border-color: #353840;
+      }
+      .bar label {
+        font-size: 12px;
+        color: #5b6472;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      body[data-theme='dark'] .bar label {
+        color: #aeb5c0;
+      }
+      .bar select,
+      .bar button {
+        font: inherit;
+        font-size: 12px;
+        border: 1px solid #cfd5df;
+        border-radius: 6px;
+        background: #fff;
+        color: inherit;
+        padding: 5px 9px;
+      }
+      body[data-theme='dark'] .bar select,
+      body[data-theme='dark'] .bar button {
+        background: #2a2d33;
+        border-color: #444955;
+      }
+      .bar button {
+        cursor: pointer;
+      }
+      .bar button:hover {
+        border-color: #3b6ef5;
+        color: #3b6ef5;
+      }
+      .file-btn {
+        position: relative;
+        overflow: hidden;
+      }
+      .file-btn input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .status {
+        margin-left: auto;
+        font-size: 12px;
+        color: #6b7280;
+        font-variant-numeric: tabular-nums;
+      }
+      body[data-theme='dark'] .status {
+        color: #9aa1ad;
+      }
+      #viewer {
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 11.5px;
+        background: rgba(127, 127, 127, 0.12);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body data-theme="light">
+    <div class="page">
+      <div class="head">
+        <h1>json-tree-kit</h1>
+        <p id="subtitle">独立 JSON / JSONL 树查看器 · 单个 IIFE bundle 即可嵌入任意 HTML</p>
+      </div>
+      <div class="card">
+        <div class="bar">
+          <span class="file-btn"
+            ><button type="button" id="fileBtn">打开 JSON 文件</button
+            ><input id="fileInput" type="file" accept=".json,.jsonc,.json5,.jsonl,.ndjson,application/json,text/plain"
+          /></span>
+          <label
+            ><span id="sampleLabel">示例</span>
+            <select id="sampleSelect">
+              <option value="object">嵌套对象 / 数组</option>
+              <option value="table">对象数组（表格视图）</option>
+              <option value="jsonl">JSONL 文本</option>
+              <option value="strings">字符串解析（Base64 / URL / 转义 / 时间等）</option>
+            </select>
+          </label>
+          <label
+            ><span id="themeLabel">主题</span>
+            <select id="themeSelect">
+              <option value="auto">跟随系统</option>
+              <option value="light">浅色</option>
+              <option value="dark">深色</option>
+            </select>
+          </label>
+          <label
+            ><span id="langLabel">语言</span>
+            <select id="langSelect">
+              <option value="auto">自动</option>
+              <option value="zh">中文</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <span class="status" id="status"></span>
+        </div>
+        <div id="viewer"></div>
+      </div>
     </div>
-    <div id="viewer"></div>
-  </div>
-</div>
-<script src="../dist/json-tree-kit.iife.js"></script>
-<script>
-(function () {
-  'use strict';
-  if (!window.JsonTreeKit || typeof window.JsonTreeKit.createJsonTree !== 'function') {
-    document.getElementById('viewer').textContent = '加载 ../dist/json-tree-kit.iife.js 失败';
-    return;
-  }
+    <script src="../dist/json-tree-kit.iife.js"></script>
+    <script>
+      (function () {
+        'use strict';
+        if (!window.JsonTreeKit || typeof window.JsonTreeKit.createJsonTree !== 'function') {
+          document.getElementById('viewer').textContent = '加载 ../dist/json-tree-kit.iife.js 失败';
+          return;
+        }
 
-  var SAMPLES = {
-    object: {
-      name: 'samples/nested.json',
-      data: {
-        project: 'json-tree-kit',
-        version: '0.1.0',
-        features: ['tree view', 'table view', 'search', 'jsonpath', 'export', 'diff', 'schema'],
-        nested: {
-          deep: { level: 3, flags: [true, false, null], ratio: 0.75 },
-          message: 'Hello, JSON Tree!',
-          unicode: '中文 / 日本語 / 한국어'
-        },
-        users: [
-          { id: 1, name: 'Alice', roles: ['admin', 'dev'], active: true },
-          { id: 2, name: 'Bob', roles: ['viewer'], active: false }
-        ]
-      }
-    },
-    table: {
-      name: 'samples/table.json',
-      data: {
-        title: '对象数组可在表格视图中展开',
-        items: [
-          { id: 'A-1', name: 'Widget', price: 12.5, tags: ['a', 'b'], meta: { stock: 8, color: 'red' } },
-          { id: 'A-2', name: 'Gadget', price: 99, tags: ['c'], meta: { stock: 0, color: 'blue' } },
-          { id: 'A-3', name: 'Thing', price: 3, tags: [], meta: { stock: 21, color: 'green' } }
-        ]
-      }
-    },
-    jsonl: {
-      name: 'samples/events.jsonl',
-      text: '{"id":1,"type":"click","path":"/home"}\n{"id":2,"type":"view","path":"/docs"}\n{"id":3,"type":"click","path":"/pricing"}\n'
-    },
-    strings: {
-      name: 'samples/strings-example.json',
-      data: {
-        base64_hello: '5L2g5aW9',
-        base64_json: 'eyJoZWxsbyI6IndvcmxkIn0=',
-        url_encoded: 'https://example.com/search?q=json%20tree&lang=zh-CN&city=%E5%8C%97%E4%BA%AC',
-        unix_seconds: 1700000000,
-        unix_milliseconds: 1700000000000,
-        unix_seconds_text: '1700000000',
-        iso_time: '2026-12-19T14:20:00+08:00',
-        iso_date: '2026-12-19',
-        jwt: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6Iua1i-ivleeUqOaItyIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoyMDAwMDAwMDAwfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
-        embedded_json_text: '{"name":"Alice","roles":["admin","editor"],"active":true}',
-        escaped_json_text: '{\\"name\\":\\"Alice\\",\\"roles\\":[\\"admin\\",\\"editor\\"],\\"active\\":true}',
-        double_encoded_json: '"{\\"a\\":1}"',
-        unicode_escaped_text: '\\u4f60\\u597d',
-        html_entities: '&lt;div class=&quot;card&quot;&gt;Tom &amp; Jerry&#33;&lt;/div&gt;',
-        hex_utf8: 'E4BDA0E5A5BD',
-        hex_json: '7b2268656c6c6f223a22776f726c64227d',
-        unix_microseconds_text: '1700000000123456',
-        unix_nanoseconds_text: '1700000000123456789',
-        iso_compact: '20261219T142000+0800',
-        iso_time_lowercase: '2026-12-19t14:20:00z',
-        url_encoded_json: '%7B%22hello%22%3A%22world%22%7D',
-        query_string: 'q=json%20tree&lang=zh-CN&city=%E5%8C%97%E4%BA%AC&tag=a&tag=b',
-        base64_url_chain: 'aGVsbG8lMjB3b3JsZA==',
-        data_uri_text: 'data:text/plain;charset=utf-8,Hello%20World%21',
-        data_uri_json: 'data:application/json;base64,eyJoZWxsbyI6IndvcmxkIn0=',
-        data_uri_png: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-        jwt_not_before: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZW1vIiwibmJmIjoxNzAwMDAwMDAwLCJleHAiOjIwMDAwMDAwMDB9.signature'
-      }
-    }
-  };
+        var SAMPLES = {
+          object: {
+            name: 'samples/nested.json',
+            data: {
+              project: 'json-tree-kit',
+              version: '0.1.0',
+              features: ['tree view', 'table view', 'search', 'jsonpath', 'export', 'diff', 'schema'],
+              nested: {
+                deep: { level: 3, flags: [true, false, null], ratio: 0.75 },
+                message: 'Hello, JSON Tree!',
+                unicode: '中文 / 日本語 / 한국어',
+              },
+              users: [
+                { id: 1, name: 'Alice', roles: ['admin', 'dev'], active: true },
+                { id: 2, name: 'Bob', roles: ['viewer'], active: false },
+              ],
+            },
+          },
+          table: {
+            name: 'samples/table.json',
+            data: {
+              title: '对象数组可在表格视图中展开',
+              items: [
+                { id: 'A-1', name: 'Widget', price: 12.5, tags: ['a', 'b'], meta: { stock: 8, color: 'red' } },
+                { id: 'A-2', name: 'Gadget', price: 99, tags: ['c'], meta: { stock: 0, color: 'blue' } },
+                { id: 'A-3', name: 'Thing', price: 3, tags: [], meta: { stock: 21, color: 'green' } },
+              ],
+            },
+          },
+          jsonl: {
+            name: 'samples/events.jsonl',
+            text: '{"id":1,"type":"click","path":"/home"}\n{"id":2,"type":"view","path":"/docs"}\n{"id":3,"type":"click","path":"/pricing"}\n',
+          },
+          strings: {
+            name: 'samples/strings-example.json',
+            data: {
+              base64_hello: '5L2g5aW9',
+              base64_json: 'eyJoZWxsbyI6IndvcmxkIn0=',
+              url_encoded: 'https://example.com/search?q=json%20tree&lang=zh-CN&city=%E5%8C%97%E4%BA%AC',
+              unix_seconds: 1700000000,
+              unix_milliseconds: 1700000000000,
+              unix_seconds_text: '1700000000',
+              iso_time: '2026-12-19T14:20:00+08:00',
+              iso_date: '2026-12-19',
+              jwt: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6Iua1i-ivleeUqOaItyIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoyMDAwMDAwMDAwfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+              embedded_json_text: '{"name":"Alice","roles":["admin","editor"],"active":true}',
+              escaped_json_text: '{\\"name\\":\\"Alice\\",\\"roles\\":[\\"admin\\",\\"editor\\"],\\"active\\":true}',
+              double_encoded_json: '"{\\"a\\":1}"',
+              unicode_escaped_text: '\\u4f60\\u597d',
+              html_entities: '&lt;div class=&quot;card&quot;&gt;Tom &amp; Jerry&#33;&lt;/div&gt;',
+              hex_utf8: 'E4BDA0E5A5BD',
+              hex_json: '7b2268656c6c6f223a22776f726c64227d',
+              unix_microseconds_text: '1700000000123456',
+              unix_nanoseconds_text: '1700000000123456789',
+              iso_compact: '20261219T142000+0800',
+              iso_time_lowercase: '2026-12-19t14:20:00z',
+              url_encoded_json: '%7B%22hello%22%3A%22world%22%7D',
+              query_string: 'q=json%20tree&lang=zh-CN&city=%E5%8C%97%E4%BA%AC&tag=a&tag=b',
+              base64_url_chain: 'aGVsbG8lMjB3b3JsZA==',
+              data_uri_text: 'data:text/plain;charset=utf-8,Hello%20World%21',
+              data_uri_json: 'data:application/json;base64,eyJoZWxsbyI6IndvcmxkIn0=',
+              data_uri_png:
+                'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+              jwt_not_before:
+                'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZW1vIiwibmJmIjoxNzAwMDAwMDAwLCJleHAiOjIwMDAwMDAwMDB9.signature',
+            },
+          },
+        };
 
-  var TEXT = {
-    zh: {
-      subtitle: '独立 JSON / JSONL 树查看器 · 单个 IIFE bundle 即可嵌入任意 HTML',
-      fileBtn: '打开 JSON 文件', sampleLabel: '示例', themeLabel: '主题', langLabel: '语言',
-      loaded: '已加载', edited: '源码已修改', chars: '字符'
-    },
-    en: {
-      subtitle: 'Standalone JSON / JSONL tree viewer · one IIFE bundle for any HTML page',
-      fileBtn: 'Open JSON file', sampleLabel: 'Sample', themeLabel: 'Theme', langLabel: 'Language',
-      loaded: 'Loaded', edited: 'Source edited', chars: 'chars'
-    }
-  };
+        var TEXT = {
+          zh: {
+            subtitle: '独立 JSON / JSONL 树查看器 · 单个 IIFE bundle 即可嵌入任意 HTML',
+            fileBtn: '打开 JSON 文件',
+            sampleLabel: '示例',
+            themeLabel: '主题',
+            langLabel: '语言',
+            loaded: '已加载',
+            edited: '源码已修改',
+            chars: '字符',
+          },
+          en: {
+            subtitle: 'Standalone JSON / JSONL tree viewer · one IIFE bundle for any HTML page',
+            fileBtn: 'Open JSON file',
+            sampleLabel: 'Sample',
+            themeLabel: 'Theme',
+            langLabel: 'Language',
+            loaded: 'Loaded',
+            edited: 'Source edited',
+            chars: 'chars',
+          },
+        };
 
-  var app = window.JsonTreeKit.createJsonTree({
-    storageKeyPrefix: 'json-tree-kit-demo:',
-    locale: 'auto',
-    theme: 'auto'
-  });
+        var app = window.JsonTreeKit.createJsonTree({
+          storageKeyPrefix: 'json-tree-kit-demo:',
+          locale: 'auto',
+          theme: 'auto',
+        });
 
-  var current = { name: '', text: '', chars: 0 };
-  var localeMode = 'auto';
-  var themeMode = 'auto';
-  var $ = function (id) { return document.getElementById(id); };
+        var current = { name: '', text: '', chars: 0 };
+        var localeMode = 'auto';
+        var themeMode = 'auto';
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
 
-  function resolvedLocale() {
-    if (localeMode === 'zh' || localeMode === 'en') return localeMode;
-    return /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
-  }
-  function applyStaticText() {
-    var dict = TEXT[resolvedLocale()];
-    $('subtitle').textContent = dict.subtitle;
-    $('fileBtn').textContent = dict.fileBtn;
-    $('sampleLabel').textContent = dict.sampleLabel;
-    $('themeLabel').textContent = dict.themeLabel;
-    $('langLabel').textContent = dict.langLabel;
-    renderStatus(current.edited);
-  }
-  function renderStatus(edited) {
-    var dict = TEXT[resolvedLocale()];
-    var parts = [];
-    if (current.name) parts.push((edited ? dict.edited : dict.loaded) + ': ' + current.name);
-    parts.push(current.chars + ' ' + dict.chars);
-    $('status').textContent = parts.join(' · ');
-  }
-  function applyTheme() {
-    var dark = themeMode === 'dark' || (themeMode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    document.body.dataset.theme = dark ? 'dark' : 'light';
-    app.setTheme(themeMode);
-  }
+        function resolvedLocale() {
+          if (localeMode === 'zh' || localeMode === 'en') return localeMode;
+          return /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+        }
+        function applyStaticText() {
+          var dict = TEXT[resolvedLocale()];
+          $('subtitle').textContent = dict.subtitle;
+          $('fileBtn').textContent = dict.fileBtn;
+          $('sampleLabel').textContent = dict.sampleLabel;
+          $('themeLabel').textContent = dict.themeLabel;
+          $('langLabel').textContent = dict.langLabel;
+          renderStatus(current.edited);
+        }
+        function renderStatus(edited) {
+          var dict = TEXT[resolvedLocale()];
+          var parts = [];
+          if (current.name) parts.push((edited ? dict.edited : dict.loaded) + ': ' + current.name);
+          parts.push(current.chars + ' ' + dict.chars);
+          $('status').textContent = parts.join(' · ');
+        }
+        function applyTheme() {
+          var dark =
+            themeMode === 'dark' ||
+            (themeMode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.body.dataset.theme = dark ? 'dark' : 'light';
+          app.setTheme(themeMode);
+        }
 
-  var handle = app.mount('#viewer', {
-    text: '',
-    path: 'samples/nested.json',
-    onChange: function (text) {
-      current.text = text;
-      current.chars = text.length;
-      current.edited = true;
-      renderStatus(true);
-    }
-  });
+        var handle = app.mount('#viewer', {
+          text: '',
+          path: 'samples/nested.json',
+          onChange: function (text) {
+            current.text = text;
+            current.chars = text.length;
+            current.edited = true;
+            renderStatus(true);
+          },
+        });
 
-  function load(text, name) {
-    current = { name: name, text: text, chars: text.length, edited: false };
-    handle.update({ text: text, path: name });
-    renderStatus(false);
-  }
+        function load(text, name) {
+          current = { name: name, text: text, chars: text.length, edited: false };
+          handle.update({ text: text, path: name });
+          renderStatus(false);
+        }
 
-  function loadSample(id) {
-    var sample = SAMPLES[id] || SAMPLES.object;
-    load(sample.text != null ? sample.text : JSON.stringify(sample.data, null, 2), sample.name);
-  }
+        function loadSample(id) {
+          var sample = SAMPLES[id] || SAMPLES.object;
+          load(sample.text != null ? sample.text : JSON.stringify(sample.data, null, 2), sample.name);
+        }
 
-  $('sampleSelect').addEventListener('change', function (e) { loadSample(e.target.value); });
-  $('fileInput').addEventListener('change', function (e) {
-    var file = e.target.files && e.target.files[0];
-    if (!file) return;
-    var read = function (text) { load(text, file.name); };
-    if (typeof file.text === 'function') file.text().then(read);
-    else { var reader = new FileReader(); reader.onload = function () { read(String(reader.result || '')); }; reader.readAsText(file); }
-    e.target.value = '';
-  });
-  $('themeSelect').addEventListener('change', function (e) { themeMode = e.target.value; applyTheme(); });
-  $('langSelect').addEventListener('change', function (e) {
-    localeMode = e.target.value;
-    app.setLocale(localeMode === 'auto' ? null : localeMode);
-    applyStaticText();
-  });
-  if (window.matchMedia) {
-    var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    var onChange = function () { if (themeMode === 'auto') applyTheme(); };
-    if (mq.addEventListener) mq.addEventListener('change', onChange);
-    else if (mq.addListener) mq.addListener(onChange);
-  }
+        $('sampleSelect').addEventListener('change', function (e) {
+          loadSample(e.target.value);
+        });
+        $('fileInput').addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var read = function (text) {
+            load(text, file.name);
+          };
+          if (typeof file.text === 'function') file.text().then(read);
+          else {
+            var reader = new FileReader();
+            reader.onload = function () {
+              read(String(reader.result || ''));
+            };
+            reader.readAsText(file);
+          }
+          e.target.value = '';
+        });
+        $('themeSelect').addEventListener('change', function (e) {
+          themeMode = e.target.value;
+          applyTheme();
+        });
+        $('langSelect').addEventListener('change', function (e) {
+          localeMode = e.target.value;
+          app.setLocale(localeMode === 'auto' ? null : localeMode);
+          applyStaticText();
+        });
+        if (window.matchMedia) {
+          var mq = window.matchMedia('(prefers-color-scheme: dark)');
+          var onChange = function () {
+            if (themeMode === 'auto') applyTheme();
+          };
+          if (mq.addEventListener) mq.addEventListener('change', onChange);
+          else if (mq.addListener) mq.addListener(onChange);
+        }
 
-  applyStaticText();
-  applyTheme();
-  loadSample('object');
-})();
-</script>
-</body>
+        applyStaticText();
+        applyTheme();
+        loadSample('object');
+      })();
+    </script>
+  </body>
 </html>

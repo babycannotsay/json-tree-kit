@@ -46,10 +46,12 @@ export const EN = {
   useRegex: 'Regex',
   regexInvalid: 'Invalid regular expression',
   results: 'matches',
+  resultsTruncated: 'Showing first {shown} of {total} matches',
   locateSource: 'Locate in source',
   loadingEditor: 'Loading editor…',
   editorFailed: 'Editor failed to load',
-  editorUnavailable: 'This host does not expose an embedded editor. Open the file with the host editor instead; the tree and other features still work.',
+  editorUnavailable:
+    'This host does not expose an embedded editor. Open the file with the host editor instead; the tree and other features still work.',
   viewTable: 'Table',
   tableUnavailable: 'Table view needs an array of objects',
   tableBack: 'Back to tree',
@@ -97,10 +99,12 @@ export const EN = {
   copyJson: 'Copy JSON',
   locateTree: 'Locate in tree',
   plugins: 'Plugins',
-  pluginsHint: 'Built-in features are bundled modules; local .js plugins are stored in this browser and run with full page access.',
+  pluginsHint:
+    'Built-in features are bundled modules; local .js plugins are stored in this browser and run with full page access.',
   addPlugin: 'Add plugin script…',
   pluginsEmpty: 'No plugin scripts yet. Choose a local .js file to extend the JSON viewer.',
-  pluginTrustConfirm: 'Run "{name}" as a plugin? A local plugin script can access this page and your JSON document. Only add scripts you trust.',
+  pluginTrustConfirm:
+    'Run "{name}" as a plugin? A local plugin script can access this page and your JSON document. Only add scripts you trust.',
   pluginEnabled: 'Enable plugin',
   pluginActive: 'Loaded',
   pluginDisabled: 'Disabled',
@@ -164,6 +168,7 @@ export const ZH = {
   useRegex: '正则',
   regexInvalid: '正则表达式无效',
   results: '条匹配',
+  resultsTruncated: '仅显示前 {shown} 条，共 {total} 条匹配',
   locateSource: '定位源码',
   loadingEditor: '正在加载编辑器…',
   editorFailed: '编辑器加载失败',
@@ -244,7 +249,11 @@ const localeListeners = new Set();
 
 function notifyLocale() {
   for (const listener of Array.from(localeListeners)) {
-    try { listener(); } catch (error) { /* locale subscribers are best effort */ }
+    try {
+      listener();
+    } catch (error) {
+      /* locale subscribers are best effort */
+    }
   }
 }
 
@@ -265,15 +274,16 @@ export function setLocale(locale) {
 export function subscribeLocale(listener) {
   if (typeof listener !== 'function') return () => {};
   localeListeners.add(listener);
-  return () => { localeListeners.delete(listener); };
+  return () => {
+    localeListeners.delete(listener);
+  };
 }
 const EXTRA_LOCALE = new Map();
 const localeMessageKey = (lang, key) => String(lang) + '\u0000' + String(key);
 
 function activeLocaleId() {
   try {
-    const snapshot = localeService && typeof localeService.getLocale === 'function'
-      ? localeService.getLocale() : null;
+    const snapshot = localeService && typeof localeService.getLocale === 'function' ? localeService.getLocale() : null;
     if (snapshot && typeof snapshot.active === 'string' && snapshot.active) return snapshot.active;
   } catch (error) {
     /* fall through to standalone locale detection */
@@ -283,11 +293,17 @@ function activeLocaleId() {
     if (typeof navigator !== 'undefined' && typeof navigator.language === 'string' && navigator.language) {
       return navigator.language;
     }
-    if (typeof document !== 'undefined' && document.documentElement
-      && typeof document.documentElement.lang === 'string' && document.documentElement.lang) {
+    if (
+      typeof document !== 'undefined' &&
+      document.documentElement &&
+      typeof document.documentElement.lang === 'string' &&
+      document.documentElement.lang
+    ) {
       return document.documentElement.lang;
     }
-  } catch (error) { /* default to English */ }
+  } catch (error) {
+    /* default to English */
+  }
   return 'en';
 }
 
@@ -355,7 +371,9 @@ function resolveText(rawT, key) {
     try {
       const value = rawT(key);
       if (typeof value === 'string' && value !== key) return value;
-    } catch (error) { /* fall through to bundled dictionaries */ }
+    } catch (error) {
+      /* fall through to bundled dictionaries */
+    }
   }
   const extra = lookupExtraLocale(key);
   if (typeof extra === 'string') return extra;
@@ -363,6 +381,4 @@ function resolveText(rawT, key) {
   return EN[key] || key;
 }
 
-export {
-  activeLocaleId, isChineseLocale, addLocaleMessages, lookupExtraLocale, resolveText,
-};
+export { activeLocaleId, isChineseLocale, addLocaleMessages, lookupExtraLocale, resolveText };

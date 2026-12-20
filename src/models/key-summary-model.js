@@ -29,9 +29,7 @@ export function valuePreview(node, maxLength = 120) {
 
 export function normalizeRule(raw, index = 0) {
   const rule = raw && typeof raw === 'object' ? raw : {};
-  const pattern = typeof rule.pattern === 'string'
-    ? rule.pattern
-    : (typeof rule.regex === 'string' ? rule.regex : '');
+  const pattern = typeof rule.pattern === 'string' ? rule.pattern : typeof rule.regex === 'string' ? rule.regex : '';
   return {
     id: typeof rule.id === 'string' && rule.id ? rule.id : 'rule-' + (index + 1),
     label: typeof rule.label === 'string' ? rule.label : '',
@@ -46,18 +44,29 @@ export function normalizeRule(raw, index = 0) {
 export function normalizeTemplate(raw, index = 0) {
   const template = raw && typeof raw === 'object' ? raw : {};
   const match = template.match && typeof template.match === 'object' ? template.match : {};
-  const fileName = Array.isArray(match.fileName) ? match.fileName : (typeof match.fileName === 'string' ? [match.fileName] : []);
+  const fileName = Array.isArray(match.fileName)
+    ? match.fileName
+    : typeof match.fileName === 'string'
+      ? [match.fileName]
+      : [];
   const rootKeys = Array.isArray(match.rootKeys) ? match.rootKeys : [];
   const rootType = match.rootType === 'array' || match.rootType === 'object' ? match.rootType : '';
-  const name = typeof template.name === 'string' && template.name.trim() ? template.name.trim() : 'Template ' + (index + 1);
+  const name =
+    typeof template.name === 'string' && template.name.trim() ? template.name.trim() : 'Template ' + (index + 1);
   return {
     id: typeof template.id === 'string' && template.id ? template.id : 'template-' + (index + 1),
     name,
     builtin: false,
     default: false,
     match: {
-      fileName: fileName.map(String).map((value) => value.trim()).filter(Boolean),
-      rootKeys: rootKeys.map(String).map((value) => value.trim()).filter(Boolean),
+      fileName: fileName
+        .map(String)
+        .map((value) => value.trim())
+        .filter(Boolean),
+      rootKeys: rootKeys
+        .map(String)
+        .map((value) => value.trim())
+        .filter(Boolean),
       rootType,
     },
     rules: Array.isArray(template.rules) ? template.rules.map(normalizeRule) : [],
@@ -108,9 +117,7 @@ export function normalizeStore(raw) {
 export function allTemplates(store) {
   const userTemplates = store && Array.isArray(store.templates) ? store.templates : [];
   const deleted = new Set(
-    store && Array.isArray(store.deletedBuiltins)
-      ? store.deletedBuiltins.filter((id) => BUILTIN_IDS.has(id))
-      : []
+    store && Array.isArray(store.deletedBuiltins) ? store.deletedBuiltins.filter((id) => BUILTIN_IDS.has(id)) : [],
   );
   return BUILTIN_TEMPLATES.filter((template) => !deleted.has(template.id)).concat(userTemplates);
 }
@@ -165,7 +172,8 @@ export function fileMeta(fileKey, tree) {
 }
 
 function globToRegExp(glob) {
-  const source = String(glob).trim()
+  const source = String(glob)
+    .trim()
     .replace(/[.+^${}()|[\]\\]/g, '\\$&')
     .replace(/\*/g, '.*')
     .replace(/\?/g, '.');
@@ -208,11 +216,12 @@ export function templateScore(template, meta) {
 
 function hasCriteria(template) {
   const match = template && template.match;
-  return !!(match && (
-    (Array.isArray(match.fileName) && match.fileName.length > 0) ||
-    (Array.isArray(match.rootKeys) && match.rootKeys.length > 0) ||
-    match.rootType
-  ));
+  return !!(
+    match &&
+    ((Array.isArray(match.fileName) && match.fileName.length > 0) ||
+      (Array.isArray(match.rootKeys) && match.rootKeys.length > 0) ||
+      match.rootType)
+  );
 }
 
 export function autoTemplate(templates, meta) {
@@ -228,9 +237,12 @@ export function autoTemplate(templates, meta) {
     }
   }
   if (best) return best;
-  return list.find((template) => template.default) ||
+  return (
+    list.find((template) => template.default) ||
     list.find((template) => template.id === DEFAULT_TEMPLATE_ID) ||
-    list[0] || null;
+    list[0] ||
+    null
+  );
 }
 
 export function resolveFileConfig(store, fileKey, meta) {
@@ -248,7 +260,7 @@ export function resolveFileConfig(store, fileKey, meta) {
     template,
     autoTemplate: auto,
     autoMatched: !selected,
-    rules: custom ? entry.rules : (template ? template.rules : []),
+    rules: custom ? entry.rules : template ? template.rules : [],
   };
 }
 
@@ -345,7 +357,10 @@ export function projectRuleSummary(tree, hits) {
     return chain;
   });
   let common = 0;
-  const minLength = Math.min.apply(null, chains.map((chain) => chain.length));
+  const minLength = Math.min.apply(
+    null,
+    chains.map((chain) => chain.length),
+  );
   while (common < minLength && chains.every((chain) => chain[common].id === chains[0][common].id)) common += 1;
   if (common === 0) return null;
   const lca = chains[0][common - 1];
@@ -520,9 +535,8 @@ export function parsePathExpression(expression) {
 
 export function evaluateKeySummary(tree, rules, options = {}) {
   const list = Array.isArray(rules) ? rules : [];
-  const requested = options && Number.isFinite(options.maxHits) && options.maxHits > 0
-    ? Math.floor(options.maxHits)
-    : DEFAULT_MAX_HITS;
+  const requested =
+    options && Number.isFinite(options.maxHits) && options.maxHits > 0 ? Math.floor(options.maxHits) : DEFAULT_MAX_HITS;
   const prepared = list.map((raw, index) => {
     const rule = raw && typeof raw === 'object' ? raw : {};
     const compiled = rule.enabled === false ? { regex: null, segments: null, error: '' } : compileRule(rule);
@@ -628,10 +642,19 @@ function cleanRule(rule) {
 
 export function rulesSignature(rules) {
   const list = Array.isArray(rules) ? rules : [];
-  return JSON.stringify(list.map((rule) => {
-    const normalized = cleanRule(rule);
-    return [normalized.label, normalized.pattern, normalized.target, normalized.mode, normalized.syntax, normalized.enabled];
-  }));
+  return JSON.stringify(
+    list.map((rule) => {
+      const normalized = cleanRule(rule);
+      return [
+        normalized.label,
+        normalized.pattern,
+        normalized.target,
+        normalized.mode,
+        normalized.syntax,
+        normalized.enabled,
+      ];
+    }),
+  );
 }
 
 export function buildExportPayload(store, currentName, currentRules) {
@@ -716,7 +739,9 @@ export function importIntoStore(store, input) {
   let skipped = parsed.skippedEntries || 0;
   for (const source of parsed.templates) {
     const signature = rulesSignature(source.rules);
-    const duplicate = templates.some((template) => template.name === source.name && rulesSignature(template.rules) === signature);
+    const duplicate = templates.some(
+      (template) => template.name === source.name && rulesSignature(template.rules) === signature,
+    );
     if (duplicate) {
       skipped += 1;
       continue;

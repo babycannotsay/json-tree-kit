@@ -25,13 +25,15 @@ function mount(content) {
   const viewer = createViewer(createJsonTree);
   disposeViewer = viewer.dispose;
   const View = viewer.SidebarJsonViewer;
-  return render(React.createElement(View, {
-    content: typeof content === 'string' ? content : JSON.stringify(content),
-    path: `D:/tmp/result-dock-${mountSeq}.json`,
-    scope: { sessionId: `result-dock-${mountSeq}` },
-    mtimeMs: 1,
-    onReload: () => {},
-  }));
+  return render(
+    React.createElement(View, {
+      content: typeof content === 'string' ? content : JSON.stringify(content),
+      path: `D:/tmp/result-dock-${mountSeq}.json`,
+      scope: { sessionId: `result-dock-${mountSeq}` },
+      mtimeMs: 1,
+      onReload: () => {},
+    }),
+  );
 }
 
 function waitForElement(getElement, label = 'element') {
@@ -49,7 +51,9 @@ function makeHost() {
     store,
     live: () => null,
     isAlive: () => true,
-    onUiChange: (next) => { ui = next; },
+    onUiChange: (next) => {
+      ui = next;
+    },
     onErrorsChange: () => {},
     react: { createElement: () => null },
     h: () => null,
@@ -91,8 +95,14 @@ test('result controller activates a late default, respects explicit choices and 
   /* A later default contribution must not steal an explicitly chosen pane. */
   feature('d', 'delta', { id: 'delta', order: 1, default: true });
   assert.equal(controller.getState().activeId, 'gamma');
-  assert.deepEqual(host.getUi().results.map((entry) => entry.id), ['delta', 'alpha', 'beta', 'gamma']);
-  assert.deepEqual(controller.getEntries().map((entry) => entry.id), ['delta', 'alpha', 'beta', 'gamma']);
+  assert.deepEqual(
+    host.getUi().results.map((entry) => entry.id),
+    ['delta', 'alpha', 'beta', 'gamma'],
+  );
+  assert.deepEqual(
+    controller.getEntries().map((entry) => entry.id),
+    ['delta', 'alpha', 'beta', 'gamma'],
+  );
 
   assert.equal(controller.collapse(), true);
   assert.equal(controller.getState().collapsed, true);
@@ -118,7 +128,10 @@ test('result controller activates a late default, respects explicit choices and 
   assert.equal(controller.activate('alpha'), true);
   removers.alpha();
   assert.equal(changed.length, 2);
-  assert.deepEqual(changed.map((state) => state.activeId), ['alpha', 'delta']);
+  assert.deepEqual(
+    changed.map((state) => state.activeId),
+    ['alpha', 'delta'],
+  );
   assert.equal(controller.reconcile(['beta', 'gamma']), true);
   assert.equal(controller.getState().activeId, 'beta');
   assert.equal(controller.reconcile([]), true);
@@ -133,7 +146,10 @@ test('result controller activates a late default, respects explicit choices and 
 
 test('result dock renders ordered tabs, starts on strings and keeps query state across tab switches', async () => {
   const { container } = mount({
-    rows: [{ id: 1, label: 'alpha' }, { id: 2, label: 'beta' }],
+    rows: [
+      { id: 1, label: 'alpha' },
+      { id: 2, label: 'beta' },
+    ],
     token: '5L2g5aW9',
   });
   await screen.findByRole('tree');
@@ -141,7 +157,10 @@ test('result dock renders ordered tabs, starts on strings and keeps query state 
   assert.equal(dock.getAttribute('data-active-result'), 'strings');
   assert.equal(dock.getAttribute('data-collapsed'), 'false');
   const tabs = Array.from(dock.querySelectorAll('[role="tab"]'));
-  assert.deepEqual(tabs.map((tab) => tab.getAttribute('data-result-tab')), ['strings', 'query', 'typegen', 'search']);
+  assert.deepEqual(
+    tabs.map((tab) => tab.getAttribute('data-result-tab')),
+    ['strings', 'query', 'typegen', 'search'],
+  );
   assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
   assert.equal(tabs[0].tabIndex, 0);
   assert.ok(dock.querySelector('[data-json-tree-strings]'));
@@ -185,10 +204,9 @@ test('typegen toolbar toggle activates the pane and collapsing preserves non-def
   const openedToggle = await waitForElement(() => container.querySelector('[data-typegen-toggle]'));
   assert.equal(openedToggle.getAttribute('aria-expanded'), 'true');
   fireEvent.click(pane.querySelector('[data-typegen-format="jsonschema"]'));
-  await waitFor(() => assert.equal(
-    pane.querySelector('[data-typegen-output]').getAttribute('data-typegen-output-format'),
-    'jsonschema',
-  ));
+  await waitFor(() =>
+    assert.equal(pane.querySelector('[data-typegen-output]').getAttribute('data-typegen-output-format'), 'jsonschema'),
+  );
   fireEvent.click(pane.querySelector('[data-typegen-close]'));
   await waitFor(() => {
     assert.equal(dock.getAttribute('data-collapsed'), 'true');
@@ -200,10 +218,7 @@ test('typegen toolbar toggle activates the pane and collapsing preserves non-def
     assert.equal(dock.getAttribute('data-collapsed'), 'false');
     assert.equal(pane.hidden, false);
   });
-  assert.equal(
-    pane.querySelector('[data-typegen-output]').getAttribute('data-typegen-output-format'),
-    'jsonschema',
-  );
+  assert.equal(pane.querySelector('[data-typegen-output]').getAttribute('data-typegen-output-format'), 'jsonschema');
 });
 
 test('dock tabs support roving selection and resizer pointer, keyboard and reset controls', async () => {
@@ -232,7 +247,8 @@ test('filter results live in a permanent dock tab without shifting other tabs', 
   const { container } = mount({ alpha: 1, beta: { needle: 'found' }, gamma: { needle: 'second' } });
   await screen.findByRole('tree');
   const dock = await waitForElement(() => container.querySelector('[data-result-dock]'), 'result dock');
-  const tabIds = () => Array.from(dock.querySelectorAll('[data-result-tab]')).map((tab) => tab.getAttribute('data-result-tab'));
+  const tabIds = () =>
+    Array.from(dock.querySelectorAll('[data-result-tab]')).map((tab) => tab.getAttribute('data-result-tab'));
   assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'search']);
   assert.equal(dock.getAttribute('data-active-result'), 'strings');
   const searchTab = dock.querySelector('[data-result-tab="search"]');
@@ -254,7 +270,11 @@ test('filter results live in a permanent dock tab without shifting other tabs', 
   fireEvent.change(input, { target: { value: 'needle' } });
   await waitFor(() => {
     assert.equal(dock.getAttribute('data-active-result'), 'search');
-    assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'search'], 'typing must not insert, remove or reorder tabs');
+    assert.deepEqual(
+      tabIds(),
+      ['strings', 'query', 'typegen', 'search'],
+      'typing must not insert, remove or reorder tabs',
+    );
     const tab = dock.querySelector('[data-result-tab="search"]');
     assert.equal(tab.getAttribute('aria-selected'), 'true');
     const pane = dock.querySelector('[data-result-pane="search"]');
@@ -264,7 +284,11 @@ test('filter results live in a permanent dock tab without shifting other tabs', 
     assert.match(pane.querySelector('[data-search-result-count]').textContent, /2 matches/);
     assert.equal(pane.querySelectorAll('.json-tree-kit-result').length, 2);
     assert.ok(dock.contains(pane.querySelector('.json-tree-kit-results')));
-    assert.equal(container.querySelectorAll('.json-tree-kit-results').length, 1, 'the list should not render above the tree');
+    assert.equal(
+      container.querySelectorAll('.json-tree-kit-results').length,
+      1,
+      'the list should not render above the tree',
+    );
     assert.equal(dock.style.height, '244px');
   });
 
@@ -283,7 +307,11 @@ test('filter results live in a permanent dock tab without shifting other tabs', 
   await waitFor(() => {
     const cleared = container.querySelector('[data-json-tree-search="true"]');
     assert.equal(cleared.value, '');
-    assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'search'], 'clearing keeps the permanent tab set unchanged');
+    assert.deepEqual(
+      tabIds(),
+      ['strings', 'query', 'typegen', 'search'],
+      'clearing keeps the permanent tab set unchanged',
+    );
     const pane = dock.querySelector('[data-result-pane="search"]');
     assert.ok(pane, 'the search pane remains mounted after clearing');
     assert.ok(pane.querySelector('[data-search-empty]'), 'clearing shows the hint inside the same tab');
@@ -321,7 +349,8 @@ test('filter results do not steal focus from active JSONPath or typegen tools', 
   const { container } = mount({ rows: [{ label: 'needle' }, { label: 'other' }] });
   await screen.findByRole('tree');
   const dock = await waitForElement(() => container.querySelector('[data-result-dock]'), 'result dock');
-  const tabIds = () => Array.from(dock.querySelectorAll('[data-result-tab]')).map((tab) => tab.getAttribute('data-result-tab'));
+  const tabIds = () =>
+    Array.from(dock.querySelectorAll('[data-result-tab]')).map((tab) => tab.getAttribute('data-result-tab'));
   const initialTabs = tabIds();
   assert.deepEqual(initialTabs, ['strings', 'query', 'typegen', 'search']);
 
@@ -339,7 +368,11 @@ test('filter results do not steal focus from active JSONPath or typegen tools', 
     assert.equal(tab.getAttribute('aria-selected'), 'false');
     assert.equal(dock.getAttribute('data-active-result'), 'query');
     assert.equal(dock.querySelector('[data-result-pane="query"]').hidden, false);
-    assert.equal(Boolean(dock.querySelector('[data-result-pane="search"]')), false, 'a non-active search pane should not mount yet');
+    assert.equal(
+      Boolean(dock.querySelector('[data-result-pane="search"]')),
+      false,
+      'a non-active search pane should not mount yet',
+    );
     assert.deepEqual(tabIds(), initialTabs, 'filtering leaves the tab bar stable');
   });
   fireEvent.click(dock.querySelector('[data-result-tab="search"]'));
@@ -367,7 +400,8 @@ test('filter result tab shows zero-match, regex-error and empty hints in place',
   await screen.findByRole('tree');
   const dock = await waitForElement(() => container.querySelector('[data-result-dock]'), 'result dock');
   const input = await waitForElement(() => container.querySelector('[data-json-tree-search="true"]'), 'search input');
-  const tabIds = () => Array.from(dock.querySelectorAll('[data-result-tab]')).map((tab) => tab.getAttribute('data-result-tab'));
+  const tabIds = () =>
+    Array.from(dock.querySelectorAll('[data-result-tab]')).map((tab) => tab.getAttribute('data-result-tab'));
   assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'search']);
 
   fireEvent.change(input, { target: { value: 'needle' } });

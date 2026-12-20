@@ -45,17 +45,10 @@ test('table model expands pure object columns and keeps mixed parents', () => {
     { id: 3, tags: [], extra: true },
   ]);
 
-  assert.deepEqual(model.columns.map((column) => column.label), [
-    'id',
-    'profile.name',
-    'profile.address.city',
-    'profile.address.zip',
-    'tags',
-    'items',
-    'mixed',
-    'mixed.v',
-    'extra',
-  ]);
+  assert.deepEqual(
+    model.columns.map((column) => column.label),
+    ['id', 'profile.name', 'profile.address.city', 'profile.address.zip', 'tags', 'items', 'mixed', 'mixed.v', 'extra'],
+  );
   assert.equal(model.truncated, false);
   assert.equal(valueOf(model, 0, 'profile.name'), 'Ann');
   assert.equal(valueOf(model, 1, 'profile.name'), 'Bob');
@@ -69,17 +62,24 @@ test('table model expands pure object columns and keeps mixed parents', () => {
 test('table model respects depth and column limits', () => {
   const data = [{ profile: { address: { city: 'Paris' } } }];
   const shallow = modelFor(data, { maxDepth: 2 }).model;
-  assert.deepEqual(shallow.columns.map((column) => column.label), [
-    'profile.address',
-  ]);
+  assert.deepEqual(
+    shallow.columns.map((column) => column.label),
+    ['profile.address'],
+  );
   assert.equal(shallow.truncated, false);
 
   const limited = modelFor(data, { maxDepth: 4, maxColumns: 1 }).model;
-  assert.deepEqual(limited.columns.map((column) => column.label), ['profile.address.city']);
+  assert.deepEqual(
+    limited.columns.map((column) => column.label),
+    ['profile.address.city'],
+  );
   assert.equal(limited.truncated, false);
 
   const narrow = modelFor([{ a: 1, b: 2 }], { maxColumns: 1 }).model;
-  assert.deepEqual(narrow.columns.map((column) => column.label), ['a']);
+  assert.deepEqual(
+    narrow.columns.map((column) => column.label),
+    ['a'],
+  );
   assert.equal(narrow.truncated, true);
 });
 
@@ -104,10 +104,16 @@ test('table row sorting is stable and handles missing cells', () => {
   ]);
   const score = model.columns.find((column) => column.label === 'score');
   const sorted = sortTableRows(model.rows, score.id, -1);
-  assert.deepEqual(sorted.map((row) => row.index), [1, 0, 3, 2]);
+  assert.deepEqual(
+    sorted.map((row) => row.index),
+    [1, 0, 3, 2],
+  );
   const name = model.columns.find((column) => column.label === 'name');
   const byName = sortTableRows(model.rows, name.id, 1);
-  assert.deepEqual(byName.map((row) => row.index), [1, 3, 0, 2]);
+  assert.deepEqual(
+    byName.map((row) => row.index),
+    [1, 3, 0, 2],
+  );
 });
 
 test('table column filters are case-insensitive, trimmed and combined with AND', () => {
@@ -141,16 +147,16 @@ test('table export serializes current column order as CSV or TSV with proper quo
   const csv = serializeTableRows(rows, columns, 'csv');
   assert.equal(
     csv,
-    'name,score,note,tags,flag,extra\n'
-      + '"be""ta",2,"line\nbreak",,,null\n'
-      + 'alpha,1,"a,b\tc","[""x"",""y""]",true,',
+    'name,score,note,tags,flag,extra\n' +
+      '"be""ta",2,"line\nbreak",,,null\n' +
+      'alpha,1,"a,b\tc","[""x"",""y""]",true,',
   );
   const tsv = serializeTableRows(rows, columns, 'tsv');
   assert.equal(
     tsv,
-    'name\tscore\tnote\ttags\tflag\textra\n'
-      + '"be""ta"\t2\t"line\nbreak"\t\t\tnull\n'
-      + 'alpha\t1\t"a,b\tc"\t"[""x"",""y""]"\ttrue\t',
+    'name\tscore\tnote\ttags\tflag\textra\n' +
+      '"be""ta"\t2\t"line\nbreak"\t\t\tnull\n' +
+      'alpha\t1\t"a,b\tc"\t"[""x"",""y""]"\ttrue\t',
   );
   assert.equal(serializeTableRows([], columns, 'csv'), 'name,score,note,tags,flag,extra');
   assert.equal(serializeTableRows(rows, [], 'csv'), '');
@@ -158,11 +164,14 @@ test('table export serializes current column order as CSV or TSV with proper quo
 
 test('stored table layouts drop unknown columns, group pinned columns and clamp widths', () => {
   const columns = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
-  const layout = normalizeTableLayout({
-    order: ['c', 'unknown', 'a', 'c'],
-    pinned: ['c', 'unknown', 'a'],
-    widths: { a: 20, b: 2000, c: 120.4, unknown: 100, '#': 80, bad: 'wide' },
-  }, columns);
+  const layout = normalizeTableLayout(
+    {
+      order: ['c', 'unknown', 'a', 'c'],
+      pinned: ['c', 'unknown', 'a'],
+      widths: { a: 20, b: 2000, c: 120.4, unknown: 100, '#': 80, bad: 'wide' },
+    },
+    columns,
+  );
   assert.deepEqual(layout.order, ['c', 'a', 'b']);
   assert.deepEqual(layout.pinned, ['c', 'a']);
   assert.deepEqual(layout.widths, { a: 56, b: 900, c: 120, '#': 80 });

@@ -4,7 +4,7 @@ English | [简体中文](README.md)
 
 An embeddable JSON / JSONC / JSON5 / JSONL viewer for any page, with a plugin kernel and 17 built-in feature plugins.
 
-- Version `0.1.3`, plugin API version `API_VERSION = 3`
+- Version `0.1.4`, plugin API version `API_VERSION = 3`
 - Styles are injected with the component as `<style>`; there is no separate CSS file
 - ESM / CJS requires React 19 from the host; the IIFE bundles React and can be loaded with a `<script>` tag
 - Full type declarations are in [`types/api.d.ts`](types/api.d.ts)
@@ -24,7 +24,7 @@ An embeddable JSON / JSONC / JSON5 / JSONL viewer for any page, with a plugin ke
 
 ```html
 <div id="viewer" style="height: 600px"></div>
-<script src="./dist/json-tree-kit.iife.js"></script>
+<script src="./dist/json-tree-kit.iife.min.js"></script>
 <script>
   const app = window.JsonTreeKit.createJsonTree({
     storageKeyPrefix: 'my-app:',
@@ -35,7 +35,9 @@ An embeddable JSON / JSONC / JSON5 / JSONL viewer for any page, with a plugin ke
   const handle = app.mount('#viewer', {
     text: '{"hello": ["world", 42]}',
     path: 'demo.json',
-    onChange(text) { console.log('edited', text); },
+    onChange(text) {
+      console.log('edited', text);
+    },
   });
 
   // handle.update({ text: nextText, path: 'another.json' });
@@ -65,56 +67,56 @@ function Preview({ text, path, onChange }) {
 }
 ```
 
-The default export is `createJsonTree`. ESM / CJS marks `react`, `react-dom` and `react-dom/client` as external, and inlines all built-in plugins, styles and English/Chinese strings. See [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) for licenses of inlined third-party components.
+The default export is `createJsonTree`. ESM / CJS marks `react`, `react-dom` and `react-dom/client` as external, and inlines all built-in plugins, styles and English/Chinese strings. The default npm entry points at the minified build with a linked sourcemap; unminified debug builds stay available in `dist/`. See [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) for licenses of inlined third-party components.
 
 ## API
 
 ### `createJsonTree(options)`
 
-| Option | Default | Description |
-| --- | --- | --- |
-| `storageKeyPrefix` | `'json-tree-kit:'` | Prefix for `localStorage` keys |
-| `globalName` | `'JsonTreeKitPlugins'` | Name of the global plugin registration API, exposing `version`, `apiVersion`, `register(feature)` and `__reportError(owner, error)` |
-| `locale` | Unset (auto) | `'zh'`, `'en'`, another BCP 47 tag, or `'auto'`; auto detection checks the host locale, `navigator.language` and the page `lang`, falling back to English |
-| `theme` | `'auto'` | `'light'`, `'dark'` or `'auto'`; `auto` follows system `prefers-color-scheme` |
-| `excludePlugins` | `[]` | Built-in plugin ids not to register, e.g. `['source-editor']` |
-| `extraPlugins` | `[]` | Additional plugin definitions (a string `id` and an `activate` function are required); enabled by default |
-| `logPrefix` | `'[json-tree-kit]'` | Console log prefix |
+| Option             | Default                | Description                                                                                                                                               |
+| ------------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storageKeyPrefix` | `'json-tree-kit:'`     | Prefix for `localStorage` keys                                                                                                                            |
+| `globalName`       | `'JsonTreeKitPlugins'` | Name of the global plugin registration API, exposing `version`, `apiVersion`, `register(feature)` and `__reportError(owner, error)`                       |
+| `locale`           | Unset (auto)           | `'zh'`, `'en'`, another BCP 47 tag, or `'auto'`; auto detection checks the host locale, `navigator.language` and the page `lang`, falling back to English |
+| `theme`            | `'auto'`               | `'light'`, `'dark'` or `'auto'`; `auto` follows system `prefers-color-scheme`                                                                             |
+| `excludePlugins`   | `[]`                   | Built-in plugin ids not to register, e.g. `['source-editor']`                                                                                             |
+| `extraPlugins`     | `[]`                   | Additional plugin definitions (a string `id` and an `activate` function are required); enabled by default                                                 |
+| `logPrefix`        | `'[json-tree-kit]'`    | Console log prefix                                                                                                                                        |
 
 The UI ships with Chinese and English. Plugins can add dictionaries with `core.locale.add`.
 
 **Return value**
 
-| Member | Description |
-| --- | --- |
-| `JsonTreeView` / `SidebarJsonViewer` | Complete viewer component (`SidebarJsonViewer` is an alias) |
-| `JsonTreeBody` | Body component for embedding in a host layout |
-| `JsonPasteTab` | Standalone "Paste JSON" tab component |
-| `mount(target, props?)` | Imperative mount; `target` is an element or selector |
-| `setLocale(locale?)` | Set or clear the manual locale; shared by instances from the same module copy |
-| `setTheme(theme)` | Set the theme for this instance; not persisted |
-| `dispose()` | Remove theme listeners; does not unmount the React root |
-| `pluginStore` | Plugin kernel store |
-| `version` / `apiVersion` | `'0.1.3'` / `3` |
+| Member                               | Description                                                                   |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| `JsonTreeView` / `SidebarJsonViewer` | Complete viewer component (`SidebarJsonViewer` is an alias)                   |
+| `JsonTreeBody`                       | Body component for embedding in a host layout                                 |
+| `JsonPasteTab`                       | Standalone "Paste JSON" tab component                                         |
+| `mount(target, props?)`              | Imperative mount; `target` is an element or selector                          |
+| `setLocale(locale?)`                 | Set or clear the manual locale; shared by instances from the same module copy |
+| `setTheme(theme)`                    | Set the theme for this instance; not persisted                                |
+| `dispose()`                          | Remove theme listeners; does not unmount the React root                       |
+| `pluginStore`                        | Plugin kernel store                                                           |
+| `version` / `apiVersion`             | `'0.1.4'` / `3`                                                               |
 
 ### Component Props
 
-| Prop | Type | Description |
-| --- | --- | --- |
-| `text` | `string` | Raw document text; takes precedence over `content` |
-| `content` | `string`, `{ kind: 'text', text }`, or `{ kind: 'bytes', data }` | Structured content; bytes are decoded as UTF-8 |
-| `path` | `string` | File name / path; determines the parse format and is used for state memory |
-| `scope` | `{ sessionId?, path?, ... }` | Host identity, passed through to plugins |
-| `onChange` | `(text) => void` | Called whenever source edits change the text |
-| `onReload` | `() => void` | Host reload callback |
-| `onLocateSource` | `(line, column, offset) => void` | Enables "Locate in source"; lines and columns are 1-based, offset is 0-based |
-| `size` / `mtimeMs` | `number` | Size shown when `content` has no byte length / host modification time |
+| Prop               | Type                                                             | Description                                                                  |
+| ------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `text`             | `string`                                                         | Raw document text; takes precedence over `content`                           |
+| `content`          | `string`, `{ kind: 'text', text }`, or `{ kind: 'bytes', data }` | Structured content; bytes are decoded as UTF-8                               |
+| `path`             | `string`                                                         | File name / path; determines the parse format and is used for state memory   |
+| `scope`            | `{ sessionId?, path?, ... }`                                     | Host identity, passed through to plugins                                     |
+| `onChange`         | `(text) => void`                                                 | Called whenever source edits change the text                                 |
+| `onReload`         | `() => void`                                                     | Host reload callback                                                         |
+| `onLocateSource`   | `(line, column, offset) => void`                                 | Enables "Locate in source"; lines and columns are 1-based, offset is 0-based |
+| `size` / `mtimeMs` | `number`                                                         | Size shown when `content` has no byte length / host modification time        |
 
 Text source order: `text` → `content` string → `content.kind === 'text'` → `content.kind === 'bytes'`.
 
 `JsonTreeBody` additionally accepts `hidden`, `hidePaste`, `hidePluginUi`, `styleOwnedByParent`, `t` and `pluginHost` / `pluginLiveRef` for host embedding, hiding parts of the UI or taking over styles.
 
-**Paste viewing**: the toolbar "Paste JSON" action lets you choose JSON / JSONC / JSON5 / JSONL and validates the text. Content is kept in memory only. `JsonPasteTab` is a standalone paste tab that takes no props.
+**Paste viewing**: the toolbar "Paste JSON" action supports JSON / JSONC / JSON5 / JSONL and automatically switches to a format that can parse the current text as you type; the format can also be chosen manually. Content is kept in memory only. `JsonPasteTab` is a standalone paste tab that takes no props.
 
 ### Named Exports
 
@@ -153,21 +155,24 @@ All 17 plugins are enabled by default and can be disabled under "More tools → 
 
 ### JSON Diff (`diff`)
 
-- Paste, drop or choose another JSON document on the right. Defaults to side-by-side, differences only and ignoring object key order; all can be toggled.
-- A git-style line diff, not a structural semantic diff. Copies a unified patch.
-- The other document and display options are kept in memory per file and lost on refresh.
+- Paste, drop or choose another JSON document on the right to compare it with the current document. "Compare by" switches between "Text" and "Tree".
+- Text mode is a git-style line diff. It defaults to side-by-side, differences only and ignoring object key order; all can be toggled and a unified patch can be copied.
+- Tree mode is key-order independent: objects are paired by key and arrays are aligned with an LCS pass, listing added / removed / changed / moved nodes by JSON path. Equal renamed or repositioned object / array subtrees are also reported as moved. At most 1000 changes are listed.
+- The tree list works with the existing search filter. Click a path on any change other than an addition to return to the current document and locate that node; moved entries locate their old path.
+- The other document and display options (including the compare mode) are kept in memory per file and lost on refresh.
 
 ### Search (`search`)
 
 - Switch the toolbar find slot to "Filter", or press `Ctrl/Cmd+F`. Supports scope All / Keys / Values / Paths, case sensitivity and regular expressions; invalid regexes are reported.
-- The tree keeps matching nodes and their ancestors; the table and diff views are filtered as well.
-- Results appear in the shared dock's "Filter results" tab. Click a result to locate it; `Enter` / `Shift+Enter` step through matches and `Esc` clears the query.
+- The tree keeps matching nodes and their ancestors; the table and diff views are filtered as well. Above 2000 matches the tree stops auto-expanding every matched path; results remain clickable and jumping to one still reveals that path.
+- Results appear in the shared dock's "Filter results" tab. The list renders at most the first 200 rows and notes "Showing first 200 of N matches"; click a row to locate it, `Enter` / `Shift+Enter` step through all matches, and `Esc` clears the query.
 - Query and options are kept in memory per file.
 
 ### JSONPath Query (`query`)
 
-- Switch the toolbar find slot to "JSONPath". Supports `$`, `.key`, `['key']`, `*`, array indexes and slices, unions, recursive descent and filter expressions (comparisons, logical operators, literals). Functions, regex operators and `$` root references inside filters are not supported.
-- Results appear in the shared dock's "Query" tab. Array matches can switch to a table, and every row can be clicked to locate it. See [Limitations](#limitations) for caps.
+- Switch the toolbar find slot to "JSONPath". Supports `$`, `.key`, `['key']`, `*`, array indexes and slices, unions, recursive descent (`..` can be followed directly by filters, indexes, slices, unions or keys) and filter expressions: comparisons (including regex `=~` / `!~`), logical operators, literals, plus `@` for the current node and `$` for the document root. Functions `length` / `size` / `count` and `match` / `search` are available as `length(@.tags)` or `@.tags.length()`.
+- The `?` button at the right of the query box opens a syntax & features panel: the top lists supported syntax, and the bottom shows examples of extended syntax and edge notes (see [Limitations](#limitations)).
+- Results appear in the shared dock's "Query" tab. Array matches can switch to a table, and every row can be clicked to locate it. See [Limitations](#limitations) for caps and unsupported syntax.
 - Copy a normalized JSONPath from the selected node. Scalars inside arrays can also generate a filter expression by choosing an operator and comparison value.
 - Queries always evaluate against the current document root; the query is kept in memory per file.
 
@@ -198,37 +203,38 @@ Selecting a string or number analyzes it automatically and shows results in the 
 ### JSON Schema Validation (`schema`)
 
 - "More tools → Schema" opens a panel where you can paste a Schema or choose a local `.json` file to validate the current document root.
+- The `?` button at the panel's top right opens a syntax and limits panel with supported syntax and workaround examples for common unsupported forms.
 - Supports a practical draft-07 / 2020-12 subset: boolean schemas, type / enum, common numeric / string / array / object constraints, composition and conditionals, and local `$ref`.
-- Errors can be clicked to locate the tree node; unsupported keywords are listed as warnings. Remote `$ref`, YAML Schemas and `unevaluatedProperties` / `unevaluatedItems` are not supported.
+- Errors can be clicked to locate the tree node; unsupported keywords are listed as warnings. Remote `$ref` errors, as well as `unevaluatedProperties` / `unevaluatedItems` warnings, show the workaround inline next to the message. Remote `$ref`, YAML Schemas and `unevaluatedProperties` / `unevaluatedItems` are not supported; see [Limitations](#limitations) for examples and detailed workarounds.
 
 ### Key Info Summary (`key-summary`)
 
-- "More tools → Key info" opens an on-demand panel. Rules use regexes (against keys or full paths) or path expressions to extract fields, then aggregate them at the lowest common ancestor into a collapsible JSON tree; paths can be clicked to locate.
+- "More tools → Key info" opens an on-demand panel. Summaries are evaluated only while the panel is visible (cached per tree and rule set), so a closed panel does not scan large trees. Rules use regexes (against keys or full paths) or path expressions to extract fields, then aggregate them at the lowest common ancestor into a collapsible JSON tree; paths can be clicked to locate.
 - Built-in templates cover general key fields, API responses, list fields and configuration summaries, matched automatically by file name and root shape. Templates can be switched, added, saved, deleted, reset, imported and exported.
 - Each file can override rules or choose a template; configuration is saved in `localStorage`, and rules are edited through the panel's settings entry.
 
 ### Browsing Assistance Plugins
 
-| Plugin | Purpose |
-| --- | --- |
-| `copy-value` | Copy a container's JSON or a scalar value from the row end |
-| `copy-path` | Copy the selected node's `$...` path |
-| `locate-source` | Jump to the selected node's source position when the host provides `onLocateSource` |
-| `shortcuts` | Keyboard navigation, see below |
-| `expand-controls` | Expand / collapse all, or expand to levels 1–4 |
-| `sort-keys` | Switch display order between original, ascending and descending (does not modify data) |
-| `rainbow-brackets` | Color brackets by nesting depth |
+| Plugin             | Purpose                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `copy-value`       | Copy a container's JSON or a scalar value from the row end                             |
+| `copy-path`        | Copy the selected node's `$...` path                                                   |
+| `locate-source`    | Jump to the selected node's source position when the host provides `onLocateSource`    |
+| `shortcuts`        | Keyboard navigation, see below                                                         |
+| `expand-controls`  | Expand / collapse all, or expand to levels 1–4                                         |
+| `sort-keys`        | Switch display order between original, ascending and descending (does not modify data) |
+| `rainbow-brackets` | Color brackets by nesting depth                                                        |
 
 **Tree view keyboard shortcuts**
 
-| Key | Action |
-| --- | --- |
-| `↓` / `↑` | Select the next / previous visible node |
-| `Home` / `End` | Jump to the first / last row |
-| `→` | Expand a collapsed container, or select the first child of an expanded container |
-| `←` | Collapse an expanded container, or select its parent |
-| `Enter` / `Space` | Expand / collapse the current container |
-| `Ctrl/Cmd + F` | Focus the filter box (still available in table and diff views) |
+| Key               | Action                                                                           |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `↓` / `↑`         | Select the next / previous visible node                                          |
+| `Home` / `End`    | Jump to the first / last row                                                     |
+| `→`               | Expand a collapsed container, or select the first child of an expanded container |
+| `←`               | Collapse an expanded container, or select its parent                             |
+| `Enter` / `Space` | Expand / collapse the current container                                          |
+| `Ctrl/Cmd + F`    | Focus the filter box (still available in table and diff views)                   |
 
 ## Plugin Development
 
@@ -263,27 +269,27 @@ const app = createJsonTree({ extraPlugins: [countPlugin] });
 
 ### `core` API
 
-| Category | Members | Description |
-| --- | --- | --- |
-| Identity | `apiVersion`, `version`, `owner`, `storagePrefix`, `prefix`, `classOf(name)`, `React`, `h` | `h` is `React.createElement` |
-| Data | `getText()`, `getTree()`, `getSelectedNode()`, `getSelectedPath()`, `getVisibleNodeIds()`, `isNodeOpen(id)` | `getTree()` returns `{ nodes, rootId }` |
+| Category          | Members                                                                                                                                                                                                         | Description                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Identity          | `apiVersion`, `version`, `owner`, `storagePrefix`, `prefix`, `classOf(name)`, `React`, `h`                                                                                                                      | `h` is `React.createElement`                                                       |
+| Data              | `getText()`, `getTree()`, `getSelectedNode()`, `getSelectedPath()`, `getVisibleNodeIds()`, `isNodeOpen(id)`                                                                                                     | `getTree()` returns `{ nodes, rootId }`                                            |
 | Selection / views | `selectNode(id, focus?)`, `selectPath(path)`, `toggleNode(id)`, `enterView(viewId, targetNodeId?)`, `setFindMode('search' \| 'query')`, `refreshTree()`, `expandAll()`, `collapseAll()`, `expandToLevel(level)` | Change selection, expansion and views; `setFindMode` switches the shared find slot |
-| Interaction | `copy(value)`, `scrollToTop()`, `canLocateSource()`, `locateSource()`, `onSelection(handler)`, `translate(key)`, `reportError(error)` | `copy` returns success; `onSelection` returns an unsubscribe function |
-| State | `getStorageKey()`, `getPluginStorageKey(name)`, `getSavedState()`, `patchState(patch)` | Per-file in-memory state; `getStorageKey` is the expansion-state key |
-| Results dock | `results.add(entry)`, `activate(id)`, `collapse()`, `expand()`, `toggle()`, `setHeight(px \| null)`, `reconcile(ids?)`, `getState()`, `subscribe(fn)`, `getEntries()` | `activate` activates and expands; height is limited to 96–900px |
+| Interaction       | `copy(value)`, `scrollToTop()`, `canLocateSource()`, `locateSource()`, `onSelection(handler)`, `translate(key)`, `reportError(error)`                                                                           | `copy` returns success; `onSelection` returns an unsubscribe function              |
+| State             | `getStorageKey()`, `getPluginStorageKey(name)`, `getSavedState()`, `patchState(patch)`                                                                                                                          | Per-file in-memory state; `getStorageKey` is the expansion-state key               |
+| Results dock      | `results.add(entry)`, `activate(id)`, `collapse()`, `expand()`, `toggle()`, `setHeight(px \| null)`, `reconcile(ids?)`, `getState()`, `subscribe(fn)`, `getEntries()`                                           | `activate` activates and expands; height is limited to 96–900px                    |
 
 **Extension points**: register with `core.<point>.add(item)`, which returns an unregister function. See [`types/api.d.ts`](types/api.d.ts) for all fields.
 
-| Extension point | Purpose and main fields |
-| --- | --- |
-| `toolbar` / `footer` | Toolbar or footer buttons: `id`, `label`, `icon`, `title`, `onClick`, `render`, `when`; `toolbar` also supports `group`, `order`, `collapsible` |
-| `rowActions` / `panels` | Tree row-end actions / on-demand panels below the toolbar: `id`, `render`, `when` |
-| `results` | Shared results dock pages: `id`, `title`, `order`, `default`, `render(context)`; switching tabs keeps page state |
-| `viewModes` / `modes` | Full-screen views in the unified view switcher: `id`, `label`, `title`, `icon`, `order`, `available`, `unavailableReason`, `render(context)` |
-| `keybindings` | Shortcuts: `id`, `key`, `ctrl`, `alt`, `shift`, `handler(core, event)`; `ctrl` matches both Ctrl and Cmd |
-| `treeTransforms` | `add(tree => tree)` transforms the tree model before rendering |
-| `styles` / `locale` | `styles.add(css)` injects scoped styles; `locale.add({ en, zh })` adds or overrides strings |
-| `filters` / `filter` | `filters.add({ matches, activeId?, emptyText?, ... })` contributes an intersection filter; `filter.set(filter \| null)` / `clear()` / `resetOpen()` is a single-slot filter |
+| Extension point         | Purpose and main fields                                                                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toolbar` / `footer`    | Toolbar or footer buttons: `id`, `label`, `icon`, `title`, `onClick`, `render`, `when`; `toolbar` also supports `group`, `order`, `collapsible`                             |
+| `rowActions` / `panels` | Tree row-end actions / on-demand panels below the toolbar: `id`, `render`, `when`                                                                                           |
+| `results`               | Shared results dock pages: `id`, `title`, `order`, `default`, `render(context)`; switching tabs keeps page state                                                            |
+| `viewModes` / `modes`   | Full-screen views in the unified view switcher: `id`, `label`, `title`, `icon`, `order`, `available`, `unavailableReason`, `render(context)`                                |
+| `keybindings`           | Shortcuts: `id`, `key`, `ctrl`, `alt`, `shift`, `handler(core, event)`; `ctrl` matches both Ctrl and Cmd                                                                    |
+| `treeTransforms`        | `add(tree => tree)` transforms the tree model before rendering                                                                                                              |
+| `styles` / `locale`     | `styles.add(css)` injects scoped styles; `locale.add({ en, zh })` adds or overrides strings                                                                                 |
+| `filters` / `filter`    | `filters.add({ matches, activeId?, emptyText?, ... })` contributes an intersection filter; `filter.set(filter \| null)` / `clear()` / `resetOpen()` is a single-slot filter |
 
 View and toolbar buttons without an `icon` keep their text label in compact layouts.
 
@@ -305,20 +311,35 @@ This package is the host-agnostic viewer and plugin kernel and contains no DSH d
 - Parsing, tree building and table sorting / filtering happen in memory without streaming. Virtual scrolling only optimizes rendering; very large or deeply nested documents can still be slow or memory-heavy.
 - Only Chinese and English are built in; other language tags fall back to English.
 - The built-in source editor is a plain textarea without syntax highlighting; saving to disk is up to the host.
-- JSONPath is a subset: no functions, regex operators, `$` root references inside filters, or filters / slices / indexes directly after recursive descent. Limits are 2000 results / 50000 visits; the result list shows at most 200 entries.
-- JSON diff is line-based: when either side exceeds 1500 lines, "Full range" falls back to differences only; patches over 3000 lines are not rendered in detail.
-- Schema validation, CSV / TSV, YAML export and type generation are built-in simplified implementations. Validation reports at most 200 errors and 50 unknown-keyword warnings.
+- JSONPath supports `$`, `.key`, `['key']`, `*`, array indexes and slices, unions, `..` recursive descent, and filter expressions with comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=`, `=~`, `!~`), logical operators (`&&`, `||`, `!`), parentheses and literals:
+  - **Regex operators**: `=~` matches and `!~` does not; the right-hand side is `/pattern/flags` or a string. Flags `i`, `m`, `s`, `u` are supported; `g` / `y` raise an error. Only string values can match; `match` is a whole-string match and `search` finds a substring, e.g. `$..book[?(@.title =~ /^A/)]`.
+  - **Functions**: `length`, `size` and `count` return the length / member count of a string (counted in Unicode characters), array or plain object. `match(@.name, /^A.*/)` matches the whole string, `search(@.name, /Ada/)` matches a substring; method forms `@.name.match(...)` and `@.tags.length()` also work. Unknown functions, wrong argument counts and invalid regexes raise an error.
+  - **`$` root references inside filters**: `$..book[?(@.price < $.maxPrice)]`. Paths may use `.key`, `['key']`, `[0]` and so on, and can appear in comparisons, logical expressions and function arguments.
+  - **Filters / slices / indexes / unions directly after recursive descent**: `$..[?(@.price < 10)]`, `$..[0]`, `$..[0:2]`, `$..[0,2]`, `$..['a','b']`. Recursion applies the selector to the current node itself first, then to every descendant in pre-order, so arrays / objects and their children can both be returned (for example `$..[0]` returns the first item of the root array and the first item of every nested array).
+  - `===`, arithmetic and custom functions are not supported; filters only support the operators and functions above.
+  - Limits are 2000 results / 50000 visits; the result list shows at most 200 entries.
+- JSON diff in text mode is line-based: when either side exceeds 1500 lines, "Full range" falls back to differences only; patches over 3000 lines are not rendered in detail. Tree mode lists at most 1000 changes and falls back to index pairing for very large arrays.
+- Schema validation is a built-in simplified implementation supporting boolean schemas, type / enum, common numeric / string / array / object constraints, composition and conditionals, and local `$ref`. Known limits and their workarounds:
+  - **Remote `$ref`**: `{"$ref": "https://example.com/user.json"}` or `{"$ref": "common.json#/definitions/address"}` requires network access or another file, and validation reports `cannot resolve reference`. Copy the definition into `$defs` (or `definitions`) of the same Schema and reference it locally as `#/$defs/name`.
+  - **`unevaluatedProperties` / `unevaluatedItems`**: listed as unknown-keyword warnings and ignored. Unlike `additionalProperties`, they also count fields already validated by `allOf` / `if` / `$ref`: for example `{"allOf": [{"properties": {"name": {"type": "string"}}}], "unevaluatedProperties": false}` should allow only `name`, but the current implementation will not reject extra fields. Merge the rules into one object schema and use `properties` + `additionalProperties: false` to forbid extra fields (arrays: `prefixItems` + `items: false`). `additionalProperties` only sees fields declared in the same schema object; fields defined by other `allOf` branches count as extra fields to it, so do not put it only in one branch.
+  - Only JSON Schema is accepted; YAML Schemas are not supported.
+- Validation reports at most 200 errors and 50 unknown-keyword warnings. CSV / TSV, YAML export and type generation are also built-in simplified implementations.
 - Local plugin scripts and `extraPlugins` run with page privileges; only load trusted code.
 - ESM / CJS needs React 19 from the host; only the IIFE is a zero-dependency single file.
 
 ## Development and Verification
 
 ```bash
-npm install
-npm run build       # rebuild dist/json-tree-kit.{esm.js,cjs,iife.js}
-npm test            # node --test "tests/*.test.mjs"
-npm run verify      # check dist and third-party license manifest, then run all tests
-npm run licenses    # regenerate THIRD-PARTY-LICENSES.md after dependency changes
+pnpm install
+pnpm run build         # rebuild unminified and minified dist bundles plus sourcemaps
+pnpm test              # Node unit / component / contract tests (222 tests)
+pnpm run test:browser  # Playwright browser smoke and axe accessibility (2 tests)
+pnpm run test:coverage # coverage thresholds: lines 85 / branches 75 / functions 80
+pnpm run lint          # ESLint
+pnpm run format:check  # Prettier check (pnpm run format rewrites files)
+pnpm run pack:smoke    # smoke the npm tarball entry points and type declarations
+pnpm run verify        # build, licenses, docs, lint, format, coverage tests and pack smoke
+pnpm run licenses      # regenerate THIRD-PARTY-LICENSES.md after dependency changes
 ```
 
-After changing `src/` or `plugins/`, rebuild and run `npm run verify`; there are currently 185 tests. The build is handled by [`scripts/build.mjs`](scripts/build.mjs) and is not minified. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.
+After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 224 tests (222 Node tests and 2 real-browser smoke tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.

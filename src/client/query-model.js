@@ -1,6 +1,8 @@
-/* Pure JSONPath-subset query evaluator and loose document parser.
+/* Pure JSONPath query evaluator and loose document parser.
    Supported: $, .key, ['key'], [n], [start:end:step], [*], [a,b],
-   ..key, ..*, [?(@.field op literal)], &&, ||, ! and parentheses. */
+   ..key, ..*, ..[selector], filters with root references, functions
+   (length, size, count, match, search), regex operators (=~, !~),
+   &&, ||, ! and parentheses. */
 import JSON5 from 'json5';
 import { parse as parseJsonc } from 'jsonc-parser';
 
@@ -14,20 +16,28 @@ export function parseLooseDocument(text) {
   if (!source.trim()) return { ok: false, error: 'Empty document' };
   try {
     return { ok: true, value: JSON.parse(source), format: 'json' };
-  } catch (error) { /* try tolerant formats */ }
+  } catch (error) {
+    /* try tolerant formats */
+  }
   try {
     const errors = [];
     const value = parseJsonc(source, errors, { allowTrailingComma: true });
     if (errors.length === 0) return { ok: true, value, format: 'jsonc' };
-  } catch (error) { /* try JSON5 */ }
+  } catch (error) {
+    /* try JSON5 */
+  }
   try {
     return { ok: true, value: JSON5.parse(source), format: 'json5' };
-  } catch (error) { /* try JSON Lines */ }
+  } catch (error) {
+    /* try JSON Lines */
+  }
   const lines = source.split(/\r?\n/).filter((line) => line.trim());
   if (lines.length > 1) {
     try {
       return { ok: true, value: lines.map((line) => JSON.parse(line)), format: 'jsonl' };
-    } catch (error) { /* not JSON Lines either */ }
+    } catch (error) {
+      /* not JSON Lines either */
+    }
   }
   return { ok: false, error: 'Unable to parse this document as JSON, JSONC, JSON5 or JSONL' };
 }
@@ -46,6 +56,62 @@ function isPlainObject(value) {
 
 class QueryError extends Error {}
 
+const ALLOWED_REGEX_FLAGS = 'imsu';
+const REGEX_FUNCTIONS = ['match', 'search'];
+const CALL_FUNCTIONS = ['length', 'size', 'count', ...REGEX_FUNCTIONS];
+
+/* Reads a JavaScript-style regex literal (/pattern/flags) starting at the opening slash.
+   Slashes inside a character class do not terminate the literal. */
+function readRegexLiteral(s, pos) {
+  let i = pos + 1;
+  let pattern = '';
+  let inClass = false;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === '\\') {
+      if (i + 1 >= s.length) break;
+      pattern += ch + s[i + 1];
+      i += 2;
+      continue;
+    }
+    if (ch === '\n' || ch === '\r') throw new QueryError('Unterminated regular expression');
+    if (ch === '[') inClass = true;
+    else if (ch === ']') inClass = false;
+    else if (ch === '/' && !inClass) {
+      i++;
+      let flags = '';
+      while (i < s.length && /[A-Za-z]/.test(s[i])) flags += s[i++];
+      return { pattern, flags, next: i };
+    }
+    pattern += ch;
+    i++;
+  }
+  throw new QueryError('Unterminated regular expression');
+}
+
+function compileRegex(pattern, flags, full) {
+  for (const flag of flags) {
+    if (!ALLOWED_REGEX_FLAGS.includes(flag)) {
+      throw new QueryError('Unsupported regular expression flag "' + flag + '" (use i, m, s or u)');
+    }
+  }
+  try {
+    return new RegExp(full ? '^(?:' + pattern + ')$' : pattern, flags);
+  } catch (error) {
+    const message = error && error.message ? error.message : String(error);
+    throw new QueryError(
+      /^Invalid regular expression/i.test(message) ? message : 'Invalid regular expression: ' + message,
+    );
+  }
+}
+
+/* A regex operator/function pattern must be a regex literal or a string literal. */
+function regexFromNode(node, full) {
+  if (node.type === 'regex') return compileRegex(node.pattern, node.flags, full);
+  if (node.type === 'literal' && typeof node.value === 'string') return compileRegex(node.value, '', full);
+  return null;
+}
+
 function readString(s, pos) {
   const quote = s[pos];
   let out = '';
@@ -53,7 +119,11 @@ function readString(s, pos) {
   while (i < s.length) {
     const ch = s[i];
     if (ch === quote) return { value: out, next: i + 1 };
-    if (ch !== '\\') { out += ch; i++; continue; }
+    if (ch !== '\\') {
+      out += ch;
+      i++;
+      continue;
+    }
     i++;
     if (i >= s.length) break;
     const esc = s[i++];
@@ -84,13 +154,29 @@ function findBracketEnd(s, open) {
   for (let i = open + 1; i < s.length; i++) {
     const ch = s[i];
     if (quote) {
-      if (ch === '\\') { i++; continue; }
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
       if (ch === quote) quote = null;
       continue;
     }
-    if (ch === '"' || ch === "'") { quote = ch; continue; }
-    if (ch === '[' || ch === '(') { depth++; continue; }
-    if (ch === ')' && depth > 0) { depth--; continue; }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === '/') {
+      i = readRegexLiteral(s, i).next - 1;
+      continue;
+    }
+    if (ch === '[' || ch === '(') {
+      depth++;
+      continue;
+    }
+    if (ch === ')' && depth > 0) {
+      depth--;
+      continue;
+    }
     if (ch === ']') {
       if (depth === 0) return i;
       depth--;
@@ -107,13 +193,29 @@ function splitTopLevel(src) {
   for (let i = 0; i < src.length; i++) {
     const ch = src[i];
     if (quote) {
-      if (ch === '\\') { i++; continue; }
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
       if (ch === quote) quote = null;
       continue;
     }
-    if (ch === '"' || ch === "'") { quote = ch; continue; }
-    if (ch === '(' || ch === '[') { depth++; continue; }
-    if (ch === ')' || ch === ']') { depth = Math.max(0, depth - 1); continue; }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === '/') {
+      i = readRegexLiteral(src, i).next - 1;
+      continue;
+    }
+    if (ch === '(' || ch === '[') {
+      depth++;
+      continue;
+    }
+    if (ch === ')' || ch === ']') {
+      depth = Math.max(0, depth - 1);
+      continue;
+    }
     if (ch === ',' && depth === 0) {
       parts.push(src.slice(start, i));
       start = i + 1;
@@ -130,9 +232,12 @@ function tokenizeFilter(src) {
   let i = 0;
   while (i < src.length) {
     const ch = src[i];
-    if (/\s/.test(ch)) { i++; continue; }
+    if (/\s/.test(ch)) {
+      i++;
+      continue;
+    }
     const two = src.slice(i, i + 2);
-    if (['&&', '||', '==', '!=', '<=', '>='].includes(two)) {
+    if (['&&', '||', '==', '!=', '<=', '>=', '=~', '!~'].includes(two)) {
       tokens.push({ type: 'op', value: two });
       i += 2;
       continue;
@@ -150,6 +255,12 @@ function tokenizeFilter(src) {
     if (ch === '"' || ch === "'") {
       const read = readString(src, i);
       tokens.push({ type: 'literal', value: read.value });
+      i = read.next;
+      continue;
+    }
+    if (ch === '/') {
+      const read = readRegexLiteral(src, i);
+      tokens.push({ type: 'regex', pattern: read.pattern, flags: read.flags });
       i = read.next;
       continue;
     }
@@ -205,9 +316,18 @@ function parseFilter(src) {
   function parseComparison() {
     let left = parseUnary();
     const tok = peek();
-    if (tok && tok.type === 'op' && ['==', '!=', '<', '<=', '>', '>='].includes(tok.value)) {
+    if (tok && tok.type === 'op' && ['==', '!=', '<', '<=', '>', '>=', '=~', '!~'].includes(tok.value)) {
       index++;
-      left = { type: 'compare', op: tok.value, left, right: parseUnary() };
+      const right = parseUnary();
+      if (tok.value === '=~' || tok.value === '!~') {
+        const regex = regexFromNode(right, false);
+        if (!regex) {
+          throw new QueryError(
+            'Operator "' + tok.value + '" needs a regular expression or string pattern on the right',
+          );
+        }
+        left = { type: 'compare', op: tok.value, left, right, regex };
+      } else left = { type: 'compare', op: tok.value, left, right };
     }
     return left;
   }
@@ -222,41 +342,106 @@ function parseFilter(src) {
       return inner;
     }
     if (consume('punct', '@')) {
-      const segments = [];
-      while (true) {
-        if (consume('punct', '.')) {
-          const tok = peek();
-          if (tok && (tok.type === 'name' || (tok.type === 'literal' && typeof tok.value === 'string'))) {
-            index++;
-            segments.push({ kind: 'key', key: tok.value });
-          } else {
-            throw new QueryError('Expected property name after @.');
-          }
-        } else if (peek() && peek().type === 'punct' && peek().value === '[') {
-          index++;
-          const content = [];
-          let depth = 1;
-          while (index < tokens.length && depth > 0) {
-            const tok = tokens[index++];
-            if (tok.type === 'punct' && tok.value === '[') depth++;
-            if (tok.type === 'punct' && tok.value === ']') { depth--; if (depth === 0) break; }
-            content.push(tok);
-          }
-          if (content.length !== 1) throw new QueryError('Invalid subscript in filter path');
-          const only = content[0];
-          if (only.type === 'literal' && (typeof only.value === 'string' || typeof only.value === 'number')) {
-            segments.push({ kind: 'key', key: String(only.value) });
-          } else throw new QueryError('Invalid subscript in filter path');
-        } else break;
-      }
-      return { type: 'ref', segments };
+      return parseRef(false);
+    }
+    if (peek() && peek().type === 'name' && peek().value === '$') {
+      index++;
+      return parseRef(true);
     }
     const tok = peek();
+    if (tok && tok.type === 'name' && peekAt(1) && peekAt(1).type === 'punct' && peekAt(1).value === '(') {
+      index++;
+      return buildCall(tok.value, parseArgs(), null);
+    }
+    if (tok && tok.type === 'regex') {
+      index++;
+      return { type: 'regex', pattern: tok.pattern, flags: tok.flags };
+    }
     if (tok && tok.type === 'literal') {
       index++;
       return { type: 'literal', value: tok.value };
     }
     throw new QueryError('Unexpected token in filter expression');
+  }
+
+  function peekAt(offset) {
+    return tokens[index + offset];
+  }
+
+  function parseArgs() {
+    expect('punct', '(');
+    const args = [];
+    if (consume('punct', ')')) return args;
+    while (true) {
+      args.push(parseOr());
+      if (consume('punct', ')')) break;
+      expect('punct', ',');
+    }
+    return args;
+  }
+
+  function buildCall(name, args, base) {
+    if (!CALL_FUNCTIONS.includes(name)) {
+      throw new QueryError('Unknown function "' + name + '" (supported: ' + CALL_FUNCTIONS.join(', ') + ')');
+    }
+    const finalArgs = base ? [base, ...args] : args;
+    const isRegexFn = REGEX_FUNCTIONS.includes(name);
+    const expected = isRegexFn ? 2 : 1;
+    if (finalArgs.length !== expected) {
+      throw new QueryError('Function "' + name + '" expects ' + expected + ' argument(s)');
+    }
+    if (isRegexFn) {
+      const regex = regexFromNode(finalArgs[1], name === 'match');
+      if (!regex) {
+        throw new QueryError(
+          'Function "' + name + '" needs a regular expression or string pattern as its second argument',
+        );
+      }
+      return { type: 'call', name, args: [finalArgs[0]], regex };
+    }
+    return { type: 'call', name, args: finalArgs };
+  }
+
+  function parseRef(root) {
+    const marker = root ? '$' : '@';
+    const segments = [];
+    while (true) {
+      if (consume('punct', '.')) {
+        const tok = peek();
+        if (tok && (tok.type === 'name' || (tok.type === 'literal' && typeof tok.value === 'string'))) {
+          index++;
+          if (tok.type === 'name' && peek() && peek().type === 'punct' && peek().value === '(') {
+            return buildCall(
+              tok.value,
+              parseArgs(),
+              root ? { type: 'ref', root: true, segments } : { type: 'ref', segments },
+            );
+          }
+          segments.push({ kind: 'key', key: tok.value });
+        } else {
+          throw new QueryError('Expected property name after ' + marker + '.');
+        }
+      } else if (peek() && peek().type === 'punct' && peek().value === '[') {
+        index++;
+        const content = [];
+        let depth = 1;
+        while (index < tokens.length && depth > 0) {
+          const tok = tokens[index++];
+          if (tok.type === 'punct' && tok.value === '[') depth++;
+          if (tok.type === 'punct' && tok.value === ']') {
+            depth--;
+            if (depth === 0) break;
+          }
+          content.push(tok);
+        }
+        if (content.length !== 1) throw new QueryError('Invalid subscript in filter path');
+        const only = content[0];
+        if (only.type === 'literal' && (typeof only.value === 'string' || typeof only.value === 'number')) {
+          segments.push({ kind: 'key', key: String(only.value) });
+        } else throw new QueryError('Invalid subscript in filter path');
+      } else break;
+    }
+    return root ? { type: 'ref', root: true, segments } : { type: 'ref', segments };
   }
 
   const ast = parseOr();
@@ -275,36 +460,33 @@ function compareValues(op, left, right) {
   return false;
 }
 
-function evalFilter(node, candidate) {
+function evalFilter(node, candidate, root) {
   switch (node.type) {
     case 'literal':
       return Boolean(node.value);
     case 'ref': {
-      let value = candidate;
-      for (const seg of node.segments) {
-        if (value == null || typeof value !== 'object') return { found: false, value: undefined };
-        if (Array.isArray(value)) {
-          const idx = Number(seg.key);
-          if (!Number.isInteger(idx) || idx < 0 || idx >= value.length) return { found: false, value: undefined };
-          value = value[idx];
-        } else {
-          if (!Object.prototype.hasOwnProperty.call(value, seg.key)) return { found: false, value: undefined };
-          value = value[seg.key];
-        }
-      }
-      return { found: true, value };
+      return resolveRef(node, candidate, root);
     }
+    case 'call':
+      return evalCall(node, candidate, root);
     case 'not':
-      return !truthyFilter(node.arg, candidate);
+      return !truthyFilter(node.arg, candidate, root);
     case 'binary': {
-      if (node.op === '&&') return truthyFilter(node.left, candidate) && truthyFilter(node.right, candidate);
-      return truthyFilter(node.left, candidate) || truthyFilter(node.right, candidate);
+      if (node.op === '&&')
+        return truthyFilter(node.left, candidate, root) && truthyFilter(node.right, candidate, root);
+      return truthyFilter(node.left, candidate, root) || truthyFilter(node.right, candidate, root);
     }
     case 'compare': {
-      const left = filterOperand(node.left, candidate);
-      const right = filterOperand(node.right, candidate);
-      if (node.left.type === 'ref' && !left.found) return node.op === '!=';
-      if (node.right.type === 'ref' && !right.found) return node.op === '!=';
+      if (node.regex) {
+        const left = filterOperand(node.left, candidate, root);
+        if (!left.found) return node.op === '!~';
+        const matched = typeof left.value === 'string' && node.regex.test(left.value);
+        return node.op === '=~' ? matched : !matched;
+      }
+      const left = filterOperand(node.left, candidate, root);
+      const right = filterOperand(node.right, candidate, root);
+      if (isOperandNode(node.left) && !left.found) return node.op === '!=';
+      if (isOperandNode(node.right) && !right.found) return node.op === '!=';
       return compareValues(node.op, left.value, right.value);
     }
     default:
@@ -312,18 +494,52 @@ function evalFilter(node, candidate) {
   }
 }
 
-function truthyFilter(node, candidate) {
-  if (node.type === 'ref') {
-    const result = evalFilter(node, candidate);
-    return result.found ? Boolean(result.value) : false;
-  }
-  return Boolean(evalFilter(node, candidate));
+function isOperandNode(node) {
+  return node.type === 'ref' || node.type === 'call';
 }
 
-function filterOperand(node, candidate) {
-  if (node.type === 'ref') return evalFilter(node, candidate);
+function resolveRef(node, candidate, root) {
+  let value = node.root ? root : candidate;
+  for (const seg of node.segments) {
+    if (value == null || typeof value !== 'object') return { found: false, value: undefined };
+    if (Array.isArray(value)) {
+      const idx = Number(seg.key);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= value.length) return { found: false, value: undefined };
+      value = value[idx];
+    } else {
+      if (!Object.prototype.hasOwnProperty.call(value, seg.key)) return { found: false, value: undefined };
+      value = value[seg.key];
+    }
+  }
+  return { found: true, value };
+}
+
+function evalCall(node, candidate, root) {
+  const arg = filterOperand(node.args[0], candidate, root);
+  const value = arg.value;
+  if (node.name === 'match' || node.name === 'search') {
+    if (!arg.found || typeof value !== 'string') return { found: true, value: false };
+    return { found: true, value: node.regex.test(value) };
+  }
+  if (!arg.found) return { found: false, value: undefined };
+  if (typeof value === 'string') return { found: true, value: Array.from(value).length };
+  if (Array.isArray(value)) return { found: true, value: value.length };
+  if (isPlainObject(value)) return { found: true, value: Object.keys(value).length };
+  return { found: false, value: undefined };
+}
+
+function truthyFilter(node, candidate, root) {
+  if (isOperandNode(node)) {
+    const result = evalFilter(node, candidate, root);
+    return result.found ? Boolean(result.value) : false;
+  }
+  return Boolean(evalFilter(node, candidate, root));
+}
+
+function filterOperand(node, candidate, root) {
+  if (isOperandNode(node)) return evalFilter(node, candidate, root);
   if (node.type === 'literal') return { found: true, value: node.value };
-  return { found: true, value: Boolean(evalFilter(node, candidate)) };
+  return { found: true, value: Boolean(evalFilter(node, candidate, root)) };
 }
 
 /* ------------------------------------------------------------ path parser */
@@ -343,13 +559,29 @@ function parseBracketSelector(s, open) {
       for (let i = 0; i < expr.length; i++) {
         const ch = expr[i];
         if (quote) {
-          if (ch === '\\') { i++; continue; }
+          if (ch === '\\') {
+            i++;
+            continue;
+          }
           if (ch === quote) quote = null;
           continue;
         }
-        if (ch === '"' || ch === "'") { quote = ch; continue; }
+        if (ch === '"' || ch === "'") {
+          quote = ch;
+          continue;
+        }
+        if (ch === '/') {
+          i = readRegexLiteral(expr, i).next - 1;
+          continue;
+        }
         if (ch === '(') depth++;
-        else if (ch === ')') { depth--; if (depth === 0) { end = i; break; } }
+        else if (ch === ')') {
+          depth--;
+          if (depth === 0) {
+            end = i;
+            break;
+          }
+        }
       }
       if (end === expr.length - 1) expr = expr.slice(1, -1).trim();
     }
@@ -394,11 +626,7 @@ function parseQuery(expression) {
       if (source[i] === '[') {
         const parsed = parseBracketSelector(source, i);
         i = parsed.next;
-        if (recursive) {
-          if (parsed.segment.kind === 'key' || parsed.segment.kind === 'wildcard') {
-            segments.push({ kind: 'descendant', selector: parsed.segment });
-          } else throw new QueryError('Only key or * is supported after ..[');
-        } else segments.push(parsed.segment);
+        segments.push(recursive ? { kind: 'descendant', selector: parsed.segment } : parsed.segment);
         continue;
       }
       const { name, end } = readName(source, i);
@@ -422,31 +650,6 @@ function parseQuery(expression) {
 
 /* --------------------------------------------------------------- evaluator */
 
-function collectDescendants(value, path, out, counter) {
-  if (out.length >= MAX_RESULTS || counter.count >= MAX_VISITS) return;
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i++) {
-      counter.count++;
-      const childPath = appendIndex(path, i);
-      out.push({ value: value[i], path: childPath });
-      if (out.length >= MAX_RESULTS || counter.count >= MAX_VISITS) return;
-      if (value[i] !== null && typeof value[i] === 'object') collectDescendants(value[i], childPath, out, counter);
-    }
-    return;
-  }
-  if (isPlainObject(value)) {
-    const keys = Object.keys(value);
-    for (let i = 0; i < keys.length; i++) {
-      counter.count++;
-      const key = keys[i];
-      const childPath = appendKey(path, key);
-      out.push({ value: value[key], path: childPath });
-      if (out.length >= MAX_RESULTS || counter.count >= MAX_VISITS) return;
-      if (value[key] !== null && typeof value[key] === 'object') collectDescendants(value[key], childPath, out, counter);
-    }
-  }
-}
-
 function descendantKeyMatches(item, selector, out, counter) {
   const value = item.value;
   if (Array.isArray(value)) {
@@ -454,7 +657,8 @@ function descendantKeyMatches(item, selector, out, counter) {
       if (counter.count++ >= MAX_VISITS || out.length >= MAX_RESULTS) return;
       const childPath = appendIndex(item.path, i);
       if (selector.kind === 'wildcard') out.push({ value: value[i], path: childPath });
-      if (value[i] !== null && typeof value[i] === 'object') descendantKeyMatches({ value: value[i], path: childPath }, selector, out, counter);
+      if (value[i] !== null && typeof value[i] === 'object')
+        descendantKeyMatches({ value: value[i], path: childPath }, selector, out, counter);
     }
     return;
   }
@@ -476,18 +680,18 @@ function sliceIndexes(length, start, end, step) {
   const stride = step == null ? 1 : step;
   if (!Number.isInteger(stride) || stride === 0) return out;
   if (stride > 0) {
-    let from = start == null ? 0 : (start < 0 ? Math.max(0, length + start) : Math.min(start, length));
-    let to = end == null ? length : (end < 0 ? Math.max(0, length + end) : Math.min(end, length));
+    const from = start == null ? 0 : start < 0 ? Math.max(0, length + start) : Math.min(start, length);
+    const to = end == null ? length : end < 0 ? Math.max(0, length + end) : Math.min(end, length);
     for (let i = from; i < to; i += stride) out.push(i);
   } else {
-    let from = start == null ? length - 1 : (start < 0 ? length + start : Math.min(start, length - 1));
-    let to = end == null ? -1 : (end < 0 ? length + end : Math.min(end, length - 1));
+    const from = start == null ? length - 1 : start < 0 ? length + start : Math.min(start, length - 1);
+    const to = end == null ? -1 : end < 0 ? length + end : Math.min(end, length - 1);
     for (let i = from; i > to && i >= 0; i += stride) out.push(i);
   }
   return out;
 }
 
-function applySelector(node, selector, out, counter) {
+function applySelector(node, selector, out, counter, root) {
   const value = node.value;
   switch (selector.kind) {
     case 'key': {
@@ -524,7 +728,7 @@ function applySelector(node, selector, out, counter) {
       break;
     }
     case 'union': {
-      for (const sub of selector.selectors) applySelector(node, sub, out, counter);
+      for (const sub of selector.selectors) applySelector(node, sub, out, counter, root);
       break;
     }
     case 'filter': {
@@ -536,12 +740,39 @@ function applySelector(node, selector, out, counter) {
       }
       for (const entry of entries) {
         if (out.length >= MAX_RESULTS || counter.count++ >= MAX_VISITS) break;
-        if (truthyFilter(selector.predicate, entry.child)) out.push({ value: entry.child, path: entry.path });
+        if (truthyFilter(selector.predicate, entry.child, root)) out.push({ value: entry.child, path: entry.path });
       }
       break;
     }
     default:
       break;
+  }
+}
+
+/* For descendant selectors other than key/wildcard: apply the selector to every
+   node in the subtree (starting with the node itself) in pre-order. */
+function descendantApply(item, selector, out, counter, root, limit) {
+  if (out.length >= limit || counter.count >= MAX_VISITS) return;
+  applySelector(item, selector, out, counter, root);
+  const value = item.value;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      if (out.length >= limit || counter.count++ >= MAX_VISITS) return;
+      descendantApply({ value: value[i], path: appendIndex(item.path, i) }, selector, out, counter, root, limit);
+    }
+  } else if (isPlainObject(value)) {
+    const keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i++) {
+      if (out.length >= limit || counter.count++ >= MAX_VISITS) return;
+      descendantApply(
+        { value: value[keys[i]], path: appendKey(item.path, keys[i]) },
+        selector,
+        out,
+        counter,
+        root,
+        limit,
+      );
+    }
   }
 }
 
@@ -563,16 +794,35 @@ export function evaluateJsonPath(root, expression, options = {}) {
         const before = next.length;
         if (segment.selector.kind === 'wildcard' || segment.selector.kind === 'key') {
           descendantKeyMatches(node, segment.selector, next, counter);
+        } else {
+          descendantApply(node, segment.selector, next, counter, root, limit);
         }
-        if (next.length >= limit) { if (next.length > limit) next.length = limit; truncated = true; break; }
-        if (next.length - before >= limit) { truncated = true; break; }
-        if (counter.count >= MAX_VISITS) { truncated = true; break; }
+        if (next.length >= limit) {
+          if (next.length > limit) next.length = limit;
+          truncated = true;
+          break;
+        }
+        if (next.length - before >= limit) {
+          truncated = true;
+          break;
+        }
+        if (counter.count >= MAX_VISITS) {
+          truncated = true;
+          break;
+        }
       }
     } else {
       for (const node of nodes) {
-        applySelector(node, segment, next, counter);
-        if (next.length >= limit) { if (next.length > limit) next.length = limit; truncated = true; break; }
-        if (counter.count >= MAX_VISITS) { truncated = true; break; }
+        applySelector(node, segment, next, counter, root);
+        if (next.length >= limit) {
+          if (next.length > limit) next.length = limit;
+          truncated = true;
+          break;
+        }
+        if (counter.count >= MAX_VISITS) {
+          truncated = true;
+          break;
+        }
       }
     }
     nodes = next;
@@ -584,7 +834,10 @@ export function evaluateJsonPath(root, expression, options = {}) {
     if (seen.has(node.path)) continue;
     seen.add(node.path);
     matches.push(node);
-    if (matches.length >= limit) { truncated = true; break; }
+    if (matches.length >= limit) {
+      truncated = true;
+      break;
+    }
   }
   return { ok: true, matches, truncated };
 }

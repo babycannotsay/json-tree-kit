@@ -45,3 +45,23 @@ test('IIFE build bundles React and exposes window.JsonTreeKit', () => {
   assert.doesNotMatch(source, /__ModuleLoader__/);
   assert.doesNotMatch(source, /dsh-json-tree-preview/);
 });
+
+test('minified builds keep the public API and ship linked sourcemaps', async () => {
+  const esm = await import(pathToFileURL(join(root, 'dist/json-tree-kit.esm.min.js')).href);
+  assert.equal(typeof esm.createJsonTree, 'function');
+  assert.equal(esm.VERSION, pkg.version);
+  const require = createRequire(import.meta.url);
+  const cjs = require(join(root, 'dist/json-tree-kit.min.cjs'));
+  assert.equal(typeof cjs.createJsonTree, 'function');
+  assert.equal(cjs.VERSION, pkg.version);
+
+  for (const name of ['json-tree-kit.esm.min.js', 'json-tree-kit.min.cjs', 'json-tree-kit.iife.min.js']) {
+    const code = readFileSync(join(root, 'dist', name), 'utf8');
+    assert.ok(code.trimEnd().endsWith('//# sourceMappingURL=' + name + '.map'));
+    const map = JSON.parse(readFileSync(join(root, 'dist', name + '.map'), 'utf8'));
+    assert.equal(map.version, 3);
+    assert.ok(Array.isArray(map.sources) && map.sources.length > 0);
+    assert.equal(typeof map.mappings, 'string');
+    assert.ok(map.mappings.length > 0);
+  }
+});

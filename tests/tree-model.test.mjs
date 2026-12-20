@@ -1,12 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseDocument, buildTree, computeRows, defaultExpanded, findNodeByPath,
-  encodeStoredExpansion, decodeStoredExpansion, compactOpenIds, intersectSets, buildSourceMap,
+  parseDocument,
+  buildTree,
+  computeRows,
+  findNodeByPath,
+  encodeStoredExpansion,
+  decodeStoredExpansion,
+  compactOpenIds,
+  intersectSets,
+  buildSourceMap,
+  findSourceOffset,
 } from '../src/models/tree-model.js';
 import {
-  createExpansionState, effectiveOpenSet, toggleExpansion, expandAllExpansion,
-  collapseAllExpansion, expandToLevelExpansion, revealExpansion, resetFilterOverrides,
+  createExpansionState,
+  effectiveOpenSet,
+  toggleExpansion,
+  expandAllExpansion,
+  collapseAllExpansion,
+  expandToLevelExpansion,
+  revealExpansion,
+  resetFilterOverrides,
 } from '../src/models/expansion-state.js';
 
 function treeOf(value) {
@@ -25,10 +39,7 @@ test('syntax tolerance and error location', () => {
 });
 
 test('tolerant parsing accepts JSON5 syntax while strict parsing rejects it', () => {
-  const json5 = parseDocument(
-    "{ // comment\n unquoted: 'single', hex: 0x10, inf: Infinity, tail: [1, 2,], }",
-    true,
-  );
+  const json5 = parseDocument("{ // comment\n unquoted: 'single', hex: 0x10, inf: Infinity, tail: [1, 2,], }", true);
   assert.equal(json5.ok, true);
   assert.equal(json5.value.unquoted, 'single');
   assert.equal(json5.value.hex, 16);
@@ -61,7 +72,8 @@ test('buildSourceMap handles JSONC offsets and path grammar', () => {
 });
 
 test('buildSourceMap tolerates JSON5 syntax that jsonc-parser cannot recover', () => {
-  const text = "{\n  // lead\n  unquoted: 'a\\n b',\n  nested: { done: true, },\n  'quoted key': [10, {\"x-y\": null,}],\n}";
+  const text =
+    "{\n  // lead\n  unquoted: 'a\\n b',\n  nested: { done: true, },\n  'quoted key': [10, {\"x-y\": null,}],\n}";
   const map = buildSourceMap(text);
   assert.equal(map.get('$'), 0);
   assert.equal(map.get('unquoted'), text.indexOf('unquoted'));
@@ -88,6 +100,23 @@ test('buildSourceMap maps escaped keys, BOM and JSONL record lines', () => {
   assert.equal(map.get('[1]'), jsonl.indexOf('[10'));
   assert.equal(map.get('[1][0]'), jsonl.indexOf('10'));
   assert.equal(map.get('[1][1].b'), jsonl.indexOf('"b"'));
+});
+
+test('findSourceOffset matches full map offsets and lets callers fall back for JSON5', () => {
+  const jsonc = '{\n  /* note */\n  "a b": [1, {"c": 2}],\n  "plain": 3,\n}';
+  const jsoncMap = buildSourceMap(jsonc);
+  for (const path of ['$', '["a b"]', '["a b"][0]', '["a b"][1].c', 'plain']) {
+    assert.equal(findSourceOffset(jsonc, path), jsoncMap.get(path), path);
+  }
+  assert.equal(findSourceOffset(jsonc, '["a b"][1].missing'), -1);
+  assert.equal(findSourceOffset("{unquoted: 'x'}", 'unquoted'), null, 'JSON5 falls back to buildSourceMap');
+
+  const jsonl = '{"a":1}\r\n\n[10, {"b": 2}]\r\n';
+  const jsonlMap = buildSourceMap(jsonl, { jsonl: true });
+  for (const path of ['$', '[0]', '[0].a', '[1]', '[1][0]', '[1][1].b']) {
+    assert.equal(findSourceOffset(jsonl, path, { jsonl: true }), jsonlMap.get(path), path);
+  }
+  assert.equal(findSourceOffset(jsonl, '[2]', { jsonl: true }), -1);
 });
 
 test('path lookup is cached per tree and supports JSON path syntax', () => {

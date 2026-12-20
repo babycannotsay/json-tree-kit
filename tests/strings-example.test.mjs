@@ -43,7 +43,11 @@ test('the strings example covers every supported decoder', () => {
   };
   assert.deepEqual(Object.keys(sample), Object.keys(expectedKinds));
   for (const [key, kinds] of Object.entries(expectedKinds)) {
-    assert.deepEqual(decode(key).map((entry) => entry.kind), kinds, key);
+    assert.deepEqual(
+      decode(key).map((entry) => entry.kind),
+      kinds,
+      key,
+    );
   }
 
   assert.deepEqual(decode('url_encoded')[1].params, { q: 'json tree', lang: 'zh-CN', city: '北京' });
@@ -73,7 +77,7 @@ test('the strings example covers every supported decoder', () => {
 test('the demo page embeds the same strings example sample', () => {
   assert.match(demo, /<option value="strings">/);
   const start = demo.indexOf('var SAMPLES = ');
-  const end = demo.indexOf('\n\n  var TEXT', start);
+  const end = demo.indexOf('var TEXT = {', start);
   assert.ok(start > 0 && end > start);
   const literal = demo.slice(start + 'var SAMPLES = '.length, end).trim();
   const samples = new Function('return ' + literal)();

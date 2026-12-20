@@ -7,16 +7,31 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (name) => readFileSync(join(root, name), 'utf8');
 const app = read('src/client/app.js');
-const kernel = read('src/client/plugin-kernel.js');
+const kernel = read('src/client/plugin-kernel.js') + '\n' + read('src/client/view-session.js');
 const bundle = read('dist/json-tree-kit.esm.js');
 const pkg = JSON.parse(read('package.json'));
+const readTable = () =>
+  [
+    'plugins/table-view.js',
+    ...readdirSync(join(root, 'plugins', 'table-view'))
+      .filter((name) => name.endsWith('.js'))
+      .map((name) => 'plugins/table-view/' + name),
+  ]
+    .map(read)
+    .join('\n');
 
 test('EN and ZH locale dictionaries expose the same keys', async () => {
   const { EN: en, ZH: zh } = await import(pathToFileURL(join(root, 'src/client/i18n.js')).href);
   assert.deepEqual(Object.keys(en).sort(), Object.keys(zh).sort());
   for (const key of [
-    'pluginTrustConfirm', 'editorUnavailable', 'pluginsHint',
-    'tableBackLevel', 'tableOpenSubtable', 'tablePin', 'tableUnpin', 'tableMoveColumn',
+    'pluginTrustConfirm',
+    'editorUnavailable',
+    'pluginsHint',
+    'tableBackLevel',
+    'tableOpenSubtable',
+    'tablePin',
+    'tableUnpin',
+    'tableMoveColumn',
     'tableColumnsTruncated',
   ]) {
     assert.equal(typeof en[key], 'string');
@@ -76,12 +91,15 @@ test('package version is compiled into generated bundles', () => {
   assert.ok(existsSync(join(root, 'dist/json-tree-kit.esm.js')));
   assert.ok(existsSync(join(root, 'dist/json-tree-kit.cjs')));
   assert.ok(existsSync(join(root, 'dist/json-tree-kit.iife.js')));
-  assert.match(bundle, new RegExp('VERSION = "' + pkg.version.replace(/\./g, '\.') + '"'));
+  assert.match(bundle, new RegExp('VERSION = "' + pkg.version.replace(/\./g, '\\.') + '"'));
 });
 
 test('tree transforms are host-owned and survive sidebar remounts', () => {
   assert.match(kernel, /'treeTransforms'/);
-  assert.match(kernel, /core\.treeTransforms\s*=\s*\{\s*add:\s*\(transform\)\s*=>\s*\{[\s\S]{0,240}registerEntry\('treeTransforms'/);
+  assert.match(
+    kernel,
+    /core\.treeTransforms\s*=\s*\{\s*add:\s*\(transform\)\s*=>\s*\{[\s\S]{0,240}registerEntry\('treeTransforms'/,
+  );
   assert.doesNotMatch(kernel, /core\.treeTransforms\s*=\s*\{\s*add:\s*\(transform\)\s*=>\s*\{[\s\S]{0,240}\blive\(\)/);
   assert.match(app, /pluginUi\.treeTransforms/);
 });
@@ -93,7 +111,7 @@ test('rainbow brackets colours braces by nesting depth', () => {
   assert.match(src, /data-depth/);
   assert.match(src, /data-bracket-depth/);
   assert.match(read('src/client/bundled-plugins.js'), /rainbow-brackets\.js/);
-  const table = read('plugins/table-view.js');
+  const table = readTable();
   assert.match(table, /data-bracket-depth/);
 });
 
@@ -108,7 +126,7 @@ test('expand controls are merged into one compact plugin menu', () => {
 });
 
 test('table view expands object columns, opens nested subtables and supports pinned/reordered columns', () => {
-  const src = read('plugins/table-view.js');
+  const src = readTable();
   assert.match(src, /buildTableModel/);
   assert.match(src, /onOpenChild/);
   assert.match(src, /toggleColumnPinned/);
@@ -121,8 +139,8 @@ test('table view expands object columns, opens nested subtables and supports pin
 });
 
 test('table view exposes a row icon that enters table mode for object-array nodes', () => {
-  const kernel = read('src/client/plugin-kernel.js');
-  const src = read('plugins/table-view.js');
+  const kernel = read('src/client/plugin-kernel.js') + '\n' + read('src/client/view-session.js');
+  const src = readTable();
   assert.match(kernel, /enterView:\s*\(viewId,\s*targetNodeId\)/);
   assert.match(app, /enterView\(viewId,\s*targetNodeId\)/);
   assert.match(app, /setActiveViewId\(viewId\)/);

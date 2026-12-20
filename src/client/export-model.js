@@ -36,12 +36,7 @@ function delimitedLine(cells, delimiter) {
 function flattenEnabled(options) {
   if (typeof options === 'boolean') return options;
   if (!options || typeof options !== 'object') return false;
-  return !!(
-    options.flattenNested
-    || options.flattenNestedObjects
-    || options.flattenObjects
-    || options.flatten
-  );
+  return !!(options.flattenNested || options.flattenNestedObjects || options.flattenObjects || options.flatten);
 }
 
 const ARRAY_JOIN = ' | ';
@@ -111,7 +106,13 @@ function flatTableLines(rows, delimiter) {
   }
   if (columns.length === 0) return { columns: [], csv: '' };
   const lines = [delimitedLine(columns, delimiter)];
-  for (const item of rows) lines.push(delimitedLine(columns.map((key) => item[key]), delimiter));
+  for (const item of rows)
+    lines.push(
+      delimitedLine(
+        columns.map((key) => item[key]),
+        delimiter,
+      ),
+    );
   return { columns, csv: lines.join('\n') };
 }
 
@@ -130,10 +131,18 @@ function toDelimited(value, delimiter, options) {
     }
     if (value.every((item) => Array.isArray(item))) {
       const width = value.reduce((max, row) => Math.max(max, row.length), 0);
-      const lines = value.map((row) => delimitedLine(Array.from({ length: width }, (_, i) => row[i]), delimiter));
+      const lines = value.map((row) =>
+        delimitedLine(
+          Array.from({ length: width }, (_, i) => row[i]),
+          delimiter,
+        ),
+      );
       return { ok: true, csv: lines.join('\n'), columns: [] };
     }
-    return { ok: false, error: label + ' export supports an array of objects, an array of arrays or an array of values' };
+    return {
+      ok: false,
+      error: label + ' export supports an array of objects, an array of arrays or an array of values',
+    };
   }
   if (isPlainObject(value)) {
     const rows = flatten ? flattenObjectRows(value, '') : [value];

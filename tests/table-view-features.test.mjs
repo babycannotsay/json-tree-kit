@@ -22,14 +22,16 @@ function mount(content, props = {}) {
   const viewer = createViewer(createJsonTree);
   disposeViewer = viewer.dispose;
   const View = viewer.SidebarJsonViewer;
-  return render(React.createElement(View, {
-    content: JSON.stringify(content),
-    path: 'D:/tmp/table-feature.json',
-    scope: { sessionId: 'ui-table-feature' },
-    mtimeMs: 1,
-    onReload: () => {},
-    ...props,
-  }));
+  return render(
+    React.createElement(View, {
+      content: JSON.stringify(content),
+      path: 'D:/tmp/table-feature.json',
+      scope: { sessionId: 'ui-table-feature' },
+      mtimeMs: 1,
+      onReload: () => {},
+      ...props,
+    }),
+  );
 }
 
 function tearDown() {
@@ -49,8 +51,9 @@ async function openTable(container) {
 }
 
 function filterToggle(table, label) {
-  const header = Array.from(table.querySelectorAll('thead th'))
-    .find((th) => th.querySelector('.json-tree-kit-th-label')?.textContent === label);
+  const header = Array.from(table.querySelectorAll('thead th')).find(
+    (th) => th.querySelector('.json-tree-kit-th-label')?.textContent === label,
+  );
   return header ? header.querySelector('[data-col-filter-toggle]') : null;
 }
 
@@ -71,7 +74,12 @@ function captureClipboard() {
   const writes = [];
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
-    value: { writeText: (text) => { writes.push(text); return Promise.resolve(); } },
+    value: {
+      writeText: (text) => {
+        writes.push(text);
+        return Promise.resolve();
+      },
+    },
   });
   return {
     writes,
@@ -121,17 +129,15 @@ test('table column filters feed sorting and CSV/TSV export of every matching row
       assert.ok(rows.some((text) => text.includes('alpha')));
       assert.ok(rows.some((text) => text.includes('alpine')));
     });
-    const scoreHeader = Array.from(table.querySelectorAll('thead tr:first-child th'))
-      .find((th) => th.textContent.includes('score'));
+    const scoreHeader = Array.from(table.querySelectorAll('thead tr:first-child th')).find((th) =>
+      th.textContent.includes('score'),
+    );
     fireEvent.click(scoreHeader.querySelector('.json-tree-kit-th-btn'));
     await waitFor(() => assert.equal(scoreHeader.getAttribute('aria-sort'), 'ascending'));
 
     fireEvent.click(container.querySelector('[data-table-export-copy="true"]'));
     await waitFor(() => assert.equal(clipboard.writes.length, 1));
-    assert.equal(
-      clipboard.writes[0],
-      'name,score,note\nalpha,1,"a,b"\nalpine,3,"line\nbreak"',
-    );
+    assert.equal(clipboard.writes[0], 'name,score,note\nalpha,1,"a,b"\nalpine,3,"line\nbreak"');
     fireEvent.click(container.querySelector('[data-table-export-download="true"]'));
     await waitFor(() => assert.equal(downloads.length, 1));
     assert.equal(downloads[0].download, 'table-feature.csv');
@@ -142,10 +148,7 @@ test('table column filters feed sorting and CSV/TSV export of every matching row
     });
     fireEvent.click(container.querySelector('[data-table-export-copy="true"]'));
     await waitFor(() => assert.equal(clipboard.writes.length, 2));
-    assert.equal(
-      clipboard.writes[1],
-      'name\tscore\tnote\nalpha\t1\ta,b\nalpine\t3\t"line\nbreak"',
-    );
+    assert.equal(clipboard.writes[1], 'name\tscore\tnote\nalpha\t1\ta,b\nalpine\t3\t"line\nbreak"');
     fireEvent.click(container.querySelector('[data-table-export-download="true"]'));
     await waitFor(() => assert.equal(downloads.length, 2));
     assert.equal(downloads[1].download, 'table-feature.tsv');
@@ -191,12 +194,14 @@ test('the export bar table scope uses column filters and the current column orde
     const nameFilter = await openColumnFilter(table, 'name');
     fireEvent.change(nameFilter, { target: { value: 'alp' } });
     await waitFor(() => assert.equal(table.querySelectorAll('tbody tr').length, 2));
-    const noteHeader = Array.from(table.querySelectorAll('thead tr:first-child th'))
-      .find((th) => th.textContent.includes('note'));
+    const noteHeader = Array.from(table.querySelectorAll('thead tr:first-child th')).find((th) =>
+      th.textContent.includes('note'),
+    );
     fireEvent.click(noteHeader.querySelector('.json-tree-kit-th-pin-btn'));
     await waitFor(() => assert.deepEqual(dataColumnLabels(table), ['note', 'name', 'score']));
-    const scoreHeader = Array.from(table.querySelectorAll('thead tr:first-child th'))
-      .find((th) => th.textContent.includes('score'));
+    const scoreHeader = Array.from(table.querySelectorAll('thead tr:first-child th')).find((th) =>
+      th.textContent.includes('score'),
+    );
     fireEvent.click(scoreHeader.querySelector('.json-tree-kit-th-btn'));
     fireEvent.click(scoreHeader.querySelector('.json-tree-kit-th-btn'));
     await waitFor(() => assert.equal(scoreHeader.getAttribute('aria-sort'), 'descending'));
@@ -215,10 +220,7 @@ test('the export bar table scope uses column filters and the current column orde
     assert.equal(Boolean(container.querySelector('[data-export-flatten]')), false);
     fireEvent.click(container.querySelector('[data-export-copy]'));
     await waitFor(() => assert.equal(clipboard.writes.length, 1));
-    assert.equal(
-      clipboard.writes[0],
-      'note,name,score\n"line\nbreak",alpine,3\n"a,b",alpha,1',
-    );
+    assert.equal(clipboard.writes[0], 'note,name,score\n"line\nbreak",alpine,3\n"a,b",alpha,1');
   } finally {
     clipboard.restore();
   }
@@ -249,10 +251,7 @@ test('column filters open from a single header popover with active state and key
   assert.equal(nameToggle.getAttribute('aria-expanded'), 'false');
   assert.equal(nameToggle.getAttribute('data-active'), 'false');
   fireEvent.click(nameToggle);
-  await waitFor(() => assert.equal(
-    filterToggle(table, 'name').getAttribute('aria-expanded'),
-    'true',
-  ));
+  await waitFor(() => assert.equal(filterToggle(table, 'name').getAttribute('aria-expanded'), 'true'));
   const nameInput = table.querySelector('[data-col-filter-label="name"]');
   assert.ok(nameInput);
   assert.equal(document.activeElement === nameInput, true, 'opening a filter focuses its input');
@@ -278,8 +277,16 @@ test('column filters open from a single header popover with active state and key
   const clearAll = container.querySelector('[data-table-clear-filters="true"]');
   assert.ok(clearAll);
   assert.equal(clearAll.disabled, false);
-  assert.equal(exportGroup.nextElementSibling === clearAll, true, 'clear button appears immediately after the export controls');
-  assert.equal(persistLabel.nextElementSibling === exportGroup, true, 'remember-layout stays before the unchanged export controls');
+  assert.equal(
+    exportGroup.nextElementSibling === clearAll,
+    true,
+    'clear button appears immediately after the export controls',
+  );
+  assert.equal(
+    persistLabel.nextElementSibling === exportGroup,
+    true,
+    'remember-layout stays before the unchanged export controls',
+  );
 
   fireEvent.keyDown(editableName, { key: 'Enter' });
   await waitFor(() => assert.equal(Boolean(table.querySelector('[data-col-filter-popover]')), false));
@@ -326,8 +333,10 @@ test('table layouts persist widths, pinned columns and order only when remembere
   const storeKey = 'json-tree-kit:table-view:layouts:v1';
   const first = mount(data);
   let table = await openTable(first.container);
-  const headerFor = (label) => Array.from(table.querySelectorAll('thead tr:first-child th'))
-    .find((th) => th.querySelector('.json-tree-kit-th-label')?.textContent === label);
+  const headerFor = (label) =>
+    Array.from(table.querySelectorAll('thead tr:first-child th')).find(
+      (th) => th.querySelector('.json-tree-kit-th-label')?.textContent === label,
+    );
   const nameId = headerFor('name').getAttribute('data-col-id');
   const noteId = headerFor('note').getAttribute('data-col-id');
   assert.deepEqual(dataColumnLabels(table), ['name', 'score', 'note']);

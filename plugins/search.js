@@ -3,13 +3,16 @@
 import { ResultPanel } from '../src/client/result-kit.js';
 
 export default {
-    id: 'search',
-    title: { zh: '搜索筛选', en: 'Search & filter' },
-    description: { zh: '按关键词搜索键、值或路径，并在树中高亮、定位匹配结果', en: 'Search keys, values or paths and highlight or jump to matches in the tree' },
-    activate(core) {
-      const h = core.h;
-      const C = core.prefix;
-      const { useState, useEffect, useRef } = core.React;
+  id: 'search',
+  title: { zh: '搜索筛选', en: 'Search & filter' },
+  description: {
+    zh: '按关键词搜索键、值或路径，并在树中高亮、定位匹配结果',
+    en: 'Search keys, values or paths and highlight or jump to matches in the tree',
+  },
+  activate(core) {
+    const h = core.h;
+    const C = core.prefix;
+    const { useState, useEffect, useRef } = core.React;
 
     function isContainer(node) {
       return node.kind === 'object' || node.kind === 'array';
@@ -60,15 +63,25 @@ export default {
       return controller.getState();
     }
 
-    function pluginSearchRun(tree, options) {
+    /* Scanning a 400k-node tree takes ~25ms; running it in one task on every
+       search freezes typing on large documents. The scan is incremental and
+       testable: small trees still finish inside the first slice. */
+    const SEARCH_SLICE_MS = 8;
+    const SEARCH_TIME_CHECK_MASK = 1023;
+    const now = () =>
+      typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+
+    function createSearchScan(tree, options) {
       const needle = options.query.trim();
-      if (!tree || !needle) return { needle, matches: null, error: false, matchIds: [], resultRows: [] };
+      if (!tree || !needle) {
+        return { immediate: { needle, matches: null, error: false, matchIds: [], resultRows: [] } };
+      }
       let re = null;
       if (options.useRegex) {
         try {
           re = new RegExp(needle, options.caseSensitive ? '' : 'i');
         } catch (error) {
-          return { needle, matches: new Set(), error: true, matchIds: [], resultRows: [] };
+          return { immediate: { needle, matches: new Set(), error: true, matchIds: [], resultRows: [] } };
         }
       }
       const lowerNeedle = options.caseSensitive ? needle : needle.toLowerCase();
@@ -79,34 +92,48 @@ export default {
         }
         return (options.caseSensitive ? value : value.toLowerCase()).indexOf(lowerNeedle) >= 0;
       };
+      const nodes = tree.nodes;
       const found = new Set();
-      for (let i = 0; i < tree.nodes.length; i++) {
-        const node = tree.nodes[i];
-        if (node.parentId < 0) continue;
-        const keyText = String(node.key);
-        const valueText = isContainer(node) ? null : String(node.value);
-        let hit = false;
-        if (options.scope === 'keys') hit = test(keyText);
-        else if (options.scope === 'values') hit = valueText !== null ? test(valueText) : false;
-        else if (options.scope === 'path') hit = test(nodePath(tree, node));
-        else hit = test(keyText) || (valueText !== null && test(valueText));
-        if (hit) found.add(node.id);
-      }
       const matchIds = [];
       const resultRows = [];
-      for (let i = 0; i < tree.nodes.length; i++) {
-        const node = tree.nodes[i];
-        if (!found.has(node.id)) continue;
-        matchIds.push(node.id);
-        if (resultRows.length < 200) {
-          resultRows.push({
-            id: node.id,
-            path: nodePath(tree, node),
-            value: isContainer(node) ? (node.preview || (node.kind === 'array' ? '[]' : '{}')) : primitiveText(node),
-          });
+      let index = 0;
+      let finished = false;
+      const step = (budgetMs) => {
+        const started = now();
+        let checked = 0;
+        while (index < nodes.length) {
+          const node = nodes[index];
+          index += 1;
+          if (node.parentId >= 0) {
+            const keyText = String(node.key);
+            const valueText = isContainer(node) ? null : String(node.value);
+            let hit;
+            if (options.scope === 'keys') hit = test(keyText);
+            else if (options.scope === 'values') hit = valueText !== null ? test(valueText) : false;
+            else if (options.scope === 'path') hit = test(nodePath(tree, node));
+            else hit = test(keyText) || (valueText !== null && test(valueText));
+            if (hit) {
+              found.add(node.id);
+              matchIds.push(node.id);
+              if (resultRows.length < 200) {
+                resultRows.push({
+                  id: node.id,
+                  path: nodePath(tree, node),
+                  value: isContainer(node)
+                    ? node.preview || (node.kind === 'array' ? '[]' : '{}')
+                    : primitiveText(node),
+                });
+              }
+            }
+          }
+          checked += 1;
+          if ((checked & SEARCH_TIME_CHECK_MASK) === 0 && now() - started >= budgetMs) break;
         }
-      }
-      return { needle, matches: found, error: false, matchIds, resultRows };
+        if (index >= nodes.length) finished = true;
+        return finished;
+      };
+      const result = () => ({ needle, matches: found, error: false, matchIds, resultRows });
+      return { step, result };
     }
 
     function createPluginSearch(core) {
@@ -116,10 +143,14 @@ export default {
       const initial = envKey ? core.getSavedState() : null;
       const state = {
         query: initial && typeof initial.query === 'string' ? initial.query : '',
-        scope: initial && (initial.scope === 'keys' || initial.scope === 'values' || initial.scope === 'path') ? initial.scope : 'all',
+        scope:
+          initial && (initial.scope === 'keys' || initial.scope === 'values' || initial.scope === 'path')
+            ? initial.scope
+            : 'all',
         caseSensitive: !!(initial && initial.caseSensitive),
         useRegex: !!(initial && initial.useRegex),
-        activeIndex: initial && typeof initial.activeMatch === 'number' && initial.activeMatch >= 0 ? initial.activeMatch : 0,
+        activeIndex:
+          initial && typeof initial.activeMatch === 'number' && initial.activeMatch >= 0 ? initial.activeMatch : 0,
         needle: '',
         matches: null,
         error: false,
@@ -131,13 +162,28 @@ export default {
       let destroyed = false;
       let controller = null;
       let filterDisposer = null;
-      const activeIdOf = (matchIds, index) => (
-        matchIds.length ? matchIds[Math.min(Math.max(index, 0), matchIds.length - 1)] : null
-      );
+      let scanJob = 0;
+      let scanTimer = null;
+      let lastSignature = null;
+      const searchSignature = () =>
+        JSON.stringify([state.query.trim(), state.scope, state.caseSensitive, state.useRegex]);
+      const cancelScan = () => {
+        scanJob += 1;
+        if (scanTimer) {
+          clearTimeout(scanTimer);
+          scanTimer = null;
+        }
+      };
+      const activeIdOf = (matchIds, index) =>
+        matchIds.length ? matchIds[Math.min(Math.max(index, 0), matchIds.length - 1)] : null;
       const emit = () => {
         if (destroyed) return;
         for (const listener of Array.from(listeners)) {
-          try { listener(); } catch (error) { /* ignore subscriber errors */ }
+          try {
+            listener();
+          } catch (error) {
+            /* ignore subscriber errors */
+          }
         }
       };
       const pushFilter = () => {
@@ -161,8 +207,8 @@ export default {
           },
         });
       };
-      const recompute = (persist) => {
-        const result = pluginSearchRun(envTree, state);
+      const applyResult = (result, persist, signature) => {
+        lastSignature = signature;
         state.needle = result.needle;
         state.matches = result.matches;
         state.error = result.error;
@@ -181,16 +227,60 @@ export default {
         }
         emit();
       };
+      /* Selection changes (Enter / clicking a result) do not need another
+         scan of the tree; only recompute the active match from existing ids. */
+      const refreshSelection = (persist) => {
+        state.activeId = state.matches ? activeIdOf(state.matchIds, state.activeIndex) : null;
+        if (envTree) pushFilter();
+        if (persist) {
+          core.patchState({
+            query: state.query,
+            scope: state.scope,
+            caseSensitive: state.caseSensitive,
+            useRegex: state.useRegex,
+            activeMatch: state.activeIndex,
+          });
+        }
+        emit();
+      };
+      const startScan = (persist) => {
+        cancelScan();
+        const job = scanJob;
+        const signature = searchSignature();
+        const scan = createSearchScan(envTree, state);
+        if (scan.immediate) {
+          applyResult(scan.immediate, persist, signature);
+          return;
+        }
+        scanTimer = null;
+        const run = () => {
+          scanTimer = null;
+          if (destroyed || job !== scanJob) return;
+          if (scan.step(SEARCH_SLICE_MS)) {
+            applyResult(scan.result(), persist, signature);
+            return;
+          }
+          scanTimer = setTimeout(run, 0);
+        };
+        run();
+      };
+      const recompute = (persist) => {
+        if (searchSignature() === lastSignature) refreshSelection(persist);
+        else startScan(persist);
+      };
       const loadSaved = () => {
         const saved = core.getSavedState();
         state.query = saved && typeof saved.query === 'string' ? saved.query : '';
-        state.scope = saved && (saved.scope === 'keys' || saved.scope === 'values' || saved.scope === 'path') ? saved.scope : 'all';
+        state.scope =
+          saved && (saved.scope === 'keys' || saved.scope === 'values' || saved.scope === 'path') ? saved.scope : 'all';
         state.caseSensitive = !!(saved && saved.caseSensitive);
         state.useRegex = !!(saved && saved.useRegex);
-        state.activeIndex = saved && typeof saved.activeMatch === 'number' && saved.activeMatch >= 0 ? saved.activeMatch : 0;
-        recompute(false);
+        state.activeIndex =
+          saved && typeof saved.activeMatch === 'number' && saved.activeMatch >= 0 ? saved.activeMatch : 0;
+        lastSignature = null;
+        startScan(false);
       };
-      if (envTree) recompute(false);
+      if (envTree) startScan(false);
 
       controller = {
         getState: () => state,
@@ -217,7 +307,8 @@ export default {
           if (destroyed || !patch) return;
           const previousNeedle = state.query.trim();
           if (typeof patch.query === 'string') state.query = patch.query;
-          if (patch.scope === 'all' || patch.scope === 'keys' || patch.scope === 'values' || patch.scope === 'path') state.scope = patch.scope;
+          if (patch.scope === 'all' || patch.scope === 'keys' || patch.scope === 'values' || patch.scope === 'path')
+            state.scope = patch.scope;
           if (typeof patch.caseSensitive === 'boolean') state.caseSensitive = patch.caseSensitive;
           if (typeof patch.useRegex === 'boolean') state.useRegex = patch.useRegex;
           const nextNeedle = state.query.trim();
@@ -240,15 +331,24 @@ export default {
           state.activeIndex = index;
           recompute(true);
         },
-        focus: () => { if (typeof focused === 'function') focused(); },
-        setFocus: (handler) => { focused = typeof handler === 'function' ? handler : null; },
+        focus: () => {
+          if (typeof focused === 'function') focused();
+        },
+        setFocus: (handler) => {
+          focused = typeof handler === 'function' ? handler : null;
+        },
         destroy: () => {
           destroyed = true;
+          cancelScan();
           focused = null;
           listeners.clear();
           if (envTree) {
             if (filterDisposer) {
-              try { filterDisposer(); } catch (error) { /* host may already be unmounted */ }
+              try {
+                filterDisposer();
+              } catch (error) {
+                /* host may already be unmounted */
+              }
               filterDisposer = null;
             }
           }
@@ -311,7 +411,9 @@ export default {
           core.scrollToTop();
         }, 140);
       };
-      return h('div', { className: C + '-search', ref: rootRef },
+      return h(
+        'div',
+        { className: C + '-search', ref: rootRef },
         h('input', {
           ref: inputRef,
           'data-json-tree-search': 'true',
@@ -333,69 +435,127 @@ export default {
           },
         }),
         state.matchIds.length > 0
-          ? h('span', { className: C + '-count' }, (Math.min(state.activeIndex, state.matchIds.length - 1) + 1) + '/' + state.matchIds.length)
+          ? h(
+              'span',
+              { className: C + '-count' },
+              Math.min(state.activeIndex, state.matchIds.length - 1) + 1 + '/' + state.matchIds.length,
+            )
           : null,
         state.query
-          ? h('button', {
-            type: 'button',
-            className: C + '-clear',
-            'aria-label': 'clear',
-            onClick: () => change('', true),
-          }, '×')
+          ? h(
+              'button',
+              {
+                type: 'button',
+                className: C + '-clear',
+                'aria-label': 'clear',
+                onClick: () => change('', true),
+              },
+              '×',
+            )
           : null,
-        h('button', {
-          type: 'button',
-          className: C + '-searchoptionsbtn',
-          title: core.translate('searchOptions'),
-          'aria-label': core.translate('searchOptions'),
-          'aria-haspopup': 'dialog',
-          'aria-expanded': optionsOpen ? 'true' : 'false',
-          'data-active': optionsOpen || state.caseSensitive || state.useRegex || state.scope !== 'all' ? 'true' : 'false',
-          'data-search-options': 'true',
-          onClick: () => setOptionsOpen((value) => !value),
-        }, h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
-          h('path', { d: 'M2.5 4h11M2.5 8h11M2.5 12h11', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' }),
-          h('circle', { cx: 6, cy: 4, r: 1.6, fill: 'var(--jt-bg-base)', stroke: 'currentColor', strokeWidth: 1.2 }),
-          h('circle', { cx: 10.5, cy: 8, r: 1.6, fill: 'var(--jt-bg-base)', stroke: 'currentColor', strokeWidth: 1.2 }),
-          h('circle', { cx: 5.5, cy: 12, r: 1.6, fill: 'var(--jt-bg-base)', stroke: 'currentColor', strokeWidth: 1.2 }))),
-        optionsOpen
-          ? h('div', {
-            className: C + '-searchoptions',
-            'data-search-options-panel': 'true',
-            role: 'dialog',
+        h(
+          'button',
+          {
+            type: 'button',
+            className: C + '-searchoptionsbtn',
+            title: core.translate('searchOptions'),
             'aria-label': core.translate('searchOptions'),
+            'aria-haspopup': 'dialog',
+            'aria-expanded': optionsOpen ? 'true' : 'false',
+            'data-active':
+              optionsOpen || state.caseSensitive || state.useRegex || state.scope !== 'all' ? 'true' : 'false',
+            'data-search-options': 'true',
+            onClick: () => setOptionsOpen((value) => !value),
           },
-            h('button', {
-              type: 'button',
-              className: C + '-toggle',
-              title: core.translate('matchCase'),
-              'aria-label': core.translate('matchCase'),
-              'aria-pressed': state.caseSensitive ? 'true' : 'false',
-              'data-active': state.caseSensitive ? 'true' : 'false',
-              onClick: () => { flushPending(); controller.update({ caseSensitive: !state.caseSensitive }); },
-            }, 'Aa'),
-            h('button', {
-              type: 'button',
-              className: C + '-toggle',
-              title: core.translate('useRegex'),
-              'aria-label': core.translate('useRegex'),
-              'aria-pressed': state.useRegex ? 'true' : 'false',
-              'data-active': state.useRegex ? 'true' : 'false',
-              onClick: () => { flushPending(); controller.update({ useRegex: !state.useRegex }); },
-            }, '.*'),
-            h('select', {
-              className: C + '-scope',
-              value: state.scope,
-              title: core.translate('scope'),
-              'aria-label': core.translate('scope'),
-              onChange: (event) => { flushPending(); controller.update({ scope: event.target.value }); },
-            },
-              h('option', { value: 'all' }, core.translate('scopeAll')),
-              h('option', { value: 'keys' }, core.translate('scopeKeys')),
-              h('option', { value: 'values' }, core.translate('scopeValues')),
-              h('option', { value: 'path' }, core.translate('scopePath')),
-            ))
-          : null);
+          h(
+            'svg',
+            { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+            h('path', {
+              d: 'M2.5 4h11M2.5 8h11M2.5 12h11',
+              stroke: 'currentColor',
+              strokeWidth: 1.4,
+              strokeLinecap: 'round',
+            }),
+            h('circle', { cx: 6, cy: 4, r: 1.6, fill: 'var(--jt-bg-base)', stroke: 'currentColor', strokeWidth: 1.2 }),
+            h('circle', {
+              cx: 10.5,
+              cy: 8,
+              r: 1.6,
+              fill: 'var(--jt-bg-base)',
+              stroke: 'currentColor',
+              strokeWidth: 1.2,
+            }),
+            h('circle', {
+              cx: 5.5,
+              cy: 12,
+              r: 1.6,
+              fill: 'var(--jt-bg-base)',
+              stroke: 'currentColor',
+              strokeWidth: 1.2,
+            }),
+          ),
+        ),
+        optionsOpen
+          ? h(
+              'div',
+              {
+                className: C + '-searchoptions',
+                'data-search-options-panel': 'true',
+                role: 'dialog',
+                'aria-label': core.translate('searchOptions'),
+              },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: C + '-toggle',
+                  title: core.translate('matchCase'),
+                  'aria-label': core.translate('matchCase'),
+                  'aria-pressed': state.caseSensitive ? 'true' : 'false',
+                  'data-active': state.caseSensitive ? 'true' : 'false',
+                  onClick: () => {
+                    flushPending();
+                    controller.update({ caseSensitive: !state.caseSensitive });
+                  },
+                },
+                'Aa',
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: C + '-toggle',
+                  title: core.translate('useRegex'),
+                  'aria-label': core.translate('useRegex'),
+                  'aria-pressed': state.useRegex ? 'true' : 'false',
+                  'data-active': state.useRegex ? 'true' : 'false',
+                  onClick: () => {
+                    flushPending();
+                    controller.update({ useRegex: !state.useRegex });
+                  },
+                },
+                '.*',
+              ),
+              h(
+                'select',
+                {
+                  className: C + '-scope',
+                  value: state.scope,
+                  title: core.translate('scope'),
+                  'aria-label': core.translate('scope'),
+                  onChange: (event) => {
+                    flushPending();
+                    controller.update({ scope: event.target.value });
+                  },
+                },
+                h('option', { value: 'all' }, core.translate('scopeAll')),
+                h('option', { value: 'keys' }, core.translate('scopeKeys')),
+                h('option', { value: 'values' }, core.translate('scopeValues')),
+                h('option', { value: 'path' }, core.translate('scopePath')),
+              ),
+            )
+          : null,
+      );
     }
 
     function SearchResultsPanel({ core, controller }) {
@@ -424,32 +584,61 @@ export default {
         });
       }
       const count = state.matches ? state.matches.size : state.resultRows.length;
-      return h(ResultPanel, {
-        id: 'search',
-        title,
-        summary: h('span', { key: 'count', 'data-search-result-count': 'true' }, count + ' ' + core.translate('results')),
-        className,
-        panelAttrs,
-      },
+      return h(
+        ResultPanel,
+        {
+          id: 'search',
+          title,
+          summary: h(
+            'span',
+            { key: 'count', 'data-search-result-count': 'true' },
+            count + ' ' + core.translate('results'),
+          ),
+          className,
+          panelAttrs,
+        },
         state.resultRows.length === 0
           ? h('div', { className: C + '-searchmsg', 'data-search-no-match': 'true' }, core.translate('noMatch'))
-          : h('div', { className: C + '-results' },
-            state.resultRows.map((item) => h('button', {
-              key: item.id,
-              type: 'button',
-              className: C + '-result',
-              'data-active': item.id === state.activeId ? 'true' : 'false',
-              onClick: () => {
-                controller.setActiveId(item.id);
-                core.selectPath(item.path);
-              },
-            },
-              h('span', { className: C + '-result-path' }, item.path),
-              h('span', { className: C + '-result-val' }, item.value)))));
+          : h(
+              'div',
+              { className: C + '-results' },
+              state.resultRows.map((item) =>
+                h(
+                  'button',
+                  {
+                    key: item.id,
+                    type: 'button',
+                    className: C + '-result',
+                    'data-active': item.id === state.activeId ? 'true' : 'false',
+                    onClick: () => {
+                      controller.setActiveId(item.id);
+                      core.selectPath(item.path);
+                    },
+                  },
+                  h('span', { className: C + '-result-path' }, item.path),
+                  h('span', { className: C + '-result-val' }, item.value),
+                ),
+              ),
+              state.matches && state.matches.size > state.resultRows.length
+                ? h(
+                    'div',
+                    {
+                      key: 'more',
+                      className: C + '-searchmsg ' + C + '-searchmore',
+                      'data-search-more': 'true',
+                    },
+                    core
+                      .translate('resultsTruncated')
+                      .replace('{shown}', state.resultRows.length)
+                      .replace('{total}', state.matches.size),
+                  )
+                : null,
+            ),
+      );
     }
 
-      function featureCss(prefix) {
-        return `
+    function featureCss(prefix) {
+      return `
 .${C}-search{position:relative;display:flex;align-items:center;gap:4px;flex:1 1 140px;min-width:0;max-width:260px;height:24px;padding:0 4px 0 8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base)}
 .${C}-search:focus-within{border-color:var(--jt-brand-primary)}
 .${C}-search input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:12px}
@@ -468,6 +657,7 @@ export default {
 .${C}-searchoptionsbtn[data-active="true"]{color:var(--jt-brand-primary);background:var(--jt-interactive-bg-active);border-color:var(--jt-border-l1)}
 .${C}-searchoptions{position:absolute;top:calc(100% + 6px);right:0;z-index:45;display:flex;align-items:center;gap:4px;padding:6px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);white-space:nowrap}
 .${C}-results{display:flex;flex-direction:column;gap:1px;min-width:0}
+.${C}-searchmore{flex:none;border-top:1px solid var(--jt-border-l1);color:var(--jt-label-tertiary);padding:4px 6px}
 .${C}-result{display:flex;align-items:baseline;gap:8px;width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:11px;padding:2px 6px;border-radius:4px;cursor:pointer;text-align:left}
 .${C}-result:hover{background:var(--jt-bg-layer-2)}
 .${C}-result[data-active="true"]{background:var(--jt-interactive-bg-active)}
@@ -476,64 +666,80 @@ export default {
 .${C}-searchmsg{color:var(--jt-label-secondary);font-size:11px;line-height:1.5;padding:4px 2px}
 .${C}-count{flex:none;padding:0 4px;color:var(--jt-label-secondary);font-size:11px;font-variant-numeric:tabular-nums}
 `;
+    }
+
+    core.styles.add(featureCss(C));
+
+    const controller = createPluginSearch(core);
+    const stopSearchFocus = core.keybindings.add({
+      id: 'search-focus',
+      key: 'f',
+      ctrl: true,
+      handler: (coreApi, event) => {
+        const root = event && event.currentTarget;
+        if (!root || typeof root.querySelector !== 'function') return false;
+        const input = root.querySelector('[data-json-tree-search="true"]');
+        if (!input || typeof input.focus !== 'function') return false;
+        input.focus();
+        if (typeof input.select === 'function') input.select();
+        return true;
+      },
+    });
+    const stopToolbar = core.toolbar.add({
+      id: 'search-box',
+      group: 'find',
+      order: 10,
+      collapsible: false,
+      render: () => h(SearchToolbar, { core, controller }),
+    });
+    const stopResults = core.results.add({
+      id: 'search',
+      order: 40,
+      title: () => core.translate('searchResults'),
+      render: () => h(SearchResultsPanel, { core, controller }),
+    });
+    let wasShowingResults = false;
+    const syncResultsActivation = () => {
+      const state = controller.getState();
+      const showing = !!state.needle && (state.error || state.resultRows.length > 0);
+      const becameVisible = showing && !wasShowingResults;
+      wasShowingResults = showing;
+      if (!becameVisible) return;
+      const dock = core.results;
+      if (!dock || typeof dock.getState !== 'function' || typeof dock.activate !== 'function') return;
+      const before = dock.getState();
+      if (!before || before.activeId === 'search') return;
+      const entries = typeof dock.getEntries === 'function' ? dock.getEntries() || [] : [];
+      const activeEntry = before.activeId ? entries.find((entry) => entry.id === before.activeId) : null;
+      if (before.activeId && !(activeEntry && activeEntry.default === true)) return;
+      const collapsedBefore = !!before.collapsed;
+      dock.activate('search');
+      if (collapsedBefore) dock.collapse();
+    };
+    const stopResultsSync = controller.subscribe(syncResultsActivation);
+    syncResultsActivation();
+    return () => {
+      try {
+        stopResultsSync();
+      } catch (error) {
+        /* ignore */
       }
-
-      core.styles.add(featureCss(C));
-
-      const controller = createPluginSearch(core);
-      const stopSearchFocus = core.keybindings.add({
-        id: 'search-focus',
-        key: 'f',
-        ctrl: true,
-        handler: (coreApi, event) => {
-          const root = event && event.currentTarget;
-          if (!root || typeof root.querySelector !== 'function') return false;
-          const input = root.querySelector('[data-json-tree-search="true"]');
-          if (!input || typeof input.focus !== 'function') return false;
-          input.focus();
-          if (typeof input.select === 'function') input.select();
-          return true;
-        },
-      });
-      const stopToolbar = core.toolbar.add({
-        id: 'search-box',
-        group: 'find',
-        order: 10,
-        collapsible: false,
-        render: () => h(SearchToolbar, { core, controller }),
-      });
-      const stopResults = core.results.add({
-        id: 'search',
-        order: 40,
-        title: () => core.translate('searchResults'),
-        render: () => h(SearchResultsPanel, { core, controller }),
-      });
-      let wasShowingResults = false;
-      const syncResultsActivation = () => {
-        const state = controller.getState();
-        const showing = !!state.needle && (state.error || state.resultRows.length > 0);
-        const becameVisible = showing && !wasShowingResults;
-        wasShowingResults = showing;
-        if (!becameVisible) return;
-        const dock = core.results;
-        if (!dock || typeof dock.getState !== 'function' || typeof dock.activate !== 'function') return;
-        const before = dock.getState();
-        if (!before || before.activeId === 'search') return;
-        const entries = typeof dock.getEntries === 'function' ? (dock.getEntries() || []) : [];
-        const activeEntry = before.activeId ? entries.find((entry) => entry.id === before.activeId) : null;
-        if (before.activeId && !(activeEntry && activeEntry.default === true)) return;
-        const collapsedBefore = !!before.collapsed;
-        dock.activate('search');
-        if (collapsedBefore) dock.collapse();
-      };
-      const stopResultsSync = controller.subscribe(syncResultsActivation);
-      syncResultsActivation();
-      return () => {
-        try { stopResultsSync(); } catch (error) { /* ignore */ }
-        try { stopResults(); } catch (error) { /* ignore */ }
-        try { stopSearchFocus(); } catch (error) { /* ignore */ }
-        try { stopToolbar(); } catch (error) { /* ignore */ }
-        controller.destroy();
-      };
-    },
+      try {
+        stopResults();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        stopSearchFocus();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        stopToolbar();
+      } catch (error) {
+        /* ignore */
+      }
+      controller.destroy();
+    };
+  },
 };

@@ -72,11 +72,12 @@ for (const target of targets) {
     const dir = packageDirOf(input);
     if (!dir) continue;
     const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-    const license = typeof manifest.license === 'string'
-      ? manifest.license
-      : Array.isArray(manifest.licenses)
-        ? manifest.licenses.map((entry) => entry.type || entry).join(' OR ')
-        : 'UNKNOWN';
+    const license =
+      typeof manifest.license === 'string'
+        ? manifest.license
+        : Array.isArray(manifest.licenses)
+          ? manifest.licenses.map((entry) => entry.type || entry).join(' OR ')
+          : 'UNKNOWN';
     const key = manifest.name + '@' + manifest.version;
     if (!packages.has(key)) {
       const licenseFile = findLicenseFile(dir);

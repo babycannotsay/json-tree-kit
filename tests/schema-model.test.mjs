@@ -27,11 +27,14 @@ test('schema validates nested properties, required keys and error paths', () => 
   assert.equal(ok.valid, true);
   assert.equal(ok.errors.length, 0);
 
-  const bad = validateJsonSchema({
-    id: 'BAD',
-    extra: true,
-    items: [{ price: -1, tag: 'c' }],
-  }, schema);
+  const bad = validateJsonSchema(
+    {
+      id: 'BAD',
+      extra: true,
+      items: [{ price: -1, tag: 'c' }],
+    },
+    schema,
+  );
   assert.equal(bad.valid, false);
   const keywords = bad.errors.map((error) => error.keyword);
   assert.ok(keywords.includes('pattern'));
@@ -73,18 +76,26 @@ test('schemas with no validation constraints or unsupported keywords surface war
   const annotation = validateJsonSchema(1, { properties: { a: { description: 'still not constrained' } } });
   assert.ok(annotation.warnings.some((warning) => warning.code === 'no-constraints'));
 
-  const unsupported = validateJsonSchema({ a: 1 }, {
-    type: 'object',
-    unevaluatedProperties: false,
-    $dynamicRef: '#meta',
-  });
+  const unsupported = validateJsonSchema(
+    { a: 1 },
+    {
+      type: 'object',
+      unevaluatedProperties: false,
+      $dynamicRef: '#meta',
+    },
+  );
   assert.equal(unsupported.valid, true);
-  const keywords = unsupported.warnings.filter((warning) => warning.code === 'unsupported').map((warning) => warning.keyword);
+  const keywords = unsupported.warnings
+    .filter((warning) => warning.code === 'unsupported')
+    .map((warning) => warning.keyword);
   assert.ok(keywords.includes('unevaluatedProperties'));
   assert.ok(keywords.includes('$dynamicRef'));
 
   // Supported constraints keep the schema warning-free.
-  const clean = validateJsonSchema({ a: 'x' }, { type: 'object', required: ['a'], properties: { a: { type: 'string' } } });
+  const clean = validateJsonSchema(
+    { a: 'x' },
+    { type: 'object', required: ['a'], properties: { a: { type: 'string' } } },
+  );
   assert.deepEqual(clean.warnings, []);
 });
 

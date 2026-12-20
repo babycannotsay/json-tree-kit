@@ -50,7 +50,13 @@ const MESSAGES = {
 
 function tryDownload(fileName, text, mime) {
   try {
-    if (typeof document === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return false;
+    if (
+      typeof document === 'undefined' ||
+      typeof Blob === 'undefined' ||
+      typeof URL === 'undefined' ||
+      typeof URL.createObjectURL !== 'function'
+    )
+      return false;
     const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -74,7 +80,10 @@ function fileBase(context, core) {
 }
 
 function fileSegment(value) {
-  return String(value == null ? '' : value).replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+  return String(value == null ? '' : value)
+    .replace(/[^A-Za-z0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40);
 }
 
 export default {
@@ -121,20 +130,29 @@ export default {
       const state = useSyncExternalStore(core.results.subscribe, core.results.getState, core.results.getState);
       const isOpen = state.activeId === 'typegen' && !state.collapsed;
       const t = core.translate;
-      return h('button', {
-        type: 'button',
-        className: C + '-btn',
-        'data-typegen-toggle': 'true',
-        'aria-pressed': isOpen ? 'true' : 'false',
-        'aria-expanded': isOpen ? 'true' : 'false',
-        'aria-controls': C + '-typegen-panel',
-        'data-active': isOpen ? 'true' : 'false',
-        title: t('tgTooltip'),
-        onClick: () => {
-          if (isOpen) core.results.collapse();
-          else core.results.activate('typegen');
+      return h(
+        'button',
+        {
+          type: 'button',
+          className: C + '-btn',
+          'data-typegen-toggle': 'true',
+          'aria-pressed': isOpen ? 'true' : 'false',
+          'aria-expanded': isOpen ? 'true' : 'false',
+          'aria-controls': C + '-typegen-panel',
+          'data-active': isOpen ? 'true' : 'false',
+          title: t('tgTooltip'),
+          onClick: () => {
+            if (isOpen) core.results.collapse();
+            else core.results.activate('typegen');
+          },
         },
-      }, h('span', { 'aria-hidden': 'true', style: { color: isOpen ? 'inherit' : 'var(--jt-brand-primary)', fontWeight: 700 } }, '{ }'), h('span', { className: C + '-btn-label' }, t('tgButton')));
+        h(
+          'span',
+          { 'aria-hidden': 'true', style: { color: isOpen ? 'inherit' : 'var(--jt-brand-primary)', fontWeight: 700 } },
+          '{ }',
+        ),
+        h('span', { className: C + '-btn-label' }, t('tgButton')),
+      );
     }
 
     function TypegenEditor({ context }) {
@@ -146,11 +164,16 @@ export default {
       const rootValue = tree && tree.nodes && tree.nodes[tree.rootId] ? tree.nodes[tree.rootId].value : undefined;
       const selectedNode = context.selectedNode || null;
       const selectedValue = selectedNode ? selectedNode.value : undefined;
-      const effectiveScope = scopeMode === 'root' ? 'root'
-        : scopeMode === 'selected' && selectedNode ? 'selected'
-          : scopeMode === 'auto' && selectedNode ? 'selected' : 'root';
+      const effectiveScope =
+        scopeMode === 'root'
+          ? 'root'
+          : scopeMode === 'selected' && selectedNode
+            ? 'selected'
+            : scopeMode === 'auto' && selectedNode
+              ? 'selected'
+              : 'root';
       const value = effectiveScope === 'selected' ? selectedValue : rootValue;
-      const sourcePath = effectiveScope === 'selected' ? (context.selectedPath || '$') : '$';
+      const sourcePath = effectiveScope === 'selected' ? context.selectedPath || '$' : '$';
       const generated = useMemo(() => {
         try {
           const text = format === 'typescript' ? generateTypeScript(value) : generateJsonSchema(value);
@@ -162,14 +185,22 @@ export default {
       const text = generated.text;
       const error = generated.error;
 
-      useEffect(() => { setNotice(null); }, [text]);
+      useEffect(() => {
+        setNotice(null);
+      }, [text]);
 
       if (!tree) return null;
 
-      const chooseFormat = (next) => { setFormat(next); };
+      const chooseFormat = (next) => {
+        setFormat(next);
+      };
       const handleCopy = () => {
-        let ok = false;
-        try { ok = !!core.copy(text); } catch (copyError) { ok = false; }
+        let ok;
+        try {
+          ok = !!core.copy(text);
+        } catch (copyError) {
+          ok = false;
+        }
         setNotice({ ok, key: ok ? 'tgCopied' : 'tgCopyFailed' });
       };
       const handleDownload = () => {
@@ -185,105 +216,160 @@ export default {
           setNotice({ ok: true, key: 'tgDownloaded' });
           return;
         }
-        let copied = false;
-        try { copied = !!core.copy(text); } catch (copyError) { copied = false; }
+        let copied;
+        try {
+          copied = !!core.copy(text);
+        } catch (copyError) {
+          copied = false;
+        }
         setNotice(copied ? { ok: true, key: 'tgDownloadCopied' } : { ok: false, key: 'tgDownloadFailed' });
       };
 
       const scopeButton = (id, labelKey) => {
         const disabled = id === 'selected' && !selectedNode;
-        return h('button', {
-          type: 'button',
-          'data-typegen-scope': id,
-          'data-active': effectiveScope === id ? 'true' : 'false',
-          'aria-pressed': effectiveScope === id ? 'true' : 'false',
-          disabled,
-          title: disabled ? t('tgSelectionHint') : undefined,
-          onClick: () => setScopeMode(id),
-        }, t(labelKey));
+        return h(
+          'button',
+          {
+            type: 'button',
+            'data-typegen-scope': id,
+            'data-active': effectiveScope === id ? 'true' : 'false',
+            'aria-pressed': effectiveScope === id ? 'true' : 'false',
+            disabled,
+            title: disabled ? t('tgSelectionHint') : undefined,
+            onClick: () => setScopeMode(id),
+          },
+          t(labelKey),
+        );
       };
-      const formatButton = (id, label) => h('button', {
-        type: 'button',
-        'data-typegen-format': id,
-        'data-active': format === id ? 'true' : 'false',
-        'aria-pressed': format === id ? 'true' : 'false',
-        onClick: () => chooseFormat(id),
-      }, label);
+      const formatButton = (id, label) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            'data-typegen-format': id,
+            'data-active': format === id ? 'true' : 'false',
+            'aria-pressed': format === id ? 'true' : 'false',
+            onClick: () => chooseFormat(id),
+          },
+          label,
+        );
       const noticeText = error ? t('tgError') + (error ? ': ' + error : '') : notice ? t(notice.key) : '';
 
       const actions = [
-        h('button', {
-          key: 'copy',
-          type: 'button',
-          className: C + '-tg-action',
-          'data-kind': 'primary',
-          'data-typegen-copy': 'true',
-          disabled: !text || !!error,
-          onClick: handleCopy,
-        }, t('tgCopy')),
-        h('button', {
-          key: 'download',
-          type: 'button',
-          className: C + '-tg-action',
-          'data-typegen-download': 'true',
-          disabled: !text || !!error,
-          onClick: handleDownload,
-        }, t('tgDownload')),
+        h(
+          'button',
+          {
+            key: 'copy',
+            type: 'button',
+            className: C + '-tg-action',
+            'data-kind': 'primary',
+            'data-typegen-copy': 'true',
+            disabled: !text || !!error,
+            onClick: handleCopy,
+          },
+          t('tgCopy'),
+        ),
+        h(
+          'button',
+          {
+            key: 'download',
+            type: 'button',
+            className: C + '-tg-action',
+            'data-typegen-download': 'true',
+            disabled: !text || !!error,
+            onClick: handleDownload,
+          },
+          t('tgDownload'),
+        ),
       ];
       const toolbar = [
-        h('div', { key: 'bar', className: C + '-tg-bar' },
-          h('div', { className: C + '-tg-group', role: 'group', 'aria-label': t('tgScope') },
+        h(
+          'div',
+          { key: 'bar', className: C + '-tg-bar' },
+          h(
+            'div',
+            { className: C + '-tg-group', role: 'group', 'aria-label': t('tgScope') },
             h('span', { className: C + '-tg-label' }, t('tgScope')),
-            h('div', { className: C + '-tg-seg' },
+            h(
+              'div',
+              { className: C + '-tg-seg' },
               scopeButton('root', 'tgRoot'),
-              scopeButton('selected', 'tgSelected'))),
-          h('div', { className: C + '-tg-group', role: 'group', 'aria-label': t('tgFormat') },
+              scopeButton('selected', 'tgSelected'),
+            ),
+          ),
+          h(
+            'div',
+            { className: C + '-tg-group', role: 'group', 'aria-label': t('tgFormat') },
             h('span', { className: C + '-tg-label' }, t('tgFormat')),
-            h('div', { className: C + '-tg-seg' },
+            h(
+              'div',
+              { className: C + '-tg-seg' },
               formatButton('typescript', 'TypeScript'),
-              formatButton('jsonschema', 'JSON Schema')))),
-        h('div', { key: 'meta', className: C + '-tg-meta' },
-          h('span', { className: C + '-tg-source', 'data-typegen-path': sourcePath },
+              formatButton('jsonschema', 'JSON Schema'),
+            ),
+          ),
+        ),
+        h(
+          'div',
+          { key: 'meta', className: C + '-tg-meta' },
+          h(
+            'span',
+            { className: C + '-tg-source', 'data-typegen-path': sourcePath },
             h('span', null, t('tgSource')),
-            h('code', { title: sourcePath }, sourcePath)),
-          h('span', { className: C + '-tg-hint' }, t('tgHint'))),
+            h('code', { title: sourcePath }, sourcePath),
+          ),
+          h('span', { className: C + '-tg-hint' }, t('tgHint')),
+        ),
       ];
 
-      return h(ResultPanel, {
-        id: 'typegen',
-        className: C + '-tg',
-        title: t('tgTitle'),
-        icon: 'TS',
-        actions,
-        toolbar,
-        onClose: () => core.results.collapse(),
-        closeAttrs: {
-          'data-typegen-close': 'true',
-          title: t('tgClose'),
-          'aria-label': t('tgClose'),
+      return h(
+        ResultPanel,
+        {
+          id: 'typegen',
+          className: C + '-tg',
+          title: t('tgTitle'),
+          icon: 'TS',
+          actions,
+          toolbar,
+          onClose: () => core.results.collapse(),
+          closeAttrs: {
+            'data-typegen-close': 'true',
+            title: t('tgClose'),
+            'aria-label': t('tgClose'),
+          },
+          status: noticeText,
+          statusError: !!((notice && !notice.ok) || error),
+          statusAttrs: { 'data-typegen-status': 'true' },
+          bodyClassName: C + '-tg-body',
+          panelAttrs: {
+            id: C + '-typegen-panel',
+            'data-typegen-panel': 'true',
+            'aria-label': t('tgTitle'),
+          },
         },
-        status: noticeText,
-        statusError: !!((notice && !notice.ok) || error),
-        statusAttrs: { 'data-typegen-status': 'true' },
-        bodyClassName: C + '-tg-body',
-        panelAttrs: {
-          id: C + '-typegen-panel',
-          'data-typegen-panel': 'true',
-          'aria-label': t('tgTitle'),
-        },
-      },
-        h('pre', {
-          className: C + '-tg-code',
-          'data-typegen-output': 'true',
-          'data-typegen-output-format': format,
-          'data-error': error ? 'true' : 'false',
-          tabIndex: 0,
-          'aria-label': (format === 'typescript' ? 'TypeScript' : 'JSON Schema') + ' · ' + sourcePath,
-          spellCheck: false,
-        }, error ? t('tgError') + (error ? ': ' + error : '') : text));
+        h(
+          'pre',
+          {
+            className: C + '-tg-code',
+            'data-typegen-output': 'true',
+            'data-typegen-output-format': format,
+            'data-error': error ? 'true' : 'false',
+            tabIndex: 0,
+            'aria-label': (format === 'typescript' ? 'TypeScript' : 'JSON Schema') + ' · ' + sourcePath,
+            spellCheck: false,
+          },
+          error ? t('tgError') + (error ? ': ' + error : '') : text,
+        ),
+      );
     }
 
-    const stopToolbar = core.toolbar.add({ id: 'typegen-toggle', group: 'more', order: 30, collapsible: true, render: () => h(ToggleButton) });
+    const stopToolbar = core.toolbar.add({
+      id: 'typegen-toggle',
+      group: 'more',
+      order: 30,
+      collapsible: true,
+      render: () => h(ToggleButton),
+    });
     const stopPanel = core.results.add({
       id: 'typegen',
       order: 30,
@@ -292,10 +378,26 @@ export default {
     });
 
     return () => {
-      try { stopPanel(); } catch (error) { /* ignore */ }
-      try { stopToolbar(); } catch (error) { /* ignore */ }
-      try { stopStyles(); } catch (error) { /* ignore */ }
-      try { disposeLocale(); } catch (error) { /* ignore */ }
+      try {
+        stopPanel();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        stopToolbar();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        stopStyles();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        disposeLocale();
+      } catch (error) {
+        /* ignore */
+      }
     };
   },
 };

@@ -37,7 +37,7 @@ const MESSAGES = {
     qryGenApply: 'Apply',
     qryGenCancel: 'Cancel',
     qryHelp: 'JSONPath syntax help',
-    qryHelpTitle: 'Supported JSONPath syntax',
+    qryHelpTitle: 'JSONPath syntax & features',
     qryHelpRoot: 'Root & keys',
     qryHelpArrays: 'Arrays & slices',
     qryHelpUnion: 'Union',
@@ -46,7 +46,23 @@ const MESSAGES = {
     qryHelpRefs: 'Filter references',
     qryHelpOperators: 'Comparisons & logic',
     qryHelpLiterals: 'Literals',
-    qryHelpNote: 'Expressions start with $. Recursive descent accepts only a key or *. Filters do not support functions, regex, or root $ references.',
+    qryHelpNote: 'Expressions start with $. Inside filters, @ is the current node and $ refers to the document root.',
+    qryHelpExt: 'Extended syntax — supported',
+    qryHelpSupported: 'Supported',
+    qryHelpRegexTitle: 'Regex filters',
+    qryHelpRegexHint:
+      '=~ matches and !~ does not; the right side is /pattern/flags or a string pattern. Flags: i, m, s, u. Only string values match.',
+    qryHelpFunctionTitle: 'Functions',
+    qryHelpFunctionHint:
+      'length / size / count work on strings, arrays and objects; match tests the whole string, search tests a substring.',
+    qryHelpRootRefTitle: 'Root reference inside filters',
+    qryHelpRootRefHint:
+      '$.maxPrice, $["key"] or $[0] reads from the document root; compare it with @ fields or pass it to a function.',
+    qryHelpRecursiveTitle: 'Filters / indexes directly after ..',
+    qryHelpRecursiveHint:
+      'Put a filter, index, slice or union right after ..; it is applied to the node itself and every descendant.',
+    qryHelpLimitsNote:
+      'Limits: 2000 results / 50000 visits; the list shows at most 200. Unknown functions, invalid regexes and flags outside i/m/s/u report an error.',
   },
   zh: {
     qryLabel: '查询',
@@ -80,7 +96,7 @@ const MESSAGES = {
     qryGenApply: '应用',
     qryGenCancel: '取消',
     qryHelp: 'JSONPath 语法帮助',
-    qryHelpTitle: '支持的 JSONPath 语法',
+    qryHelpTitle: 'JSONPath 语法与功能',
     qryHelpRoot: '根与键',
     qryHelpArrays: '数组与切片',
     qryHelpUnion: '联合选择',
@@ -89,7 +105,20 @@ const MESSAGES = {
     qryHelpRefs: '过滤内引用',
     qryHelpOperators: '比较与逻辑',
     qryHelpLiterals: '字面量',
-    qryHelpNote: '表达式必须以 $ 开头；递归下降后仅支持键名或 *；过滤器不支持函数、正则和 $ 根引用。',
+    qryHelpNote: '表达式以 $ 开头；过滤器内 @ 指向当前节点，$ 指向文档根。',
+    qryHelpExt: '扩展语法（已支持）',
+    qryHelpSupported: '已支持',
+    qryHelpRegexTitle: '正则过滤',
+    qryHelpRegexHint:
+      '=~ 匹配、!~ 不匹配；右侧写 /pattern/flags 或字符串模式。可用标志 i、m、s、u，仅字符串值参与匹配。',
+    qryHelpFunctionTitle: '函数',
+    qryHelpFunctionHint: 'length / size / count 接受字符串、数组或对象；match 要求整串匹配，search 匹配子串。',
+    qryHelpRootRefTitle: '过滤器内引用根',
+    qryHelpRootRefHint: '$.maxPrice、$["key"]、$[0] 读取文档根；可与 @ 字段比较，也可作为函数参数。',
+    qryHelpRecursiveTitle: '递归后直接接过滤 / 下标',
+    qryHelpRecursiveHint: '在 .. 后可直接写过滤、下标、切片或联合；它会对当前节点及其所有后代逐个应用该选择器。',
+    qryHelpLimitsNote:
+      '上限：2000 条结果 / 50000 次访问；列表最多显示 200 条。未知函数、非法正则以及 i/m/s/u 之外的标志会直接报错。',
   },
 };
 
@@ -98,11 +127,37 @@ const HELP_GROUPS = [
   { label: 'qryHelpRoot', items: ['$', '$.key', "$['key']", '$["key"]', '$.*'] },
   { label: 'qryHelpArrays', items: ['[0]', '[-1]', '[*]', '[0:2]', '[::2]', '[::-1]'] },
   { label: 'qryHelpUnion', items: ['[0,2]', "['a','b']"] },
-  { label: 'qryHelpRecursive', items: ['..key', '..*', "..['key']"] },
+  { label: 'qryHelpRecursive', items: ['..key', '..*', "..['key']", '..[?(...)]', '..[0]', '..[0:2]'] },
   { label: 'qryHelpFilter', items: ['[?(@.price > 10)]', '[?(@.active)]', '[?(@.a && !@.b)]'] },
   { label: 'qryHelpRefs', items: ['@', '@.field', "@['field']", '@[0]'] },
-  { label: 'qryHelpOperators', items: ['==', '!=', '<', '<=', '>', '>=', '&&', '||', '!', '( )'] },
+  { label: 'qryHelpOperators', items: ['==', '!=', '<', '<=', '>', '>=', '=~', '!~', '&&', '||', '!', '( )'] },
   { label: 'qryHelpLiterals', items: ["'text'", '"text"', '10', '-1.5', 'true', 'false', 'null'] },
+];
+const HELP_EXTENSIONS = [
+  {
+    id: 'regex',
+    title: 'qryHelpRegexTitle',
+    examples: ['@.title =~ /^A/', '@.title !~ /draft/i'],
+    hint: 'qryHelpRegexHint',
+  },
+  {
+    id: 'function',
+    title: 'qryHelpFunctionTitle',
+    examples: ['length(@.tags) > 0', '@.tags.length()', 'match(@.name, /^A.*/)', 'search(@.name, /Ada/)'],
+    hint: 'qryHelpFunctionHint',
+  },
+  {
+    id: 'root-ref',
+    title: 'qryHelpRootRefTitle',
+    examples: ['@.price < $.maxPrice'],
+    hint: 'qryHelpRootRefHint',
+  },
+  {
+    id: 'recursive',
+    title: 'qryHelpRecursiveTitle',
+    examples: ['$..[?(@.price < 10)]', '$..[0]', '$..[0:2]'],
+    hint: 'qryHelpRecursiveHint',
+  },
 ];
 
 function asJsonPath(path) {
@@ -183,7 +238,10 @@ function buildFilterExpression(target, operator, literal, mode) {
 export default {
   id: 'query',
   title: { zh: 'JSONPath 查询', en: 'JSONPath query' },
-  description: { zh: '用 JSONPath 查询当前 JSON，以 JSON 数组列出匹配节点的路径和值', en: 'Query the current JSON with JSONPath and list matched paths and values as JSON' },
+  description: {
+    zh: '用 JSONPath 查询当前 JSON，以 JSON 数组列出匹配节点的路径和值',
+    en: 'Query the current JSON with JSONPath and list matched paths and values as JSON',
+  },
   activate(core) {
     const h = core.h;
     const C = core.prefix;
@@ -206,10 +264,21 @@ export default {
 .${C}-queryclear:focus-visible,.${C}-queryhelp:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C}-queryhelpbody{position:absolute;top:calc(100% + 6px);right:0;z-index:40;width:min(340px,calc(100vw - 24px));max-height:min(380px,60vh);overflow:auto;padding:8px 10px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;line-height:1.45;text-align:left;white-space:normal}
 .${C}-queryhelptitle{font-size:11.5px;font-weight:600;margin-bottom:6px}
+.${C}-queryhelpintro{margin:-2px 0 6px;color:var(--jt-label-secondary);font-size:10.5px}
 .${C}-queryhelpgroup{display:flex;gap:8px;padding:2px 0}
 .${C}-queryhelpname{flex:none;width:92px;color:var(--jt-label-secondary)}
 .${C}-queryhelpexamples{display:flex;flex-wrap:wrap;gap:3px 4px;min-width:0}
 .${C}-queryhelpcode{padding:0 3px;border-radius:3px;background:var(--jt-bg-layer-2);color:var(--jt-brand-primary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;white-space:pre}
+.${C}-queryhelpext{margin-top:8px;padding-top:6px;border-top:1px solid var(--jt-border-l1)}
+.${C}-queryhelpext-title{margin-bottom:2px}
+.${C}-queryhelpextitem{display:flex;flex-direction:column;gap:2px;padding:4px 0}
+.${C}-queryhelpextitem+.${C}-queryhelpextitem{border-top:1px dashed var(--jt-border-l1)}
+.${C}-queryhelpextname{font-size:11px;font-weight:600;color:var(--jt-label-primary)}
+.${C}-queryhelpextsamples{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;min-width:0}
+.${C}-queryhelpitem{display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%}
+.${C}-queryhelpmark{flex:none;font-size:10px;line-height:1.2}
+.${C}-queryhelpmark[data-mark="good"]{color:var(--jt-state-success-primary,#2da44e)}
+.${C}-queryhelptexthint{font-size:10.5px;line-height:1.45;color:var(--jt-label-secondary)}
 .${C}-queryhelpnote{margin-top:6px;padding-top:6px;border-top:1px solid var(--jt-border-l1);color:var(--jt-label-secondary);font-size:10.5px}
 .${C}-querybody{padding:4px 6px 6px}
 .${C}-querytree{margin-top:0;padding:4px 0;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);overflow:hidden}
@@ -260,7 +329,11 @@ export default {
     const listeners = new Set();
     const emit = () => {
       for (const listener of Array.from(listeners)) {
-        try { listener(); } catch (error) { /* ignore listener errors */ }
+        try {
+          listener();
+        } catch (error) {
+          /* ignore listener errors */
+        }
       }
     };
     const store = {
@@ -281,7 +354,9 @@ export default {
       },
       subscribe(listener) {
         listeners.add(listener);
-        return () => { listeners.delete(listener); };
+        return () => {
+          listeners.delete(listener);
+        };
       },
       refresh() {
         const key = typeof core.getStorageKey() === 'string' ? core.getStorageKey() : '';
@@ -322,7 +397,9 @@ export default {
           document.removeEventListener('keydown', onKey);
         };
       }, [helpOpen]);
-      return h('div', { className: C + '-querybox', ref: rootRef },
+      return h(
+        'div',
+        { className: C + '-querybox', ref: rootRef },
         h('input', {
           type: 'text',
           'data-json-tree-query-input': 'true',
@@ -343,55 +420,138 @@ export default {
           },
         }),
         query
-          ? h('button', {
-            type: 'button',
-            className: C + '-queryclear',
-            title: core.translate('qryClear'),
-            'aria-label': core.translate('qryClear'),
-            onClick: () => store.setQuery(''),
-          }, '×')
+          ? h(
+              'button',
+              {
+                type: 'button',
+                className: C + '-queryclear',
+                title: core.translate('qryClear'),
+                'aria-label': core.translate('qryClear'),
+                onClick: () => store.setQuery(''),
+              },
+              '×',
+            )
           : null,
-        h('button', {
-          type: 'button',
-          className: C + '-queryhelp',
-          'data-json-tree-query-help': 'true',
-          title: core.translate('qryHelp'),
-          'aria-label': core.translate('qryHelp'),
-          'aria-haspopup': 'dialog',
-          'aria-expanded': helpOpen ? 'true' : 'false',
-          onClick: () => setHelpOpen((value) => !value),
-        }, h('svg', {
-          width: 12,
-          height: 12,
-          viewBox: '0 0 16 16',
-          fill: 'none',
-          'aria-hidden': true,
-        },
-          h('path', {
-            d: 'M5.8 6.1a2.2 2.2 0 1 1 3.7 1.6c-.8.6-1.5 1.1-1.5 2.1',
-            stroke: 'currentColor',
-            strokeWidth: 1.5,
-            strokeLinecap: 'round',
-            strokeLinejoin: 'round',
-          }),
-          h('circle', { cx: 8, cy: 12.1, r: 0.85, fill: 'currentColor' }))),
-        helpOpen
-          ? h('div', {
-            className: C + '-queryhelpbody',
-            'data-json-tree-query-help-panel': 'true',
-            role: 'dialog',
-            'aria-label': core.translate('qryHelpTitle'),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: C + '-queryhelp',
+            'data-json-tree-query-help': 'true',
+            title: core.translate('qryHelp'),
+            'aria-label': core.translate('qryHelp'),
+            'aria-haspopup': 'dialog',
+            'aria-expanded': helpOpen ? 'true' : 'false',
+            onClick: () => setHelpOpen((value) => !value),
           },
-            h('div', { className: C + '-queryhelptitle' }, core.translate('qryHelpTitle')),
-            HELP_GROUPS.map((group) => h('div', { key: group.label, className: C + '-queryhelpgroup' },
-              h('span', { className: C + '-queryhelpname' }, core.translate(group.label)),
-              h('span', { className: C + '-queryhelpexamples' },
-                group.items.map((item, index) => h('code', {
-                  key: index,
-                  className: C + '-queryhelpcode',
-                }, item))))),
-            h('div', { className: C + '-queryhelpnote' }, core.translate('qryHelpNote')))
-          : null);
+          h(
+            'svg',
+            {
+              width: 12,
+              height: 12,
+              viewBox: '0 0 16 16',
+              fill: 'none',
+              'aria-hidden': true,
+            },
+            h('path', {
+              d: 'M5.8 6.1a2.2 2.2 0 1 1 3.7 1.6c-.8.6-1.5 1.1-1.5 2.1',
+              stroke: 'currentColor',
+              strokeWidth: 1.5,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+            }),
+            h('circle', { cx: 8, cy: 12.1, r: 0.85, fill: 'currentColor' }),
+          ),
+        ),
+        helpOpen
+          ? h(
+              'div',
+              {
+                className: C + '-queryhelpbody',
+                'data-json-tree-query-help-panel': 'true',
+                role: 'dialog',
+                'aria-label': core.translate('qryHelpTitle'),
+              },
+              h('div', { className: C + '-queryhelptitle' }, core.translate('qryHelpTitle')),
+              h('div', { className: C + '-queryhelpintro' }, core.translate('qryHelpNote')),
+              HELP_GROUPS.map((group) =>
+                h(
+                  'div',
+                  { key: group.label, className: C + '-queryhelpgroup' },
+                  h('span', { className: C + '-queryhelpname' }, core.translate(group.label)),
+                  h(
+                    'span',
+                    { className: C + '-queryhelpexamples' },
+                    group.items.map((item, index) =>
+                      h(
+                        'code',
+                        {
+                          key: index,
+                          className: C + '-queryhelpcode',
+                        },
+                        item,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              h(
+                'div',
+                {
+                  className: C + '-queryhelpext',
+                  'data-json-tree-query-help-ext': 'true',
+                },
+                h(
+                  'div',
+                  { className: C + '-queryhelptitle ' + C + '-queryhelpext-title' },
+                  core.translate('qryHelpExt'),
+                ),
+                HELP_EXTENSIONS.map((extension) =>
+                  h(
+                    'div',
+                    {
+                      key: extension.id,
+                      className: C + '-queryhelpextitem',
+                      'data-query-help-ext': extension.id,
+                    },
+                    h('div', { className: C + '-queryhelpextname' }, core.translate(extension.title)),
+                    h(
+                      'div',
+                      { className: C + '-queryhelpextsamples' },
+                      extension.examples.map((code, index) =>
+                        h(
+                          'span',
+                          { key: 'example-' + String(index), className: C + '-queryhelpitem' },
+                          h(
+                            'span',
+                            {
+                              className: C + '-queryhelpmark',
+                              'data-mark': 'good',
+                              'aria-hidden': 'true',
+                            },
+                            '✓',
+                          ),
+                          h(
+                            'code',
+                            {
+                              className: C + '-queryhelpcode',
+                              'data-query-help-example': 'true',
+                              'aria-label': core.translate('qryHelpSupported') + ': ' + code,
+                              title: core.translate('qryHelpSupported'),
+                            },
+                            code,
+                          ),
+                        ),
+                      ),
+                    ),
+                    h('div', { className: C + '-queryhelptexthint' }, core.translate(extension.hint)),
+                  ),
+                ),
+              ),
+              h('div', { className: C + '-queryhelpnote' }, core.translate('qryHelpLimitsNote')),
+            )
+          : null,
+      );
     }
 
     function QueryResultTree({ value, json }) {
@@ -444,45 +604,81 @@ export default {
     }
 
     function QueryResultTable({ table }) {
-      const head = h('thead', null,
-        h('tr', null,
+      const head = h(
+        'thead',
+        null,
+        h(
+          'tr',
+          null,
           h('th', { scope: 'col', 'data-query-table-path': 'true' }, core.translate('qryTablePath')),
-          table.columns.map((column) => h('th', {
-            key: column.id,
-            scope: 'col',
-            title: column.label,
-            'data-query-table-column': column.label,
-          }, column.synthetic ? core.translate('qryTableValue') : column.label))));
-      const body = h('tbody', null, table.rows.map((row) => h('tr', {
-        key: row.index,
-        'data-query-table-row': String(row.index),
-      },
-        h('td', null, h('button', {
-          type: 'button',
-          className: C + '-querytable-path',
-          title: row.path || '$',
-          'data-query-path': row.path || '$',
-          onClick: () => core.selectPath(row.path || '$'),
-        }, row.path || '$')),
-        table.columns.map((column) => {
-          if (!row.cells.has(column.id)) {
-            return h('td', { key: column.id, 'data-missing': 'true' }, '—');
-          }
-          const value = row.cells.get(column.id);
-          return h('td', {
-            key: column.id,
-            title: queryTableCellTitle(value),
-            'data-kind': queryTableCellKind(value),
-          }, queryTableCellText(value));
-        }))));
+          table.columns.map((column) =>
+            h(
+              'th',
+              {
+                key: column.id,
+                scope: 'col',
+                title: column.label,
+                'data-query-table-column': column.label,
+              },
+              column.synthetic ? core.translate('qryTableValue') : column.label,
+            ),
+          ),
+        ),
+      );
+      const body = h(
+        'tbody',
+        null,
+        table.rows.map((row) =>
+          h(
+            'tr',
+            {
+              key: row.index,
+              'data-query-table-row': String(row.index),
+            },
+            h(
+              'td',
+              null,
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: C + '-querytable-path',
+                  title: row.path || '$',
+                  'data-query-path': row.path || '$',
+                  onClick: () => core.selectPath(row.path || '$'),
+                },
+                row.path || '$',
+              ),
+            ),
+            table.columns.map((column) => {
+              if (!row.cells.has(column.id)) {
+                return h('td', { key: column.id, 'data-missing': 'true' }, '—');
+              }
+              const value = row.cells.get(column.id);
+              return h(
+                'td',
+                {
+                  key: column.id,
+                  title: queryTableCellTitle(value),
+                  'data-kind': queryTableCellKind(value),
+                },
+                queryTableCellText(value),
+              );
+            }),
+          ),
+        ),
+      );
       const notes = [];
       if (table.truncatedRows) notes.push(core.translate('qryTableRowsTruncated'));
       if (table.truncatedColumns) notes.push(core.translate('qryTableColsTruncated'));
-      return h('div', { className: C + '-querytableresult', 'data-json-tree-query-table': 'true' },
+      return h(
+        'div',
+        { className: C + '-querytableresult', 'data-json-tree-query-table': 'true' },
         h('div', { className: C + '-querytablewrap' }, h('table', { className: C + '-querytable' }, head, body)),
         notes.length
           ? h('div', { className: C + '-querytablenote', 'data-query-table-truncated': 'true' }, notes.join(' · '))
-          : null);
+          : null,
+      );
     }
 
     function QueryPanel({ context }) {
@@ -515,59 +711,87 @@ export default {
         });
       }
       if (!result.ok) {
-        return h(ResultPanel, {
-          id: 'query',
-          title,
-          panelAttrs: { 'data-json-tree-query': 'true', 'data-query-error': 'true' },
-          bodyClassName: C + '-querybody',
-        },
-          h('div', { className: C + '-querymsg', 'data-error': 'true', role: 'alert' },
-            core.translate('qryError') + ': ' + result.error));
+        return h(
+          ResultPanel,
+          {
+            id: 'query',
+            title,
+            panelAttrs: { 'data-json-tree-query': 'true', 'data-query-error': 'true' },
+            bodyClassName: C + '-querybody',
+          },
+          h(
+            'div',
+            { className: C + '-querymsg', 'data-error': 'true', role: 'alert' },
+            core.translate('qryError') + ': ' + result.error,
+          ),
+        );
       }
       const matches = result.matches;
       const more = result.truncated || matches.length > DISPLAY_LIMIT;
       const showTable = view === 'table' && !!table;
       const json = JSON.stringify(resultValue, null, 2);
       const viewSwitch = table
-        ? h('span', { className: C + '-queryviews', role: 'group', 'aria-label': core.translate('qryViewLabel') },
-          h('button', {
-            type: 'button',
-            className: C + '-queryview',
-            'data-json-tree-query-view': 'tree',
-            'aria-pressed': showTable ? 'false' : 'true',
-            onClick: () => setView('tree'),
-          }, core.translate('qryViewTree')),
-          h('button', {
-            type: 'button',
-            className: C + '-queryview',
-            'data-json-tree-query-view': 'table',
-            'aria-pressed': showTable ? 'true' : 'false',
-            onClick: () => setView('table'),
-          }, core.translate('qryViewTable')))
+        ? h(
+            'span',
+            { className: C + '-queryviews', role: 'group', 'aria-label': core.translate('qryViewLabel') },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: C + '-queryview',
+                'data-json-tree-query-view': 'tree',
+                'aria-pressed': showTable ? 'false' : 'true',
+                onClick: () => setView('tree'),
+              },
+              core.translate('qryViewTree'),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: C + '-queryview',
+                'data-json-tree-query-view': 'table',
+                'aria-pressed': showTable ? 'true' : 'false',
+                onClick: () => setView('table'),
+              },
+              core.translate('qryViewTable'),
+            ),
+          )
         : null;
       const summary = [
-        h('span', { key: 'matches', 'data-query-match-count': 'true' }, matches.length + ' ' + core.translate('qryMatches')),
+        h(
+          'span',
+          { key: 'matches', 'data-query-match-count': 'true' },
+          matches.length + ' ' + core.translate('qryMatches'),
+        ),
         showTable
-          ? h('span', { key: 'rows', 'data-query-table-rows': 'true' }, table.rowCount + ' ' + core.translate('qryTableRows'))
+          ? h(
+              'span',
+              { key: 'rows', 'data-query-table-rows': 'true' },
+              table.rowCount + ' ' + core.translate('qryTableRows'),
+            )
           : null,
         more ? h('span', { key: 'more' }, core.translate('qryTruncated')) : null,
       ];
-      return h(ResultPanel, {
-        id: 'query',
-        title,
-        summary,
-        actions: viewSwitch,
-        bodyClassName: C + '-querybody',
-        panelAttrs: {
-          'data-json-tree-query': 'true',
-          'data-query-view': showTable ? 'table' : 'tree',
+      return h(
+        ResultPanel,
+        {
+          id: 'query',
+          title,
+          summary,
+          actions: viewSwitch,
+          bodyClassName: C + '-querybody',
+          panelAttrs: {
+            'data-json-tree-query': 'true',
+            'data-query-view': showTable ? 'table' : 'tree',
+          },
         },
-      },
         matches.length === 0
           ? h('div', { className: C + '-querymsg', 'data-error': 'false' }, core.translate('qryNoMatch'))
           : showTable
             ? h(QueryResultTable, { table })
-            : h(QueryResultTree, { value: resultValue, json }));
+            : h(QueryResultTree, { value: resultValue, json }),
+      );
     }
 
     function CopyJsonPathButton() {
@@ -578,17 +802,21 @@ export default {
         return () => clearTimeout(timer);
       }, [copied]);
       const label = core.translate('qryCopyPath');
-      return h('button', {
-        type: 'button',
-        className: C + '-copy',
-        'data-json-tree-query-copy-jsonpath': 'true',
-        title: label,
-        'aria-label': label,
-        onClick: () => {
-          const path = asJsonPath(core.getSelectedPath());
-          if (path && core.copy(path)) setCopied(true);
+      return h(
+        'button',
+        {
+          type: 'button',
+          className: C + '-copy',
+          'data-json-tree-query-copy-jsonpath': 'true',
+          title: label,
+          'aria-label': label,
+          onClick: () => {
+            const path = asJsonPath(core.getSelectedPath());
+            if (path && core.copy(path)) setCopied(true);
+          },
         },
-      }, copied ? core.translate('copied') : label);
+        copied ? core.translate('copied') : label,
+      );
     }
 
     function GenerateJsonPathAction() {
@@ -635,113 +863,169 @@ export default {
       const expression = literal == null ? '' : buildFilterExpression(target, activeOp, literal, mode);
       const invalidNumber = kind === 'number' && text.trim() !== '' && literal == null;
       const label = core.translate('qryGenerate');
-      const valueInput = kind === 'number' || kind === 'string'
-        ? h('input', {
-          type: kind === 'number' ? 'number' : 'text',
-          step: kind === 'number' ? 'any' : undefined,
-          className: C + '-querygeninput',
-          'data-json-tree-generate-value': 'true',
-          'aria-label': core.translate('qryGenValue'),
-          value: text,
-          placeholder: core.translate(kind === 'number' ? 'qryGenNumberPlaceholder' : 'qryGenStringPlaceholder'),
-          onChange: (event) => setText(event.target.value),
-        })
-        : kind === 'boolean'
-          ? h('select', {
-            className: C + '-querygenselect',
-            'data-json-tree-generate-value': 'true',
-            'aria-label': core.translate('qryGenValue'),
-            value: booleanText,
-            onChange: (event) => setBooleanText(event.target.value),
-          },
-            h('option', { value: 'true' }, 'true'),
-            h('option', { value: 'false' }, 'false'))
-          : null;
-
-      return h('div', { className: C + '-querygen', ref: rootRef },
-        h('button', {
-          type: 'button',
-          className: C + '-copy',
-          'data-json-tree-generate-jsonpath': 'true',
-          title: label,
-          'aria-label': label,
-          'aria-haspopup': 'dialog',
-          'aria-expanded': open ? 'true' : 'false',
-          onClick: () => setOpen((value) => !value),
-        }, label),
-        open
-          ? h('div', {
-            className: C + '-querygenbody',
-            'data-json-tree-generate-panel': 'true',
-            role: 'dialog',
-            'aria-label': label,
-          },
-            h('div', { className: C + '-querygentitle' }, label),
-            h('div', { className: C + '-querygenrow' },
-              h('span', { className: C + '-querygenlabel' }, core.translate('qryGenOperator')),
-              h('select', {
-                className: C + '-querygenselect',
-                'data-json-tree-generate-op': 'true',
-                'aria-label': core.translate('qryGenOperator'),
-                value: activeOp,
-                onChange: (event) => setOperator(event.target.value),
-              }, allowedOps.map((op) => h('option', { key: op, value: op }, op)))),
-            valueInput
-              ? h('div', { className: C + '-querygenrow' },
-                h('span', { className: C + '-querygenlabel' }, core.translate('qryGenValue')),
-                valueInput)
-              : null,
-            invalidNumber
-              ? h('div', { className: C + '-querygenerror' }, core.translate('qryGenValueInvalid'))
-              : null,
-            h('div', { className: C + '-querygenrow' },
-              h('span', { className: C + '-querygenlabel' }, core.translate('qryGenReturn')),
-              h('div', {
-                className: C + '-querygenmodes',
-                role: 'group',
-                'aria-label': core.translate('qryGenReturn'),
-              },
-                h('button', {
-                  type: 'button',
-                  className: C + '-querygenmode',
-                  'data-json-tree-generate-mode': 'value',
-                  'aria-pressed': mode === 'value' ? 'true' : 'false',
-                  onClick: () => setMode('value'),
-                }, core.translate('qryGenModeValue')),
-                h('button', {
-                  type: 'button',
-                  className: C + '-querygenmode',
-                  'data-json-tree-generate-mode': 'element',
-                  'aria-pressed': mode === 'element' ? 'true' : 'false',
-                  onClick: () => setMode('element'),
-                }, core.translate('qryGenModeElement')))),
-            h('div', { className: C + '-querygenpreview' },
-              h('div', { className: C + '-querygenlabel' }, core.translate('qryGenPreview')),
-              h('code', {
-                className: C + '-querygencode',
-                'data-json-tree-generate-preview': 'true',
-              }, expression || '—')),
-            h('div', { className: C + '-querygenactions' },
-              h('button', {
-                type: 'button',
-                className: C + '-querygenbtn',
-                'data-json-tree-generate-cancel': 'true',
-                onClick: () => setOpen(false),
-              }, core.translate('qryGenCancel')),
-              h('button', {
-                type: 'button',
-                className: C + '-querygenbtn',
-                'data-json-tree-generate-apply': 'true',
-                'data-primary': 'true',
-                disabled: !expression,
-                onClick: () => {
-                  if (!expression) return;
-                  if (typeof core.setFindMode === 'function') core.setFindMode('query');
-                  store.setQuery(expression);
-                  setOpen(false);
+      const valueInput =
+        kind === 'number' || kind === 'string'
+          ? h('input', {
+              type: kind === 'number' ? 'number' : 'text',
+              step: kind === 'number' ? 'any' : undefined,
+              className: C + '-querygeninput',
+              'data-json-tree-generate-value': 'true',
+              'aria-label': core.translate('qryGenValue'),
+              value: text,
+              placeholder: core.translate(kind === 'number' ? 'qryGenNumberPlaceholder' : 'qryGenStringPlaceholder'),
+              onChange: (event) => setText(event.target.value),
+            })
+          : kind === 'boolean'
+            ? h(
+                'select',
+                {
+                  className: C + '-querygenselect',
+                  'data-json-tree-generate-value': 'true',
+                  'aria-label': core.translate('qryGenValue'),
+                  value: booleanText,
+                  onChange: (event) => setBooleanText(event.target.value),
                 },
-              }, core.translate('qryGenApply'))))
-          : null);
+                h('option', { value: 'true' }, 'true'),
+                h('option', { value: 'false' }, 'false'),
+              )
+            : null;
+
+      return h(
+        'div',
+        { className: C + '-querygen', ref: rootRef },
+        h(
+          'button',
+          {
+            type: 'button',
+            className: C + '-copy',
+            'data-json-tree-generate-jsonpath': 'true',
+            title: label,
+            'aria-label': label,
+            'aria-haspopup': 'dialog',
+            'aria-expanded': open ? 'true' : 'false',
+            onClick: () => setOpen((value) => !value),
+          },
+          label,
+        ),
+        open
+          ? h(
+              'div',
+              {
+                className: C + '-querygenbody',
+                'data-json-tree-generate-panel': 'true',
+                role: 'dialog',
+                'aria-label': label,
+              },
+              h('div', { className: C + '-querygentitle' }, label),
+              h(
+                'div',
+                { className: C + '-querygenrow' },
+                h('span', { className: C + '-querygenlabel' }, core.translate('qryGenOperator')),
+                h(
+                  'select',
+                  {
+                    className: C + '-querygenselect',
+                    'data-json-tree-generate-op': 'true',
+                    'aria-label': core.translate('qryGenOperator'),
+                    value: activeOp,
+                    onChange: (event) => setOperator(event.target.value),
+                  },
+                  allowedOps.map((op) => h('option', { key: op, value: op }, op)),
+                ),
+              ),
+              valueInput
+                ? h(
+                    'div',
+                    { className: C + '-querygenrow' },
+                    h('span', { className: C + '-querygenlabel' }, core.translate('qryGenValue')),
+                    valueInput,
+                  )
+                : null,
+              invalidNumber
+                ? h('div', { className: C + '-querygenerror' }, core.translate('qryGenValueInvalid'))
+                : null,
+              h(
+                'div',
+                { className: C + '-querygenrow' },
+                h('span', { className: C + '-querygenlabel' }, core.translate('qryGenReturn')),
+                h(
+                  'div',
+                  {
+                    className: C + '-querygenmodes',
+                    role: 'group',
+                    'aria-label': core.translate('qryGenReturn'),
+                  },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: C + '-querygenmode',
+                      'data-json-tree-generate-mode': 'value',
+                      'aria-pressed': mode === 'value' ? 'true' : 'false',
+                      onClick: () => setMode('value'),
+                    },
+                    core.translate('qryGenModeValue'),
+                  ),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: C + '-querygenmode',
+                      'data-json-tree-generate-mode': 'element',
+                      'aria-pressed': mode === 'element' ? 'true' : 'false',
+                      onClick: () => setMode('element'),
+                    },
+                    core.translate('qryGenModeElement'),
+                  ),
+                ),
+              ),
+              h(
+                'div',
+                { className: C + '-querygenpreview' },
+                h('div', { className: C + '-querygenlabel' }, core.translate('qryGenPreview')),
+                h(
+                  'code',
+                  {
+                    className: C + '-querygencode',
+                    'data-json-tree-generate-preview': 'true',
+                  },
+                  expression || '—',
+                ),
+              ),
+              h(
+                'div',
+                { className: C + '-querygenactions' },
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: C + '-querygenbtn',
+                    'data-json-tree-generate-cancel': 'true',
+                    onClick: () => setOpen(false),
+                  },
+                  core.translate('qryGenCancel'),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: C + '-querygenbtn',
+                    'data-json-tree-generate-apply': 'true',
+                    'data-primary': 'true',
+                    disabled: !expression,
+                    onClick: () => {
+                      if (!expression) return;
+                      if (typeof core.setFindMode === 'function') core.setFindMode('query');
+                      store.setQuery(expression);
+                      setOpen(false);
+                    },
+                  },
+                  core.translate('qryGenApply'),
+                ),
+              ),
+            )
+          : null,
+      );
     }
 
     const stopToolbar = core.toolbar.add({
@@ -771,12 +1055,36 @@ export default {
       render: () => h(GenerateJsonPathAction),
     });
     return () => {
-      try { stopToolbar(); } catch (error) { /* ignore */ }
-      try { stopPanel(); } catch (error) { /* ignore */ }
-      try { stopFooter(); } catch (error) { /* ignore */ }
-      try { stopGenerateFooter(); } catch (error) { /* ignore */ }
-      try { stopStyles(); } catch (error) { /* ignore */ }
-      try { disposeLocale(); } catch (error) { /* ignore */ }
+      try {
+        stopToolbar();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        stopPanel();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        stopFooter();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        stopGenerateFooter();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        stopStyles();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        disposeLocale();
+      } catch (error) {
+        /* ignore */
+      }
     };
   },
 };

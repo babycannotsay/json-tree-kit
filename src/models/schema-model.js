@@ -31,14 +31,29 @@ function matchesType(value, type) {
   const types = Array.isArray(type) ? type : [type];
   for (let i = 0; i < types.length; i++) {
     switch (types[i]) {
-      case 'null': if (value === null) return true; break;
-      case 'boolean': if (typeof value === 'boolean') return true; break;
-      case 'string': if (typeof value === 'string') return true; break;
-      case 'number': if (typeof value === 'number' && Number.isFinite(value)) return true; break;
-      case 'integer': if (typeof value === 'number' && Number.isInteger(value)) return true; break;
-      case 'array': if (Array.isArray(value)) return true; break;
-      case 'object': if (value !== null && typeof value === 'object' && !Array.isArray(value)) return true; break;
-      default: return true;
+      case 'null':
+        if (value === null) return true;
+        break;
+      case 'boolean':
+        if (typeof value === 'boolean') return true;
+        break;
+      case 'string':
+        if (typeof value === 'string') return true;
+        break;
+      case 'number':
+        if (typeof value === 'number' && Number.isFinite(value)) return true;
+        break;
+      case 'integer':
+        if (typeof value === 'number' && Number.isInteger(value)) return true;
+        break;
+      case 'array':
+        if (Array.isArray(value)) return true;
+        break;
+      case 'object':
+        if (value !== null && typeof value === 'object' && !Array.isArray(value)) return true;
+        break;
+      default:
+        return true;
     }
   }
   return false;
@@ -53,46 +68,141 @@ function formatChildPath(base, key, inArray) {
 
 function describeValue(value) {
   let text;
-  try { text = JSON.stringify(value); } catch (error) { text = String(value); }
+  try {
+    text = JSON.stringify(value);
+  } catch (error) {
+    text = String(value);
+  }
   if (text === undefined) text = String(value);
   return text.length > 60 ? text.slice(0, 57) + '…' : text;
 }
 
 function validFormat(value, format) {
   switch (format) {
-    case 'email': return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-    case 'uri': return /^[A-Za-z][A-Za-z0-9+.-]*:/.test(value);
-    case 'uuid': return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(value);
-    case 'date': return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
-    case 'date-time': return /^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}/.test(value) && !Number.isNaN(Date.parse(value));
-    case 'time': return /^\d{2}:\d{2}:\d{2}/.test(value);
-    case 'ipv4': return /^(?:\d{1,3}\.){3}\d{1,3}$/.test(value) && value.split('.').every((part) => Number(part) >= 0 && Number(part) <= 255);
-    case 'hostname': return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/.test(value);
-    case 'json-pointer': return value === '' || /^(?:\/(?:[^~/]|~[01])*)+$/.test(value);
-    default: return true;
+    case 'email':
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    case 'uri':
+      return /^[A-Za-z][A-Za-z0-9+.-]*:/.test(value);
+    case 'uuid':
+      return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(value);
+    case 'date':
+      return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+    case 'date-time':
+      return /^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}/.test(value) && !Number.isNaN(Date.parse(value));
+    case 'time':
+      return /^\d{2}:\d{2}:\d{2}/.test(value);
+    case 'ipv4':
+      return (
+        /^(?:\d{1,3}\.){3}\d{1,3}$/.test(value) &&
+        value.split('.').every((part) => Number(part) >= 0 && Number(part) <= 255)
+      );
+    case 'hostname':
+      return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/.test(
+        value,
+      );
+    case 'json-pointer':
+      return value === '' || /^(?:\/(?:[^~/]|~[01])*)+$/.test(value);
+    default:
+      return true;
   }
 }
 
 const ALLOWED_TYPES = new Set(['null', 'boolean', 'string', 'number', 'integer', 'array', 'object']);
 const KNOWN_KEYWORDS = new Set([
-  '$ref', '$schema', '$id', '$comment', '$defs', 'definitions', '$anchor', '$vocabulary',
-  'title', 'description', 'default', 'examples', 'readOnly', 'writeOnly', 'deprecated',
-  'type', 'const', 'enum', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum',
-  'multipleOf', 'minLength', 'maxLength', 'pattern', 'format',
-  'minItems', 'maxItems', 'uniqueItems', 'prefixItems', 'items', 'additionalItems',
-  'contains', 'minContains', 'maxContains', 'minProperties', 'maxProperties', 'required',
-  'propertyNames', 'properties', 'patternProperties', 'additionalProperties',
-  'dependentRequired', 'dependencies', 'dependentSchemas',
-  'allOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else',
+  '$ref',
+  '$schema',
+  '$id',
+  '$comment',
+  '$defs',
+  'definitions',
+  '$anchor',
+  '$vocabulary',
+  'title',
+  'description',
+  'default',
+  'examples',
+  'readOnly',
+  'writeOnly',
+  'deprecated',
+  'type',
+  'const',
+  'enum',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'minLength',
+  'maxLength',
+  'pattern',
+  'format',
+  'minItems',
+  'maxItems',
+  'uniqueItems',
+  'prefixItems',
+  'items',
+  'additionalItems',
+  'contains',
+  'minContains',
+  'maxContains',
+  'minProperties',
+  'maxProperties',
+  'required',
+  'propertyNames',
+  'properties',
+  'patternProperties',
+  'additionalProperties',
+  'dependentRequired',
+  'dependencies',
+  'dependentSchemas',
+  'allOf',
+  'anyOf',
+  'oneOf',
+  'not',
+  'if',
+  'then',
+  'else',
 ]);
 const CONSTRAINT_KEYWORDS = new Set([
-  'type', 'const', 'enum', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum',
-  'multipleOf', 'minLength', 'maxLength', 'pattern', 'format',
-  'minItems', 'maxItems', 'uniqueItems', 'prefixItems', 'items', 'additionalItems',
-  'contains', 'minContains', 'maxContains', 'minProperties', 'maxProperties',
-  'required', 'propertyNames', 'dependencies', 'dependentRequired', 'dependentSchemas',
+  'type',
+  'const',
+  'enum',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'minLength',
+  'maxLength',
+  'pattern',
+  'format',
+  'minItems',
+  'maxItems',
+  'uniqueItems',
+  'prefixItems',
+  'items',
+  'additionalItems',
+  'contains',
+  'minContains',
+  'maxContains',
+  'minProperties',
+  'maxProperties',
+  'required',
+  'propertyNames',
+  'dependencies',
+  'dependentRequired',
+  'dependentSchemas',
 ]);
-const SINGLE_SCHEMA_KEYWORDS = ['additionalProperties', 'additionalItems', 'contains', 'propertyNames', 'not', 'if', 'then', 'else'];
+const SINGLE_SCHEMA_KEYWORDS = [
+  'additionalProperties',
+  'additionalItems',
+  'contains',
+  'propertyNames',
+  'not',
+  'if',
+  'then',
+  'else',
+];
 const ARRAY_SCHEMA_KEYWORDS = ['allOf', 'anyOf', 'oneOf', 'prefixItems'];
 const MAP_SCHEMA_KEYWORDS = ['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas'];
 
@@ -243,7 +353,8 @@ function inspectJsonSchema(rootSchema) {
       code: 'unsupported',
       keyword: item.keyword,
       path: item.path,
-      message: 'unsupported keyword "' + item.keyword + '" at ' + item.path + ' is ignored; validation may be incomplete',
+      message:
+        'unsupported keyword "' + item.keyword + '" at ' + item.path + ' is ignored; validation may be incomplete',
     });
   }
   return {
@@ -265,7 +376,11 @@ export function resolveLocalRef(rootSchema, ref) {
   const parts = ref.slice(2).split('/');
   for (let i = 0; i < parts.length; i++) {
     let key = parts[i];
-    try { key = decodeURIComponent(key); } catch (error) { /* keep raw token */ }
+    try {
+      key = decodeURIComponent(key);
+    } catch (error) {
+      /* keep raw token */
+    }
     key = key.replace(/~1/g, '/').replace(/~0/g, '~');
     if (current == null || typeof current !== 'object' || !Object.prototype.hasOwnProperty.call(current, key)) {
       return { found: false };
@@ -286,8 +401,7 @@ export function validateJsonSchema(value, schema, options) {
     };
   }
   const errors = [];
-  const maxErrors = options && Number.isInteger(options.maxErrors) && options.maxErrors > 0
-    ? options.maxErrors : 200;
+  const maxErrors = options && Number.isInteger(options.maxErrors) && options.maxErrors > 0 ? options.maxErrors : 200;
   const rootSchema = schema;
   let sink = errors;
 
@@ -322,12 +436,21 @@ export function validateJsonSchema(value, schema, options) {
         check(value, resolved.schema, path, depth + 1, chain);
         if (stopped()) return;
       }
-      const hasSiblings = Object.keys(schema).some((key) => (
-        key !== '$ref' && key !== '$schema' && key !== '$id' && key !== '$defs'
-        && key !== 'definitions' && key !== 'title' && key !== 'description'
-        && key !== 'default' && key !== 'examples' && key !== 'readOnly' && key !== 'writeOnly'
-        && key !== '$comment'
-      ));
+      const hasSiblings = Object.keys(schema).some(
+        (key) =>
+          key !== '$ref' &&
+          key !== '$schema' &&
+          key !== '$id' &&
+          key !== '$defs' &&
+          key !== 'definitions' &&
+          key !== 'title' &&
+          key !== 'description' &&
+          key !== 'default' &&
+          key !== 'examples' &&
+          key !== 'readOnly' &&
+          key !== 'writeOnly' &&
+          key !== '$comment',
+      );
       if (!hasSiblings) return;
     }
 
@@ -385,7 +508,9 @@ export function validateJsonSchema(value, schema, options) {
           if (!new RegExp(schema.pattern, 'u').test(value)) {
             add(path, 'pattern', 'must match pattern ' + schema.pattern);
           }
-        } catch (error) { /* invalid schema pattern is ignored */ }
+        } catch (error) {
+          /* invalid schema pattern is ignored */
+        }
       }
       if (typeof schema.format === 'string' && !validFormat(value, schema.format)) {
         add(path, 'format', 'must match format ' + schema.format);
@@ -472,8 +597,8 @@ export function validateJsonSchema(value, schema, options) {
         }
       }
       const properties = schema.properties && typeof schema.properties === 'object' ? schema.properties : null;
-      const patternProperties = schema.patternProperties && typeof schema.patternProperties === 'object'
-        ? schema.patternProperties : null;
+      const patternProperties =
+        schema.patternProperties && typeof schema.patternProperties === 'object' ? schema.patternProperties : null;
       const additional = schema.additionalProperties;
       for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
@@ -491,7 +616,9 @@ export function validateJsonSchema(value, schema, options) {
                 matched = true;
                 check(value[key], patternProperties[patterns[p]], childPath, depth + 1, new Set());
               }
-            } catch (error) { /* invalid schema pattern is ignored */ }
+            } catch (error) {
+              /* invalid schema pattern is ignored */
+            }
           }
         }
         if (!matched && additional !== undefined) {
@@ -550,7 +677,10 @@ export function validateJsonSchema(value, schema, options) {
     if (Array.isArray(schema.anyOf)) {
       let any = false;
       for (let i = 0; i < schema.anyOf.length; i++) {
-        if (probe(value, schema.anyOf[i], path, depth + 1)) { any = true; break; }
+        if (probe(value, schema.anyOf[i], path, depth + 1)) {
+          any = true;
+          break;
+        }
       }
       if (!any) add(path, 'anyOf', 'must match at least one schema in anyOf');
     }

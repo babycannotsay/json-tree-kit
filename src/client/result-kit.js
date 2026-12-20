@@ -19,53 +19,95 @@ function paneTitle(entry, context) {
 export function ResultPanel(props) {
   const C = props.classNamePrefix || 'json-tree-kit';
   const {
-    id, title, icon, summary, actions, toolbar, children, empty, emptyText,
-    status, statusError, statusAttrs, onClose, closeAttrs, className, bodyClassName,
-    panelAttrs, bodyAttrs, bodyRef,
+    id,
+    title,
+    icon,
+    summary,
+    actions,
+    toolbar,
+    children,
+    empty,
+    emptyText,
+    status,
+    statusError,
+    statusAttrs,
+    onClose,
+    closeAttrs,
+    className,
+    bodyClassName,
+    panelAttrs,
+    bodyAttrs,
+    bodyRef,
   } = props;
-  const rootAttrs = Object.assign({
-    className: C + '-resultpanel' + (className ? ' ' + className : ''),
-    'data-result-panel': id || 'true',
-    'data-json-tree-result': id || 'true',
-    'aria-label': typeof title === 'string' ? title : undefined,
-  }, panelAttrs || {});
-  const summaryList = Array.isArray(summary) ? summary : (summary != null ? [summary] : []);
-  const actionList = Array.isArray(actions) ? actions : (actions != null ? [actions] : []);
-  const closeProps = Object.assign({
-    type: 'button',
-    className: C + '-resultclose',
-    'data-result-close': 'true',
-    title: 'Close',
-    'aria-label': 'Close',
-    onClick: onClose,
-  }, closeAttrs || {});
+  const rootAttrs = Object.assign(
+    {
+      className: C + '-resultpanel' + (className ? ' ' + className : ''),
+      'data-result-panel': id || 'true',
+      'data-json-tree-result': id || 'true',
+      'aria-label': typeof title === 'string' ? title : undefined,
+    },
+    panelAttrs || {},
+  );
+  const summaryList = Array.isArray(summary) ? summary : summary != null ? [summary] : [];
+  const actionList = Array.isArray(actions) ? actions : actions != null ? [actions] : [];
+  const closeProps = Object.assign(
+    {
+      type: 'button',
+      className: C + '-resultclose',
+      'data-result-close': 'true',
+      title: 'Close',
+      'aria-label': 'Close',
+      onClick: onClose,
+    },
+    closeAttrs || {},
+  );
   const hasHeader = title != null || icon != null || summaryList.length > 0 || actionList.length > 0 || onClose;
   const hasFooter = status !== undefined;
-  return h('section', rootAttrs,
-    hasHeader ? h('div', { className: C + '-resulthead' },
-      icon != null ? h('span', { className: C + '-resultbadge', 'aria-hidden': 'true' }, icon) : null,
-      title != null ? h('span', { className: C + '-resulttitle' }, title) : null,
-      summaryList.length > 0 ? h('span', { className: C + '-resultsummary' }, summaryList) : null,
-      h('span', { className: C + '-resultspacer' }),
-      actionList.length > 0 ? h('span', { className: C + '-resultactions' }, actionList) : null,
-      onClose ? h('button', closeProps, '×') : null,
-    ) : null,
+  return h(
+    'section',
+    rootAttrs,
+    hasHeader
+      ? h(
+          'div',
+          { className: C + '-resulthead' },
+          icon != null ? h('span', { className: C + '-resultbadge', 'aria-hidden': 'true' }, icon) : null,
+          title != null ? h('span', { className: C + '-resulttitle' }, title) : null,
+          summaryList.length > 0 ? h('span', { className: C + '-resultsummary' }, summaryList) : null,
+          h('span', { className: C + '-resultspacer' }),
+          actionList.length > 0 ? h('span', { className: C + '-resultactions' }, actionList) : null,
+          onClose ? h('button', closeProps, '×') : null,
+        )
+      : null,
     toolbar != null ? h('div', { className: C + '-resultbar' }, toolbar) : null,
-    h('div', {
-      className: C + '-resultbody' + (bodyClassName ? ' ' + bodyClassName : ''),
-      'data-result-body': 'true',
-      ref: bodyRef,
-      ...(bodyAttrs || {}),
-    }, empty
-      ? h('div', { className: C + '-resultempty', 'data-result-empty': 'true' }, emptyText)
-      : children),
-    hasFooter ? h('div', { className: C + '-resultfoot' },
-      h('span', Object.assign({
-        className: C + '-resultstatus',
-        role: 'status',
-        'aria-live': 'polite',
-        'data-error': statusError ? 'true' : 'false',
-      }, statusAttrs || {}), status)) : null,
+    h(
+      'div',
+      {
+        className: C + '-resultbody' + (bodyClassName ? ' ' + bodyClassName : ''),
+        'data-result-body': 'true',
+        ref: bodyRef,
+        ...(bodyAttrs || {}),
+      },
+      empty ? h('div', { className: C + '-resultempty', 'data-result-empty': 'true' }, emptyText) : children,
+    ),
+    hasFooter
+      ? h(
+          'div',
+          { className: C + '-resultfoot' },
+          h(
+            'span',
+            Object.assign(
+              {
+                className: C + '-resultstatus',
+                role: 'status',
+                'aria-live': 'polite',
+                'data-error': statusError ? 'true' : 'false',
+              },
+              statusAttrs || {},
+            ),
+            status,
+          ),
+        )
+      : null,
   );
 }
 
@@ -80,15 +122,19 @@ function ResultPane(props) {
       if (context && typeof context.onError === 'function') context.onError(entry.owner || 'page', error);
     }
   }
-  return h('div', {
-    className: C + '-resultpane',
-    role: 'tabpanel',
-    id: C + '-result-pane-' + uid + '-' + entry.id,
-    'aria-labelledby': C + '-result-tab-' + uid + '-' + entry.id,
-    hidden: !active,
-    'data-result-pane': entry.id,
-    'data-active': active ? 'true' : 'false',
-  }, content);
+  return h(
+    'div',
+    {
+      className: C + '-resultpane',
+      role: 'tabpanel',
+      id: C + '-result-pane-' + uid + '-' + entry.id,
+      'aria-labelledby': C + '-result-tab-' + uid + '-' + entry.id,
+      hidden: !active,
+      'data-result-pane': entry.id,
+      'data-active': active ? 'true' : 'false',
+    },
+    content,
+  );
 }
 
 export function ResultDock(props) {
@@ -151,7 +197,10 @@ export function ResultDock(props) {
       return;
     }
     const dock = dockRef.current;
-    const current = (dock && (dock.clientHeight || (dock.getBoundingClientRect && dock.getBoundingClientRect().height))) || state.height || 220;
+    const current =
+      (dock && (dock.clientHeight || (dock.getBoundingClientRect && dock.getBoundingClientRect().height))) ||
+      state.height ||
+      220;
     if (key === 'ArrowUp') controller.setHeight(current + 24);
     else if (key === 'ArrowDown') controller.setHeight(current <= 120 ? 96 : current - 24);
     else if (key === 'Home') controller.setHeight(96);
@@ -174,45 +223,55 @@ export function ResultDock(props) {
   const tabs = list.map((entry, index) => {
     const title = paneTitle(entry, Object.assign({}, context, { core: entry.core }));
     const selected = entry.id === activeId;
-    return h('button', {
-      key: entry.id,
-      type: 'button',
-      role: 'tab',
-      id: C + '-result-tab-' + uid + '-' + entry.id,
-      className: C + '-resulttab',
-      'aria-selected': selected ? 'true' : 'false',
-      'aria-controls': C + '-result-pane-' + uid + '-' + entry.id,
-      tabIndex: selected ? 0 : -1,
-      'data-result-tab': entry.id,
-      title,
-      onClick: () => {
-        if (selected && collapsed) controller.expand();
-        else controller.activate(entry.id);
+    return h(
+      'button',
+      {
+        key: entry.id,
+        type: 'button',
+        role: 'tab',
+        id: C + '-result-tab-' + uid + '-' + entry.id,
+        className: C + '-resulttab',
+        'aria-selected': selected ? 'true' : 'false',
+        'aria-controls': C + '-result-pane-' + uid + '-' + entry.id,
+        tabIndex: selected ? 0 : -1,
+        'data-result-tab': entry.id,
+        title,
+        onClick: () => {
+          if (selected && collapsed) controller.expand();
+          else controller.activate(entry.id);
+        },
+        onKeyDown: (event) => onTabKeyDown(event, index),
       },
-      onKeyDown: (event) => onTabKeyDown(event, index),
-    }, title);
+      title,
+    );
   });
 
-  const panes = list.filter((entry) => mountedRef.current.has(entry.id)).map((entry) => h(ResultPane, {
-    key: entry.id,
-    C,
-    entry,
-    context,
-    active: entry.id === activeId && !collapsed,
-    uid,
-  }));
+  const panes = list
+    .filter((entry) => mountedRef.current.has(entry.id))
+    .map((entry) =>
+      h(ResultPane, {
+        key: entry.id,
+        C,
+        entry,
+        context,
+        active: entry.id === activeId && !collapsed,
+        uid,
+      }),
+    );
 
   const style = !collapsed && state.height != null ? { height: state.height + 'px' } : undefined;
-  return h('section', {
-    ref: dockRef,
-    className: C + '-resultdock',
-    role: 'region',
-    'aria-label': translate('resultDock'),
-    'data-result-dock': 'true',
-    'data-active-result': activeId || '',
-    'data-collapsed': collapsed ? 'true' : 'false',
-    style,
-  },
+  return h(
+    'section',
+    {
+      ref: dockRef,
+      className: C + '-resultdock',
+      role: 'region',
+      'aria-label': translate('resultDock'),
+      'data-result-dock': 'true',
+      'data-active-result': activeId || '',
+      'data-collapsed': collapsed ? 'true' : 'false',
+      style,
+    },
     h('div', {
       className: C + '-resultdockresizer',
       role: 'separator',
@@ -226,18 +285,24 @@ export function ResultDock(props) {
       onDoubleClick: () => controller.setHeight(null),
       onKeyDown: onResizeKey,
     }),
-    h('div', { className: C + '-resultdockbar' },
+    h(
+      'div',
+      { className: C + '-resultdockbar' },
       h('div', { className: C + '-resulttabs', role: 'tablist', 'aria-label': translate('resultDock') }, tabs),
       h('span', { className: C + '-resultspacer' }),
-      h('button', {
-        type: 'button',
-        className: C + '-resulttoggle',
-        'data-result-toggle': 'true',
-        'aria-expanded': collapsed ? 'false' : 'true',
-        title: translate(collapsed ? 'resultExpand' : 'resultCollapse'),
-        'aria-label': translate(collapsed ? 'resultExpand' : 'resultCollapse'),
-        onClick: toggleCollapsed,
-      }, collapsed ? '▴' : '▾'),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: C + '-resulttoggle',
+          'data-result-toggle': 'true',
+          'aria-expanded': collapsed ? 'false' : 'true',
+          title: translate(collapsed ? 'resultExpand' : 'resultCollapse'),
+          'aria-label': translate(collapsed ? 'resultExpand' : 'resultCollapse'),
+          onClick: toggleCollapsed,
+        },
+        collapsed ? '▴' : '▾',
+      ),
     ),
     panes.length > 0 ? panes : null,
   );

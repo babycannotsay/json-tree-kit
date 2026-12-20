@@ -19,7 +19,7 @@ const MESSAGES = {
 
 function hostTextEditor() {
   try {
-    const scope = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : null);
+    const scope = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : null;
     const exports = scope && scope.__dshJsonTreeEditorExports__;
     return exports && typeof exports.TextEditor === 'function' ? exports.TextEditor : null;
   } catch (error) {
@@ -30,7 +30,10 @@ function hostTextEditor() {
 export default {
   id: 'source-editor',
   title: { zh: '源码编辑', en: 'Source editor' },
-  description: { zh: '在树视图和可编辑源码之间切换，修改内容实时同步到树', en: 'Switch between the tree and editable source; edits sync back to the tree' },
+  description: {
+    zh: '在树视图和可编辑源码之间切换，修改内容实时同步到树',
+    en: 'Switch between the tree and editable source; edits sync back to the tree',
+  },
   activate(core) {
     const h = core.h;
     const C = core.prefix;
@@ -69,15 +72,20 @@ export default {
           const targetLine = Math.max(0, Math.min(Math.floor(context.line) - 1, Math.max(0, lines.length - 1)));
           let position = 0;
           for (let i = 0; i < targetLine; i++) position += lines[i].length + 1;
-          const column = typeof context.column === 'number' && Number.isFinite(context.column)
-            ? Math.max(0, Math.floor(context.column) - 1)
-            : 0;
+          const column =
+            typeof context.column === 'number' && Number.isFinite(context.column)
+              ? Math.max(0, Math.floor(context.column) - 1)
+              : 0;
           start = position + Math.min(column, lines[targetLine] ? lines[targetLine].length : 0);
         }
         if (start >= 0) {
           start = Math.max(0, Math.min(Math.floor(start), currentText.length));
           if (typeof area.focus === 'function') {
-            try { area.focus({ preventScroll: true }); } catch (error) { area.focus(); }
+            try {
+              area.focus({ preventScroll: true });
+            } catch (error) {
+              area.focus();
+            }
           }
           if (typeof area.setSelectionRange === 'function') area.setSelectionRange(start, start);
           const lineIndex = currentText.slice(0, start).split('\n').length - 1;
@@ -86,36 +94,49 @@ export default {
             const computed = typeof getComputedStyle === 'function' ? getComputedStyle(area) : null;
             const parsed = computed ? parseFloat(computed.lineHeight) : NaN;
             if (Number.isFinite(parsed) && parsed > 0) lineHeight = parsed;
-          } catch (error) { /* keep fallback line height */ }
+          } catch (error) {
+            /* keep fallback line height */
+          }
           const viewport = area.clientHeight || 0;
           area.scrollTop = Math.max(0, lineIndex * lineHeight - Math.max(0, (viewport - lineHeight) / 2));
         }
         if (typeof context.onLineConsumed === 'function' && context.line !== undefined) context.onLineConsumed();
       }, [context.line, context.column, context.offset]);
-      const onChange = useCallback((next) => {
-        const text = typeof next === 'string' ? next : '';
-        valueRef.current = text;
-        setValue(text);
-        if (typeof context.onSourceSaved === 'function') {
-          context.onSourceSaved(text, Date.now());
-        }
-      }, [context.onSourceSaved]);
+      const onChange = useCallback(
+        (next) => {
+          const text = typeof next === 'string' ? next : '';
+          valueRef.current = text;
+          setValue(text);
+          if (typeof context.onSourceSaved === 'function') {
+            context.onSourceSaved(text, Date.now());
+          }
+        },
+        [context.onSourceSaved],
+      );
       const HostTextEditor = hostTextEditor();
       if (HostTextEditor) {
-        return h('div', { className: C + '-source', 'data-source-editor': 'host' },
+        return h(
+          'div',
+          { className: C + '-source', 'data-source-editor': 'host' },
           h(HostTextEditor, {
             content: value,
             language: 'json',
             line: context.line,
             offset: context.offset,
             onChange: (next) => onChange(next),
-          }));
+          }),
+        );
       }
       const lines = value ? value.split('\n').length : 0;
-      return h('div', { className: C + '-source', 'data-source-editor': 'builtin' },
-        h('div', { className: C + '-sourcebar' },
+      return h(
+        'div',
+        { className: C + '-source', 'data-source-editor': 'builtin' },
+        h(
+          'div',
+          { className: C + '-sourcebar' },
           h('span', null, core.translate('seHint')),
-          h('span', null, String(lines) + ' ' + core.translate('seLines'))),
+          h('span', null, String(lines) + ' ' + core.translate('seLines')),
+        ),
         h('textarea', {
           ref: areaRef,
           className: C + '-sourcetext',
@@ -125,7 +146,8 @@ export default {
           placeholder: core.translate('sePlaceholder'),
           value,
           onChange: (event) => onChange(event && event.target ? event.target.value : ''),
-        }));
+        }),
+      );
     }
 
     core.modes.add({
@@ -133,8 +155,18 @@ export default {
       order: 30,
       label: () => core.translate('viewSource'),
       title: () => core.translate('viewSource'),
-      icon: () => h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
-        h('path', { d: 'M5.5 3.5 1.8 8l3.7 4.5M10.5 3.5 14.2 8l-3.7 4.5M9.2 2.8 6.8 13.2', stroke: 'currentColor', strokeWidth: 1.35, strokeLinecap: 'round', strokeLinejoin: 'round' })),
+      icon: () =>
+        h(
+          'svg',
+          { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+          h('path', {
+            d: 'M5.5 3.5 1.8 8l3.7 4.5M10.5 3.5 14.2 8l-3.7 4.5M9.2 2.8 6.8 13.2',
+            stroke: 'currentColor',
+            strokeWidth: 1.35,
+            strokeLinecap: 'round',
+            strokeLinejoin: 'round',
+          }),
+        ),
       available: () => true,
       render: (context) => h(SourceEditor, { key: context && context.text ? 'src' : 'empty', context }),
     });

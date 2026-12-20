@@ -11,9 +11,24 @@ export async function setupUi() {
   });
   const { window } = dom;
   const copy = [
-    'document', 'HTMLElement', 'HTMLInputElement', 'HTMLTextAreaElement', 'HTMLButtonElement',
-    'Element', 'Node', 'Event', 'MouseEvent', 'KeyboardEvent', 'CustomEvent', 'MutationObserver',
-    'getComputedStyle', 'localStorage', 'sessionStorage', 'FileReader', 'Blob', 'File',
+    'document',
+    'HTMLElement',
+    'HTMLInputElement',
+    'HTMLTextAreaElement',
+    'HTMLButtonElement',
+    'Element',
+    'Node',
+    'Event',
+    'MouseEvent',
+    'KeyboardEvent',
+    'CustomEvent',
+    'MutationObserver',
+    'getComputedStyle',
+    'localStorage',
+    'sessionStorage',
+    'FileReader',
+    'Blob',
+    'File',
   ];
   for (const key of copy) {
     if (key === 'document') globalThis.document = window.document;
@@ -33,13 +48,15 @@ export async function setupUi() {
     disconnect() {}
   };
   window.ResizeObserver = globalThis.ResizeObserver;
-  window.matchMedia = window.matchMedia || (() => ({
-    matches: false,
-    addEventListener() {},
-    removeEventListener() {},
-    addListener() {},
-    removeListener() {},
-  }));
+  window.matchMedia =
+    window.matchMedia ||
+    (() => ({
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+    }));
   window.HTMLElement.prototype.scrollIntoView = function scrollIntoView() {};
   window.confirm = () => true;
   globalThis.__JSON_TREE_KIT_VERSION__ = packageJson.version;
@@ -57,7 +74,11 @@ export function createViewer(createJsonTree, options) {
     SidebarJsonViewer: app.JsonTreeView,
     PasteTab: app.JsonPasteTab,
     dispose() {
-      try { app.dispose(); } catch (error) { /* teardown best effort */ }
+      try {
+        app.dispose();
+      } catch (error) {
+        /* teardown best effort */
+      }
     },
   };
 }

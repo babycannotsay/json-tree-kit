@@ -57,7 +57,18 @@ function decodeHex(raw) {
   return bytesToText(bytes);
 }
 
-const SIMPLE_ESCAPES = { '"': '"', "'": "'", '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v' };
+const SIMPLE_ESCAPES = {
+  '"': '"',
+  "'": "'",
+  '\\': '\\',
+  '/': '/',
+  b: '\b',
+  f: '\f',
+  n: '\n',
+  r: '\r',
+  t: '\t',
+  v: '\v',
+};
 const STRONG_ESCAPE = /\\(?:["']|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2})/;
 const HEX4 = /^[0-9A-Fa-f]{4}$/;
 const HEX2 = /^[0-9A-Fa-f]{2}$/;
@@ -96,7 +107,9 @@ function decodeEscaped(raw) {
     try {
       const parsed = JSON.parse(text);
       if (typeof parsed === 'string' && parsed !== '' && parsed !== text) return parsed;
-    } catch (error) { /* fall through to loose escape handling */ }
+    } catch (error) {
+      /* fall through to loose escape handling */
+    }
   }
   if (text.indexOf('\\') < 0 || !STRONG_ESCAPE.test(text)) return null;
   const decoded = unescapeText(text);
@@ -105,14 +118,42 @@ function decodeEscaped(raw) {
 }
 
 const NAMED_ENTITIES = {
-  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00A0',
-  copy: '\u00A9', reg: '\u00AE', trade: '\u2122', hellip: '\u2026',
-  mdash: '\u2014', ndash: '\u2013', lsquo: '\u2018', rsquo: '\u2019',
-  ldquo: '\u201C', rdquo: '\u201D', laquo: '\u00AB', raquo: '\u00BB',
-  times: '\u00D7', divide: '\u00F7', middot: '\u00B7', bull: '\u2022', deg: '\u00B0',
-  euro: '\u20AC', pound: '\u00A3', yen: '\u00A5', cent: '\u00A2',
-  larr: '\u2190', rarr: '\u2192', uarr: '\u2191', darr: '\u2193',
-  ensp: '\u2002', emsp: '\u2003', thinsp: '\u2009', zwj: '\u200D', zwnj: '\u200C',
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00A0',
+  copy: '\u00A9',
+  reg: '\u00AE',
+  trade: '\u2122',
+  hellip: '\u2026',
+  mdash: '\u2014',
+  ndash: '\u2013',
+  lsquo: '\u2018',
+  rsquo: '\u2019',
+  ldquo: '\u201C',
+  rdquo: '\u201D',
+  laquo: '\u00AB',
+  raquo: '\u00BB',
+  times: '\u00D7',
+  divide: '\u00F7',
+  middot: '\u00B7',
+  bull: '\u2022',
+  deg: '\u00B0',
+  euro: '\u20AC',
+  pound: '\u00A3',
+  yen: '\u00A5',
+  cent: '\u00A2',
+  larr: '\u2190',
+  rarr: '\u2192',
+  uarr: '\u2191',
+  darr: '\u2193',
+  ensp: '\u2002',
+  emsp: '\u2003',
+  thinsp: '\u2009',
+  zwj: '\u200D',
+  zwnj: '\u200C',
 };
 
 function decodeHtmlEntities(raw) {
@@ -121,9 +162,9 @@ function decodeHtmlEntities(raw) {
   const decoded = raw.replace(/&(?:#(\d+)|#[xX]([0-9A-Fa-f]+)|([A-Za-z][A-Za-z0-9]*));/g, (match, dec, hex, name) => {
     if (dec !== undefined || hex !== undefined) {
       const code = dec !== undefined ? Number(dec) : parseInt(hex, 16);
-      if (!Number.isInteger(code) || code <= 0 || code > 0x10FFFF) return match;
-      if (code >= 0xD800 && code <= 0xDFFF) return match;
-      if ((code < 0x20 && code !== 0x09 && code !== 0x0A) || code === 0x7F) return match;
+      if (!Number.isInteger(code) || code <= 0 || code > 0x10ffff) return match;
+      if (code >= 0xd800 && code <= 0xdfff) return match;
+      if ((code < 0x20 && code !== 0x09 && code !== 0x0a) || code === 0x7f) return match;
       changed = true;
       return String.fromCodePoint(code);
     }
@@ -135,7 +176,7 @@ function decodeHtmlEntities(raw) {
   return changed && decoded !== raw ? decoded : null;
 }
 
-const QUERY_KEY = /^[A-Za-z0-9_.~%+\[\]-]+$/;
+const QUERY_KEY = /^[A-Za-z0-9_.~%+[\]-]+$/;
 
 function decodeQueryComponent(part) {
   try {
@@ -156,7 +197,7 @@ function queryCandidate(text) {
   // A bare "a=b" or padded Base64 should not look like a query string; require "&" or "%" as a marker.
   if (!/[&%]/.test(trimmed)) return null;
   const body = trimmed.replace(/&+$/, '');
-  if (!/^[A-Za-z0-9_.~%+\[\]-]+=[^&]*(?:&[A-Za-z0-9_.~%+\[\]-]+=?[^&]*)*$/.test(body)) return null;
+  if (!/^[A-Za-z0-9_.~%+[\]-]+=[^&]*(?:&[A-Za-z0-9_.~%+[\]-]+=?[^&]*)*$/.test(body)) return null;
   return { query: body, bare: true };
 }
 
@@ -188,11 +229,13 @@ function parseQuery(text) {
 function jsonObjectText(text) {
   if (typeof text !== 'string') return undefined;
   const trimmed = text.trim();
-  if (!/^[\[{]/.test(trimmed)) return undefined;
+  if (!/^[[{]/.test(trimmed)) return undefined;
   try {
     const parsed = JSON.parse(trimmed);
     if (parsed !== null && typeof parsed === 'object') return parsed;
-  } catch (error) { /* not JSON */ }
+  } catch (error) {
+    /* not JSON */
+  }
   return undefined;
 }
 
@@ -202,7 +245,7 @@ function base64ByteLength(raw) {
   if (!text || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(text)) return null;
   text = text.replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
   if (text.length % 4 === 1) return null;
-  return Math.floor(text.length * 3 / 4);
+  return Math.floor((text.length * 3) / 4);
 }
 
 function isTextMime(mime) {
@@ -330,7 +373,8 @@ function parseTimestamp(value) {
   return buildTimestamp(Number(seconds), Number(ms));
 }
 
-const ISO_EXTENDED = /^(\d{4})-(\d{2})-(\d{2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|z|[+-]\d{2}:?\d{2})?)?$/;
+const ISO_EXTENDED =
+  /^(\d{4})-(\d{2})-(\d{2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|z|[+-]\d{2}:?\d{2})?)?$/;
 const ISO_BASIC = /^(\d{4})(\d{2})(\d{2})[Tt](\d{2})(\d{2})(\d{2})(?:\.(\d+))?(Z|z|[+-]\d{2}:?\d{2})?$/;
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
@@ -355,16 +399,31 @@ function parseIsoDate(raw) {
   if (ISO_EXTENDED.test(text)) {
     const match = ISO_EXTENDED.exec(text);
     if (!validCalendarDate(Number(match[1]), Number(match[2]), Number(match[3]))) return null;
-    if (match[4] !== undefined && !validClock(Number(match[4]), Number(match[5]), match[6] === undefined ? 0 : Number(match[6]), match[8])) return null;
+    if (
+      match[4] !== undefined &&
+      !validClock(Number(match[4]), Number(match[5]), match[6] === undefined ? 0 : Number(match[6]), match[8])
+    )
+      return null;
     normalized = text.replace('t', 'T').replace(/z$/, 'Z');
   } else {
     const match = ISO_BASIC.exec(text);
     if (!match) return null;
     if (!validCalendarDate(Number(match[1]), Number(match[2]), Number(match[3]))) return null;
     if (!validClock(Number(match[4]), Number(match[5]), Number(match[6]), match[8])) return null;
-    normalized = match[1] + '-' + match[2] + '-' + match[3] + 'T' + match[4] + ':' + match[5] + ':' + match[6]
-      + (match[7] ? '.' + match[7] : '')
-      + (match[8] ? match[8].toUpperCase() : '');
+    normalized =
+      match[1] +
+      '-' +
+      match[2] +
+      '-' +
+      match[3] +
+      'T' +
+      match[4] +
+      ':' +
+      match[5] +
+      ':' +
+      match[6] +
+      (match[7] ? '.' + match[7] : '') +
+      (match[8] ? match[8].toUpperCase() : '');
   }
   const ms = Date.parse(normalized);
   if (!Number.isFinite(ms)) return null;
@@ -377,13 +436,19 @@ const MAX_DECODE_DEPTH = 3;
 
 function analysisFingerprint(item) {
   switch (item.kind) {
-    case 'json': return 'json:' + JSON.stringify(item.value);
-    case 'query': return 'query:' + JSON.stringify(item.params);
-    case 'jwt': return 'jwt:' + item.payloadText;
-    case 'dataUri': return 'dataUri:' + item.mime + ':' + (item.text === undefined ? item.byteLength : item.text);
+    case 'json':
+      return 'json:' + JSON.stringify(item.value);
+    case 'query':
+      return 'query:' + JSON.stringify(item.params);
+    case 'jwt':
+      return 'jwt:' + item.payloadText;
+    case 'dataUri':
+      return 'dataUri:' + item.mime + ':' + (item.text === undefined ? item.byteLength : item.text);
     case 'timestamp':
-    case 'isoDate': return item.kind + ':' + item.iso;
-    default: return item.kind + ':' + String(item.text === undefined ? '' : item.text);
+    case 'isoDate':
+      return item.kind + ':' + item.iso;
+    default:
+      return item.kind + ':' + String(item.text === undefined ? '' : item.text);
   }
 }
 

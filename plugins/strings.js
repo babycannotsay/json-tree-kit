@@ -73,9 +73,19 @@ function clip(text, limit = PREVIEW_LIMIT) {
 function buildRows(analysis) {
   const rows = [];
   if (analysis.kind === 'jwt') {
-    rows.push({ key: 'jwt', labelKey: 'srmJwt', jsonValue: analysis.payload, copyText: JSON.stringify(analysis.payload, null, 2) });
+    rows.push({
+      key: 'jwt',
+      labelKey: 'srmJwt',
+      jsonValue: analysis.payload,
+      copyText: JSON.stringify(analysis.payload, null, 2),
+    });
     if (analysis.expiresAt) {
-      rows.push({ key: 'jwt-exp', labelKey: analysis.expired ? 'srmExpired' : 'srmExpires', text: analysis.expiresAt, copyText: analysis.expiresAt });
+      rows.push({
+        key: 'jwt-exp',
+        labelKey: analysis.expired ? 'srmExpired' : 'srmExpires',
+        text: analysis.expiresAt,
+        copyText: analysis.expiresAt,
+      });
     }
     if (analysis.issuedAt) {
       rows.push({ key: 'jwt-iat', labelKey: 'srmIssuedAt', text: analysis.issuedAt, copyText: analysis.issuedAt });
@@ -96,11 +106,21 @@ function buildRows(analysis) {
     return rows;
   }
   if (analysis.kind === 'json') {
-    rows.push({ key: 'json', labelKey: 'srmJson', jsonValue: analysis.value, copyText: JSON.stringify(analysis.value, null, 2) });
+    rows.push({
+      key: 'json',
+      labelKey: 'srmJson',
+      jsonValue: analysis.value,
+      copyText: JSON.stringify(analysis.value, null, 2),
+    });
     return rows;
   }
   if (analysis.kind === 'query') {
-    rows.push({ key: 'query', labelKey: 'srmQuery', jsonValue: analysis.params, copyText: JSON.stringify(analysis.params, null, 2) });
+    rows.push({
+      key: 'query',
+      labelKey: 'srmQuery',
+      jsonValue: analysis.params,
+      copyText: JSON.stringify(analysis.params, null, 2),
+    });
     return rows;
   }
   if (analysis.kind === 'dataUri') {
@@ -110,15 +130,30 @@ function buildRows(analysis) {
       rows.push({ key: 'datauri-text', labelKey: 'srmDecoded', text: clip(analysis.text), copyText: analysis.text });
     }
     if (analysis.json !== undefined) {
-      rows.push({ key: 'datauri-json', labelKey: 'srmJson', jsonValue: analysis.json, copyText: JSON.stringify(analysis.json, null, 2) });
+      rows.push({
+        key: 'datauri-json',
+        labelKey: 'srmJson',
+        jsonValue: analysis.json,
+        copyText: JSON.stringify(analysis.json, null, 2),
+      });
     }
     return rows;
   }
   const text = String(analysis.text == null ? '' : analysis.text);
   const preview = clip(text);
-  rows.push({ key: analysis.kind, labelKey: TEXT_LABELS[analysis.kind] || 'srmDecoded', text: preview, copyText: text });
+  rows.push({
+    key: analysis.kind,
+    labelKey: TEXT_LABELS[analysis.kind] || 'srmDecoded',
+    text: preview,
+    copyText: text,
+  });
   if ((analysis.kind === 'base64' || analysis.kind === 'hex') && analysis.json !== undefined) {
-    rows.push({ key: analysis.kind + '-json', labelKey: 'srmJson', jsonValue: analysis.json, copyText: JSON.stringify(analysis.json, null, 2) });
+    rows.push({
+      key: analysis.kind + '-json',
+      labelKey: 'srmJson',
+      jsonValue: analysis.json,
+      copyText: JSON.stringify(analysis.json, null, 2),
+    });
   }
   return rows;
 }
@@ -137,7 +172,10 @@ function sortTreeByKeys(tree) {
     });
     let differs = false;
     for (let j = 0; j < sorted.length; j++) {
-      if (sorted[j] !== node.childIds[j]) { differs = true; break; }
+      if (sorted[j] !== node.childIds[j]) {
+        differs = true;
+        break;
+      }
     }
     if (differs) {
       nodes[i] = Object.assign({}, node, { childIds: sorted });
@@ -231,84 +269,120 @@ export default {
         const paddingLeft = 6 + node.depth * 12 + 'px';
         let body;
         if (branch) {
-          body = expandable && open
-            ? [h('span', { key: 'open', className: C + '-strjsonpunct' }, bracket[0])]
-            : [
-              h('span', { key: 'open', className: C + '-strjsonpunct' }, bracket[0]),
-              h('span', { key: 'dots', className: C + '-strjsonpunct' }, expandable ? '…' : ''),
-              h('span', { key: 'close', className: C + '-strjsonpunct' }, bracket[1]),
-              expandable ? h('span', { key: 'count', className: C + '-strjsoncount' }, ' ' + node.childCount) : null,
-              !isLast && !open ? h('span', { key: 'comma', className: C + '-strjsonpunct' }, ',') : null,
-            ];
+          body =
+            expandable && open
+              ? [h('span', { key: 'open', className: C + '-strjsonpunct' }, bracket[0])]
+              : [
+                  h('span', { key: 'open', className: C + '-strjsonpunct' }, bracket[0]),
+                  h('span', { key: 'dots', className: C + '-strjsonpunct' }, expandable ? '…' : ''),
+                  h('span', { key: 'close', className: C + '-strjsonpunct' }, bracket[1]),
+                  expandable
+                    ? h('span', { key: 'count', className: C + '-strjsoncount' }, ' ' + node.childCount)
+                    : null,
+                  !isLast && !open ? h('span', { key: 'comma', className: C + '-strjsonpunct' }, ',') : null,
+                ];
         } else {
           body = [
-            h('span', {
-              key: 'val',
-              className: C + '-strjsonval',
-              'data-kind': node.kind,
-              title: node.kind === 'string' ? node.value : undefined,
-            }, primitiveText(node)),
+            h(
+              'span',
+              {
+                key: 'val',
+                className: C + '-strjsonval',
+                'data-kind': node.kind,
+                title: node.kind === 'string' ? node.value : undefined,
+              },
+              primitiveText(node),
+            ),
             !isLast ? h('span', { key: 'comma', className: C + '-strjsonpunct' }, ',') : null,
           ];
         }
-        const keyLabel = node.parentId < 0
-          ? null
-          : (node.inArray
-            ? h('span', { key: 'key', className: C + '-strjsonidx' }, String(node.key))
-            : h('span', { key: 'key', className: C + '-strjsonkey' }, JSON.stringify(node.key)));
-        rows.push(h('div', {
-          key: 'n' + id,
-          className: C + '-strjsonrow',
-          'data-json-embedded-node': path,
-          'data-json-embedded-key': node.parentId < 0 ? '$' : String(node.key),
-          'data-json-embedded-depth': node.depth,
-          style: { paddingLeft },
-        },
-          expandable
-            ? h('button', {
-              type: 'button',
-              className: C + '-strjsoncaret',
-              'data-str-json-toggle': 'true',
-              'aria-expanded': open ? 'true' : 'false',
-              onClick: () => toggle(id),
-            }, open ? '▾' : '▸')
-            : h('span', { className: C + '-strjsonpad' }),
-          keyLabel,
-          keyLabel ? h('span', { className: C + '-strjsonpunct' }, ':') : null,
-          h('span', { className: C + '-strjsonval' }, body)
-        ));
+        const keyLabel =
+          node.parentId < 0
+            ? null
+            : node.inArray
+              ? h('span', { key: 'key', className: C + '-strjsonidx' }, String(node.key))
+              : h('span', { key: 'key', className: C + '-strjsonkey' }, JSON.stringify(node.key));
+        rows.push(
+          h(
+            'div',
+            {
+              key: 'n' + id,
+              className: C + '-strjsonrow',
+              'data-json-embedded-node': path,
+              'data-json-embedded-key': node.parentId < 0 ? '$' : String(node.key),
+              'data-json-embedded-depth': node.depth,
+              style: { paddingLeft },
+            },
+            expandable
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: C + '-strjsoncaret',
+                    'data-str-json-toggle': 'true',
+                    'aria-expanded': open ? 'true' : 'false',
+                    onClick: () => toggle(id),
+                  },
+                  open ? '▾' : '▸',
+                )
+              : h('span', { className: C + '-strjsonpad' }),
+            keyLabel,
+            keyLabel ? h('span', { className: C + '-strjsonpunct' }, ':') : null,
+            h('span', { className: C + '-strjsonval' }, body),
+          ),
+        );
         if (open) {
           for (let i = 0; i < node.childIds.length; i++) {
             walk(node.childIds[i], i === node.childIds.length - 1);
           }
-          rows.push(h('div', {
-            key: 'c' + id,
-            className: C + '-strjsonrow',
-            'data-json-embedded-close': path,
-            style: { paddingLeft },
-          },
-            h('span', { className: C + '-strjsonpad' }),
-            h('span', { className: C + '-strjsonpunct' }, bracket[1]),
-            !isLast ? h('span', { className: C + '-strjsonpunct' }, ',') : null
-          ));
+          rows.push(
+            h(
+              'div',
+              {
+                key: 'c' + id,
+                className: C + '-strjsonrow',
+                'data-json-embedded-close': path,
+                style: { paddingLeft },
+              },
+              h('span', { className: C + '-strjsonpad' }),
+              h('span', { className: C + '-strjsonpunct' }, bracket[1]),
+              !isLast ? h('span', { className: C + '-strjsonpunct' }, ',') : null,
+            ),
+          );
         }
       };
       walk(displayTree.rootId, true);
       const fullText = JSON.stringify(value, null, 2);
-      return h('div', { className: C + '-strjson', 'data-json-embedded-tree': 'true' },
-        h('div', { className: C + '-strjsontools' },
-          h('button', {
-            type: 'button', className: C + '-strjsonbtn', 'data-str-json-sort-keys': 'true',
-            'aria-pressed': sortByChar ? 'true' : 'false',
-            'data-active': sortByChar ? 'true' : 'false',
-            onClick: () => setSortByChar((previous) => !previous),
-          }, core.translate('srmSortByChar')),
-          h('button', {
-            type: 'button', className: C + '-strjsonbtn', 'data-str-json-copy-all': 'true',
-            onClick: () => copy('all', fullText),
-          }, copied === 'all' ? '✓ ' + core.translate('srmCopied') : core.translate('srmCopyJson'))
+      return h(
+        'div',
+        { className: C + '-strjson', 'data-json-embedded-tree': 'true' },
+        h(
+          'div',
+          { className: C + '-strjsontools' },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-strjsonbtn',
+              'data-str-json-sort-keys': 'true',
+              'aria-pressed': sortByChar ? 'true' : 'false',
+              'data-active': sortByChar ? 'true' : 'false',
+              onClick: () => setSortByChar((previous) => !previous),
+            },
+            core.translate('srmSortByChar'),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-strjsonbtn',
+              'data-str-json-copy-all': 'true',
+              onClick: () => copy('all', fullText),
+            },
+            copied === 'all' ? '✓ ' + core.translate('srmCopied') : core.translate('srmCopyJson'),
+          ),
         ),
-        h('div', { className: C + '-strjsonbody', role: 'tree' }, rows)
+        h('div', { className: C + '-strjsonbody', role: 'tree' }, rows),
       );
     }
 
@@ -332,34 +406,51 @@ export default {
       }
       const title = core.translate('srmTitle');
       const empty = rows.length === 0;
-      return h(ResultPanel, {
-        id: 'strings',
-        title,
-        panelAttrs: {
-          'data-json-tree-strings': 'true',
-          'data-strings-empty': empty ? 'true' : 'false',
-          role: 'region',
-          'aria-label': title,
+      return h(
+        ResultPanel,
+        {
+          id: 'strings',
+          title,
+          panelAttrs: {
+            'data-json-tree-strings': 'true',
+            'data-strings-empty': empty ? 'true' : 'false',
+            role: 'region',
+            'aria-label': title,
+          },
+          bodyClassName: C + '-strbody',
+          bodyAttrs: { 'data-json-tree-strings-body': 'true' },
+          bodyRef,
         },
-        bodyClassName: C + '-strbody',
-        bodyAttrs: { 'data-json-tree-strings-body': 'true' },
-        bodyRef,
-      },
         empty
-          ? h('div', { className: C + '-strempty', 'data-strings-empty-hint': 'true' },
-            core.translate(hasScalar ? 'srmNone' : 'srmHint'))
-          : rows.map((row, index) => h('div', { className: C + '-strrow', key: row.key + ':' + index, 'data-string-kind': row.key },
-            h('span', { className: C + '-strlabel' }, core.translate(row.labelKey)),
-            row.jsonValue !== undefined
-              ? h(EmbeddedJson, { value: row.jsonValue })
-              : h('span', { className: C + '-strvalue' }, row.text),
-            row.jsonValue !== undefined ? null : h('button', {
-              type: 'button',
-              className: C + '-strcopy',
-              onClick: () => {
-                if (core.copy(row.copyText)) setCopiedKey(row.key);
-              },
-            }, copiedKey === row.key ? core.translate('srmCopied') : core.translate('srmCopy')))));
+          ? h(
+              'div',
+              { className: C + '-strempty', 'data-strings-empty-hint': 'true' },
+              core.translate(hasScalar ? 'srmNone' : 'srmHint'),
+            )
+          : rows.map((row, index) =>
+              h(
+                'div',
+                { className: C + '-strrow', key: row.key + ':' + index, 'data-string-kind': row.key },
+                h('span', { className: C + '-strlabel' }, core.translate(row.labelKey)),
+                row.jsonValue !== undefined
+                  ? h(EmbeddedJson, { value: row.jsonValue })
+                  : h('span', { className: C + '-strvalue' }, row.text),
+                row.jsonValue !== undefined
+                  ? null
+                  : h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: C + '-strcopy',
+                        onClick: () => {
+                          if (core.copy(row.copyText)) setCopiedKey(row.key);
+                        },
+                      },
+                      copiedKey === row.key ? core.translate('srmCopied') : core.translate('srmCopy'),
+                    ),
+              ),
+            ),
+      );
     }
 
     const stopPanel = core.results.add({
@@ -370,9 +461,21 @@ export default {
       render: (context) => h(StringsPanel, { context }),
     });
     return () => {
-      try { stopPanel(); } catch (error) { /* ignore */ }
-      try { stopStyles(); } catch (error) { /* ignore */ }
-      try { disposeLocale(); } catch (error) { /* ignore */ }
+      try {
+        stopPanel();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        stopStyles();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        disposeLocale();
+      } catch (error) {
+        /* ignore */
+      }
     };
   },
 };

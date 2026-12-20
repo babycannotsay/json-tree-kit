@@ -18,7 +18,21 @@ import schema from '../../plugins/schema.js';
 import typegen from '../../plugins/typegen.js';
 
 export const BUNDLED_PLUGINS = Object.freeze([
-  tableView, search, copyValue, copyPath, locateSource, sourceEditor,
-  shortcuts, expandControls, sortKeys, rainbowBrackets, keySummary,
-  query, exportPlugin, strings, diff, schema, typegen,
+  tableView,
+  search,
+  copyValue,
+  copyPath,
+  locateSource,
+  sourceEditor,
+  shortcuts,
+  expandControls,
+  sortKeys,
+  rainbowBrackets,
+  keySummary,
+  query,
+  exportPlugin,
+  strings,
+  diff,
+  schema,
+  typegen,
 ]);

@@ -2,9 +2,10 @@
 import { isContainer } from './tree-model.js';
 
 function createExpansionState(userExpanded) {
-  const expanded = userExpanded instanceof Set
-    ? new Set(userExpanded)
-    : new Set(Array.isArray(userExpanded) ? userExpanded.filter((id) => typeof id === 'number') : []);
+  const expanded =
+    userExpanded instanceof Set
+      ? new Set(userExpanded)
+      : new Set(Array.isArray(userExpanded) ? userExpanded.filter((id) => typeof id === 'number') : []);
   return { userExpanded: expanded, filterAdded: new Set(), filterClosed: new Set() };
 }
 
@@ -26,13 +27,19 @@ function toggleExpansion(state, id, filterActive, wasOpen) {
   if (typeof id !== 'number') return state;
   if (!filterActive) {
     const next = new Set(state.userExpanded);
-    if (next.has(id)) next.delete(id); else next.add(id);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
     return { userExpanded: next, filterAdded: state.filterAdded, filterClosed: state.filterClosed };
   }
   const added = new Set(state.filterAdded);
   const closed = new Set(state.filterClosed);
-  if (wasOpen) { added.delete(id); closed.add(id); }
-  else { closed.delete(id); added.add(id); }
+  if (wasOpen) {
+    added.delete(id);
+    closed.add(id);
+  } else {
+    closed.delete(id);
+    added.add(id);
+  }
   return { userExpanded: state.userExpanded, filterAdded: added, filterClosed: closed };
 }
 
@@ -65,7 +72,8 @@ function expandToLevelExpansion(state, tree, level, filterActive) {
   if (tree && tree.nodes) {
     for (let i = 0; i < containers.length; i++) {
       const node = tree.nodes[containers[i]];
-      if (node.depth < level) low.push(node.id); else high.push(node.id);
+      if (node.depth < level) low.push(node.id);
+      else high.push(node.id);
     }
   }
   if (filterActive) return { userExpanded: state.userExpanded, filterAdded: new Set(low), filterClosed: new Set(high) };
@@ -93,11 +101,20 @@ function revealExpansion(state, tree, id, filterActive, openSelf) {
     closed.delete(current.parentId);
     current = tree.nodes[current.parentId];
   }
-  if (openSelf && openable) { closed.delete(id); added.add(id); }
+  if (openSelf && openable) {
+    closed.delete(id);
+    added.add(id);
+  }
   return { userExpanded: state.userExpanded, filterAdded: added, filterClosed: closed };
 }
 
 export {
-  createExpansionState, resetFilterOverrides, effectiveOpenSet, toggleExpansion,
-  expandAllExpansion, collapseAllExpansion, expandToLevelExpansion, revealExpansion,
+  createExpansionState,
+  resetFilterOverrides,
+  effectiveOpenSet,
+  toggleExpansion,
+  expandAllExpansion,
+  collapseAllExpansion,
+  expandToLevelExpansion,
+  revealExpansion,
 };

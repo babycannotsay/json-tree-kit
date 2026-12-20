@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2026-12-20T11:56:58.825Z",
+  "browser": "159.0.4402.72",
+  "node": "v24.19.0",
+  "results": [
+    {
+      "name": "records-20k",
+      "bytes": 4407827,
+      "ok": true,
+      "nodes": 280001,
+      "cloneNodes": 280001,
+      "parseMs": 11.099999964237213,
+      "buildMs": 44.200000047683716,
+      "postMessageRoundTripMs": 160,
+      "structuredCloneMs": 418
+    },
+    {
+      "name": "synthetic-100k",
+      "bytes": 3577781,
+      "ok": true,
+      "nodes": 400001,
+      "cloneNodes": 400001,
+      "parseMs": 19.30000001192093,
+      "buildMs": 74.69999998807907,
+      "postMessageRoundTripMs": 304.10000002384186,
+      "structuredCloneMs": 570.8999999761581
+    }
+  ]
+}

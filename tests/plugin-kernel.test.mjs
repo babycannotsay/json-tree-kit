@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createPluginStore, createViewSession, PLUGIN_NAMES, PLUGIN_STORE, PLUGIN_TOGGLE_STORE,
+  createPluginStore,
+  createViewSession,
+  PLUGIN_NAMES,
+  PLUGIN_STORE,
+  PLUGIN_TOGGLE_STORE,
 } from '../src/client/plugin-kernel.js';
 
 function makeFakeWindow() {
@@ -20,7 +24,9 @@ function makeFakeWindow() {
   fake.win = {
     localStorage: {
       getItem: (key) => (storage.has(key) ? storage.get(key) : null),
-      setItem: (key, value) => { storage.set(key, String(value)); },
+      setItem: (key, value) => {
+        storage.set(key, String(value));
+      },
     },
     document: {
       head: {
@@ -33,12 +39,16 @@ function makeFakeWindow() {
         return {
           attrs: {},
           textContent: '',
-          setAttribute(key, value) { this.attrs[key] = value; },
+          setAttribute(key, value) {
+            this.attrs[key] = value;
+          },
           remove() {},
         };
       },
     },
-    addEventListener(type, listener) { if (type === 'error') errorListeners.push(listener); },
+    addEventListener(type, listener) {
+      if (type === 'error') errorListeners.push(listener);
+    },
     removeEventListener(type, listener) {
       if (type === 'error') errorListeners = errorListeners.filter((item) => item !== listener);
     },
@@ -58,8 +68,13 @@ function makeView(store, live) {
     store,
     live: () => live.current || null,
     isAlive: () => true,
-    onUiChange: (next) => { state.ui = next; },
-    onErrorsChange: (next) => { state.errors = next; state.reports += 1; },
+    onUiChange: (next) => {
+      state.ui = next;
+    },
+    onErrorsChange: (next) => {
+      state.errors = next;
+      state.reports += 1;
+    },
     react: { createElement: () => null },
     h: () => null,
     classPrefix: 'jt',
@@ -73,11 +88,13 @@ function makeView(store, live) {
 
 test('store loads bundled plugins and persists their enabled toggles', () => {
   const fake = makeFakeWindow();
-  const bundled = [{
-    id: 'alpha',
-    name: 'Alpha',
-    activate() {},
-  }];
+  const bundled = [
+    {
+      id: 'alpha',
+      name: 'Alpha',
+      activate() {},
+    },
+  ];
   const store = createPluginStore({ bundledPlugins: bundled, win: fake.win });
   store.ensurePluginsLoaded();
   assert.equal(store.state.records.length, 1);
@@ -147,7 +164,9 @@ test('activation failure rolls back registrations, cleanups and filters and repo
       core.toolbar.add({ id: 'tool', render: () => null });
       core.filters.add({ matches: new Set(['a']) });
       core.locale.add({ en: { x: 'y' } });
-      return () => { cleaned += 1; };
+      return () => {
+        cleaned += 1;
+      };
     },
   });
   store.state.loadingOwner = null;
@@ -176,18 +195,29 @@ test('activation failure rolls back registrations, cleanups and filters and repo
 test('disabling a plugin deactivates its feature and cleans its UI', () => {
   const fake = makeFakeWindow();
   let cleaned = 0;
-  const bundled = [{
-    id: 'alpha',
-    activate(core) {
-      core.panels.add({ id: 'panel', render: () => null });
-      core.filters.add({ matches: new Set(['x']) });
-      return () => { cleaned += 1; };
+  const bundled = [
+    {
+      id: 'alpha',
+      activate(core) {
+        core.panels.add({ id: 'panel', render: () => null });
+        core.filters.add({ matches: new Set(['x']) });
+        return () => {
+          cleaned += 1;
+        };
+      },
     },
-  }];
+  ];
   const store = createPluginStore({ bundledPlugins: bundled, win: fake.win });
   store.ensurePluginsLoaded();
   let lastFilter = 'unset';
-  const live = { current: { setFilter: (value) => { lastFilter = value; }, t: (key) => key } };
+  const live = {
+    current: {
+      setFilter: (value) => {
+        lastFilter = value;
+      },
+      t: (key) => key,
+    },
+  };
   const { session, state } = makeView(store, live);
   session.syncFeatures();
   assert.equal(state.ui.panels.length, 1);
@@ -211,7 +241,9 @@ test('filters compose as an intersection and the legacy slot rejects a second ow
   const cores = {};
   const make = (id) => ({
     id,
-    activate(core) { cores[id] = core; },
+    activate(core) {
+      cores[id] = core;
+    },
   });
   store.state.loadingOwner = 'a';
   store.registerPluginFeature(make('a'));
@@ -220,7 +252,14 @@ test('filters compose as an intersection and the legacy slot rejects a second ow
   store.state.loadingOwner = null;
 
   const filters = [];
-  const live = { current: { setFilter: (value) => { filters.push(value); }, t: (key) => key } };
+  const live = {
+    current: {
+      setFilter: (value) => {
+        filters.push(value);
+      },
+      t: (key) => key,
+    },
+  };
   const { session, state } = makeView(store, live);
   session.syncFeatures();
 
@@ -254,7 +293,9 @@ test('selection handlers are isolated per owner and failures do not stop other h
       id,
       activate(core) {
         cores[id] = core;
-        core.onSelection(() => { throw new Error('handler ' + id + ' failed'); });
+        core.onSelection(() => {
+          throw new Error('handler ' + id + ' failed');
+        });
       },
     });
     store.state.loadingOwner = null;
@@ -265,7 +306,9 @@ test('selection handlers are isolated per owner and failures do not stop other h
   const live = { current: { setFilter: () => {}, t: (key) => key } };
   const { session, state } = makeView(store, live);
   session.syncFeatures();
-  cores.b.onSelection((snapshot) => { calls.push(snapshot); });
+  cores.b.onSelection((snapshot) => {
+    calls.push(snapshot);
+  });
   session.syncFeatures();
   session.dispatchSelection({ activeId: 7 });
   assert.match(state.errors.a, /handler a failed/);
@@ -277,13 +320,20 @@ test('selection handlers are isolated per owner and failures do not stop other h
 test('dispose runs cleanups and empties the view lists', () => {
   const fake = makeFakeWindow();
   let cleaned = 0;
-  const store = createPluginStore({ bundledPlugins: [{
-    id: 'alpha',
-    activate(core) {
-      core.footer.add({ id: 'footer', render: () => null });
-      return () => { cleaned += 1; };
-    },
-  }], win: fake.win });
+  const store = createPluginStore({
+    bundledPlugins: [
+      {
+        id: 'alpha',
+        activate(core) {
+          core.footer.add({ id: 'footer', render: () => null });
+          return () => {
+            cleaned += 1;
+          };
+        },
+      },
+    ],
+    win: fake.win,
+  });
   store.ensurePluginsLoaded();
   const live = { current: { setFilter: () => {}, t: (key) => key } };
   const { session, state } = makeView(store, live);

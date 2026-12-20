@@ -32,7 +32,8 @@ const MESSAGES = {
     expQueryEmpty: 'enter a JSONPath query first',
     expQueryError: 'JSONPath error: {error}',
     expNoTable: 'open the table view first',
-    expCsvScopeHint: 'CSV/TSV need array or table rows, not a single object or scalar. Use JSON/YAML, select an array, or choose the Table scope while the table view is open.',
+    expCsvScopeHint:
+      'CSV/TSV need array or table rows, not a single object or scalar. Use JSON/YAML, select an array, or choose the Table scope while the table view is open.',
     expCsvNeedsTable: 'needs array/table scope',
     expCsvScopeError: 'CSV/TSV need array or table data; single objects and scalars are not supported',
   },
@@ -62,7 +63,8 @@ const MESSAGES = {
     expQueryEmpty: '请先输入 JSONPath 查询',
     expQueryError: 'JSONPath 查询出错：{error}',
     expNoTable: '请先打开表格视图',
-    expCsvScopeHint: 'CSV/TSV 仅适用于数组或表格行，不支持单个对象或标量。请改用 JSON/YAML，或在树中选中数组；在表格视图中选择“表格当前筛选/排序结果”范围后导出。',
+    expCsvScopeHint:
+      'CSV/TSV 仅适用于数组或表格行，不支持单个对象或标量。请改用 JSON/YAML，或在树中选中数组；在表格视图中选择“表格当前筛选/排序结果”范围后导出。',
     expCsvNeedsTable: '需数组/表格范围',
     expCsvScopeError: 'CSV/TSV 仅适用于数组或表格数据，不支持单个对象或标量',
   },
@@ -96,7 +98,13 @@ function allowsDelimitedScope(scope, rootValue, selectedNode) {
 
 function tryDownload(fileName, text, mime) {
   try {
-    if (typeof document === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return false;
+    if (
+      typeof document === 'undefined' ||
+      typeof Blob === 'undefined' ||
+      typeof URL === 'undefined' ||
+      typeof URL.createObjectURL !== 'function'
+    )
+      return false;
     const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -123,7 +131,10 @@ function fileBase(context, core) {
 export default {
   id: 'export',
   title: { zh: '导出 / 转换', en: 'Export / convert' },
-  description: { zh: '把整份文档、选中子树、JSONPath 查询结果或表格当前筛选/排序结果导出为 JSON、JSONL/NDJSON、CSV/TSV 或 YAML；CSV/TSV 仅用于数组或表格范围，CSV 可拍平嵌套对象，支持复制或下载。TypeScript 类型与 JSON Schema 请使用“类型生成”面板', en: 'Export the whole document, selected subtree, JSONPath results or current filtered/sorted table rows as JSON, JSONL/NDJSON, CSV/TSV or YAML; CSV/TSV are limited to array or table scopes, with nested-object flattening for CSV, via copy or download. Use the Type generation panel for TypeScript types and JSON Schema' },
+  description: {
+    zh: '把整份文档、选中子树、JSONPath 查询结果或表格当前筛选/排序结果导出为 JSON、JSONL/NDJSON、CSV/TSV 或 YAML；CSV/TSV 仅用于数组或表格范围，CSV 可拍平嵌套对象，支持复制或下载。TypeScript 类型与 JSON Schema 请使用“类型生成”面板',
+    en: 'Export the whole document, selected subtree, JSONPath results or current filtered/sorted table rows as JSON, JSONL/NDJSON, CSV/TSV or YAML; CSV/TSV are limited to array or table scopes, with nested-object flattening for CSV, via copy or download. Use the Type generation panel for TypeScript types and JSON Schema',
+  },
   activate(core) {
     const h = core.h;
     const C = core.prefix;
@@ -186,7 +197,10 @@ export default {
           if (!result || !result.ok) {
             return {
               ok: false,
-              error: core.translate('expQueryError').split('{error}').join(result && result.error ? result.error : ''),
+              error: core
+                .translate('expQueryError')
+                .split('{error}')
+                .join(result && result.error ? result.error : ''),
             };
           }
           return {
@@ -229,16 +243,12 @@ export default {
           }
           const result = tableText
             ? {
-              ok: true,
-              text: resolved.tableText,
-              extension: resolved.extension,
-              mime: resolved.mime,
-            }
-            : serializeForExport(
-              resolved.value,
-              format,
-              flattenAvailable ? { flattenNested: flatten } : {},
-            );
+                ok: true,
+                text: resolved.tableText,
+                extension: resolved.extension,
+                mime: resolved.mime,
+              }
+            : serializeForExport(resolved.value, format, flattenAvailable ? { flattenNested: flatten } : {});
           if (!result || !result.ok) {
             setError(result && result.error ? String(result.error) : '');
             setStatus({ ok: false, key: 'expError' });
@@ -270,79 +280,115 @@ export default {
         const copied = core.copy(result.text);
         setStatus({ ok: copied, key: copied ? 'expDownloadFailedCopied' : 'expError' });
       };
-      return h('div', { className: C + '-exportbar', 'data-json-tree-export': 'true' },
+      return h(
+        'div',
+        { className: C + '-exportbar', 'data-json-tree-export': 'true' },
         h('span', { className: C + '-exportlabel' }, core.translate('expTitle')),
-        h('select', {
-          value: scope,
-          'data-export-scope': 'true',
-          'aria-label': core.translate('expScope'),
-          title: core.translate('expScope'),
-          onChange: (event) => {
-            const nextScope = event.target.value;
-            if (!allowsDelimitedScope(nextScope, rootValue, selectedNode) && (format === 'csv' || format === 'tsv')) {
-              setFormat('json-pretty');
-            }
-            setScope(nextScope);
-            setStatus(null);
-            setError('');
-          },
-        }, SCOPES.map((entry) => h('option', { key: entry.id, value: entry.id }, core.translate(entry.labelKey)))),
-        h('select', {
-          value: format,
-          'data-export-format': 'true',
-          'aria-label': core.translate('expFormat'),
-          title: formatTitle,
-          onChange: (event) => {
-            const nextFormat = event.target.value;
-            if (!delimitedAllowed && (nextFormat === 'csv' || nextFormat === 'tsv')) return;
-            setFormat(nextFormat);
-            setStatus(null);
-            setError('');
-          },
-        }, FORMATS.map((entry) => {
-          const delimited = entry.id === 'csv' || entry.id === 'tsv';
-          const unavailable = delimited && !delimitedAllowed;
-          return h('option', {
-            key: entry.id,
-            value: entry.id,
-            disabled: unavailable,
-            title: unavailable ? core.translate('expCsvScopeHint') : undefined,
-          }, core.translate(entry.labelKey) + (unavailable ? ' — ' + core.translate('expCsvNeedsTable') : ''));
-        })),
-        flattenAvailable ? h('label', {
-          className: C + '-exportcheck',
-          title: core.translate('expFlatten'),
-        },
-          h('input', {
-            type: 'checkbox',
-            'data-export-flatten': 'true',
-            checked: flatten,
-            'aria-label': core.translate('expFlatten'),
+        h(
+          'select',
+          {
+            value: scope,
+            'data-export-scope': 'true',
+            'aria-label': core.translate('expScope'),
+            title: core.translate('expScope'),
             onChange: (event) => {
-              setFlatten(event.target.checked);
+              const nextScope = event.target.value;
+              if (!allowsDelimitedScope(nextScope, rootValue, selectedNode) && (format === 'csv' || format === 'tsv')) {
+                setFormat('json-pretty');
+              }
+              setScope(nextScope);
               setStatus(null);
               setError('');
             },
+          },
+          SCOPES.map((entry) => h('option', { key: entry.id, value: entry.id }, core.translate(entry.labelKey))),
+        ),
+        h(
+          'select',
+          {
+            value: format,
+            'data-export-format': 'true',
+            'aria-label': core.translate('expFormat'),
+            title: formatTitle,
+            onChange: (event) => {
+              const nextFormat = event.target.value;
+              if (!delimitedAllowed && (nextFormat === 'csv' || nextFormat === 'tsv')) return;
+              setFormat(nextFormat);
+              setStatus(null);
+              setError('');
+            },
+          },
+          FORMATS.map((entry) => {
+            const delimited = entry.id === 'csv' || entry.id === 'tsv';
+            const unavailable = delimited && !delimitedAllowed;
+            return h(
+              'option',
+              {
+                key: entry.id,
+                value: entry.id,
+                disabled: unavailable,
+                title: unavailable ? core.translate('expCsvScopeHint') : undefined,
+              },
+              core.translate(entry.labelKey) + (unavailable ? ' — ' + core.translate('expCsvNeedsTable') : ''),
+            );
           }),
-          h('span', null, core.translate('expFlatten'))) : null,
-        h('button', {
-          type: 'button',
-          className: C + '-exportbtn',
-          'data-export-copy': 'true',
-          onClick: handleCopy,
-        }, core.translate('expCopy')),
-        h('button', {
-          type: 'button',
-          className: C + '-exportbtn',
-          'data-export-download': 'true',
-          onClick: handleDownload,
-        }, core.translate('expDownload')),
+        ),
+        flattenAvailable
+          ? h(
+              'label',
+              {
+                className: C + '-exportcheck',
+                title: core.translate('expFlatten'),
+              },
+              h('input', {
+                type: 'checkbox',
+                'data-export-flatten': 'true',
+                checked: flatten,
+                'aria-label': core.translate('expFlatten'),
+                onChange: (event) => {
+                  setFlatten(event.target.checked);
+                  setStatus(null);
+                  setError('');
+                },
+              }),
+              h('span', null, core.translate('expFlatten')),
+            )
+          : null,
+        h(
+          'button',
+          {
+            type: 'button',
+            className: C + '-exportbtn',
+            'data-export-copy': 'true',
+            onClick: handleCopy,
+          },
+          core.translate('expCopy'),
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: C + '-exportbtn',
+            'data-export-download': 'true',
+            onClick: handleDownload,
+          },
+          core.translate('expDownload'),
+        ),
         status && !status.ok && error
-          ? h('span', { className: C + '-exportstatus', 'data-error': 'true', role: 'alert' }, core.translate('expError') + ': ' + error)
+          ? h(
+              'span',
+              { className: C + '-exportstatus', 'data-error': 'true', role: 'alert' },
+              core.translate('expError') + ': ' + error,
+            )
           : null,
         status
-          ? h('span', { className: C + '-exportstatus', 'data-error': status.ok ? 'false' : 'true', role: 'status' }, core.translate(status.key))
-          : null);
+          ? h(
+              'span',
+              { className: C + '-exportstatus', 'data-error': status.ok ? 'false' : 'true', role: 'status' },
+              core.translate(status.key),
+            )
+          : null,
+      );
     }
 
     function ExportMenu({ context }) {
@@ -364,23 +410,41 @@ export default {
         };
       }, [open]);
       const title = core.translate('expTitle');
-      return h('div', { className: C + '-exportmenu', ref: rootRef },
-        h('button', {
-          type: 'button',
-          className: C + '-btn',
-          'data-export-toggle': 'true',
-          title,
-          'aria-label': title,
-          'aria-haspopup': 'dialog',
-          'aria-expanded': open ? 'true' : 'false',
-          'data-active': open ? 'true' : 'false',
-          onClick: () => setOpen((value) => !value),
-        },
-          h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
-            h('path', { d: 'M6 1.5v6M3.6 5.3 6 7.7l2.4-2.4M2 9.3v1.2h8V9.3', stroke: 'currentColor', strokeWidth: 1.25, strokeLinecap: 'round', strokeLinejoin: 'round' })),
-          h('span', { className: C + '-btn-label' }, title)),
-        h('div', { className: C + '-exportpopover', role: 'dialog', 'aria-label': title, hidden: !open },
-          h(ExportBar, { context })));
+      return h(
+        'div',
+        { className: C + '-exportmenu', ref: rootRef },
+        h(
+          'button',
+          {
+            type: 'button',
+            className: C + '-btn',
+            'data-export-toggle': 'true',
+            title,
+            'aria-label': title,
+            'aria-haspopup': 'dialog',
+            'aria-expanded': open ? 'true' : 'false',
+            'data-active': open ? 'true' : 'false',
+            onClick: () => setOpen((value) => !value),
+          },
+          h(
+            'svg',
+            { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
+            h('path', {
+              d: 'M6 1.5v6M3.6 5.3 6 7.7l2.4-2.4M2 9.3v1.2h8V9.3',
+              stroke: 'currentColor',
+              strokeWidth: 1.25,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+            }),
+          ),
+          h('span', { className: C + '-btn-label' }, title),
+        ),
+        h(
+          'div',
+          { className: C + '-exportpopover', role: 'dialog', 'aria-label': title, hidden: !open },
+          h(ExportBar, { context }),
+        ),
+      );
     }
 
     const stopToolbar = core.toolbar.add({
@@ -391,9 +455,21 @@ export default {
       render: (context) => h(ExportMenu, { context }),
     });
     return () => {
-      try { stopToolbar(); } catch (error) { /* ignore */ }
-      try { stopStyles(); } catch (error) { /* ignore */ }
-      try { disposeLocale(); } catch (error) { /* ignore */ }
+      try {
+        stopToolbar();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        stopStyles();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        disposeLocale();
+      } catch (error) {
+        /* ignore */
+      }
     };
   },
 };

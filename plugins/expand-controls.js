@@ -2,7 +2,10 @@
 export default {
   id: 'expand-controls',
   title: { zh: '展开控制', en: 'Expand controls' },
-  description: { zh: '在一个工具栏菜单中提供全部展开、全部折叠和展开到指定层级', en: 'Provides expand all, collapse all and expand-to-level in one toolbar menu' },
+  description: {
+    zh: '在一个工具栏菜单中提供全部展开、全部折叠和展开到指定层级',
+    en: 'Provides expand all, collapse all and expand-to-level in one toolbar menu',
+  },
   activate(core) {
     const h = core.h;
     const C = core.prefix;
@@ -21,11 +24,17 @@ export default {
 `);
 
     function expandGlyph() {
-      return h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
+      return h(
+        'svg',
+        { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
         h('path', {
           d: 'M2.2 4.2 6 1.2l3.8 3M2.2 7.8 6 10.8l3.8-3',
-          stroke: 'currentColor', strokeWidth: 1.3, strokeLinecap: 'round', strokeLinejoin: 'round',
-        }));
+          stroke: 'currentColor',
+          strokeWidth: 1.3,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }),
+      );
     }
 
     function ExpandMenu() {
@@ -54,50 +63,85 @@ export default {
       };
       const label = core.translate('expandControls');
       const levelLabel = (level) => core.translate('expandTo') + ' ' + level + ' ' + core.translate('levelUnit');
-      const caret = h('svg', { width: 10, height: 10, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
+      const caret = h(
+        'svg',
+        { width: 10, height: 10, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
         h('path', {
           d: 'M2.5 4.5 6 8l3.5-3.5',
-          stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round',
-        }));
+          stroke: 'currentColor',
+          strokeWidth: 1.4,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }),
+      );
 
-      return h('div', { className: C + '-expandmenu', ref: rootRef },
-        h('button', {
-          type: 'button',
-          className: C + '-btn',
-          title: label,
-          'aria-label': label,
-          'aria-haspopup': 'menu',
-          'aria-expanded': open ? 'true' : 'false',
-          'data-active': open ? 'true' : 'false',
-          onClick: () => setOpen((value) => !value),
-        }, expandGlyph(), h('span', { className: C + '-btn-label' }, label), caret),
+      return h(
+        'div',
+        { className: C + '-expandmenu', ref: rootRef },
+        h(
+          'button',
+          {
+            type: 'button',
+            className: C + '-btn',
+            title: label,
+            'aria-label': label,
+            'aria-haspopup': 'menu',
+            'aria-expanded': open ? 'true' : 'false',
+            'data-active': open ? 'true' : 'false',
+            onClick: () => setOpen((value) => !value),
+          },
+          expandGlyph(),
+          h('span', { className: C + '-btn-label' }, label),
+          caret,
+        ),
         open
-          ? h('div', { className: C + '-expandpopover', role: 'menu', 'aria-label': label },
-            h('button', {
-              type: 'button',
-              role: 'menuitem',
-              className: C + '-expanditem',
-              onClick: () => run(() => core.expandAll()),
-            }, core.translate('expandAll')),
-            h('button', {
-              type: 'button',
-              role: 'menuitem',
-              className: C + '-expanditem',
-              onClick: () => run(() => core.collapseAll()),
-            }, core.translate('collapseAll')),
-            h('div', { className: C + '-expandsep', role: 'separator' }),
-            h('div', { className: C + '-expandhead' }, core.translate('expandTo')),
-            h('div', { className: C + '-expandlevels', role: 'group', 'aria-label': core.translate('expandTo') },
-              [1, 2, 3, 4].map((level) => h('button', {
-                key: level,
-                type: 'button',
-                role: 'menuitem',
-                className: C + '-expanditem',
-                title: levelLabel(level),
-                'aria-label': levelLabel(level),
-                onClick: () => run(() => core.expandToLevel(level)),
-              }, String(level)))))
-          : null);
+          ? h(
+              'div',
+              { className: C + '-expandpopover', role: 'menu', 'aria-label': label },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  role: 'menuitem',
+                  className: C + '-expanditem',
+                  onClick: () => run(() => core.expandAll()),
+                },
+                core.translate('expandAll'),
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  role: 'menuitem',
+                  className: C + '-expanditem',
+                  onClick: () => run(() => core.collapseAll()),
+                },
+                core.translate('collapseAll'),
+              ),
+              h('div', { className: C + '-expandsep', role: 'separator' }),
+              h('div', { className: C + '-expandhead' }, core.translate('expandTo')),
+              h(
+                'div',
+                { className: C + '-expandlevels', role: 'group', 'aria-label': core.translate('expandTo') },
+                [1, 2, 3, 4].map((level) =>
+                  h(
+                    'button',
+                    {
+                      key: level,
+                      type: 'button',
+                      role: 'menuitem',
+                      className: C + '-expanditem',
+                      title: levelLabel(level),
+                      'aria-label': levelLabel(level),
+                      onClick: () => run(() => core.expandToLevel(level)),
+                    },
+                    String(level),
+                  ),
+                ),
+              ),
+            )
+          : null,
+      );
     }
 
     const stopToolbar = core.toolbar.add({
@@ -108,8 +152,16 @@ export default {
       render: () => h(ExpandMenu),
     });
     return () => {
-      try { stopToolbar(); } catch (error) { /* ignore */ }
-      try { stopStyles(); } catch (error) { /* ignore */ }
+      try {
+        stopToolbar();
+      } catch (error) {
+        /* ignore */
+      }
+      try {
+        stopStyles();
+      } catch (error) {
+        /* ignore */
+      }
     };
   },
 };

@@ -18,17 +18,17 @@ test('object matches become rows with union columns and flattened nested objects
     { path: '$.items[2]', value: { id: 2, profile: { name: 'Bob' }, extra: true } },
   ]);
   assert.ok(model);
-  assert.deepEqual(model.columns.map((column) => column.label), [
-    'id',
-    'profile.name',
-    'profile.address.city',
-    'tags',
-    'extra',
-  ]);
+  assert.deepEqual(
+    model.columns.map((column) => column.label),
+    ['id', 'profile.name', 'profile.address.city', 'tags', 'extra'],
+  );
   assert.equal(model.rowCount, 2);
   assert.equal(model.truncatedRows, false);
   assert.equal(model.truncatedColumns, false);
-  assert.deepEqual(model.rows.map((row) => row.path), ['$.items[0]', '$.items[2]']);
+  assert.deepEqual(
+    model.rows.map((row) => row.path),
+    ['$.items[0]', '$.items[2]'],
+  );
   assert.equal(cell(model, 0, 'id'), 1);
   assert.equal(cell(model, 0, 'profile.name'), 'Ann');
   assert.equal(cell(model, 0, 'profile.address.city'), 'Paris');
@@ -41,11 +41,23 @@ test('object matches become rows with union columns and flattened nested objects
 
 test('an array match is expanded into one row per element with indexed paths', () => {
   const model = buildQueryTable([
-    { path: '$.items', value: [{ name: 'a', price: 5 }, { name: 'b', price: 20 }] },
+    {
+      path: '$.items',
+      value: [
+        { name: 'a', price: 5 },
+        { name: 'b', price: 20 },
+      ],
+    },
   ]);
   assert.ok(model);
-  assert.deepEqual(model.columns.map((column) => column.label), ['name', 'price']);
-  assert.deepEqual(model.rows.map((row) => row.path), ['$.items[0]', '$.items[1]']);
+  assert.deepEqual(
+    model.columns.map((column) => column.label),
+    ['name', 'price'],
+  );
+  assert.deepEqual(
+    model.rows.map((row) => row.path),
+    ['$.items[0]', '$.items[1]'],
+  );
   assert.equal(model.rowCount, 2);
   assert.equal(cell(model, 0, 'name'), 'a');
   assert.equal(cell(model, 1, 'price'), 20);
@@ -57,14 +69,29 @@ test('multiple array matches flatten into shared rows', () => {
     { path: '$.b', value: [{ id: 3 }] },
   ]);
   assert.ok(model);
-  assert.deepEqual(model.columns.map((column) => column.label), ['id']);
-  assert.deepEqual(model.rows.map((row) => row.path), ['$.a[0]', '$.a[1]', '$.b[0]']);
-  assert.deepEqual(model.rows.map((row) => cell(model, row.index, 'id')), [1, 2, 3]);
+  assert.deepEqual(
+    model.columns.map((column) => column.label),
+    ['id'],
+  );
+  assert.deepEqual(
+    model.rows.map((row) => row.path),
+    ['$.a[0]', '$.a[1]', '$.b[0]'],
+  );
+  assert.deepEqual(
+    model.rows.map((row) => cell(model, row.index, 'id')),
+    [1, 2, 3],
+  );
 });
 
 test('scalar-only matches and empty results are not tabular', () => {
   assert.equal(buildQueryTable([]), null);
-  assert.equal(buildQueryTable([{ path: '$.a', value: 1 }, { path: '$.b', value: 'x' }]), null);
+  assert.equal(
+    buildQueryTable([
+      { path: '$.a', value: 1 },
+      { path: '$.b', value: 'x' },
+    ]),
+    null,
+  );
   assert.equal(buildQueryTable([{ path: '$.items', value: [] }]), null);
   assert.equal(buildQueryTable(null), null);
 });
@@ -75,8 +102,14 @@ test('scalar array matches become a single value column', () => {
   assert.equal(model.columns.length, 1);
   assert.equal(model.columns[0].synthetic, true);
   assert.equal(model.columns[0].id, QUERY_TABLE_VALUE_COLUMN);
-  assert.deepEqual(model.rows.map((row) => row.cells.get(QUERY_TABLE_VALUE_COLUMN)), ['a', 'b', null]);
-  assert.deepEqual(model.rows.map((row) => row.path), ['$.names[0]', '$.names[1]', '$.names[2]']);
+  assert.deepEqual(
+    model.rows.map((row) => row.cells.get(QUERY_TABLE_VALUE_COLUMN)),
+    ['a', 'b', null],
+  );
+  assert.deepEqual(
+    model.rows.map((row) => row.path),
+    ['$.names[0]', '$.names[1]', '$.names[2]'],
+  );
 });
 
 test('mixed object and scalar rows keep object columns and a trailing value column', () => {
@@ -85,7 +118,10 @@ test('mixed object and scalar rows keep object columns and a trailing value colu
     { path: '$.items[1]', value: 'plain' },
   ]);
   assert.ok(model);
-  assert.deepEqual(model.columns.map((column) => column.label), ['id', 'value', 'value']);
+  assert.deepEqual(
+    model.columns.map((column) => column.label),
+    ['id', 'value', 'value'],
+  );
   assert.equal(model.columns[2].id, QUERY_TABLE_VALUE_COLUMN);
   assert.equal(model.columns[2].synthetic, true);
   assert.equal(cell(model, 0, 'id'), 1);
@@ -97,7 +133,10 @@ test('mixed object and scalar rows keep object columns and a trailing value colu
 test('columns with non-identifier keys use bracket notation labels', () => {
   const model = buildQueryTable([{ path: '$.a', value: { 'first name': 'Ann', ok: true } }]);
   assert.ok(model);
-  assert.deepEqual(model.columns.map((column) => column.label), ['["first name"]', 'ok']);
+  assert.deepEqual(
+    model.columns.map((column) => column.label),
+    ['["first name"]', 'ok'],
+  );
 });
 
 test('row and column caps are reported and depth limits stop flattening', () => {
@@ -109,7 +148,10 @@ test('row and column caps are reported and depth limits stop flattening', () => 
 
   const wide = { a: { b: { c: { d: 1 } } } };
   const shallow = buildQueryTable([{ path: '$.x', value: wide }], { maxDepth: 2 });
-  assert.deepEqual(shallow.columns.map((column) => column.label), ['a.b']);
+  assert.deepEqual(
+    shallow.columns.map((column) => column.label),
+    ['a.b'],
+  );
   assert.deepEqual(shallow.rows[0].cells.get(shallow.columns[0].id), { c: { d: 1 } });
 
   const many = {};
