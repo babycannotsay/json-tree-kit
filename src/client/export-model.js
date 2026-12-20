@@ -1,4 +1,4 @@
-/* Pure converters used by the export/convert plugin: JSON, CSV and YAML. */
+/* Pure converters used by the export/convert plugin. */
 
 export function toJson(value, mode = 'pretty') {
   return mode === 'minified' ? JSON.stringify(value) : JSON.stringify(value, null, 2);
@@ -8,55 +8,154 @@ function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function csvCell(value) {
+function jsonlLine(value) {
+  const line = JSON.stringify(value);
+  return line === undefined ? 'null' : line;
+}
+
+export function toJsonl(value) {
+  return Array.isArray(value) ? value.map(jsonlLine).join('\n') : jsonlLine(value);
+}
+
+export const toNdjson = toJsonl;
+export const toJsonLines = toJsonl;
+
+function delimitedCell(value, delimiter) {
   if (value === null || value === undefined) return '';
   let text;
   if (typeof value === 'object') text = JSON.stringify(value);
   else text = String(value);
-  if (/[",\r\n]/.test(text)) return '"' + text.replace(/"/g, '""') + '"';
+  if (text.includes(delimiter) || /["\r\n]/.test(text)) return '"' + text.replace(/"/g, '""') + '"';
   return text;
 }
 
-function csvLine(cells) {
-  return cells.map(csvCell).join(',');
+function delimitedLine(cells, delimiter) {
+  return cells.map((cell) => delimitedCell(cell, delimiter)).join(delimiter);
 }
 
-export function toCsv(value) {
+function flattenEnabled(options) {
+  if (typeof options === 'boolean') return options;
+  if (!options || typeof options !== 'object') return false;
+  return !!(
+    options.flattenNested
+    || options.flattenNestedObjects
+    || options.flattenObjects
+    || options.flatten
+  );
+}
+
+const ARRAY_JOIN = ' | ';
+
+function isRecordArray(value) {
+  return Array.isArray(value) && value.length > 0 && value.every(isPlainObject);
+}
+
+function flattenArrayCell(items) {
+  if (items.length === 0) return '';
+  if (items.every((item) => item === null || typeof item !== 'object')) {
+    return items.map((item) => (item === null ? 'null' : String(item))).join(ARRAY_JOIN);
+  }
+  return JSON.stringify(items);
+}
+
+/* Flatten one object into one or more flat rows. Nested objects add dotted
+   columns; arrays of records branch into separate rows (one per record) while
+   arrays of primitive values become one human-readable joined cell. */
+function flattenObjectRows(value, prefix) {
+  let rows = [{}];
+  for (const key of Object.keys(value)) {
+    const path = prefix ? prefix + '.' + key : key;
+    const child = value[key];
+    let branches;
+    if (isPlainObject(child) && Object.keys(child).length > 0) {
+      branches = flattenObjectRows(child, path);
+    } else if (isRecordArray(child)) {
+      branches = [];
+      for (const item of child) {
+        const expanded = flattenObjectRows(item, path);
+        for (const row of expanded) branches.push(row);
+      }
+    } else if (Array.isArray(child)) {
+      branches = [{ [path]: flattenArrayCell(child) }];
+    } else {
+      branches = [{ [path]: child }];
+    }
+    const next = [];
+    for (const row of rows) {
+      for (const branch of branches) next.push(Object.assign({}, row, branch));
+    }
+    rows = next;
+  }
+  return rows;
+}
+
+function flattenInputRows(value) {
+  const rows = [];
+  for (const item of value) {
+    const expanded = flattenObjectRows(item, '');
+    for (const row of expanded) rows.push(row);
+  }
+  return rows;
+}
+
+function flatTableLines(rows, delimiter) {
+  const columns = [];
+  const seen = new Set();
+  for (const item of rows) {
+    for (const key of Object.keys(item)) {
+      if (!seen.has(key)) {
+        seen.add(key);
+        columns.push(key);
+      }
+    }
+  }
+  if (columns.length === 0) return { columns: [], csv: '' };
+  const lines = [delimitedLine(columns, delimiter)];
+  for (const item of rows) lines.push(delimitedLine(columns.map((key) => item[key]), delimiter));
+  return { columns, csv: lines.join('\n') };
+}
+
+function toDelimited(value, delimiter, options) {
+  const label = delimiter === '\t' ? 'TSV' : 'CSV';
+  const flatten = flattenEnabled(options);
   if (Array.isArray(value)) {
     if (value.length === 0) return { ok: true, csv: '', columns: [] };
     if (value.every((item) => isPlainObject(item))) {
-      const columns = [];
-      const seen = new Set();
-      for (const item of value) {
-        for (const key of Object.keys(item)) {
-          if (!seen.has(key)) {
-            seen.add(key);
-            columns.push(key);
-          }
-        }
-      }
-      if (columns.length === 0) return { ok: true, csv: '', columns: [] };
-      const lines = [csvLine(columns)];
-      for (const item of value) lines.push(csvLine(columns.map((key) => item[key])));
-      return { ok: true, csv: lines.join('\n'), columns };
+      const rows = flatten ? flattenInputRows(value) : value;
+      const table = flatTableLines(rows, delimiter);
+      return { ok: true, csv: table.csv, columns: table.columns };
     }
     if (value.every((item) => !Array.isArray(item) && !(item !== null && typeof item === 'object'))) {
-      return { ok: true, csv: value.map((item) => csvCell(item)).join('\n'), columns: [] };
+      return { ok: true, csv: value.map((item) => delimitedCell(item, delimiter)).join('\n'), columns: [] };
     }
     if (value.every((item) => Array.isArray(item))) {
       const width = value.reduce((max, row) => Math.max(max, row.length), 0);
-      const lines = value.map((row) => csvLine(Array.from({ length: width }, (_, i) => row[i])));
+      const lines = value.map((row) => delimitedLine(Array.from({ length: width }, (_, i) => row[i]), delimiter));
       return { ok: true, csv: lines.join('\n'), columns: [] };
     }
-    return { ok: false, error: 'CSV export supports an array of objects, an array of arrays or an array of values' };
+    return { ok: false, error: label + ' export supports an array of objects, an array of arrays or an array of values' };
   }
   if (isPlainObject(value)) {
-    const columns = Object.keys(value);
-    if (columns.length === 0) return { ok: true, csv: '', columns: [] };
-    const lines = [csvLine(columns), csvLine(columns.map((key) => value[key]))];
-    return { ok: true, csv: lines.join('\n'), columns };
+    const rows = flatten ? flattenObjectRows(value, '') : [value];
+    const table = flatTableLines(rows, delimiter);
+    return { ok: true, csv: table.csv, columns: table.columns };
   }
-  return { ok: false, error: 'CSV export needs an object or an array' };
+  return { ok: false, error: label + ' export needs an object or an array' };
+}
+
+export function toCsv(value, options = {}) {
+  const result = toDelimited(value, ',', options);
+  if (result.ok) Object.defineProperty(result, 'text', { value: result.csv, enumerable: false });
+  return result;
+}
+
+export function toTsv(value, options = {}) {
+  const result = toDelimited(value, '\t', options);
+  if (result.ok) {
+    Object.defineProperty(result, 'tsv', { value: result.csv, enumerable: false });
+    Object.defineProperty(result, 'text', { value: result.csv, enumerable: false });
+  }
+  return result;
 }
 
 function yamlKey(key) {
@@ -152,17 +251,26 @@ export function toYaml(value) {
   return lines.join('\n') + '\n';
 }
 
-export function serializeForExport(value, format) {
+export function serializeForExport(value, format, options = {}) {
   if (value === undefined) return { ok: false, error: 'No value to export' };
   switch (format) {
     case 'json-pretty':
       return { ok: true, text: toJson(value, 'pretty'), extension: 'json', mime: 'application/json' };
     case 'json-min':
       return { ok: true, text: toJson(value, 'minified'), extension: 'json', mime: 'application/json' };
+    case 'jsonl':
+      return { ok: true, text: toJsonl(value), extension: 'jsonl', mime: 'application/x-ndjson' };
+    case 'ndjson':
+      return { ok: true, text: toJsonl(value), extension: 'ndjson', mime: 'application/x-ndjson' };
     case 'csv': {
-      const result = toCsv(value);
+      const result = toCsv(value, options);
       if (!result.ok) return result;
       return { ok: true, text: result.csv, extension: 'csv', mime: 'text/csv' };
+    }
+    case 'tsv': {
+      const result = toTsv(value, options);
+      if (!result.ok) return result;
+      return { ok: true, text: result.csv, extension: 'tsv', mime: 'text/tab-separated-values' };
     }
     case 'yaml':
       return { ok: true, text: toYaml(value), extension: 'yaml', mime: 'text/yaml' };

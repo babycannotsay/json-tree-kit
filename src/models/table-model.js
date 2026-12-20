@@ -212,6 +212,126 @@ export function sortTableRows(rows, sortKey, dir) {
   return list;
 }
 
+function rowCell(row, id) {
+  const cells = row && row.cells;
+  if (!cells) return undefined;
+  if (typeof cells.get === 'function') return cells.get(id);
+  return cells[id];
+}
+
+/* Text used by the per-column filter boxes. Strings are matched without their
+   JSON quotes so typing "alpha" or "true" behaves like the visible value. */
+export function tableCellSearchText(node) {
+  if (!node) return '';
+  if (node.kind === 'null') return 'null';
+  if (node.kind === 'object' || node.kind === 'array') {
+    try {
+      const compact = JSON.stringify(node.value);
+      return compact == null ? '' : compact;
+    } catch (error) {
+      return '';
+    }
+  }
+  return node.value == null ? '' : String(node.value);
+}
+
+export function filterTableRows(rows, filters, options) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!filters || typeof filters !== 'object') return list.slice();
+  const caseSensitive = !!(options && options.caseSensitive);
+  const active = [];
+  for (const id of Object.keys(filters)) {
+    const value = filters[id];
+    if (typeof value !== 'string') continue;
+    const needle = value.trim();
+    if (!needle) continue;
+    active.push({ id, needle: caseSensitive ? needle : needle.toLowerCase() });
+  }
+  if (active.length === 0) return list.slice();
+  return list.filter((row) => {
+    for (let i = 0; i < active.length; i++) {
+      const filter = active[i];
+      let text = tableCellSearchText(rowCell(row, filter.id));
+      if (!caseSensitive) text = text.toLowerCase();
+      if (text.indexOf(filter.needle) < 0) return false;
+    }
+    return true;
+  });
+}
+
+function tableExportCell(node) {
+  if (!node) return '';
+  if (node.kind === 'null') return 'null';
+  if (node.kind === 'object' || node.kind === 'array') {
+    try {
+      const compact = JSON.stringify(node.value);
+      return compact == null ? '' : compact;
+    } catch (error) {
+      return '';
+    }
+  }
+  return node.value == null ? '' : String(node.value);
+}
+
+function delimitedTableCell(value, delimiter) {
+  const text = value == null ? '' : String(value);
+  if (text.indexOf(delimiter) >= 0 || /["\r\n]/.test(text)) {
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+  return text;
+}
+
+/* Serialize exactly the rows and columns supplied by the caller. The table
+   view supplies every sorted/filtered row (not just the rendered page) and
+   its effective column order, including pinned-first order. */
+export function serializeTableRows(rows, columns, format) {
+  const delimiter = format === 'tsv' ? '\t' : ',';
+  const list = (columns || []).map((column) => (
+    typeof column === 'string' ? { id: column, label: column } : column
+  )).filter(Boolean);
+  if (list.length === 0) return '';
+  const lines = [list.map((column) => delimitedTableCell(
+    column.label != null ? column.label : column.id,
+    delimiter,
+  )).join(delimiter)];
+  for (const row of (rows || [])) {
+    lines.push(list.map((column) => delimitedTableCell(
+      tableExportCell(rowCell(row, column.id)),
+      delimiter,
+    )).join(delimiter));
+  }
+  return lines.join('\n');
+}
+
+/* Validate a stored column layout against the columns that exist now. Unknown
+   columns are dropped, pinned columns are moved to the front, and widths are
+   kept inside the same 56–900px range as the resize handles. */
+export function normalizeTableLayout(raw, columns) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const order = reconcileColumnOrder(columns, Array.isArray(raw.order) ? raw.order : []);
+  const available = new Set(order);
+  const pinnedSet = new Set();
+  const rawPinned = Array.isArray(raw.pinned) ? raw.pinned : [];
+  for (let i = 0; i < rawPinned.length; i++) {
+    const id = rawPinned[i];
+    if (available.has(id)) pinnedSet.add(id);
+  }
+  const finalOrder = order.filter((id) => pinnedSet.has(id))
+    .concat(order.filter((id) => !pinnedSet.has(id)));
+  const pinned = finalOrder.filter((id) => pinnedSet.has(id));
+  const widths = {};
+  const rawWidths = raw.widths;
+  if (rawWidths && typeof rawWidths === 'object' && !Array.isArray(rawWidths)) {
+    for (const id of Object.keys(rawWidths)) {
+      if (id !== '#' && !available.has(id)) continue;
+      const width = rawWidths[id];
+      if (typeof width !== 'number' || !Number.isFinite(width)) continue;
+      widths[id] = Math.max(56, Math.min(900, Math.round(width)));
+    }
+  }
+  return { order: finalOrder, pinned, widths };
+}
+
 export function reconcileColumnOrder(columns, order) {
   const natural = (columns || []).map((column) => (typeof column === 'string' ? column : column.id));
   const available = new Set(natural);

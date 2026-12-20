@@ -2035,6 +2035,10 @@ __export(index_exports, {
   default: () => createJsonTree,
   defaultExpanded: () => defaultExpanded,
   findNodeByPath: () => findNodeByPath,
+  generateJsonSchema: () => generateJsonSchema,
+  generateTypeScript: () => generateTypeScript,
+  inferType: () => inferType,
+  mergeTypes: () => mergeTypes,
   nodePath: () => nodePath,
   parseDocument: () => parseDocument,
   parseJsonl: () => parseJsonl,
@@ -2044,7 +2048,7 @@ __export(index_exports, {
 module.exports = __toCommonJS(index_exports);
 
 // src/client/app.js
-var import_react2 = __toESM(require("react"), 1);
+var import_react3 = __toESM(require("react"), 1);
 var import_client = require("react-dom/client");
 
 // src/client/constants.js
@@ -2055,7 +2059,7 @@ var ROW_H = 20;
 var OVERSCAN = 30;
 var FALLBACK_ROWS = 60;
 var EXTENSIONS = ["json", "jsonc", "json5", "jsonl", "ndjson"];
-var VERSION = "0.1.1";
+var VERSION = "0.1.2";
 var API_VERSION = 3;
 
 // src/client/style.js
@@ -2074,6 +2078,41 @@ var CSS = `
 .${C}-modebtn[data-mode-action="true"]:not([data-active="true"]):active{background:var(--jt-interactive-bg-active)}
 .${C}-modebtn[data-active="true"]{color:var(--jt-bg-base);background:var(--jt-brand-primary);font-weight:600}
 .${C}-toolbar{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;padding:6px 10px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1)}
+.${C}-viewswitch,.${C}-toolgroup{display:flex;align-items:center;gap:3px;min-width:0;flex:0 1 auto}
+.${C}-viewswitch{order:1;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.${C}-viewswitch::-webkit-scrollbar{display:none}
+.${C}-viewswitch .${C}-btn{flex:none;padding:0 7px;font-weight:500}
+.${C}-viewswitch .${C}-btn[data-active="true"]{color:var(--jt-label-primary);background:var(--jt-interactive-bg-active);font-weight:600}
+.${C}-viewswitch .${C}-btn:disabled{opacity:.42;cursor:not-allowed}
+.${C}-viewswitch .${C}-btn:disabled:hover{background:transparent;color:var(--jt-label-secondary)}
+.${C}-findbar{order:2;flex:1 1 240px;min-width:0;max-width:560px;display:flex;align-items:center;gap:4px}
+.${C}-findmodes{display:inline-flex;flex:none;padding:2px;gap:1px;border-radius:6px;background:var(--jt-bg-layer-2)}
+.${C}-findmode{height:20px;padding:0 6px;border:0;border-radius:4px;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:10.5px;line-height:20px;cursor:pointer;white-space:nowrap}
+.${C}-findmode[data-active="true"]{background:var(--jt-bg-base);color:var(--jt-label-primary);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.${C}-findslot{display:flex;flex:1 1 auto;min-width:0}
+.${C}-findslot[hidden]{display:none}
+.${C}-findbar .${C}-search,.${C}-findbar .${C}-querybox{flex:1 1 auto;min-width:0;max-width:none}
+.${C}-toolgroup[data-group="tree"]{order:3}
+.${C}-toolgroup[data-group="custom"]{order:4}
+.${C}-toolgroup[data-group="actions"]{order:5}
+.${C}-more{order:6;position:relative;display:inline-flex;margin-left:auto}
+.${C}-more-btn{width:28px;justify-content:center;padding:0}
+.${C}-more-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:50;min-width:192px;max-width:min(320px,calc(100vw - 24px));max-height:min(420px,70vh);overflow:auto;display:flex;flex-direction:column;gap:2px;padding:4px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-base);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.${C}-more-entry{display:flex;min-width:0}
+.${C}-more-entry:empty{display:none}
+.${C}-more-entry>.${C}-btn{flex:1 1 auto;width:100%;justify-content:flex-start;height:28px}
+.${C}-more-menu .${C}-expandmenu{display:flex;flex:1 1 auto;flex-direction:column;align-items:stretch;width:100%}
+.${C}-more-menu .${C}-expandmenu>.${C}-btn{width:100%;justify-content:flex-start;height:28px}
+.${C}-more-menu .${C}-expandpopover{position:static;margin:2px 0 4px 12px;box-shadow:none;min-width:0}
+.${C}-more-menu .${C}-exportmenu{display:flex;flex:1 1 auto;flex-direction:column;align-items:stretch;min-width:0}
+.${C}-more-menu .${C}-exportmenu>.${C}-btn{width:100%;justify-content:flex-start;height:28px}
+.${C}-more-menu .${C}-exportpopover{position:static;margin:2px 0 4px 12px;box-shadow:none;width:auto;max-width:100%;min-width:0}
+.${C}-hostpanel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.${C}-hostpanel>*{flex:1 1 auto;min-height:0}
+.${C}-toolbar[data-toolbar-layout="medium"] .${C}-viewswitch .${C}-btn-label,.${C}-toolbar[data-toolbar-layout="medium"] .${C}-toolgroup .${C}-btn-label,.${C}-toolbar[data-toolbar-layout="compact"] .${C}-viewswitch .${C}-btn-label,.${C}-toolbar[data-toolbar-layout="compact"] .${C}-toolgroup .${C}-btn-label{display:none}
+.${C}-toolbar[data-toolbar-layout="medium"] .${C}-viewswitch .${C}-btn,.${C}-toolbar[data-toolbar-layout="medium"] .${C}-toolgroup .${C}-btn,.${C}-toolbar[data-toolbar-layout="compact"] .${C}-viewswitch .${C}-btn,.${C}-toolbar[data-toolbar-layout="compact"] .${C}-toolgroup .${C}-btn{width:28px;height:28px;min-width:28px;padding:0;justify-content:center}
+.${C}-toolbar[data-toolbar-layout="medium"] .${C}-more-btn,.${C}-toolbar[data-toolbar-layout="compact"] .${C}-more-btn{height:28px;width:28px}
+.${C}-toolbar[data-toolbar-layout="compact"] .${C}-findbar{order:20;flex:1 1 100%;max-width:none;width:100%}
 .${C}-btn{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap}
 .${C}-btn:hover{background:var(--jt-bg-layer-2);color:var(--jt-label-primary)}
 .${C}-btn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
@@ -2131,7 +2170,7 @@ var CSS = `
 .${C}-copy{flex:none;height:20px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-secondary);font:inherit;font-size:11px;cursor:pointer}
 .${C}-copy:hover{color:var(--jt-label-primary);border-color:var(--jt-border-l2)}
 .${C}-btn[data-active="true"]{color:var(--jt-label-primary);background:var(--jt-interactive-bg-active)}
-@container (max-width:340px){.${C}-stat{display:none}.${C}-btn-label{display:none}}
+@container (max-width:340px){.${C}-stat{display:none}.${C}-viewswitch .${C}-btn-label,.${C}-toolgroup .${C}-btn-label{display:none}}
 .${C}-modebar-spacer{flex:1 1 auto}
 .${C}-pluginpanel{flex:none;display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);font-size:11.5px;max-height:40%;overflow:auto}
 .${C}-plugin-head{display:flex;align-items:center;gap:8px;min-width:0}
@@ -2172,6 +2211,41 @@ var CSS = `
 .${C}-row:hover .${C}-rowact,.${C}-row:focus-within .${C}-rowact{opacity:1}
 .${C}-rowact:hover{background:var(--jt-bg-layer-2);color:var(--jt-label-primary)}
 .${C}-rowact:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-resultdock{position:relative;z-index:5;flex:none;box-sizing:border-box;display:flex;flex-direction:column;min-height:0;height:clamp(144px,30%,300px);border-top:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);color:var(--jt-label-primary);font-size:11px}
+.${C}-resultdock[data-collapsed="true"]{height:auto}
+.${C}-resultdockresizer{flex:none;position:relative;z-index:3;height:6px;margin-top:-3px;margin-bottom:-3px;cursor:row-resize;touch-action:none}
+.${C}-resultdockresizer::after{content:"";position:absolute;left:50%;top:2px;width:28px;height:2px;margin-left:-14px;border-radius:1px;background:var(--jt-border-l2);opacity:.6}
+.${C}-resultdockresizer:hover::after,.${C}-resultdockresizer:focus-visible::after{opacity:1;background:var(--jt-brand-primary)}
+.${C}-resultdockresizer:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px;border-radius:3px}
+.${C}-resultdock[data-collapsed="true"]>.${C}-resultdockresizer{display:none}
+.${C}-resultdockbar{flex:none;display:flex;align-items:stretch;gap:6px;min-height:30px;padding:0 6px 0 8px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1)}
+.${C}-resultdock[data-collapsed="true"] .${C}-resultdockbar{border-bottom-color:transparent}
+.${C}-resulttabs{flex:0 1 auto;display:flex;align-items:stretch;gap:2px;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.${C}-resulttab{flex:none;display:inline-flex;align-items:center;height:30px;padding:0 9px;box-sizing:border-box;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:11px;line-height:1;white-space:nowrap;cursor:pointer}
+.${C}-resulttab:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C}-resulttab[aria-selected="true"]{color:var(--jt-brand-primary);border-bottom-color:var(--jt-brand-primary);font-weight:600}
+.${C}-resulttab:focus-visible,.${C}-resulttoggle:focus-visible,.${C}-resultclose:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:-2px}
+.${C}-resultspacer{flex:1 1 auto}
+.${C}-resulttoggle{flex:none;align-self:center;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--jt-label-secondary);font:12px/1 var(--jt-font-mono);cursor:pointer}
+.${C}-resulttoggle:hover{background:var(--jt-bg-layer-2);color:var(--jt-label-primary)}
+.${C}-resultpane{flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.${C}-resultpane[hidden]{display:none}
+.${C}-resultpanel{flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden;background:var(--jt-bg-layer-1);color:var(--jt-label-primary);font-size:11px}
+.${C}-resulthead{flex:none;display:flex;align-items:center;gap:6px;min-width:0;min-height:28px;padding:4px 10px;box-sizing:border-box;border-bottom:1px solid var(--jt-border-l1);font-size:10.5px;line-height:16px}
+.${C}-resultbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:5px;background:color-mix(in srgb,var(--jt-brand-primary) 16%,transparent);color:var(--jt-brand-primary);font:600 9.5px var(--jt-font-mono)}
+.${C}-resulttitle{flex:none;color:var(--jt-label-primary);font-size:11px;font-weight:600;white-space:nowrap}
+.${C}-resultsummary{display:inline-flex;align-items:center;gap:8px;min-width:0;overflow:hidden;color:var(--jt-label-secondary);font-size:10.5px;white-space:nowrap}
+.${C}-resultsummary>*{flex:none}
+.${C}-resultactions{flex:none;display:inline-flex;align-items:center;gap:6px}
+.${C}-resultclose{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--jt-label-tertiary);font:15px/1 var(--jt-font-mono);cursor:pointer}
+.${C}-resultclose:hover{background:var(--jt-bg-layer-2);color:var(--jt-label-primary)}
+.${C}-resultbar{flex:none;display:flex;flex-direction:column;gap:6px;min-width:0;padding:6px 10px;border-bottom:1px solid var(--jt-border-l1);box-sizing:border-box}
+.${C}-resultbody{flex:1 1 auto;min-height:0;min-width:0;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:6px 10px 8px}
+.${C}-resultempty{display:flex;align-items:center;justify-content:center;width:100%;min-height:100%;box-sizing:border-box;padding:10px;color:var(--jt-label-tertiary);font-size:10.5px;line-height:1.5;text-align:center}
+.${C}-resultfoot{flex:none;display:flex;align-items:center;gap:8px;min-height:22px;padding:2px 10px 5px;box-sizing:border-box;font-size:10.5px;line-height:15px}
+.${C}-resultstatus{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-label-secondary)}
+.${C}-resultstatus[data-error="true"]{color:var(--jt-state-error-primary)}
+@container (max-width:360px){.${C}-resultsummary{display:none}}
 `;
 
 // src/client/i18n.js
@@ -2181,6 +2255,8 @@ var EN = {
   collapseAll: "Collapse all",
   expandControls: "Expand",
   filter: "Filter keys and values",
+  searchResults: "Filter results",
+  searchEmpty: "Enter a filter term in the toolbar to see matches here.",
   noMatch: "No matching nodes",
   nodes: "nodes",
   empty: "Empty document",
@@ -2205,6 +2281,10 @@ var EN = {
   confirmDelete: "Delete this node?",
   viewTree: "Tree",
   viewSource: "Source",
+  findFilter: "Filter",
+  findQuery: "JSONPath",
+  searchOptions: "Search options",
+  moreTools: "More tools",
   expandTo: "Expand to",
   levelUnit: "level",
   scope: "Search",
@@ -2221,6 +2301,7 @@ var EN = {
   editorFailed: "Editor failed to load",
   editorUnavailable: "This host does not expose an embedded editor. Open the file with the host editor instead; the tree and other features still work.",
   viewTable: "Table",
+  tableUnavailable: "Table view needs an array of objects",
   tableBack: "Back to tree",
   tableBackLevel: "Back to parent",
   tableRows: "rows",
@@ -2231,6 +2312,18 @@ var EN = {
   tableUnpin: "Unpin column",
   tableMoveColumn: "Drag to reorder (Alt+←/→)",
   tableResizeColumn: "Drag to resize column (double-click to reset)",
+  tableFilterColumn: "Filter column",
+  tableClearFilter: "Clear filter",
+  tableClearFilters: "Clear filters",
+  tablePersistLayout: "Remember layout",
+  tablePersistHint: "Save column widths, pinned columns and column order for this table in this browser",
+  tableStorageError: "Could not save the table layout",
+  tableExportFormat: "Export format",
+  tableExportCopy: "Copy",
+  tableExportDownload: "Download",
+  tableExportDownloaded: "Downloaded",
+  tableExportFallback: "Download unavailable — copied to clipboard",
+  tableExportFailed: "Export failed",
   pasteJson: "Paste JSON",
   pasteTitle: "View pasted JSON",
   pastePlaceholder: "Paste JSON text here…",
@@ -2268,7 +2361,11 @@ var EN = {
   sortOff: "Original order",
   sortAsc: "Ascending A→Z",
   sortDesc: "Descending Z→A",
-  close: "Close"
+  close: "Close",
+  resultDock: "Result dock",
+  resultCollapse: "Collapse results",
+  resultExpand: "Expand results",
+  resultResize: "Drag to resize results; double-click to reset"
 };
 var ZH = {
   title: "JSON 树",
@@ -2276,6 +2373,8 @@ var ZH = {
   collapseAll: "全部折叠",
   expandControls: "展开",
   filter: "筛选键和值",
+  searchResults: "筛选结果",
+  searchEmpty: "在顶部输入筛选词后，在这里查看匹配结果。",
   noMatch: "没有匹配的节点",
   nodes: "个节点",
   empty: "空文档",
@@ -2300,6 +2399,10 @@ var ZH = {
   confirmDelete: "确认删除该节点？",
   viewTree: "树形",
   viewSource: "源码编辑",
+  findFilter: "筛选",
+  findQuery: "JSONPath",
+  searchOptions: "搜索选项",
+  moreTools: "更多工具",
   expandTo: "展开到",
   levelUnit: "层",
   scope: "搜索",
@@ -2316,6 +2419,7 @@ var ZH = {
   editorFailed: "编辑器加载失败",
   editorUnavailable: "当前宿主未提供内嵌编辑器接口，请用宿主编辑器打开该文件；树视图和其它功能不受影响。",
   viewTable: "表格",
+  tableUnavailable: "表格视图需要对象数组数据",
   tableBack: "返回树形",
   tableBackLevel: "返回上一级",
   tableRows: "行",
@@ -2326,6 +2430,18 @@ var ZH = {
   tableUnpin: "取消固定列",
   tableMoveColumn: "拖动调整列顺序（Alt+←/→）",
   tableResizeColumn: "拖动调整列宽（双击重置）",
+  tableFilterColumn: "筛选此列",
+  tableClearFilter: "清除筛选",
+  tableClearFilters: "清除列筛选",
+  tablePersistLayout: "记住列布局",
+  tablePersistHint: "在此浏览器中保存此表的列宽、固定列和列顺序",
+  tableStorageError: "无法保存列布局",
+  tableExportFormat: "导出格式",
+  tableExportCopy: "复制",
+  tableExportDownload: "下载",
+  tableExportDownloaded: "已下载",
+  tableExportFallback: "当前环境无法下载，已复制到剪贴板",
+  tableExportFailed: "导出失败",
   pasteJson: "粘贴 JSON",
   pasteTitle: "查看粘贴的 JSON",
   pastePlaceholder: "在此粘贴 JSON 文本…",
@@ -2363,7 +2479,11 @@ var ZH = {
   sortOff: "原始顺序",
   sortAsc: "升序 A→Z",
   sortDesc: "降序 Z→A",
-  close: "关闭"
+  close: "关闭",
+  resultDock: "结果查看区",
+  resultCollapse: "收起结果",
+  resultExpand: "展开结果",
+  resultResize: "拖动调整结果区高度；双击恢复默认"
 };
 var localeService = null;
 var manualLocale = null;
@@ -4332,6 +4452,108 @@ function sortTableRows(rows, sortKey, dir) {
   });
   return list;
 }
+function rowCell(row, id) {
+  const cells = row && row.cells;
+  if (!cells) return void 0;
+  if (typeof cells.get === "function") return cells.get(id);
+  return cells[id];
+}
+function tableCellSearchText(node) {
+  if (!node) return "";
+  if (node.kind === "null") return "null";
+  if (node.kind === "object" || node.kind === "array") {
+    try {
+      const compact = JSON.stringify(node.value);
+      return compact == null ? "" : compact;
+    } catch (error) {
+      return "";
+    }
+  }
+  return node.value == null ? "" : String(node.value);
+}
+function filterTableRows(rows, filters, options) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!filters || typeof filters !== "object") return list.slice();
+  const caseSensitive = !!(options && options.caseSensitive);
+  const active = [];
+  for (const id of Object.keys(filters)) {
+    const value = filters[id];
+    if (typeof value !== "string") continue;
+    const needle = value.trim();
+    if (!needle) continue;
+    active.push({ id, needle: caseSensitive ? needle : needle.toLowerCase() });
+  }
+  if (active.length === 0) return list.slice();
+  return list.filter((row) => {
+    for (let i = 0; i < active.length; i++) {
+      const filter = active[i];
+      let text2 = tableCellSearchText(rowCell(row, filter.id));
+      if (!caseSensitive) text2 = text2.toLowerCase();
+      if (text2.indexOf(filter.needle) < 0) return false;
+    }
+    return true;
+  });
+}
+function tableExportCell(node) {
+  if (!node) return "";
+  if (node.kind === "null") return "null";
+  if (node.kind === "object" || node.kind === "array") {
+    try {
+      const compact = JSON.stringify(node.value);
+      return compact == null ? "" : compact;
+    } catch (error) {
+      return "";
+    }
+  }
+  return node.value == null ? "" : String(node.value);
+}
+function delimitedTableCell(value, delimiter) {
+  const text2 = value == null ? "" : String(value);
+  if (text2.indexOf(delimiter) >= 0 || /["\r\n]/.test(text2)) {
+    return '"' + text2.replace(/"/g, '""') + '"';
+  }
+  return text2;
+}
+function serializeTableRows(rows, columns, format2) {
+  const delimiter = format2 === "tsv" ? "	" : ",";
+  const list = (columns || []).map((column) => typeof column === "string" ? { id: column, label: column } : column).filter(Boolean);
+  if (list.length === 0) return "";
+  const lines = [list.map((column) => delimitedTableCell(
+    column.label != null ? column.label : column.id,
+    delimiter
+  )).join(delimiter)];
+  for (const row of rows || []) {
+    lines.push(list.map((column) => delimitedTableCell(
+      tableExportCell(rowCell(row, column.id)),
+      delimiter
+    )).join(delimiter));
+  }
+  return lines.join("\n");
+}
+function normalizeTableLayout(raw, columns) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const order = reconcileColumnOrder(columns, Array.isArray(raw.order) ? raw.order : []);
+  const available = new Set(order);
+  const pinnedSet = /* @__PURE__ */ new Set();
+  const rawPinned = Array.isArray(raw.pinned) ? raw.pinned : [];
+  for (let i = 0; i < rawPinned.length; i++) {
+    const id = rawPinned[i];
+    if (available.has(id)) pinnedSet.add(id);
+  }
+  const finalOrder = order.filter((id) => pinnedSet.has(id)).concat(order.filter((id) => !pinnedSet.has(id)));
+  const pinned = finalOrder.filter((id) => pinnedSet.has(id));
+  const widths = {};
+  const rawWidths = raw.widths;
+  if (rawWidths && typeof rawWidths === "object" && !Array.isArray(rawWidths)) {
+    for (const id of Object.keys(rawWidths)) {
+      if (id !== "#" && !available.has(id)) continue;
+      const width = rawWidths[id];
+      if (typeof width !== "number" || !Number.isFinite(width)) continue;
+      widths[id] = Math.max(56, Math.min(900, Math.round(width)));
+    }
+  }
+  return { order: finalOrder, pinned, widths };
+}
 function reconcileColumnOrder(columns, order) {
   const natural = (columns || []).map((column) => typeof column === "string" ? column : column.id);
   const available = new Set(natural);
@@ -4401,13 +4623,44 @@ function moveColumnWithinGroup(order, pinned, id, step) {
   return next;
 }
 
+// src/client/view-bridge.js
+var providers = /* @__PURE__ */ new WeakMap();
+function registerViewData(tree, viewId, provider) {
+  if (!tree || typeof tree !== "object" || typeof viewId !== "string" || !viewId || typeof provider !== "function") {
+    return () => {
+    };
+  }
+  let byView = providers.get(tree);
+  if (!byView) {
+    byView = /* @__PURE__ */ new Map();
+    providers.set(tree, byView);
+  }
+  byView.set(viewId, provider);
+  return () => {
+    const current = providers.get(tree);
+    if (!current || current.get(viewId) !== provider) return;
+    current.delete(viewId);
+    if (current.size === 0) providers.delete(tree);
+  };
+}
+function readViewData(tree, viewId) {
+  const byView = tree && typeof tree === "object" ? providers.get(tree) : null;
+  const provider = byView && byView.get(viewId);
+  if (typeof provider !== "function") return null;
+  try {
+    return provider();
+  } catch (error) {
+    return null;
+  }
+}
+
 // plugins/table-view.js
 var table_view_default = {
   id: "table-view",
   title: { zh: "表格视图", en: "Table view" },
-  description: { zh: "把 JSON 对象或数组按表格展示，支持对象扩列、嵌套子表格、固定列、拖拽调整列顺序、单元格详情、定位与复制；数组对象节点旁也有表格图标可直接打开", en: "Show JSON objects or arrays as a table with object column expansion, nested subtables, pinned columns, drag-reordering, cell details, locate and copy; object-array nodes also show a table icon to open it directly" },
+  description: { zh: "把 JSON 对象或数组按表格展示，支持对象扩列、表头漏斗列筛选、CSV/TSV 导出、可选的列布局记忆、嵌套子表格、固定列、拖拽调整列顺序、单元格详情、定位与复制；数组对象节点旁也有表格图标可直接打开", en: "Show JSON objects or arrays as a table with object column expansion, funnel-button column filters in the header, CSV/TSV export, optional remembered column layout, nested subtables, pinned columns, drag-reordering, cell details, locate and copy; object-array nodes also show a table icon to open it directly" },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
     const { useState, useEffect, useMemo, useRef, useLayoutEffect } = core.React;
     const objectArrayCache = /* @__PURE__ */ new WeakMap();
@@ -4476,18 +4729,18 @@ var table_view_default = {
       return parts.join(", ");
     }
     function tableGlyph() {
-      return h2(
+      return h3(
         "svg",
         { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
-        h2("rect", { x: 1.5, y: 2, width: 9, height: 8, rx: 1, stroke: "currentColor", strokeWidth: 1.2 }),
-        h2("path", { d: "M1.5 4.7h9M4.6 4.7v5.3", stroke: "currentColor", strokeWidth: 1.2 })
+        h3("rect", { x: 1.5, y: 2, width: 9, height: 8, rx: 1, stroke: "currentColor", strokeWidth: 1.2 }),
+        h3("path", { d: "M1.5 4.7h9M4.6 4.7v5.3", stroke: "currentColor", strokeWidth: 1.2 })
       );
     }
     function tablePinGlyph() {
-      return h2(
+      return h3(
         "svg",
         { width: 10, height: 10, viewBox: "0 0 10 10", fill: "none", "aria-hidden": true },
-        h2("path", {
+        h3("path", {
           d: "M3 1.5h4M4 1.5v3L2.8 6.5h4.4L6 4.5v-3M5 6.5v2",
           stroke: "currentColor",
           strokeWidth: 1.1,
@@ -4495,82 +4748,168 @@ var table_view_default = {
         })
       );
     }
+    function tableFilterGlyph() {
+      return h3(
+        "svg",
+        { width: 11, height: 11, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
+        h3("path", {
+          d: "M1.5 2h9L7 6.1v3.1L5 10V6.1L1.5 2z",
+          stroke: "currentColor",
+          strokeWidth: 1.15,
+          strokeLinecap: "round",
+          strokeLinejoin: "round"
+        })
+      );
+    }
     function tableHeadButton(column, sort, pinned, state, t, handlers) {
       const id = column.id;
       const active = sort.key === id;
       const arrow = active ? sort.dir === 1 ? "▲" : "▼" : "";
+      const filterValue = state.filterValue || "";
+      const filterActive = !!state.filterActive;
+      const filterOpen = !!state.filterOpen;
       const classes = [C2 + "-th"];
       if (pinned) classes.push(C2 + "-th-pin");
       if (state.pinEdge) classes.push(C2 + "-pin-edge");
       if (state.dragging) classes.push(C2 + "-th-dragging");
       if (state.drop) classes.push(C2 + "-th-drop-" + state.drop);
       if (state.resizing) classes.push(C2 + "-th-resizing");
-      return h2("th", {
-        key: id,
-        ref: (el) => handlers.setRef(id, el),
-        className: classes.join(" "),
-        scope: "col",
-        "data-col-id": id,
-        "aria-sort": active ? sort.dir === 1 ? "ascending" : "descending" : "none",
-        style: state.offset == null && state.width == null ? void 0 : Object.assign(
-          {},
-          state.offset == null ? null : { left: state.offset + "px" },
-          state.width == null ? null : { width: state.width + "px", minWidth: state.width + "px", maxWidth: state.width + "px" }
-        )
-      }, h2(
-        "div",
-        { className: C2 + "-th-inner" },
-        h2(
-          "button",
-          {
-            type: "button",
-            className: C2 + "-th-btn",
-            title: column.label,
-            onClick: () => handlers.toggleSort(id)
-          },
-          h2("span", { className: C2 + "-th-label" }, column.label),
-          arrow ? h2("span", { className: C2 + "-sort" }, arrow) : null
-        ),
-        h2(
+      return h3(
+        "th",
+        {
+          key: id,
+          ref: (el) => handlers.setRef(id, el),
+          className: classes.join(" "),
+          scope: "col",
+          "data-col-id": id,
+          "aria-sort": active ? sort.dir === 1 ? "ascending" : "descending" : "none",
+          style: state.offset == null && state.width == null ? void 0 : Object.assign(
+            {},
+            state.offset == null ? null : { left: state.offset + "px" },
+            state.width == null ? null : { width: state.width + "px", minWidth: state.width + "px", maxWidth: state.width + "px" }
+          )
+        },
+        h3(
           "div",
-          { className: C2 + "-th-tools" },
-          h2("button", {
+          { className: C2 + "-th-inner" },
+          h3(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-th-btn",
+              title: column.label,
+              onClick: () => handlers.toggleSort(id)
+            },
+            h3("span", { className: C2 + "-th-label" }, column.label),
+            arrow ? h3("span", { className: C2 + "-sort" }, arrow) : null
+          ),
+          h3(
+            "div",
+            {
+              className: C2 + "-th-tools" + (filterActive ? " " + C2 + "-th-tools-active" : "")
+            },
+            h3("button", {
+              type: "button",
+              className: C2 + "-th-filter-btn",
+              "data-col-filter-toggle": id,
+              "data-active": filterActive ? "true" : "false",
+              "aria-label": t("tableFilterColumn") + ": " + column.label,
+              "aria-haspopup": "dialog",
+              "aria-expanded": filterOpen ? "true" : "false",
+              title: filterActive ? t("tableFilterColumn") + ": " + column.label + " — " + filterValue.trim() : t("tableFilterColumn") + ": " + column.label,
+              onClick: (event) => {
+                if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+                handlers.toggleFilter(id);
+              }
+            }, tableFilterGlyph()),
+            h3("button", {
+              type: "button",
+              className: C2 + "-th-pin-btn",
+              title: pinned ? t("tableUnpin") : t("tablePin"),
+              "aria-label": pinned ? t("tableUnpin") : t("tablePin"),
+              "aria-pressed": pinned ? "true" : "false",
+              onClick: (event) => {
+                if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+                handlers.togglePin(id);
+              }
+            }, tablePinGlyph()),
+            h3("button", {
+              type: "button",
+              className: C2 + "-th-grip",
+              title: t("tableMoveColumn"),
+              "aria-label": t("tableMoveColumn") + ": " + column.label,
+              draggable: false,
+              onPointerDown: (event) => handlers.dragStart(event, id),
+              onKeyDown: (event) => handlers.moveKey(event, id)
+            }, "⋮⋮")
+          ),
+          h3("span", {
+            role: "separator",
+            className: C2 + "-th-resize",
+            "data-col-resize": id,
+            "aria-orientation": "vertical",
+            "aria-label": t("tableResizeColumn") + ": " + column.label,
+            title: t("tableResizeColumn"),
+            tabIndex: 0,
+            onPointerDown: (event) => handlers.resizeStart(event, id),
+            onDoubleClick: (event) => {
+              if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+              handlers.resizeReset(id);
+            },
+            onKeyDown: (event) => handlers.resizeKey(event, id)
+          })
+        ),
+        filterOpen ? h3("div", {
+          className: C2 + "-filter-pop" + (state.filterEnd ? " " + C2 + "-filter-pop-end" : ""),
+          role: "dialog",
+          "aria-label": t("tableFilterColumn") + ": " + column.label,
+          "data-col-filter-popover": id,
+          onKeyDown: (event) => {
+            if (!event || event.key !== "Escape") return;
+            if (typeof event.stopPropagation === "function") event.stopPropagation();
+            handlers.closeFilter();
+          }
+        }, [
+          h3("input", {
+            key: "input",
+            ref: handlers.filterInputRef,
+            type: "text",
+            className: C2 + "-filter-pop-input",
+            value: filterValue,
+            placeholder: t("tableFilterColumn"),
+            "aria-label": t("tableFilterColumn") + ": " + column.label,
+            title: t("tableFilterColumn") + ": " + column.label,
+            "data-col-filter": id,
+            "data-col-filter-label": column.label,
+            spellCheck: false,
+            autoComplete: "off",
+            onChange: (event) => handlers.setFilter(
+              id,
+              event && event.target ? String(event.target.value) : ""
+            ),
+            onKeyDown: (event) => {
+              if (!event || event.key !== "Enter") return;
+              if (typeof event.preventDefault === "function") event.preventDefault();
+              handlers.closeFilter();
+            }
+          }),
+          filterValue ? h3("button", {
+            key: "clear",
             type: "button",
-            className: C2 + "-th-pin-btn",
-            title: pinned ? t("tableUnpin") : t("tablePin"),
-            "aria-label": pinned ? t("tableUnpin") : t("tablePin"),
-            "aria-pressed": pinned ? "true" : "false",
+            className: C2 + "-filter-pop-clear",
+            "data-col-filter-clear": "true",
+            title: t("tableClearFilter"),
+            "aria-label": t("tableClearFilter"),
+            onMouseDown: (event) => {
+              if (event && typeof event.preventDefault === "function") event.preventDefault();
+            },
             onClick: (event) => {
               if (event && typeof event.stopPropagation === "function") event.stopPropagation();
-              handlers.togglePin(id);
+              handlers.clearFilter(id);
             }
-          }, tablePinGlyph()),
-          h2("button", {
-            type: "button",
-            className: C2 + "-th-grip",
-            title: t("tableMoveColumn"),
-            "aria-label": t("tableMoveColumn") + ": " + column.label,
-            draggable: false,
-            onPointerDown: (event) => handlers.dragStart(event, id),
-            onKeyDown: (event) => handlers.moveKey(event, id)
-          }, "⋮⋮")
-        ),
-        h2("span", {
-          role: "separator",
-          className: C2 + "-th-resize",
-          "data-col-resize": id,
-          "aria-orientation": "vertical",
-          "aria-label": t("tableResizeColumn") + ": " + column.label,
-          title: t("tableResizeColumn"),
-          tabIndex: 0,
-          onPointerDown: (event) => handlers.resizeStart(event, id),
-          onDoubleClick: (event) => {
-            if (event && typeof event.stopPropagation === "function") event.stopPropagation();
-            handlers.resizeReset(id);
-          },
-          onKeyDown: (event) => handlers.resizeKey(event, id)
-        })
-      ));
+          }, "×") : null
+        ]) : null
+      );
     }
     function highlightJson(pretty) {
       const out = [];
@@ -4583,17 +4922,17 @@ var table_view_default = {
         if (match.index > last) out.push(pretty.slice(last, match.index));
         if (match[1] != null) {
           if (match[2]) {
-            out.push(h2("span", { key: index++, className: C2 + "-key" }, match[1]));
-            out.push(h2("span", { key: index++, className: C2 + "-punct" }, match[2]));
+            out.push(h3("span", { key: index++, className: C2 + "-key" }, match[1]));
+            out.push(h3("span", { key: index++, className: C2 + "-punct" }, match[2]));
           } else {
-            out.push(h2("span", { key: index++, className: C2 + "-prim", "data-kind": "string" }, match[1]));
+            out.push(h3("span", { key: index++, className: C2 + "-prim", "data-kind": "string" }, match[1]));
           }
         } else if (match[3] != null) {
-          out.push(h2("span", { key: index++, className: C2 + "-prim", "data-kind": "number" }, match[3]));
+          out.push(h3("span", { key: index++, className: C2 + "-prim", "data-kind": "number" }, match[3]));
         } else if (match[4] != null) {
-          out.push(h2("span", { key: index++, className: C2 + "-prim", "data-kind": "boolean" }, match[4]));
+          out.push(h3("span", { key: index++, className: C2 + "-prim", "data-kind": "boolean" }, match[4]));
         } else if (match[5] != null) {
-          out.push(h2("span", { key: index++, className: C2 + "-prim", "data-kind": "null" }, match[5]));
+          out.push(h3("span", { key: index++, className: C2 + "-prim", "data-kind": "null" }, match[5]));
         } else {
           const token = match[6];
           let depth;
@@ -4606,7 +4945,7 @@ var table_view_default = {
           }
           const props = { key: index++, className: C2 + "-punct" };
           if (depth !== void 0) props["data-bracket-depth"] = depth;
-          out.push(h2("span", props, token));
+          out.push(h3("span", props, token));
         }
         last = re.lastIndex;
       }
@@ -4625,8 +4964,96 @@ var table_view_default = {
       }
       return true;
     }
+    const TABLE_LAYOUT_KEY = "table-view:layouts:v1";
+    function tableLayoutStoreKey() {
+      return typeof core.getPluginStorageKey === "function" ? core.getPluginStorageKey(TABLE_LAYOUT_KEY) : "json-tree-kit:" + TABLE_LAYOUT_KEY;
+    }
+    function readTableLayoutStore() {
+      if (typeof window === "undefined") return null;
+      let raw;
+      try {
+        if (!window.localStorage) return null;
+        raw = window.localStorage.getItem(tableLayoutStoreKey());
+      } catch (error) {
+        return null;
+      }
+      if (!raw) return { version: 1, tables: {} };
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.version !== 1 || !parsed.tables || typeof parsed.tables !== "object" || Array.isArray(parsed.tables)) {
+          return { version: 1, tables: {} };
+        }
+        return { version: 1, tables: parsed.tables };
+      } catch (error) {
+        return { version: 1, tables: {} };
+      }
+    }
+    function writeTableLayoutStore(tables) {
+      try {
+        if (typeof window === "undefined" || !window.localStorage) return false;
+        const key2 = tableLayoutStoreKey();
+        if (!tables || Object.keys(tables).length === 0) {
+          window.localStorage.removeItem(key2);
+        } else {
+          window.localStorage.setItem(key2, JSON.stringify({ version: 1, tables }));
+        }
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+    function tableLayoutId(tree, node) {
+      const storage = typeof core.getStorageKey === "function" ? String(core.getStorageKey() || "") : "";
+      return (storage || "untitled") + "#" + nodePath2(tree, node);
+    }
+    function loadTableLayout(id, columns) {
+      const store = readTableLayoutStore();
+      if (!store || !Object.prototype.hasOwnProperty.call(store.tables, id)) return null;
+      return normalizeTableLayout(store.tables[id], columns);
+    }
+    function saveTableLayout(id, layout, columns) {
+      const store = readTableLayoutStore();
+      if (!store) return false;
+      const normalized = normalizeTableLayout(layout, columns);
+      if (!normalized) return false;
+      return writeTableLayoutStore(Object.assign({}, store.tables, { [id]: normalized }));
+    }
+    function removeTableLayout(id) {
+      const store = readTableLayoutStore();
+      if (!store) return false;
+      if (!Object.prototype.hasOwnProperty.call(store.tables, id)) return true;
+      const tables = Object.assign({}, store.tables);
+      delete tables[id];
+      return writeTableLayoutStore(tables);
+    }
+    function tryTableDownload(fileName, text2, mime) {
+      try {
+        if (typeof document === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") return false;
+        const url = URL.createObjectURL(new Blob([text2], { type: mime + ";charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = fileName;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        if (typeof URL.revokeObjectURL === "function") setTimeout(() => URL.revokeObjectURL(url), 1e3);
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+    function tableFileBase() {
+      let source = typeof core.getStorageKey === "function" ? String(core.getStorageKey() || "") : "";
+      if (typeof core.storagePrefix === "string" && core.storagePrefix && source.indexOf(core.storagePrefix) === 0) {
+        source = source.slice(core.storagePrefix.length);
+      }
+      const clean = source.split(/[\\/]/).pop() || "";
+      const base = clean.replace(/\.(json|jsonc|json5|jsonl|ndjson)$/i, "");
+      return base || "document";
+    }
     function TableView(props) {
-      const { tree, node, t, onBack, onReveal, onOpenChild, nested, filterMatches } = props;
+      const { tree, node, t, onBack, onReveal, onOpenChild, nested, filterMatches, active } = props;
       const info = useMemo(() => buildTableModel(tree, node), [tree, node]);
       const columnIds = useMemo(() => info.columns.map((column) => column.id), [info]);
       const columnById = useMemo(() => {
@@ -4634,24 +5061,34 @@ var table_view_default = {
         for (let i = 0; i < info.columns.length; i++) map.set(info.columns[i].id, info.columns[i]);
         return map;
       }, [info]);
+      const [layoutId] = useState(() => tableLayoutId(tree, node));
+      const [initialLayout] = useState(() => loadTableLayout(layoutId, info.columns));
       const [sort, setSort] = useState({ key: null, dir: 1 });
       const [limit, setLimit] = useState(200);
+      const [columnFilters, setColumnFilters] = useState(() => ({}));
+      const [filterOpenId, setFilterOpenId] = useState(null);
+      const [exportFormat, setExportFormat] = useState("csv");
+      const [exportStatus, setExportStatus] = useState(null);
+      const [persistLayout, setPersistLayout] = useState(() => !!initialLayout);
+      const [layoutError, setLayoutError] = useState(false);
       const [copiedRow, setCopiedRow] = useState(-1);
       const [detail, setDetail] = useState(null);
       const [copiedDetail, setCopiedDetail] = useState(false);
-      const [order, setOrder] = useState(() => columnIds);
-      const [pinned, setPinned] = useState(() => /* @__PURE__ */ new Set());
+      const [order, setOrder] = useState(() => initialLayout ? initialLayout.order : columnIds);
+      const [pinned, setPinned] = useState(() => new Set(initialLayout ? initialLayout.pinned : []));
       const [dragId, setDragId] = useState(null);
       const [dropHint, setDropHint] = useState(null);
       const [widths, setWidths] = useState(() => ({ index: 44, columns: {} }));
-      const [customWidths, setCustomWidths] = useState(() => ({}));
+      const [customWidths, setCustomWidths] = useState(() => initialLayout ? Object.assign({}, initialLayout.widths) : {});
       const [resizingId, setResizingId] = useState(null);
       const headRefs = useRef(/* @__PURE__ */ new Map());
+      const filterInputRef = useRef(null);
       const dragRef = useRef(null);
       const resizeRef = useRef(null);
       const tableWrapRef = useRef(null);
       const orderRef = useRef(columnIds);
       const pinnedRef = useRef(pinned);
+      const lastNodeIdRef = useRef(node.id);
       const effectiveOrder = useMemo(
         () => reconcileColumnOrder(info.columns, order),
         [info, order]
@@ -4666,9 +5103,27 @@ var table_view_default = {
       }, [effectiveOrder, columnById]);
       orderRef.current = effectiveOrder;
       pinnedRef.current = pinned;
+      const closeFilterPopover = (restoreFocus) => {
+        const closingId = filterOpenId;
+        setFilterOpenId(null);
+        if (!restoreFocus || !closingId) return;
+        const th = headRefs.current.get(closingId);
+        const trigger = th && th.querySelector("[data-col-filter-toggle]");
+        if (trigger && typeof trigger.focus === "function") trigger.focus();
+      };
+      const toggleFilterPopover = (id) => {
+        setFilterOpenId((previous) => previous === id ? null : id);
+      };
       useEffect(() => {
+        if (lastNodeIdRef.current === node.id) return;
+        lastNodeIdRef.current = node.id;
         setSort({ key: null, dir: 1 });
         setLimit(200);
+        setColumnFilters({});
+        setFilterOpenId(null);
+        setExportStatus(null);
+        setPersistLayout(false);
+        setLayoutError(false);
         setCopiedRow(-1);
         setDetail(null);
         setOrder(columnIds);
@@ -4679,7 +5134,7 @@ var table_view_default = {
         setResizingId(null);
         dragRef.current = null;
         resizeRef.current = null;
-      }, [node.id]);
+      }, [node.id, columnIds]);
       useEffect(() => {
         setOrder((previous) => {
           const next = reconcileColumnOrder(info.columns, previous);
@@ -4693,7 +5148,49 @@ var table_view_default = {
           }
           return next.size === previous.size ? previous : next;
         });
+        setColumnFilters((previous) => {
+          let changed = false;
+          const next = {};
+          for (const id of Object.keys(previous)) {
+            if (columnById.has(id)) next[id] = previous[id];
+            else changed = true;
+          }
+          return changed ? next : previous;
+        });
+        setFilterOpenId((previous) => previous && !columnById.has(previous) ? null : previous);
       }, [info, columnById]);
+      useEffect(() => {
+        if (!filterOpenId) return void 0;
+        const doc = tableWrapRef.current && tableWrapRef.current.ownerDocument || (typeof document !== "undefined" ? document : null);
+        if (!doc || typeof doc.addEventListener !== "function") return void 0;
+        const wrap = tableWrapRef.current;
+        const onOutside = (event) => {
+          const target = event && event.target;
+          if (wrap && target && typeof target.closest === "function") {
+            const popover = target.closest("[data-col-filter-popover]");
+            if (popover && wrap.contains(popover)) return;
+            const toggle = target.closest("[data-col-filter-toggle]");
+            if (toggle && wrap.contains(toggle)) return;
+          }
+          setFilterOpenId(null);
+        };
+        const onKeyDown = (event) => {
+          if (event && event.key === "Escape") setFilterOpenId(null);
+        };
+        doc.addEventListener("mousedown", onOutside);
+        doc.addEventListener("click", onOutside);
+        doc.addEventListener("keydown", onKeyDown);
+        return () => {
+          doc.removeEventListener("mousedown", onOutside);
+          doc.removeEventListener("click", onOutside);
+          doc.removeEventListener("keydown", onKeyDown);
+        };
+      }, [filterOpenId]);
+      useEffect(() => {
+        if (!filterOpenId) return;
+        const input = filterInputRef.current;
+        if (input && typeof input.focus === "function") input.focus();
+      }, [filterOpenId]);
       useEffect(() => {
         if (!detail) return void 0;
         const onKey = (event) => {
@@ -4716,6 +5213,7 @@ var table_view_default = {
         return () => clearTimeout(timer);
       }, [copiedDetail]);
       const toggleSort = (key2) => {
+        setExportStatus(null);
         setSort((previous) => {
           if (previous.key !== key2) return { key: key2, dir: 1 };
           if (previous.dir === 1) return { key: key2, dir: -1 };
@@ -4815,11 +5313,102 @@ var table_view_default = {
         () => filteredRowIds ? info.rows.filter((row) => filteredRowIds.has(row.id)) : info.rows,
         [filteredRowIds, info]
       );
+      const columnFilteredRows = useMemo(
+        () => filterTableRows(rowSource, columnFilters),
+        [rowSource, columnFilters]
+      );
       const sortedRows = useMemo(
-        () => sortTableRows(rowSource, sort.key, sort.dir),
-        [rowSource, sort]
+        () => sortTableRows(columnFilteredRows, sort.key, sort.dir),
+        [columnFilteredRows, sort]
       );
       const visible = sortedRows.slice(0, limit);
+      const hasColumnFilters = useMemo(
+        () => Object.keys(columnFilters).some((id) => typeof columnFilters[id] === "string" && columnFilters[id].trim().length > 0),
+        [columnFilters]
+      );
+      const setColumnFilter = (id, value) => {
+        setExportStatus(null);
+        setColumnFilters((previous) => {
+          if (!value) {
+            if (!Object.prototype.hasOwnProperty.call(previous, id)) return previous;
+            const next = Object.assign({}, previous);
+            delete next[id];
+            return next;
+          }
+          if (previous[id] === value) return previous;
+          return Object.assign({}, previous, { [id]: value });
+        });
+      };
+      const clearColumnFilters = () => {
+        setColumnFilters({});
+        setFilterOpenId(null);
+        setExportStatus(null);
+      };
+      const toggleLayoutPersistence = (event) => {
+        const next = !!(event && event.target && event.target.checked);
+        if (next) {
+          const saved = saveTableLayout(layoutId, {
+            order: effectiveOrder,
+            pinned: Array.from(pinned),
+            widths: customWidths
+          }, info.columns);
+          if (!saved) {
+            setLayoutError(true);
+            return;
+          }
+          setLayoutError(false);
+          setPersistLayout(true);
+          return;
+        }
+        removeTableLayout(layoutId);
+        setLayoutError(false);
+        setPersistLayout(false);
+      };
+      const exportTable = (mode) => {
+        let text2;
+        try {
+          text2 = serializeTableRows(sortedRows, displayColumns, exportFormat);
+        } catch (serializeError) {
+          setExportStatus({ ok: false, key: "tableExportFailed" });
+          return;
+        }
+        if (mode === "copy") {
+          const ok = core.copy(text2);
+          setExportStatus({ ok, key: ok ? "copied" : "tableExportFailed" });
+          return;
+        }
+        const extension = exportFormat === "tsv" ? "tsv" : "csv";
+        const mime = extension === "tsv" ? "text/tab-separated-values" : "text/csv";
+        const downloaded = tryTableDownload(tableFileBase() + "." + extension, text2, mime);
+        if (downloaded) {
+          setExportStatus({ ok: true, key: "tableExportDownloaded" });
+          return;
+        }
+        const copied = core.copy(text2);
+        setExportStatus({ ok: copied, key: copied ? "tableExportFallback" : "tableExportFailed" });
+      };
+      useEffect(() => {
+        if (!active) return void 0;
+        return registerViewData(tree, "table", () => ({
+          nodeId: node.id,
+          path: nodePath2(tree, node),
+          columns: displayColumns.map((column) => ({ id: column.id, label: column.label })),
+          rows: sortedRows.map((row) => row.value),
+          tableRows: sortedRows,
+          sort: sort.key ? { key: sort.key, dir: sort.dir } : null,
+          filtered: !!filteredRowIds || hasColumnFilters,
+          columnFiltered: hasColumnFilters
+        }));
+      }, [tree, node, active, sortedRows, displayColumns, sort, filteredRowIds, hasColumnFilters]);
+      useEffect(() => {
+        if (!persistLayout || resizingId || dragId) return;
+        const saved = saveTableLayout(layoutId, {
+          order: effectiveOrder,
+          pinned: Array.from(pinned),
+          widths: customWidths
+        }, info.columns);
+        setLayoutError(!saved);
+      }, [persistLayout, layoutId, effectiveOrder, pinned, customWidths, resizingId, dragId, info]);
       useEffect(() => {
         if (!resizingId) return void 0;
         const onMove = (event) => {
@@ -4970,25 +5559,100 @@ var table_view_default = {
         moveKey: moveColumnByKey,
         resizeStart: resizeColumnStart,
         resizeReset: resizeColumnReset,
-        resizeKey: resizeColumnByKey
+        resizeKey: resizeColumnByKey,
+        filterInputRef,
+        setFilter: setColumnFilter,
+        clearFilter: (id) => {
+          setColumnFilter(id, "");
+          const input = filterInputRef.current;
+          if (input && typeof input.focus === "function") input.focus();
+        },
+        toggleFilter: toggleFilterPopover,
+        closeFilter: () => closeFilterPopover(true)
       };
-      const head = h2(
+      const head = h3(
         "div",
         { className: C2 + "-table-head" },
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C2 + "-btn",
           onClick: onBack
         }, "← " + (nested ? t("tableBackLevel") : t("tableBack"))),
-        h2("span", { className: C2 + "-table-path", title: path }, path),
-        h2(
+        h3("span", { className: C2 + "-table-path", title: path }, path),
+        h3(
           "span",
           { className: C2 + "-table-meta" },
           info.rows.length + " " + t("tableRows") + " · " + info.columns.length + " " + t("tableCols")
         )
       );
-      const headRow = h2("tr", null, [
-        h2("th", {
+      const controls = h3(
+        "div",
+        { className: C2 + "-table-controls", "data-table-controls": "true" },
+        h3(
+          "label",
+          { className: C2 + "-table-persist", title: t("tablePersistHint") },
+          h3("input", {
+            type: "checkbox",
+            checked: persistLayout,
+            "data-table-persist-layout": "true",
+            "aria-label": t("tablePersistLayout"),
+            onChange: toggleLayoutPersistence
+          }),
+          h3("span", null, t("tablePersistLayout"))
+        ),
+        h3(
+          "div",
+          { className: C2 + "-table-export", "data-table-export": "true" },
+          h3("select", {
+            className: C2 + "-table-export-select",
+            value: exportFormat,
+            "data-table-export-format": "true",
+            "aria-label": t("tableExportFormat"),
+            title: t("tableExportFormat"),
+            onChange: (event) => {
+              setExportFormat(event && event.target && event.target.value === "tsv" ? "tsv" : "csv");
+              setExportStatus(null);
+            }
+          }, [
+            h3("option", { key: "csv", value: "csv" }, "CSV"),
+            h3("option", { key: "tsv", value: "tsv" }, "TSV")
+          ]),
+          h3("button", {
+            type: "button",
+            className: C2 + "-btn",
+            "data-table-export-copy": "true",
+            title: t("tableExportCopy") + " " + exportFormat.toUpperCase(),
+            onClick: () => exportTable("copy")
+          }, t("tableExportCopy") + " " + exportFormat.toUpperCase()),
+          h3("button", {
+            type: "button",
+            className: C2 + "-btn",
+            "data-table-export-download": "true",
+            title: t("tableExportDownload") + " " + exportFormat.toUpperCase(),
+            onClick: () => exportTable("download")
+          }, t("tableExportDownload") + " " + exportFormat.toUpperCase())
+        ),
+        hasColumnFilters ? h3("button", {
+          type: "button",
+          className: C2 + "-btn " + C2 + "-table-clear-filters",
+          "data-table-clear-filters": "true",
+          onClick: clearColumnFilters
+        }, t("tableClearFilters")) : null,
+        exportStatus ? h3("span", {
+          className: C2 + "-table-export-status",
+          "data-error": exportStatus.ok ? "false" : "true",
+          "data-table-export-status": "true",
+          role: exportStatus.ok ? "status" : "alert"
+        }, t(exportStatus.key)) : null,
+        layoutError ? h3("span", {
+          className: C2 + "-table-export-status",
+          "data-error": "true",
+          "data-layout-error": "true",
+          role: "alert"
+        }, t("tableStorageError")) : null
+      );
+      const headRow = h3("tr", null, [
+        h3("th", {
           key: "#",
           ref: (el) => setHeadRef("#", el),
           className: C2 + "-th " + C2 + "-th-idx" + (lastPinnedId === null ? " " + C2 + "-pin-edge" : ""),
@@ -4998,7 +5662,7 @@ var table_view_default = {
             minWidth: customWidths["#"] + "px",
             maxWidth: customWidths["#"] + "px"
           }
-        }, "#", h2("span", {
+        }, "#", h3("span", {
           role: "separator",
           className: C2 + "-th-resize",
           "data-col-resize": "#",
@@ -5013,7 +5677,7 @@ var table_view_default = {
           },
           onKeyDown: (event) => handlers.resizeKey(event, "#")
         })),
-        ...displayColumns.map((column) => tableHeadButton(
+        ...displayColumns.map((column, index) => tableHeadButton(
           column,
           sort,
           pinned.has(column.id),
@@ -5023,18 +5687,22 @@ var table_view_default = {
             dragging: dragId === column.id,
             drop: dropHint && dropHint.targetId === column.id ? dropHint.before ? "before" : "after" : null,
             resizing: resizingId === column.id,
-            width: customWidths[column.id] == null ? null : customWidths[column.id]
+            width: customWidths[column.id] == null ? null : customWidths[column.id],
+            filterValue: columnFilters[column.id] || "",
+            filterActive: typeof columnFilters[column.id] === "string" && columnFilters[column.id].trim().length > 0,
+            filterOpen: filterOpenId === column.id,
+            filterEnd: index === displayColumns.length - 1
           },
           t,
           handlers
         ))
       ]);
-      const bodyRows = visible.map((row) => h2("tr", {
+      const bodyRows = visible.map((row) => h3("tr", {
         key: row.id,
         className: C2 + "-tr",
         "data-row": "true"
       }, [
-        h2(
+        h3(
           "td",
           {
             key: "#",
@@ -5045,7 +5713,7 @@ var table_view_default = {
               maxWidth: customWidths["#"] + "px"
             }
           },
-          h2("button", {
+          h3("button", {
             type: "button",
             className: C2 + "-row-btn",
             title: t("copyRow"),
@@ -5066,10 +5734,10 @@ var table_view_default = {
             customWidth == null ? null : { width: customWidth + "px", minWidth: customWidth + "px", maxWidth: customWidth + "px" }
           ) : void 0;
           if (!cell) {
-            return h2(
+            return h3(
               "td",
               { key: column.id, className: cellClass, style: cellStyle },
-              h2("span", { className: C2 + "-table-empty" }, "—")
+              h3("span", { className: C2 + "-table-empty" }, "—")
             );
           }
           const container = isContainer2(cell);
@@ -5077,11 +5745,11 @@ var table_view_default = {
             const count = cell.kind === "array" ? cell.value.length : Object.keys(cell.value).length;
             const preview = containerPreview2(cell.value, cell.kind);
             const subtable = typeof onOpenChild === "function" && cachedIsObjectArray(tree, cell);
-            return h2("td", {
+            return h3("td", {
               key: column.id,
               className: cellClass,
               style: cellStyle
-            }, h2(
+            }, h3(
               "button",
               {
                 type: "button",
@@ -5099,49 +5767,53 @@ var table_view_default = {
                   setDetail({ node: cell, column: column.label, rowId: row.id });
                 }
               },
-              h2("span", { className: C2 + "-table-cell-kind" }, subtable ? "▦" : cell.kind === "array" ? "[…]" : "{…}"),
-              h2("span", { className: C2 + "-table-cell-count" }, count + " " + t(cell.kind === "array" ? "tableItems" : "tableFields")),
-              preview ? h2("span", { className: C2 + "-table-cell-preview" }, preview) : null
+              h3("span", { className: C2 + "-table-cell-kind" }, subtable ? "▦" : cell.kind === "array" ? "[…]" : "{…}"),
+              h3("span", { className: C2 + "-table-cell-count" }, count + " " + t(cell.kind === "array" ? "tableItems" : "tableFields")),
+              preview ? h3("span", { className: C2 + "-table-cell-preview" }, preview) : null
             ));
           }
-          return h2("td", {
+          return h3("td", {
             key: column.id,
             className: cellClass,
             style: cellStyle,
             title: tableCellTitle(cell)
-          }, h2("span", {
+          }, h3("span", {
             className: C2 + "-prim" + (container ? " " + C2 + "-table-container" : ""),
             "data-kind": cell.kind
           }, tableCellText(cell)));
         })
       ]));
-      if (!bodyRows.length && filteredRowIds) {
-        bodyRows.push(h2(
+      if (!bodyRows.length && (filteredRowIds || hasColumnFilters)) {
+        bodyRows.push(h3(
           "tr",
           { key: "__no_match", className: C2 + "-tr " + C2 + "-table-nomatch" },
-          h2(
+          h3(
             "td",
             { className: C2 + "-td", colSpan: displayColumns.length + 1, "data-table-no-match": "true" },
             t("noMatch")
           )
         ));
       }
-      const table = h2(
+      const table = h3(
         "div",
         { className: C2 + "-table-wrap", ref: tableWrapRef },
-        h2(
+        h3(
           "table",
           { className: C2 + "-table" },
-          h2("thead", null, headRow),
-          h2("tbody", null, bodyRows)
+          h3("thead", null, headRow),
+          h3("tbody", null, bodyRows)
         )
       );
-      const foot = h2(
+      const rowCounts = [visible.length];
+      if (columnFilteredRows.length !== rowSource.length) rowCounts.push(columnFilteredRows.length);
+      if (filteredRowIds) rowCounts.push(rowSource.length);
+      rowCounts.push(info.rows.length);
+      const foot = h3(
         "div",
         { className: C2 + "-table-foot" },
-        h2("span", null, visible.length + " / " + (filteredRowIds ? rowSource.length + " / " : "") + info.rows.length + " " + t("tableRows")),
-        info.truncated ? h2("span", { className: C2 + "-table-truncated", title: t("tableColumnsTruncated") }, t("tableColumnsTruncated")) : null,
-        sortedRows.length > visible.length ? h2("button", {
+        h3("span", null, rowCounts.join(" / ") + " " + t("tableRows")),
+        info.truncated ? h3("span", { className: C2 + "-table-truncated", title: t("tableColumnsTruncated") }, t("tableColumnsTruncated")) : null,
+        sortedRows.length > visible.length ? h3("button", {
           type: "button",
           className: C2 + "-btn",
           onClick: () => setLimit((value) => value + 200)
@@ -5149,14 +5821,14 @@ var table_view_default = {
       );
       const detailPath = detail ? nodePath2(tree, detail.node) : "";
       const detailPretty = detail ? JSON.stringify(detail.node.value, null, 2) : "";
-      const detailView = detail ? h2("div", {
+      const detailView = detail ? h3("div", {
         className: C2 + "-table-detail",
         role: "dialog",
         "aria-modal": "true",
         "aria-label": t("tableCellDetails"),
         "data-table-detail": "true",
         onClick: () => setDetail(null)
-      }, h2(
+      }, h3(
         "div",
         {
           className: C2 + "-detail-panel",
@@ -5164,19 +5836,19 @@ var table_view_default = {
             if (event && typeof event.stopPropagation === "function") event.stopPropagation();
           }
         },
-        h2(
+        h3(
           "div",
           { className: C2 + "-detail-head" },
-          h2(
+          h3(
             "div",
             { className: C2 + "-detail-title" },
-            h2("span", null, t("tableCellDetails") + " · " + detail.column),
-            h2("span", { className: C2 + "-detail-path", title: detailPath }, detailPath)
+            h3("span", null, t("tableCellDetails") + " · " + detail.column),
+            h3("span", { className: C2 + "-detail-path", title: detailPath }, detailPath)
           ),
-          h2(
+          h3(
             "div",
             { className: C2 + "-detail-actions" },
-            h2("button", {
+            h3("button", {
               type: "button",
               className: C2 + "-copy",
               title: t("copyJson"),
@@ -5185,7 +5857,7 @@ var table_view_default = {
                 if (core.copy(detailPretty)) setCopiedDetail(true);
               }
             }, copiedDetail ? t("copied") : t("copyJson")),
-            onReveal ? h2("button", {
+            onReveal ? h3("button", {
               type: "button",
               className: C2 + "-copy",
               title: t("locateTree"),
@@ -5196,7 +5868,7 @@ var table_view_default = {
                 onReveal(id);
               }
             }, t("locateTree")) : null,
-            h2("button", {
+            h3("button", {
               type: "button",
               className: C2 + "-copy",
               title: t("close"),
@@ -5206,12 +5878,13 @@ var table_view_default = {
             }, "×")
           )
         ),
-        h2("pre", { className: C2 + "-detail-json" }, highlightJson(detailPretty))
+        h3("pre", { className: C2 + "-detail-json" }, highlightJson(detailPretty))
       )) : null;
-      return h2(
+      return h3(
         "div",
         { className: C2 + "-table-panel", "data-table": "true" },
         head,
+        controls,
         table,
         foot,
         detailView
@@ -5227,7 +5900,7 @@ var table_view_default = {
     }
     function TableRowButton({ core: core2, node, t }) {
       const label = (t || core2.translate)("viewTable");
-      return h2("button", {
+      return h3("button", {
         type: "button",
         className: C2 + "-table-rowbtn",
         title: label,
@@ -5260,20 +5933,21 @@ var table_view_default = {
         onExit();
         if (path) core2.selectPath(path);
       };
-      return h2("div", { className: C2 + "-table-stack" }, chain.map((id, index) => {
+      return h3("div", { className: C2 + "-table-stack" }, chain.map((id, index) => {
         const node = tree.nodes[id];
         if (!node || !cachedIsObjectArray(tree, node)) return null;
         const active = index === chain.length - 1;
-        return h2("div", {
+        return h3("div", {
           key: id + ":" + index,
           className: C2 + "-table-pane",
           "data-active": active ? "true" : "false",
           "aria-hidden": active ? void 0 : "true"
-        }, h2(TableView, {
+        }, h3(TableView, {
           tree,
           node,
           t,
           filterMatches,
+          active,
           nested: index > 0,
           onBack: () => {
             if (index === 0) onExit();
@@ -5300,6 +5974,16 @@ var table_view_default = {
 .${C2}-table-head{flex:none;display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);min-width:0}
 .${C2}-table-path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-label-secondary);font-size:11px}
 .${C2}-table-meta{flex:none;color:var(--jt-label-tertiary);font-size:10.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.${C2}-table-controls{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 10px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);color:var(--jt-label-secondary);font-size:11px;min-width:0}
+.${C2}-table-controls .${C2}-btn{height:22px;padding:0 8px;font-size:11px}
+.${C2}-table-controls .${C2}-btn:disabled{opacity:.45;cursor:default}
+.${C2}-table-controls .${C2}-table-clear-filters{flex:none}
+.${C2}-table-persist{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer;user-select:none}
+.${C2}-table-persist input{margin:0;accent-color:var(--jt-brand-primary)}
+.${C2}-table-export{display:inline-flex;align-items:center;gap:4px}
+.${C2}-table-export-select{height:22px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:inherit;font:inherit;font-size:11px;padding:0 4px}
+.${C2}-table-export-status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.${C2}-table-export-status[data-error="true"]{color:var(--jt-state-error-primary)}
 .${C2}-table-wrap{flex:1 1 auto;min-height:0;overflow:auto}
 .${C2}-table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:12px}
 .${C2}-th{position:sticky;top:0;z-index:2;background:var(--jt-bg-layer-1);border-bottom:1px solid var(--jt-border-l1);padding:0;white-space:nowrap}
@@ -5311,7 +5995,13 @@ var table_view_default = {
 .${C2}-th-btn:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
 .${C2}-sort{color:var(--jt-brand-primary);font-size:9px}
 .${C2}-th-tools{flex:none;display:flex;align-items:center;padding-right:4px;opacity:.55}
+.${C2}-th-tools-active{opacity:1}
 .${C2}-th:hover .${C2}-th-tools,.${C2}-th:focus-within .${C2}-th-tools{opacity:1}
+.${C2}-th-filter-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:20px;height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;line-height:1;cursor:pointer}
+.${C2}-th-filter-btn:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C2}-th-filter-btn:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-th-filter-btn[data-active="true"]{color:var(--jt-brand-primary)}
+.${C2}-th-filter-btn[data-active="true"]::after{content:'';position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:var(--jt-brand-primary)}
 .${C2}-th-pin-btn,.${C2}-th-grip{display:inline-flex;align-items:center;justify-content:center;width:20px;height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:10px;line-height:1;cursor:pointer}
 .${C2}-th-pin-btn:hover,.${C2}-th-grip:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
 .${C2}-th-pin-btn:focus-visible,.${C2}-th-grip:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
@@ -5322,6 +6012,14 @@ var table_view_default = {
 .${C2}-th-resize::after{content:'';position:absolute;top:5px;bottom:5px;left:3px;width:1px;background:transparent;transition:background-color .12s ease}
 .${C2}-th:hover .${C2}-th-resize::after,.${C2}-th-resize:hover::after,.${C2}-th-resizing .${C2}-th-resize::after{background:var(--jt-brand-primary)}
 .${C2}-th-resizing{cursor:col-resize;user-select:none}
+.${C2}-filter-pop{position:absolute;top:calc(100% + 2px);left:0;z-index:8;display:flex;align-items:center;gap:4px;box-sizing:border-box;width:max-content;min-width:170px;max-width:260px;padding:6px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);box-shadow:0 4px 14px rgba(0,0,0,.16);white-space:nowrap}
+.${C2}-filter-pop-end{left:auto;right:0}
+.${C2}-filter-pop-input{box-sizing:border-box;flex:1 1 auto;width:160px;min-width:110px;height:24px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;padding:2px 6px}
+.${C2}-filter-pop-input::placeholder{color:var(--jt-label-tertiary);opacity:.8}
+.${C2}-filter-pop-input:focus{outline:2px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-filter-pop-clear{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:14px;line-height:1;cursor:pointer}
+.${C2}-filter-pop-clear:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C2}-filter-pop-clear:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
 .${C2}-table-nomatch .${C2}-td{text-align:center;color:var(--jt-label-tertiary);padding:18px 10px}
 .${C2}-th-dragging{opacity:.45}
 .${C2}-th-drop-before::before,.${C2}-th-drop-after::before{content:'';position:absolute;top:2px;bottom:2px;width:2px;z-index:5;background:var(--jt-brand-primary);pointer-events:none}
@@ -5360,10 +6058,12 @@ var table_view_default = {
     core.styles.add(featureCss2(C2));
     const stopMode = core.viewModes.add({
       id: "table",
+      order: 20,
       label: (context) => context.t("viewTable"),
       title: (context) => context.t("viewTable"),
       icon: () => tableGlyph(),
       available: () => !!pluginTableCandidate(core),
+      unavailableReason: (context) => context.t("tableUnavailable"),
       enter: () => {
         const candidate = pluginTableCandidate(core);
         if (!candidate) return;
@@ -5373,7 +6073,7 @@ var table_view_default = {
           if (tree) core.selectPath(nodePath2(tree, candidate));
         }
       },
-      render: (context) => h2(TableViewMode, {
+      render: (context) => h3(TableViewMode, {
         tree: context.tree,
         core,
         t: context.t,
@@ -5387,7 +6087,7 @@ var table_view_default = {
         const tree = currentCore.getTree();
         return !!tree && !!node && cachedIsObjectArray(tree, node);
       },
-      render: (context) => h2(TableRowButton, {
+      render: (context) => h3(TableRowButton, {
         core,
         node: context.node,
         t: context.t
@@ -5406,13 +6106,265 @@ var table_view_default = {
   }
 };
 
+// src/client/result-kit.js
+var import_react = __toESM(require("react"), 1);
+var h = import_react.default.createElement;
+function paneTitle(entry, context) {
+  const value = typeof entry.title === "function" ? entry.title(context) : entry.title;
+  if (typeof value === "string" && value) return value;
+  if (typeof entry.label === "string" && entry.label) return entry.label;
+  return entry.id || "";
+}
+function ResultPanel(props) {
+  const C2 = props.classNamePrefix || "json-tree-kit";
+  const {
+    id,
+    title,
+    icon,
+    summary,
+    actions,
+    toolbar,
+    children,
+    empty,
+    emptyText,
+    status,
+    statusError,
+    statusAttrs,
+    onClose,
+    closeAttrs,
+    className,
+    bodyClassName,
+    panelAttrs,
+    bodyAttrs,
+    bodyRef
+  } = props;
+  const rootAttrs = Object.assign({
+    className: C2 + "-resultpanel" + (className ? " " + className : ""),
+    "data-result-panel": id || "true",
+    "data-json-tree-result": id || "true",
+    "aria-label": typeof title === "string" ? title : void 0
+  }, panelAttrs || {});
+  const summaryList = Array.isArray(summary) ? summary : summary != null ? [summary] : [];
+  const actionList = Array.isArray(actions) ? actions : actions != null ? [actions] : [];
+  const closeProps = Object.assign({
+    type: "button",
+    className: C2 + "-resultclose",
+    "data-result-close": "true",
+    title: "Close",
+    "aria-label": "Close",
+    onClick: onClose
+  }, closeAttrs || {});
+  const hasHeader = title != null || icon != null || summaryList.length > 0 || actionList.length > 0 || onClose;
+  const hasFooter = status !== void 0;
+  return h(
+    "section",
+    rootAttrs,
+    hasHeader ? h(
+      "div",
+      { className: C2 + "-resulthead" },
+      icon != null ? h("span", { className: C2 + "-resultbadge", "aria-hidden": "true" }, icon) : null,
+      title != null ? h("span", { className: C2 + "-resulttitle" }, title) : null,
+      summaryList.length > 0 ? h("span", { className: C2 + "-resultsummary" }, summaryList) : null,
+      h("span", { className: C2 + "-resultspacer" }),
+      actionList.length > 0 ? h("span", { className: C2 + "-resultactions" }, actionList) : null,
+      onClose ? h("button", closeProps, "×") : null
+    ) : null,
+    toolbar != null ? h("div", { className: C2 + "-resultbar" }, toolbar) : null,
+    h("div", {
+      className: C2 + "-resultbody" + (bodyClassName ? " " + bodyClassName : ""),
+      "data-result-body": "true",
+      ref: bodyRef,
+      ...bodyAttrs || {}
+    }, empty ? h("div", { className: C2 + "-resultempty", "data-result-empty": "true" }, emptyText) : children),
+    hasFooter ? h(
+      "div",
+      { className: C2 + "-resultfoot" },
+      h("span", Object.assign({
+        className: C2 + "-resultstatus",
+        role: "status",
+        "aria-live": "polite",
+        "data-error": statusError ? "true" : "false"
+      }, statusAttrs || {}), status)
+    ) : null
+  );
+}
+function ResultPane(props) {
+  const { C: C2, entry, context, active, uid } = props;
+  const paneContext = Object.assign({}, context, { core: entry.core, panel: true, resultActive: active });
+  let content = null;
+  if (typeof entry.render === "function") {
+    try {
+      content = entry.render(paneContext);
+    } catch (error) {
+      if (context && typeof context.onError === "function") context.onError(entry.owner || "page", error);
+    }
+  }
+  return h("div", {
+    className: C2 + "-resultpane",
+    role: "tabpanel",
+    id: C2 + "-result-pane-" + uid + "-" + entry.id,
+    "aria-labelledby": C2 + "-result-tab-" + uid + "-" + entry.id,
+    hidden: !active,
+    "data-result-pane": entry.id,
+    "data-active": active ? "true" : "false"
+  }, content);
+}
+function ResultDock(props) {
+  const C2 = props.classNamePrefix || "json-tree-kit";
+  const { controller, entries, context, t } = props;
+  const translate = typeof t === "function" ? t : (key2) => key2;
+  const state = import_react.default.useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
+  const dockRef = import_react.default.useRef(null);
+  const mountedRef = import_react.default.useRef(/* @__PURE__ */ new Set());
+  const uid = typeof import_react.default.useId === "function" ? import_react.default.useId() : "0";
+  const list = Array.isArray(entries) ? entries : [];
+  const ids = list.map((entry) => entry.id);
+  const idsKey = ids.join("\0");
+  const existing = state.activeId && list.some((entry) => entry.id === state.activeId) ? state.activeId : null;
+  const fallback = list.find((entry) => entry.default === true) || list[0] || null;
+  const activeId = existing || (fallback ? fallback.id : null);
+  const collapsed = state.collapsed || !activeId;
+  import_react.default.useEffect(() => {
+    if (typeof controller.reconcile === "function") controller.reconcile(ids);
+  }, [idsKey, controller]);
+  if (list.length === 0) return null;
+  if (activeId) mountedRef.current.add(activeId);
+  const toggleCollapsed = () => {
+    if (!state.activeId && activeId) controller.activate(activeId);
+    else controller.toggle();
+  };
+  const onResizeStart = (event) => {
+    if (event.button != null && event.button !== 0) return;
+    const dock = dockRef.current;
+    if (!dock) return;
+    if (typeof event.preventDefault === "function") event.preventDefault();
+    const startY = event.clientY;
+    let startHeight = dock.getBoundingClientRect ? dock.getBoundingClientRect().height : 0;
+    if (!startHeight) startHeight = dock.clientHeight || state.height || 220;
+    const root = dock.parentElement;
+    const maxHeight = root && root.clientHeight ? Math.max(120, root.clientHeight - 120) : 900;
+    const move = (moveEvent) => {
+      const next = startHeight + (startY - moveEvent.clientY);
+      controller.setHeight(Math.max(96, Math.min(maxHeight, next)));
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+  };
+  const onResizeKey = (event) => {
+    const key2 = event.key;
+    if (key2 !== "ArrowUp" && key2 !== "ArrowDown" && key2 !== "Home" && key2 !== "End") return;
+    if (typeof event.preventDefault === "function") event.preventDefault();
+    if (collapsed) {
+      if (key2 === "ArrowUp" || key2 === "Home" || key2 === "End") controller.expand();
+      return;
+    }
+    const dock = dockRef.current;
+    const current = dock && (dock.clientHeight || dock.getBoundingClientRect && dock.getBoundingClientRect().height) || state.height || 220;
+    if (key2 === "ArrowUp") controller.setHeight(current + 24);
+    else if (key2 === "ArrowDown") controller.setHeight(current <= 120 ? 96 : current - 24);
+    else if (key2 === "Home") controller.setHeight(96);
+    else if (key2 === "End") controller.setHeight(900);
+  };
+  const onTabKeyDown = (event, index) => {
+    let next = -1;
+    if (event.key === "ArrowRight") next = (index + 1) % list.length;
+    else if (event.key === "ArrowLeft") next = (index - 1 + list.length) % list.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = list.length - 1;
+    if (next < 0) return;
+    if (typeof event.preventDefault === "function") event.preventDefault();
+    controller.activate(list[next].id);
+    const bar = event.currentTarget && event.currentTarget.parentElement;
+    const buttons = bar ? bar.querySelectorAll('[role="tab"]') : [];
+    if (buttons[next] && typeof buttons[next].focus === "function") buttons[next].focus();
+  };
+  const tabs = list.map((entry, index) => {
+    const title = paneTitle(entry, Object.assign({}, context, { core: entry.core }));
+    const selected = entry.id === activeId;
+    return h("button", {
+      key: entry.id,
+      type: "button",
+      role: "tab",
+      id: C2 + "-result-tab-" + uid + "-" + entry.id,
+      className: C2 + "-resulttab",
+      "aria-selected": selected ? "true" : "false",
+      "aria-controls": C2 + "-result-pane-" + uid + "-" + entry.id,
+      tabIndex: selected ? 0 : -1,
+      "data-result-tab": entry.id,
+      title,
+      onClick: () => {
+        if (selected && collapsed) controller.expand();
+        else controller.activate(entry.id);
+      },
+      onKeyDown: (event) => onTabKeyDown(event, index)
+    }, title);
+  });
+  const panes = list.filter((entry) => mountedRef.current.has(entry.id)).map((entry) => h(ResultPane, {
+    key: entry.id,
+    C: C2,
+    entry,
+    context,
+    active: entry.id === activeId && !collapsed,
+    uid
+  }));
+  const style = !collapsed && state.height != null ? { height: state.height + "px" } : void 0;
+  return h(
+    "section",
+    {
+      ref: dockRef,
+      className: C2 + "-resultdock",
+      role: "region",
+      "aria-label": translate("resultDock"),
+      "data-result-dock": "true",
+      "data-active-result": activeId || "",
+      "data-collapsed": collapsed ? "true" : "false",
+      style
+    },
+    h("div", {
+      className: C2 + "-resultdockresizer",
+      role: "separator",
+      "aria-orientation": "horizontal",
+      "aria-label": translate("resultResize"),
+      "aria-valuenow": Math.round(state.height || 220),
+      tabIndex: 0,
+      title: translate("resultResize"),
+      "data-result-resizer": "true",
+      onPointerDown: onResizeStart,
+      onDoubleClick: () => controller.setHeight(null),
+      onKeyDown: onResizeKey
+    }),
+    h(
+      "div",
+      { className: C2 + "-resultdockbar" },
+      h("div", { className: C2 + "-resulttabs", role: "tablist", "aria-label": translate("resultDock") }, tabs),
+      h("span", { className: C2 + "-resultspacer" }),
+      h("button", {
+        type: "button",
+        className: C2 + "-resulttoggle",
+        "data-result-toggle": "true",
+        "aria-expanded": collapsed ? "false" : "true",
+        title: translate(collapsed ? "resultExpand" : "resultCollapse"),
+        "aria-label": translate(collapsed ? "resultExpand" : "resultCollapse"),
+        onClick: toggleCollapsed
+      }, collapsed ? "▴" : "▾")
+    ),
+    panes.length > 0 ? panes : null
+  );
+}
+
 // plugins/search.js
 var search_default = {
   id: "search",
   title: { zh: "搜索筛选", en: "Search & filter" },
   description: { zh: "按关键词搜索键、值或路径，并在树中高亮、定位匹配结果", en: "Search keys, values or paths and highlight or jump to matches in the tree" },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
     const { useState, useEffect, useRef } = core.React;
     function isContainer3(node) {
@@ -5663,6 +6615,8 @@ var search_default = {
     function SearchToolbar({ core: core2, controller: controller2 }) {
       const state = usePluginStore(controller2);
       const inputRef = useRef(null);
+      const rootRef = useRef(null);
+      const [optionsOpen, setOptionsOpen] = useState(false);
       const envTree = core2.getTree();
       const envKey = core2.getStorageKey();
       const timerRef = useRef(null);
@@ -5683,6 +6637,21 @@ var search_default = {
         });
         return () => controller2.setFocus(null);
       }, [controller2]);
+      useEffect(() => {
+        if (!optionsOpen) return void 0;
+        const onPointer = (event) => {
+          if (rootRef.current && !rootRef.current.contains(event.target)) setOptionsOpen(false);
+        };
+        const onKey = (event) => {
+          if (event.key === "Escape") setOptionsOpen(false);
+        };
+        document.addEventListener("mousedown", onPointer);
+        document.addEventListener("keydown", onKey);
+        return () => {
+          document.removeEventListener("mousedown", onPointer);
+          document.removeEventListener("keydown", onKey);
+        };
+      }, [optionsOpen]);
       const change = (value, immediate) => {
         controller2.setQueryInput(value);
         flushPending();
@@ -5697,10 +6666,10 @@ var search_default = {
           core2.scrollToTop();
         }, 140);
       };
-      return h2(
+      return h3(
         "div",
-        { className: C2 + "-search" },
-        h2("input", {
+        { className: C2 + "-search", ref: rootRef },
+        h3("input", {
           ref: inputRef,
           "data-json-tree-search": "true",
           value: state.query,
@@ -5720,70 +6689,122 @@ var search_default = {
             }
           }
         }),
-        h2("button", {
-          type: "button",
-          className: C2 + "-toggle",
-          title: core2.translate("matchCase"),
-          "aria-label": core2.translate("matchCase"),
-          "aria-pressed": state.caseSensitive ? "true" : "false",
-          "data-active": state.caseSensitive ? "true" : "false",
-          onClick: () => {
-            flushPending();
-            controller2.update({ caseSensitive: !state.caseSensitive });
-          }
-        }, "Aa"),
-        h2("button", {
-          type: "button",
-          className: C2 + "-toggle",
-          title: core2.translate("useRegex"),
-          "aria-label": core2.translate("useRegex"),
-          "aria-pressed": state.useRegex ? "true" : "false",
-          "data-active": state.useRegex ? "true" : "false",
-          onClick: () => {
-            flushPending();
-            controller2.update({ useRegex: !state.useRegex });
-          }
-        }, ".*"),
-        h2(
-          "select",
-          {
-            className: C2 + "-scope",
-            value: state.scope,
-            title: core2.translate("scope"),
-            "aria-label": core2.translate("scope"),
-            onChange: (event) => {
-              flushPending();
-              controller2.update({ scope: event.target.value });
-            }
-          },
-          h2("option", { value: "all" }, core2.translate("scopeAll")),
-          h2("option", { value: "keys" }, core2.translate("scopeKeys")),
-          h2("option", { value: "values" }, core2.translate("scopeValues")),
-          h2("option", { value: "path" }, core2.translate("scopePath"))
-        ),
-        state.matchIds.length > 0 ? h2("span", { className: C2 + "-count" }, Math.min(state.activeIndex, state.matchIds.length - 1) + 1 + "/" + state.matchIds.length) : null,
-        state.query ? h2("button", {
+        state.matchIds.length > 0 ? h3("span", { className: C2 + "-count" }, Math.min(state.activeIndex, state.matchIds.length - 1) + 1 + "/" + state.matchIds.length) : null,
+        state.query ? h3("button", {
           type: "button",
           className: C2 + "-clear",
           "aria-label": "clear",
           onClick: () => change("", true)
-        }, "×") : null
+        }, "×") : null,
+        h3("button", {
+          type: "button",
+          className: C2 + "-searchoptionsbtn",
+          title: core2.translate("searchOptions"),
+          "aria-label": core2.translate("searchOptions"),
+          "aria-haspopup": "dialog",
+          "aria-expanded": optionsOpen ? "true" : "false",
+          "data-active": optionsOpen || state.caseSensitive || state.useRegex || state.scope !== "all" ? "true" : "false",
+          "data-search-options": "true",
+          onClick: () => setOptionsOpen((value) => !value)
+        }, h3(
+          "svg",
+          { width: 12, height: 12, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
+          h3("path", { d: "M2.5 4h11M2.5 8h11M2.5 12h11", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round" }),
+          h3("circle", { cx: 6, cy: 4, r: 1.6, fill: "var(--jt-bg-base)", stroke: "currentColor", strokeWidth: 1.2 }),
+          h3("circle", { cx: 10.5, cy: 8, r: 1.6, fill: "var(--jt-bg-base)", stroke: "currentColor", strokeWidth: 1.2 }),
+          h3("circle", { cx: 5.5, cy: 12, r: 1.6, fill: "var(--jt-bg-base)", stroke: "currentColor", strokeWidth: 1.2 })
+        )),
+        optionsOpen ? h3(
+          "div",
+          {
+            className: C2 + "-searchoptions",
+            "data-search-options-panel": "true",
+            role: "dialog",
+            "aria-label": core2.translate("searchOptions")
+          },
+          h3("button", {
+            type: "button",
+            className: C2 + "-toggle",
+            title: core2.translate("matchCase"),
+            "aria-label": core2.translate("matchCase"),
+            "aria-pressed": state.caseSensitive ? "true" : "false",
+            "data-active": state.caseSensitive ? "true" : "false",
+            onClick: () => {
+              flushPending();
+              controller2.update({ caseSensitive: !state.caseSensitive });
+            }
+          }, "Aa"),
+          h3("button", {
+            type: "button",
+            className: C2 + "-toggle",
+            title: core2.translate("useRegex"),
+            "aria-label": core2.translate("useRegex"),
+            "aria-pressed": state.useRegex ? "true" : "false",
+            "data-active": state.useRegex ? "true" : "false",
+            onClick: () => {
+              flushPending();
+              controller2.update({ useRegex: !state.useRegex });
+            }
+          }, ".*"),
+          h3(
+            "select",
+            {
+              className: C2 + "-scope",
+              value: state.scope,
+              title: core2.translate("scope"),
+              "aria-label": core2.translate("scope"),
+              onChange: (event) => {
+                flushPending();
+                controller2.update({ scope: event.target.value });
+              }
+            },
+            h3("option", { value: "all" }, core2.translate("scopeAll")),
+            h3("option", { value: "keys" }, core2.translate("scopeKeys")),
+            h3("option", { value: "values" }, core2.translate("scopeValues")),
+            h3("option", { value: "path" }, core2.translate("scopePath"))
+          )
+        ) : null
       );
     }
     function SearchResultsPanel({ core: core2, controller: controller2 }) {
       const state = usePluginStore(controller2);
-      if (!state.needle) return null;
-      if (!state.error && state.resultRows.length === 0) return null;
-      return h2(
-        "div",
-        { className: C2 + "-results" },
-        state.error ? h2("div", { className: C2 + "-empty" }, core2.translate("regexInvalid")) : [
-          h2(
-            "div",
-            { key: "head", className: C2 + "-results-head" },
-            (state.matches ? state.matches.size : state.resultRows.length) + " " + core2.translate("results")
-          ),
-          state.resultRows.map((item) => h2(
+      const title = core2.translate("searchResults");
+      const className = C2 + "-searchresultpanel";
+      const panelAttrs = { "data-json-tree-search-results": "true" };
+      if (!state.needle) {
+        return h3(ResultPanel, {
+          id: "search",
+          title,
+          className,
+          panelAttrs: Object.assign({}, panelAttrs, { "data-search-empty": "true" }),
+          empty: true,
+          emptyText: core2.translate("searchEmpty")
+        });
+      }
+      if (state.error) {
+        return h3(ResultPanel, {
+          id: "search",
+          title,
+          className,
+          panelAttrs: Object.assign({}, panelAttrs, { "data-search-error": "true" }),
+          empty: true,
+          emptyText: core2.translate("regexInvalid")
+        });
+      }
+      const count = state.matches ? state.matches.size : state.resultRows.length;
+      return h3(
+        ResultPanel,
+        {
+          id: "search",
+          title,
+          summary: h3("span", { key: "count", "data-search-result-count": "true" }, count + " " + core2.translate("results")),
+          className,
+          panelAttrs
+        },
+        state.resultRows.length === 0 ? h3("div", { className: C2 + "-searchmsg", "data-search-no-match": "true" }, core2.translate("noMatch")) : h3(
+          "div",
+          { className: C2 + "-results" },
+          state.resultRows.map((item) => h3(
             "button",
             {
               key: item.id,
@@ -5795,15 +6816,15 @@ var search_default = {
                 core2.selectPath(item.path);
               }
             },
-            h2("span", { className: C2 + "-result-path" }, item.path),
-            h2("span", { className: C2 + "-result-val" }, item.value)
+            h3("span", { className: C2 + "-result-path" }, item.path),
+            h3("span", { className: C2 + "-result-val" }, item.value)
           ))
-        ]
+        )
       );
     }
     function featureCss2(prefix) {
       return `
-.${C2}-search{display:flex;align-items:center;gap:4px;flex:1 1 140px;min-width:120px;max-width:260px;height:24px;padding:0 6px 0 8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base)}
+.${C2}-search{position:relative;display:flex;align-items:center;gap:4px;flex:1 1 140px;min-width:0;max-width:260px;height:24px;padding:0 4px 0 8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base)}
 .${C2}-search:focus-within{border-color:var(--jt-brand-primary)}
 .${C2}-search input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:12px}
 .${C2}-search input::placeholder{color:var(--jt-state-idle-primary)}
@@ -5816,13 +6837,17 @@ var search_default = {
 .${C2}-toggle[data-active="true"]{color:var(--jt-label-primary);background:var(--jt-interactive-bg-active);border-color:var(--jt-border-l1)}
 .${C2}-clear{flex:none;border:0;background:transparent;color:var(--jt-label-secondary);cursor:pointer;padding:0 2px;font-size:14px;line-height:1;border-radius:4px}
 .${C2}-clear:hover{color:var(--jt-label-primary)}
-.${C2}-results{flex:none;max-height:180px;overflow:auto;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);padding:4px 6px}
-.${C2}-results-head{position:sticky;top:-4px;display:flex;align-items:center;gap:6px;padding:3px 6px;margin:0 -2px 2px;background:var(--jt-bg-layer-1);color:var(--jt-label-secondary);font-size:10.5px}
+.${C2}-searchoptionsbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:20px;padding:0;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--jt-label-secondary);cursor:pointer}
+.${C2}-searchoptionsbtn:hover{background:var(--jt-bg-layer-2);color:var(--jt-label-primary)}
+.${C2}-searchoptionsbtn[data-active="true"]{color:var(--jt-brand-primary);background:var(--jt-interactive-bg-active);border-color:var(--jt-border-l1)}
+.${C2}-searchoptions{position:absolute;top:calc(100% + 6px);right:0;z-index:45;display:flex;align-items:center;gap:4px;padding:6px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);white-space:nowrap}
+.${C2}-results{display:flex;flex-direction:column;gap:1px;min-width:0}
 .${C2}-result{display:flex;align-items:baseline;gap:8px;width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:11px;padding:2px 6px;border-radius:4px;cursor:pointer;text-align:left}
 .${C2}-result:hover{background:var(--jt-bg-layer-2)}
 .${C2}-result[data-active="true"]{background:var(--jt-interactive-bg-active)}
 .${C2}-result-path{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-brand-primary)}
 .${C2}-result-val{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-label-secondary)}
+.${C2}-searchmsg{color:var(--jt-label-secondary);font-size:11px;line-height:1.5;padding:4px 2px}
 .${C2}-count{flex:none;padding:0 4px;color:var(--jt-label-secondary);font-size:11px;font-variant-numeric:tabular-nums}
 `;
     }
@@ -5844,23 +6869,52 @@ var search_default = {
     });
     const stopToolbar = core.toolbar.add({
       id: "search-box",
-      render: () => h2(SearchToolbar, { core, controller })
+      group: "find",
+      order: 10,
+      collapsible: false,
+      render: () => h3(SearchToolbar, { core, controller })
     });
-    const stopPanel = core.panels.add({
-      id: "search-results",
-      render: () => h2(SearchResultsPanel, { core, controller })
+    const stopResults = core.results.add({
+      id: "search",
+      order: 40,
+      title: () => core.translate("searchResults"),
+      render: () => h3(SearchResultsPanel, { core, controller })
     });
+    let wasShowingResults = false;
+    const syncResultsActivation = () => {
+      const state = controller.getState();
+      const showing = !!state.needle && (state.error || state.resultRows.length > 0);
+      const becameVisible = showing && !wasShowingResults;
+      wasShowingResults = showing;
+      if (!becameVisible) return;
+      const dock = core.results;
+      if (!dock || typeof dock.getState !== "function" || typeof dock.activate !== "function") return;
+      const before = dock.getState();
+      if (!before || before.activeId === "search") return;
+      const entries = typeof dock.getEntries === "function" ? dock.getEntries() || [] : [];
+      const activeEntry = before.activeId ? entries.find((entry) => entry.id === before.activeId) : null;
+      if (before.activeId && !(activeEntry && activeEntry.default === true)) return;
+      const collapsedBefore = !!before.collapsed;
+      dock.activate("search");
+      if (collapsedBefore) dock.collapse();
+    };
+    const stopResultsSync = controller.subscribe(syncResultsActivation);
+    syncResultsActivation();
     return () => {
+      try {
+        stopResultsSync();
+      } catch (error) {
+      }
+      try {
+        stopResults();
+      } catch (error) {
+      }
       try {
         stopSearchFocus();
       } catch (error) {
       }
       try {
         stopToolbar();
-      } catch (error) {
-      }
-      try {
-        stopPanel();
       } catch (error) {
       }
       controller.destroy();
@@ -5874,17 +6928,17 @@ var copy_value_default = {
   title: { zh: "复制值", en: "Copy value" },
   description: { zh: "复制选中节点对应的 JSON 值", en: "Copy the JSON value of the selected node" },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
     const { useState, useEffect, useRef } = core.React;
     function isContainer3(node) {
       return node.kind === "object" || node.kind === "array";
     }
     function copyGlyph() {
-      return h2(
+      return h3(
         "svg",
         { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
-        h2("rect", {
+        h3("rect", {
           x: 4.2,
           y: 4.2,
           width: 6,
@@ -5893,7 +6947,7 @@ var copy_value_default = {
           stroke: "currentColor",
           strokeWidth: 1.2
         }),
-        h2("path", {
+        h3("path", {
           d: "M7.8 4.2V3.4A1.4 1.4 0 0 0 6.4 2H3.4A1.4 1.4 0 0 0 2 3.4v3A1.4 1.4 0 0 0 3.4 7.8h.8",
           stroke: "currentColor",
           strokeWidth: 1.2,
@@ -5902,10 +6956,10 @@ var copy_value_default = {
       );
     }
     function checkGlyph() {
-      return h2(
+      return h3(
         "svg",
         { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
-        h2("path", {
+        h3("path", {
           d: "M2.5 6.4 5 8.9 9.5 3.4",
           stroke: "currentColor",
           strokeWidth: 1.5,
@@ -5921,7 +6975,7 @@ var copy_value_default = {
         if (timerRef.current) clearTimeout(timerRef.current);
       }, []);
       const label = (t || core2.translate)("copyValue");
-      return h2("button", {
+      return h3("button", {
         type: "button",
         className: C2 + "-copyv",
         title: label,
@@ -5949,7 +7003,7 @@ var copy_value_default = {
     core.styles.add(featureCss2(C2));
     const stopRow = core.rowActions.add({
       id: "copy-value",
-      render: (context) => h2(CopyRowValueButton, { core, node: context.node, t: context.t })
+      render: (context) => h3(CopyRowValueButton, { core, node: context.node, t: context.t })
     });
     return () => {
       try {
@@ -5966,7 +7020,7 @@ var copy_path_default = {
   title: { zh: "复制路径", en: "Copy path" },
   description: { zh: "复制选中节点的 JSON 路径", en: "Copy the JSON path of the selected node" },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
     const { useState, useEffect } = core.React;
     function CopyPathButton({ core: core2 }) {
@@ -5976,7 +7030,7 @@ var copy_path_default = {
         const timer = setTimeout(() => setCopied(false), 1400);
         return () => clearTimeout(timer);
       }, [copied]);
-      return h2("button", {
+      return h3("button", {
         type: "button",
         className: C2 + "-copy",
         onClick: () => {
@@ -5987,7 +7041,7 @@ var copy_path_default = {
     return core.footer.add({
       id: "copy-path",
       when: () => !!core.getSelectedNode(),
-      render: () => h2(CopyPathButton, { core })
+      render: () => h3(CopyPathButton, { core })
     });
   }
 };
@@ -5998,10 +7052,10 @@ var locate_source_default = {
   title: { zh: "定位源码", en: "Locate in source" },
   description: { zh: "在源码编辑器中跳转到选中节点所在的行和列", en: "Jump to the selected node line and column in the source editor" },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
     function LocateSourceButton({ core: core2 }) {
-      return h2("button", {
+      return h3("button", {
         type: "button",
         className: C2 + "-copy",
         title: core2.translate("locateSource"),
@@ -6013,7 +7067,7 @@ var locate_source_default = {
     return core.footer.add({
       id: "locate-source",
       when: () => !!core.getSelectedNode() && core.canLocateSource(),
-      render: () => h2(LocateSourceButton, { core })
+      render: () => h3(LocateSourceButton, { core })
     });
   }
 };
@@ -6047,10 +7101,10 @@ var source_editor_default = {
   title: { zh: "源码编辑", en: "Source editor" },
   description: { zh: "在树视图和可编辑源码之间切换，修改内容实时同步到树", en: "Switch between the tree and editable source; edits sync back to the tree" },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
-    const React3 = core.React;
-    const { useCallback, useEffect, useRef, useState } = React3;
+    const React4 = core.React;
+    const { useCallback, useEffect, useRef, useState } = React4;
     core.locale.add(MESSAGES);
     core.styles.add(`
 .${C2}-source{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--jt-bg-base);color:var(--jt-label-primary)}
@@ -6119,10 +7173,10 @@ var source_editor_default = {
       }, [context.onSourceSaved]);
       const HostTextEditor = hostTextEditor();
       if (HostTextEditor) {
-        return h2(
+        return h3(
           "div",
           { className: C2 + "-source", "data-source-editor": "host" },
-          h2(HostTextEditor, {
+          h3(HostTextEditor, {
             content: value,
             language: "json",
             line: context.line,
@@ -6132,16 +7186,16 @@ var source_editor_default = {
         );
       }
       const lines = value ? value.split("\n").length : 0;
-      return h2(
+      return h3(
         "div",
         { className: C2 + "-source", "data-source-editor": "builtin" },
-        h2(
+        h3(
           "div",
           { className: C2 + "-sourcebar" },
-          h2("span", null, core.translate("seHint")),
-          h2("span", null, String(lines) + " " + core.translate("seLines"))
+          h3("span", null, core.translate("seHint")),
+          h3("span", null, String(lines) + " " + core.translate("seLines"))
         ),
-        h2("textarea", {
+        h3("textarea", {
           ref: areaRef,
           className: C2 + "-sourcetext",
           "data-source-textarea": "true",
@@ -6155,10 +7209,16 @@ var source_editor_default = {
     }
     core.modes.add({
       id: "source",
+      order: 30,
       label: () => core.translate("viewSource"),
       title: () => core.translate("viewSource"),
+      icon: () => h3(
+        "svg",
+        { width: 12, height: 12, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
+        h3("path", { d: "M5.5 3.5 1.8 8l3.7 4.5M10.5 3.5 14.2 8l-3.7 4.5M9.2 2.8 6.8 13.2", stroke: "currentColor", strokeWidth: 1.35, strokeLinecap: "round", strokeLinejoin: "round" })
+      ),
       available: () => true,
-      render: (context) => h2(SourceEditor, { key: context && context.text ? "src" : "empty", context })
+      render: (context) => h3(SourceEditor, { key: context && context.text ? "src" : "empty", context })
     });
   }
 };
@@ -6258,9 +7318,9 @@ var expand_controls_default = {
   title: { zh: "展开控制", en: "Expand controls" },
   description: { zh: "在一个工具栏菜单中提供全部展开、全部折叠和展开到指定层级", en: "Provides expand all, collapse all and expand-to-level in one toolbar menu" },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
-    const React3 = core.React;
+    const React4 = core.React;
     const stopStyles = core.styles.add(`
 .${C2}-expandmenu{position:relative;display:inline-flex}
 .${C2}-expandpopover{position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:150px;padding:4px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px}
@@ -6272,10 +7332,23 @@ var expand_controls_default = {
 .${C2}-expandlevels{display:flex;gap:4px;padding:2px 4px 4px}
 .${C2}-expandlevels .${C2}-expanditem{flex:1 1 auto;justify-content:center;padding:4px 6px;font-variant-numeric:tabular-nums}
 `);
+    function expandGlyph2() {
+      return h3(
+        "svg",
+        { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
+        h3("path", {
+          d: "M2.2 4.2 6 1.2l3.8 3M2.2 7.8 6 10.8l3.8-3",
+          stroke: "currentColor",
+          strokeWidth: 1.3,
+          strokeLinecap: "round",
+          strokeLinejoin: "round"
+        })
+      );
+    }
     function ExpandMenu() {
-      const [open, setOpen] = React3.useState(false);
-      const rootRef = React3.useRef(null);
-      React3.useEffect(() => {
+      const [open, setOpen] = React4.useState(false);
+      const rootRef = React4.useRef(null);
+      React4.useEffect(() => {
         if (!open) return void 0;
         const onPointer = (event) => {
           if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
@@ -6296,10 +7369,10 @@ var expand_controls_default = {
       };
       const label = core.translate("expandControls");
       const levelLabel = (level) => core.translate("expandTo") + " " + level + " " + core.translate("levelUnit");
-      const caret = h2(
+      const caret = h3(
         "svg",
         { width: 10, height: 10, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
-        h2("path", {
+        h3("path", {
           d: "M2.5 4.5 6 8l3.5-3.5",
           stroke: "currentColor",
           strokeWidth: 1.4,
@@ -6307,10 +7380,10 @@ var expand_controls_default = {
           strokeLinejoin: "round"
         })
       );
-      return h2(
+      return h3(
         "div",
         { className: C2 + "-expandmenu", ref: rootRef },
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C2 + "-btn",
           title: label,
@@ -6319,28 +7392,28 @@ var expand_controls_default = {
           "aria-expanded": open ? "true" : "false",
           "data-active": open ? "true" : "false",
           onClick: () => setOpen((value) => !value)
-        }, h2("span", { className: C2 + "-btn-label" }, label), caret),
-        open ? h2(
+        }, expandGlyph2(), h3("span", { className: C2 + "-btn-label" }, label), caret),
+        open ? h3(
           "div",
           { className: C2 + "-expandpopover", role: "menu", "aria-label": label },
-          h2("button", {
+          h3("button", {
             type: "button",
             role: "menuitem",
             className: C2 + "-expanditem",
             onClick: () => run(() => core.expandAll())
           }, core.translate("expandAll")),
-          h2("button", {
+          h3("button", {
             type: "button",
             role: "menuitem",
             className: C2 + "-expanditem",
             onClick: () => run(() => core.collapseAll())
           }, core.translate("collapseAll")),
-          h2("div", { className: C2 + "-expandsep", role: "separator" }),
-          h2("div", { className: C2 + "-expandhead" }, core.translate("expandTo")),
-          h2(
+          h3("div", { className: C2 + "-expandsep", role: "separator" }),
+          h3("div", { className: C2 + "-expandhead" }, core.translate("expandTo")),
+          h3(
             "div",
             { className: C2 + "-expandlevels", role: "group", "aria-label": core.translate("expandTo") },
-            [1, 2, 3, 4].map((level) => h2("button", {
+            [1, 2, 3, 4].map((level) => h3("button", {
               key: level,
               type: "button",
               role: "menuitem",
@@ -6355,7 +7428,10 @@ var expand_controls_default = {
     }
     const stopToolbar = core.toolbar.add({
       id: "expand-controls",
-      render: () => h2(ExpandMenu)
+      group: "tree",
+      order: 10,
+      collapsible: true,
+      render: () => h3(ExpandMenu)
     });
     return () => {
       try {
@@ -6376,9 +7452,9 @@ var sort_keys_default = {
   title: { zh: "键名排序", en: "Sort keys" },
   description: { zh: "按字母顺序对对象的键排序，可切换升序、降序和原始顺序", en: "Sort object keys alphabetically, cycling ascending, descending and original order" },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
-    const React3 = core.React;
+    const React4 = core.React;
     const state = { mode: 0 };
     function compareKeys(a, b) {
       return a.localeCompare(b, void 0, { sensitivity: "base", numeric: true });
@@ -6400,10 +7476,10 @@ var sort_keys_default = {
       return Object.assign({}, tree, { nodes });
     }
     function sortGlyph() {
-      return h2(
+      return h3(
         "svg",
         { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
-        h2("path", {
+        h3("path", {
           d: "M3 2v8M3 2 1.6 3.4M3 2l1.4 1.4M7 3h3M7 6h2M7 9h1",
           stroke: "currentColor",
           strokeWidth: 1.2,
@@ -6414,9 +7490,9 @@ var sort_keys_default = {
     }
     const labels = () => [core.translate("sortOff"), core.translate("sortAsc"), core.translate("sortDesc")];
     function SortKeysButton() {
-      const [mode, setMode] = React3.useState(state.mode);
+      const [mode, setMode] = React4.useState(state.mode);
       const title = (mode === 0 ? core.translate("sortKeys") : labels()[mode]) + " · " + labels()[mode];
-      return h2("button", {
+      return h3("button", {
         type: "button",
         className: C2 + "-btn",
         title,
@@ -6429,13 +7505,16 @@ var sort_keys_default = {
           setMode(next);
           core.refreshTree();
         }
-      }, sortGlyph(), h2("span", { className: C2 + "-btn-label" }, mode === 0 ? core.translate("sortKeys") : labels()[mode]));
+      }, sortGlyph(), h3("span", { className: C2 + "-btn-label" }, mode === 0 ? core.translate("sortKeys") : labels()[mode]));
     }
     const transform = (tree) => state.mode === 0 ? tree : sortTree(tree);
     const stopTransform = core.treeTransforms.add(transform);
     const stopToolbar = core.toolbar.add({
       id: "sort-keys",
-      render: () => h2(SortKeysButton)
+      group: "tree",
+      order: 20,
+      collapsible: true,
+      render: () => h3(SortKeysButton)
     });
     return () => {
       try {
@@ -7245,13 +8324,13 @@ function importIntoStore(store, input) {
 }
 
 // src/client/compact-json-tree.js
-function createCompactJsonTree({ h: h2, C: C2, React: React3 }) {
-  const { useEffect, useMemo, useState } = React3;
+function createCompactJsonTree({ h: h3, C: C2, React: React4 }) {
+  const { useEffect, useMemo, useState } = React4;
   function chevron2() {
-    return h2(
+    return h3(
       "svg",
       { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
-      h2("path", {
+      h3("path", {
         d: "M4.5 2.5 8 6l-3.5 3.5",
         stroke: "currentColor",
         strokeWidth: 1.4,
@@ -7296,7 +8375,7 @@ function createCompactJsonTree({ h: h2, C: C2, React: React3 }) {
     }, [value]);
     if (tree.nodes.length > nodeLimit) {
       const text2 = typeof fallbackText === "string" ? fallbackText : JSON.stringify(value, null, 2);
-      return h2("pre", Object.assign({}, fallbackAttributes || {}, {
+      return h3("pre", Object.assign({}, fallbackAttributes || {}, {
         className: fallbackClassName,
         "data-json": plainJson
       }), text2);
@@ -7313,7 +8392,7 @@ function createCompactJsonTree({ h: h2, C: C2, React: React3 }) {
       if (row.isClose) {
         const closeOf = row.closeOf;
         const bracket = (closeOf.kind === "array" ? "]" : "}") + (row.comma ? "," : "");
-        return h2(
+        return h3(
           "div",
           {
             key: row.id,
@@ -7325,8 +8404,8 @@ function createCompactJsonTree({ h: h2, C: C2, React: React3 }) {
             role: "presentation",
             style: { paddingLeft: 10 + row.depth * 14 + 18 + "px" }
           },
-          row.depth > 0 ? h2("span", { className: C2 + "-guides", style: { left: "10px", width: row.depth * 14 + "px" } }) : null,
-          h2("span", { className: C2 + "-punct " + C2 + "-brace" }, bracket)
+          row.depth > 0 ? h3("span", { className: C2 + "-guides", style: { left: "10px", width: row.depth * 14 + "px" } }) : null,
+          h3("span", { className: C2 + "-punct " + C2 + "-brace" }, bracket)
         );
       }
       const node = row;
@@ -7336,37 +8415,37 @@ function createCompactJsonTree({ h: h2, C: C2, React: React3 }) {
       const parent = node.parentId >= 0 ? tree.nodes[node.parentId] : null;
       const comma = !!parent && parent.childIds[parent.childIds.length - 1] !== node.id;
       const labelNode = node.parentId < 0 ? null : node.inArray ? [
-        h2("span", { key: "k", className: C2 + "-index" }, String(node.key)),
-        h2("span", { key: "c", className: C2 + "-colon" }, ":")
+        h3("span", { key: "k", className: C2 + "-index" }, String(node.key)),
+        h3("span", { key: "c", className: C2 + "-colon" }, ":")
       ] : [
-        h2("span", { key: "k", className: C2 + "-key" }, JSON.stringify(node.key)),
-        h2("span", { key: "c", className: C2 + "-colon" }, ":")
+        h3("span", { key: "k", className: C2 + "-key" }, JSON.stringify(node.key)),
+        h3("span", { key: "c", className: C2 + "-colon" }, ":")
       ];
-      const commaSpan = comma ? h2("span", { key: "m", className: C2 + "-punct" }, ",") : null;
+      const commaSpan = comma ? h3("span", { key: "m", className: C2 + "-punct" }, ",") : null;
       let body;
       if (branch) {
         const bracket = node.kind === "array" ? ["[", "]"] : ["{", "}"];
         if (!expandable) {
           body = [
-            h2("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0]),
-            h2("span", { key: "e", className: C2 + "-punct " + C2 + "-brace" }, bracket[1]),
+            h3("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0]),
+            h3("span", { key: "e", className: C2 + "-punct " + C2 + "-brace" }, bracket[1]),
             commaSpan
           ];
         } else if (open) {
-          body = [h2("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0])];
+          body = [h3("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0])];
         } else {
           body = [
-            h2("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0]),
-            h2("span", { key: "d", className: C2 + "-punct" }, "…"),
-            h2("span", { key: "e", className: C2 + "-punct " + C2 + "-brace" }, bracket[1]),
+            h3("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0]),
+            h3("span", { key: "d", className: C2 + "-punct" }, "…"),
+            h3("span", { key: "e", className: C2 + "-punct " + C2 + "-brace" }, bracket[1]),
             commaSpan,
-            h2("span", { key: "n", className: C2 + "-count" }, String(node.childCount)),
-            node.childCount > 0 ? h2("span", { key: "p", className: C2 + "-preview" }, node.preview) : null
+            h3("span", { key: "n", className: C2 + "-count" }, String(node.childCount)),
+            node.childCount > 0 ? h3("span", { key: "p", className: C2 + "-preview" }, node.preview) : null
           ];
         }
       } else {
         body = [
-          h2("span", {
+          h3("span", {
             key: "v",
             className: C2 + "-prim",
             "data-kind": node.kind,
@@ -7375,7 +8454,7 @@ function createCompactJsonTree({ h: h2, C: C2, React: React3 }) {
           commaSpan
         ];
       }
-      return h2(
+      return h3(
         "div",
         {
           key: node.id,
@@ -7396,14 +8475,14 @@ function createCompactJsonTree({ h: h2, C: C2, React: React3 }) {
             }
           } : void 0
         },
-        node.depth > 0 ? h2("span", { className: C2 + "-guides", style: { left: "10px", width: node.depth * 14 + "px" } }) : null,
-        h2("span", { className: C2 + "-chev", "aria-hidden": true }, expandable ? chevron2() : null),
+        node.depth > 0 ? h3("span", { className: C2 + "-guides", style: { left: "10px", width: node.depth * 14 + "px" } }) : null,
+        h3("span", { className: C2 + "-chev", "aria-hidden": true }, expandable ? chevron2() : null),
         labelNode,
-        h2("span", { className: C2 + "-value" }, body),
-        h2("span", { className: C2 + "-fill" })
+        h3("span", { className: C2 + "-value" }, body),
+        h3("span", { className: C2 + "-fill" })
       );
     });
-    return h2("div", Object.assign({}, treeAttributes || {}, {
+    return h3("div", Object.assign({}, treeAttributes || {}, {
       className,
       "data-json": plainJson,
       role: "tree",
@@ -7666,7 +8745,7 @@ function formatProjectedJson(projection) {
 }
 function createController(core) {
   const listeners = /* @__PURE__ */ new Set();
-  const state = { config: loadConfig(core), settingsOpen: false, collapsed: true, status: null };
+  const state = { config: loadConfig(core), settingsOpen: false, collapsed: true, visible: false, status: null };
   let ruleSeq = 0;
   const getState = () => state;
   const subscribe = (listener) => {
@@ -7722,12 +8801,23 @@ function createController(core) {
   return {
     getState,
     subscribe,
+    setVisible(visible) {
+      state.visible = !!visible;
+      emit();
+    },
+    openPanel() {
+      state.visible = true;
+      state.collapsed = false;
+      emit();
+    },
     setSettingsOpen(open) {
+      state.visible = true;
       state.settingsOpen = !!open;
       if (state.settingsOpen) state.collapsed = false;
       emit();
     },
     setCollapsed(collapsed) {
+      state.visible = true;
       state.collapsed = !!collapsed;
       emit();
     },
@@ -7879,11 +8969,11 @@ var key_summary_default = {
     en: "Extract key information with regex or path expression rules and aggregate matched fields into interactive structured JSON summaries; supports per-file/structure templates, manual template creation, deletion and restoration of built-in templates, and import/export"
   },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
-    const React3 = core.React;
-    const { useState, useEffect, useMemo, useRef } = React3;
-    const CompactJsonTree = createCompactJsonTree({ h: h2, C: C2, React: React3 });
+    const React4 = core.React;
+    const { useState, useEffect, useMemo, useRef } = React4;
+    const CompactJsonTree = createCompactJsonTree({ h: h3, C: C2, React: React4 });
     function useController(controller2) {
       const [, force] = useState(0);
       useEffect(() => {
@@ -7909,42 +8999,42 @@ var key_summary_default = {
       if (readOnly) {
         const rootType = template.match && template.match.rootType || "";
         const rootTypeText = rootType === "array" ? core.translate("ksMatchArray") : rootType === "object" ? core.translate("ksMatchObject") : core.translate("ksMatchAny");
-        return h2(
+        return h3(
           "div",
           { className: C2 + "-ks-matchreadonly" },
-          h2(
+          h3(
             "div",
             { className: C2 + "-ks-matchitem" },
-            h2("span", { className: C2 + "-ks-matchlabel" }, core.translate("ksMatchFileNamesShort")),
-            h2(
+            h3("span", { className: C2 + "-ks-matchlabel" }, core.translate("ksMatchFileNamesShort")),
+            h3(
               "span",
               { className: C2 + "-ks-matchvalue", "data-match-field": "fileName" },
               fileNames || core.translate("ksUnrestricted")
             )
           ),
-          h2(
+          h3(
             "div",
             { className: C2 + "-ks-matchitem" },
-            h2("span", { className: C2 + "-ks-matchlabel" }, core.translate("ksMatchRootKeysShort")),
-            h2(
+            h3("span", { className: C2 + "-ks-matchlabel" }, core.translate("ksMatchRootKeysShort")),
+            h3(
               "span",
               { className: C2 + "-ks-matchvalue", "data-match-field": "rootKeys" },
               rootKeys || core.translate("ksUnrestricted")
             )
           ),
-          h2(
+          h3(
             "div",
             { className: C2 + "-ks-matchitem" },
-            h2("span", { className: C2 + "-ks-matchlabel" }, core.translate("ksMatchRootTypeShort")),
-            h2("span", { className: C2 + "-ks-matchvalue", "data-match-field": "rootType" }, rootTypeText)
+            h3("span", { className: C2 + "-ks-matchlabel" }, core.translate("ksMatchRootTypeShort")),
+            h3("span", { className: C2 + "-ks-matchvalue", "data-match-field": "rootType" }, rootTypeText)
           ),
-          h2("span", { className: C2 + "-ks-matchhint" }, core.translate("ksBuiltinMatchHint"))
+          h3("span", { className: C2 + "-ks-matchhint" }, core.translate("ksBuiltinMatchHint"))
         );
       }
-      return h2(
+      return h3(
         "div",
         { className: C2 + "-ks-row " + C2 + "-ks-match" },
-        h2("input", {
+        h3("input", {
           type: "text",
           className: C2 + "-ks-input " + C2 + "-ks-matchinput",
           value: fileNames,
@@ -7960,7 +9050,7 @@ var key_summary_default = {
             onChange({ fileName: splitList(event.target.value) });
           }
         }),
-        h2("input", {
+        h3("input", {
           type: "text",
           className: C2 + "-ks-input " + C2 + "-ks-matchinput",
           value: rootKeys,
@@ -7976,7 +9066,7 @@ var key_summary_default = {
             onChange({ rootKeys: splitList(event.target.value) });
           }
         }),
-        h2(
+        h3(
           "select",
           {
             className: C2 + "-ks-select",
@@ -7989,11 +9079,11 @@ var key_summary_default = {
               onChange({ rootType: event.target.value });
             }
           },
-          h2("option", { value: "" }, core.translate("ksMatchAny")),
-          h2("option", { value: "object" }, core.translate("ksMatchObject")),
-          h2("option", { value: "array" }, core.translate("ksMatchArray"))
+          h3("option", { value: "" }, core.translate("ksMatchAny")),
+          h3("option", { value: "object" }, core.translate("ksMatchObject")),
+          h3("option", { value: "array" }, core.translate("ksMatchArray"))
         ),
-        readOnly ? h2("span", { className: C2 + "-ks-matchhint" }, core.translate("ksBuiltinMatchHint")) : null
+        readOnly ? h3("span", { className: C2 + "-ks-matchhint" }, core.translate("ksBuiltinMatchHint")) : null
       );
     }
     function KeySummaryPanel({ controller: controller2, context }) {
@@ -8027,7 +9117,7 @@ var key_summary_default = {
       const invalidMessageOf = (rule) => core.translate(ruleSyntaxOf(rule) === "path" ? "ksInvalidPath" : "ksInvalidRegex");
       const SUMMARY_TREE_NODE_LIMIT = 2e3;
       function SummaryJsonTree({ value, label }) {
-        return h2(CompactJsonTree, {
+        return h3(CompactJsonTree, {
           value,
           ariaLabel: label || core.translate("ksTitle"),
           className: C2 + "-ks-hitjson " + C2 + "-ks-summarytree",
@@ -8038,11 +9128,11 @@ var key_summary_default = {
       }
       const renderRuleBody = (rule, index, includeInvalid = true) => {
         if (invalidByRuleIndex.has(index)) {
-          return includeInvalid ? h2("div", { className: C2 + "-ks-error", role: "alert" }, invalidMessageOf(rule)) : null;
+          return includeInvalid ? h3("div", { className: C2 + "-ks-error", role: "alert" }, invalidMessageOf(rule)) : null;
         }
         const group = groupByRuleIndex.get(index);
         if (!group || group.total === 0) {
-          return h2(
+          return h3(
             "div",
             { className: C2 + "-ks-empty" },
             rule.enabled === false ? core.translate("ksRuleDisabled") : core.translate("ksNoHits")
@@ -8050,36 +9140,36 @@ var key_summary_default = {
         }
         const projection = group.projection;
         if (!projection) {
-          return h2("div", { className: C2 + "-ks-empty" }, core.translate("ksNoHits"));
+          return h3("div", { className: C2 + "-ks-empty" }, core.translate("ksNoHits"));
         }
-        const nodes = [h2(
+        const nodes = [h3(
           "div",
           {
             key: "summary",
             className: C2 + "-ks-hit",
             "data-path": projection.path
           },
-          h2("button", {
+          h3("button", {
             type: "button",
             className: C2 + "-ks-hitpath",
             title: projection.path + "\n" + core.translate("ksReveal"),
             onClick: () => core.selectPath(projection.path)
           }, projection.path),
-          h2(SummaryJsonTree, { value: projection.value, label: projection.path })
+          h3(SummaryJsonTree, { value: projection.value, label: projection.path })
         )];
         if (group.total > group.hits.length) {
-          nodes.push(h2(
+          nodes.push(h3(
             "div",
             { key: "more", className: C2 + "-ks-more" },
             core.translate("ksMore").replace("{n}", group.total - group.hits.length)
           ));
         }
-        return h2("div", { className: C2 + "-ks-rulebody" }, nodes);
+        return h3("div", { className: C2 + "-ks-rulebody" }, nodes);
       };
-      const header = h2(
+      const header = h3(
         "div",
         { className: C2 + "-ks-head" },
-        h2(
+        h3(
           "button",
           {
             type: "button",
@@ -8087,11 +9177,11 @@ var key_summary_default = {
             "aria-expanded": state.collapsed ? "false" : "true",
             onClick: () => controller2.setCollapsed(!state.collapsed)
           },
-          h2("span", { "aria-hidden": "true" }, state.collapsed ? "▸" : "▾"),
-          h2("span", null, core.translate("ksTitle")),
-          h2("span", { className: C2 + "-ks-count" }, core.translate("ksHits").replace("{n}", evaluation.totalHits))
+          h3("span", { "aria-hidden": "true" }, state.collapsed ? "▸" : "▾"),
+          h3("span", null, core.translate("ksTitle")),
+          h3("span", { className: C2 + "-ks-count" }, core.translate("ksHits").replace("{n}", evaluation.totalHits))
         ),
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C2 + "-ks-configbtn",
           "aria-expanded": state.settingsOpen ? "true" : "false",
@@ -8099,14 +9189,14 @@ var key_summary_default = {
         }, core.translate("ksConfigure"))
       );
       if (state.collapsed && !state.settingsOpen) {
-        return h2("section", { className: C2 + "-ks", "data-key-summary": "true" }, header);
+        return h3("section", { className: C2 + "-ks", "data-key-summary": "true", hidden: !state.visible }, header);
       }
-      const statusNode = state.status ? h2("div", {
+      const statusNode = state.status ? h3("div", {
         className: C2 + "-ks-status",
         "data-kind": state.status.kind,
         role: state.status.kind === "error" ? "alert" : "status"
       }, statusText(core, state.status)) : null;
-      const templateSelect = h2(
+      const templateSelect = h3(
         "select",
         {
           className: C2 + "-ks-select",
@@ -8115,12 +9205,12 @@ var key_summary_default = {
           value: resolved.explicitTemplateId,
           onChange: (event) => controller2.applyTemplate(fileKey, event.target.value)
         },
-        h2(
+        h3(
           "option",
           { value: "" },
           core.translate("ksAuto") + " (" + (resolved.autoTemplate ? resolved.autoTemplate.name : core.translate("ksNone")) + ")"
         ),
-        resolved.templates.map((template) => h2(
+        resolved.templates.map((template) => h3(
           "option",
           { key: template.id, value: template.id },
           template.name + (template.builtin ? " · " + core.translate("ksBuiltin") : "")
@@ -8129,7 +9219,7 @@ var key_summary_default = {
       const canDelete = !!resolved.template;
       const matchTemplate = resolved.template || null;
       const matchReadOnly = !!(matchTemplate && matchTemplate.builtin);
-      const matchRow = matchTemplate ? h2(TemplateMatchFields, {
+      const matchRow = matchTemplate ? h3(TemplateMatchFields, {
         template: matchTemplate,
         readOnly: matchReadOnly,
         onChange: (patch) => {
@@ -8139,11 +9229,11 @@ var key_summary_default = {
           });
         }
       }) : null;
-      const toolbar = h2(
+      const toolbar = h3(
         "div",
         { className: C2 + "-ks-row" },
         templateSelect,
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C2 + "-ks-btn",
           onClick: () => {
@@ -8151,7 +9241,7 @@ var key_summary_default = {
             if (name) controller2.createTemplate(fileKey, name);
           }
         }, core.translate("ksNewTemplate")),
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C2 + "-ks-btn",
           onClick: () => {
@@ -8160,7 +9250,7 @@ var key_summary_default = {
             if (name) controller2.saveAsTemplate(fileKey, name, rules);
           }
         }, core.translate("ksSaveTemplate")),
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C2 + "-ks-btn",
           disabled: !canDelete,
@@ -8169,31 +9259,31 @@ var key_summary_default = {
             if (canDelete) controller2.deleteTemplate(fileKey, resolved.template.id);
           }
         }, core.translate("ksDeleteTemplate")),
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C2 + "-ks-btn",
           disabled: !(Array.isArray(state.config.deletedBuiltins) && state.config.deletedBuiltins.length > 0),
           title: core.translate("ksRestoreBuiltins"),
           onClick: () => controller2.restoreBuiltins()
         }, core.translate("ksRestoreBuiltins")),
-        resolved.custom ? h2("button", {
+        resolved.custom ? h3("button", {
           type: "button",
           className: C2 + "-ks-btn",
           onClick: () => controller2.applyTemplate(fileKey, resolved.explicitTemplateId || "")
         }, core.translate("ksResetTemplate")) : null,
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C2 + "-ks-btn",
           onClick: () => {
             if (fileInputRef.current) fileInputRef.current.click();
           }
         }, core.translate("ksImport")),
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C2 + "-ks-btn",
           onClick: () => controller2.exportCurrent(resolved.template ? resolved.template.name : "key-summary", rules)
         }, core.translate("ksExport")),
-        h2("input", {
+        h3("input", {
           ref: fileInputRef,
           type: "file",
           accept: ".json,application/json",
@@ -8208,13 +9298,13 @@ var key_summary_default = {
           }
         })
       );
-      const ruleRows = rules.length === 0 ? h2("div", { className: C2 + "-ks-empty" }, core.translate("ksNoRules")) : rules.map((rule, index) => {
+      const ruleRows = rules.length === 0 ? h3("div", { className: C2 + "-ks-empty" }, core.translate("ksNoRules")) : rules.map((rule, index) => {
         const compiled = rule.enabled === false ? { error: "" } : compileRule(rule);
         const invalid = !!compiled.error;
         const open = !!openRules[ruleKeyOf(rule, index)];
         const syntax = ruleSyntaxOf(rule);
         const patternLabel = core.translate(syntax === "path" ? "ksRulePath" : "ksRulePattern");
-        return h2(
+        return h3(
           "div",
           {
             key: rule.id || "rule-" + index,
@@ -8222,10 +9312,10 @@ var key_summary_default = {
             "data-invalid": invalid ? "true" : "false",
             "data-rule-index": index
           },
-          h2(
+          h3(
             "div",
             { className: C2 + "-ks-row" },
-            h2("button", {
+            h3("button", {
               type: "button",
               className: C2 + "-ks-iconbtn",
               "aria-expanded": open ? "true" : "false",
@@ -8233,14 +9323,14 @@ var key_summary_default = {
               title: core.translate("ksToggleSummary"),
               onClick: () => toggleRule(rule, index)
             }, open ? "▾" : "▸"),
-            h2("input", {
+            h3("input", {
               type: "checkbox",
               checked: rule.enabled !== false,
               title: core.translate("ksRuleEnabled"),
               "aria-label": core.translate("ksRuleEnabled"),
               onChange: (event) => controller2.updateRule(fileKey, rules, index, { enabled: event.target.checked }, effectiveTemplateId)
             }),
-            h2("input", {
+            h3("input", {
               type: "text",
               className: C2 + "-ks-input",
               value: rule.label,
@@ -8249,7 +9339,7 @@ var key_summary_default = {
               "aria-label": core.translate("ksRuleLabel"),
               onChange: (event) => controller2.updateRule(fileKey, rules, index, { label: event.target.value }, effectiveTemplateId)
             }),
-            h2(
+            h3(
               "select",
               {
                 className: C2 + "-ks-select",
@@ -8262,10 +9352,10 @@ var key_summary_default = {
                   controller2.updateRule(fileKey, rules, index, patch, effectiveTemplateId);
                 }
               },
-              h2("option", { value: "regex" }, core.translate("ksSyntaxRegex")),
-              h2("option", { value: "path" }, core.translate("ksSyntaxPath"))
+              h3("option", { value: "regex" }, core.translate("ksSyntaxRegex")),
+              h3("option", { value: "path" }, core.translate("ksSyntaxPath"))
             ),
-            h2("input", {
+            h3("input", {
               type: "text",
               className: C2 + "-ks-input " + C2 + "-ks-pattern",
               value: rule.pattern,
@@ -8275,7 +9365,7 @@ var key_summary_default = {
               spellCheck: false,
               onChange: (event) => controller2.updateRule(fileKey, rules, index, { pattern: event.target.value }, effectiveTemplateId)
             }),
-            h2(
+            h3(
               "select",
               {
                 className: C2 + "-ks-select",
@@ -8285,10 +9375,10 @@ var key_summary_default = {
                 disabled: syntax === "path",
                 onChange: (event) => controller2.updateRule(fileKey, rules, index, { target: event.target.value }, effectiveTemplateId)
               },
-              h2("option", { value: "path" }, core.translate("ksTargetPath")),
-              h2("option", { value: "key" }, core.translate("ksTargetKey"))
+              h3("option", { value: "path" }, core.translate("ksTargetPath")),
+              h3("option", { value: "key" }, core.translate("ksTargetKey"))
             ),
-            h2(
+            h3(
               "select",
               {
                 className: C2 + "-ks-select",
@@ -8298,10 +9388,10 @@ var key_summary_default = {
                 disabled: syntax === "path",
                 onChange: (event) => controller2.updateRule(fileKey, rules, index, { mode: event.target.value }, effectiveTemplateId)
               },
-              h2("option", { value: "full" }, core.translate("ksModeFull")),
-              h2("option", { value: "contains" }, core.translate("ksModeContains"))
+              h3("option", { value: "full" }, core.translate("ksModeFull")),
+              h3("option", { value: "contains" }, core.translate("ksModeContains"))
             ),
-            h2("button", {
+            h3("button", {
               type: "button",
               className: C2 + "-ks-iconbtn",
               title: core.translate("ksRemoveRule"),
@@ -8309,20 +9399,20 @@ var key_summary_default = {
               onClick: () => controller2.removeRule(fileKey, rules, index, effectiveTemplateId)
             }, "×")
           ),
-          invalid ? h2("div", { className: C2 + "-ks-error", role: "alert" }, invalidMessageOf(rule)) : null,
+          invalid ? h3("div", { className: C2 + "-ks-error", role: "alert" }, invalidMessageOf(rule)) : null,
           open ? renderRuleBody(rule, index, false) : null
         );
       });
-      const editor = state.settingsOpen ? h2(
+      const editor = state.settingsOpen ? h3(
         "div",
         { className: C2 + "-ks-editor" },
         toolbar,
         matchRow,
         ruleRows,
-        h2(
+        h3(
           "div",
           { className: C2 + "-ks-row" },
-          h2("button", {
+          h3("button", {
             type: "button",
             className: C2 + "-ks-btn",
             onClick: () => controller2.addRule(fileKey, rules, effectiveTemplateId)
@@ -8335,7 +9425,7 @@ var key_summary_default = {
         const group = groupByRuleIndex.get(index);
         const total = group ? group.total : 0;
         const invalid = invalidByRuleIndex.has(index);
-        return h2(
+        return h3(
           "div",
           {
             key: key2 + "-" + index,
@@ -8343,7 +9433,7 @@ var key_summary_default = {
             "data-rule-index": index,
             "data-invalid": invalid ? "true" : "false"
           },
-          h2(
+          h3(
             "button",
             {
               type: "button",
@@ -8351,38 +9441,38 @@ var key_summary_default = {
               "aria-expanded": open ? "true" : "false",
               onClick: () => toggleRule(rule, index)
             },
-            h2("span", { "aria-hidden": "true" }, open ? "▾" : "▸"),
-            h2(
+            h3("span", { "aria-hidden": "true" }, open ? "▾" : "▸"),
+            h3(
               "span",
               { className: C2 + "-ks-rulelabel" },
               rule.label || rule.pattern || core.translate("ksUntitledRule")
             ),
-            h2(
+            h3(
               "span",
               { className: C2 + "-ks-rulecount" },
               core.translate("ksRuleHits").replace("{n}", total)
             ),
-            invalid ? h2("span", { className: C2 + "-ks-rulebadge" }, invalidMessageOf(rule)) : null,
-            rule.enabled === false ? h2("span", { className: C2 + "-ks-rulebadge" }, core.translate("ksRuleDisabled")) : null
+            invalid ? h3("span", { className: C2 + "-ks-rulebadge" }, invalidMessageOf(rule)) : null,
+            rule.enabled === false ? h3("span", { className: C2 + "-ks-rulebadge" }, core.translate("ksRuleDisabled")) : null
           ),
           open ? renderRuleBody(rule, index) : null
         );
       };
-      const summary = state.collapsed || state.settingsOpen ? null : h2(
+      const summary = state.collapsed || state.settingsOpen ? null : h3(
         "div",
         { className: C2 + "-ks-summary" },
-        evaluation.invalid.length > 0 ? h2(
+        evaluation.invalid.length > 0 ? h3(
           "div",
           { className: C2 + "-ks-warn", role: "note" },
           core.translate("ksInvalidRules").replace("{n}", evaluation.invalid.length)
         ) : null,
-        rules.length === 0 ? h2("div", { className: C2 + "-ks-empty" }, core.translate("ksNoRules")) : h2("div", { className: C2 + "-ks-rulelist" }, rules.map(renderRuleSection))
+        rules.length === 0 ? h3("div", { className: C2 + "-ks-empty" }, core.translate("ksNoRules")) : h3("div", { className: C2 + "-ks-rulelist" }, rules.map(renderRuleSection))
       );
-      return h2(
+      return h3(
         "section",
-        { className: C2 + "-ks", "data-key-summary": "true" },
+        { className: C2 + "-ks", "data-key-summary": "true", hidden: !state.visible },
         header,
-        h2("div", { className: C2 + "-ks-body" }, statusNode, editor, summary)
+        h3("div", { className: C2 + "-ks-body" }, statusNode, editor, summary)
       );
     }
     const controller = createController(core);
@@ -8390,7 +9480,50 @@ var key_summary_default = {
     core.styles.add(featureCss(C2));
     core.panels.add({
       id: "key-summary",
-      render: (context) => h2(KeySummaryPanel, { controller, context })
+      render: (context) => h3(KeySummaryPanel, { controller, context })
+    });
+    function KeySummaryButton({ context }) {
+      const state = useController(controller);
+      const tree = context && context.tree ? context.tree : core.getTree();
+      const storageKey = context && typeof context.storageKey === "string" ? context.storageKey : core.getStorageKey();
+      const fileKey = fileKeyFromStorageKey(storageKey, core.storagePrefix || void 0);
+      const meta = useMemo(() => fileMeta(fileKey, tree), [fileKey, tree]);
+      const resolved = useMemo(() => resolveFileConfig(state.config, fileKey, meta), [state.config, fileKey, meta]);
+      const evaluation = useMemo(() => evaluateKeySummary(tree, resolved.rules), [tree, resolved.rules]);
+      const hits = evaluation.totalHits;
+      const label = core.translate("ksTitle");
+      const count = hits > 0 ? core.translate("ksHits").replace("{n}", hits) : "";
+      return h3(
+        "button",
+        {
+          type: "button",
+          className: C2 + "-btn",
+          title: count ? label + " · " + count : label,
+          "aria-label": count ? label + " · " + count : label,
+          "aria-pressed": state.visible ? "true" : "false",
+          "data-active": state.visible ? "true" : "false",
+          "data-key-summary-toggle": "true",
+          onClick: () => {
+            if (state.visible) controller.setVisible(false);
+            else controller.openPanel();
+          }
+        },
+        h3(
+          "svg",
+          { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
+          h3("path", { d: "M2 2.5h8M2 6h8M2 9.5h5", stroke: "currentColor", strokeWidth: 1.25, strokeLinecap: "round" }),
+          h3("circle", { cx: 9.5, cy: 9.5, r: 1.2, fill: "currentColor" })
+        ),
+        h3("span", { className: C2 + "-btn-label" }, label),
+        count ? h3("span", { className: C2 + "-ks-count" }, count) : null
+      );
+    }
+    core.toolbar.add({
+      id: "key-summary-toggle",
+      group: "more",
+      order: 40,
+      collapsible: true,
+      render: (context) => h3(KeySummaryButton, { context })
     });
   }
 };
@@ -9005,16 +10138,144 @@ function parseQueryAst(expression) {
   }
 }
 
+// src/models/query-table-model.js
+var QUERY_TABLE_MAX_DEPTH = 4;
+var QUERY_TABLE_MAX_COLUMNS = 100;
+var QUERY_TABLE_MAX_ROWS = 200;
+var IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+var QUERY_TABLE_VALUE_COLUMN = "@value";
+function isPlainObject2(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function columnLabel2(path) {
+  let out = "";
+  for (let i = 0; i < path.length; i++) {
+    const key2 = path[i];
+    if (IDENTIFIER.test(key2)) out += (out ? "." : "") + key2;
+    else out += "[" + JSON.stringify(key2) + "]";
+  }
+  return out;
+}
+function columnId2(path) {
+  return "p:" + JSON.stringify(path);
+}
+function flattenObject(value, prefix, depth, maxDepth, out) {
+  const keys = Object.keys(value);
+  for (let i = 0; i < keys.length; i++) {
+    const key2 = keys[i];
+    const child = value[key2];
+    const path = prefix.concat(key2);
+    if (depth < maxDepth && isPlainObject2(child) && Object.keys(child).length > 0) {
+      flattenObject(child, path, depth + 1, maxDepth, out);
+    } else {
+      out.push({ path, value: child });
+    }
+  }
+}
+function positiveInteger(value, fallback) {
+  return Number.isInteger(value) && value > 0 ? value : fallback;
+}
+function buildQueryTable(matches, options) {
+  if (!Array.isArray(matches) || matches.length === 0) return null;
+  const maxDepth = positiveInteger(options && options.maxDepth, QUERY_TABLE_MAX_DEPTH);
+  const maxColumns = positiveInteger(options && options.maxColumns, QUERY_TABLE_MAX_COLUMNS);
+  const maxRows = positiveInteger(options && options.maxRows, QUERY_TABLE_MAX_ROWS);
+  const sources = [];
+  let hasArrayMatch = false;
+  for (let i = 0; i < matches.length; i++) {
+    const match = matches[i];
+    const path = match && typeof match.path === "string" ? match.path : "";
+    const value = match ? match.value : void 0;
+    if (Array.isArray(value)) {
+      hasArrayMatch = true;
+      for (let j = 0; j < value.length; j++) {
+        sources.push({ path: path + "[" + j + "]", value: value[j] });
+      }
+    } else {
+      sources.push({ path, value });
+    }
+  }
+  if (sources.length === 0) return null;
+  let hasObjectRow = false;
+  for (let i = 0; i < sources.length; i++) {
+    if (isPlainObject2(sources[i].value)) {
+      hasObjectRow = true;
+      break;
+    }
+  }
+  if (!hasObjectRow && !hasArrayMatch) return null;
+  const columns = [];
+  const columnById = /* @__PURE__ */ new Map();
+  let truncatedColumns = false;
+  function ensureColumn(path, synthetic) {
+    const id = synthetic ? QUERY_TABLE_VALUE_COLUMN : columnId2(path);
+    const existing = columnById.get(id);
+    if (existing) return existing;
+    if (columns.length >= maxColumns) {
+      truncatedColumns = true;
+      return null;
+    }
+    const column = synthetic ? { id, path: [], label: "value", synthetic: true } : { id, path: path.slice(), label: columnLabel2(path) };
+    columns.push(column);
+    columnById.set(id, column);
+    return column;
+  }
+  const rowSources = sources.slice(0, maxRows);
+  const rows = [];
+  const nonObjectRowIndexes = [];
+  for (let i = 0; i < rowSources.length; i++) {
+    const source = rowSources[i];
+    const cells = /* @__PURE__ */ new Map();
+    if (isPlainObject2(source.value)) {
+      const entries = [];
+      flattenObject(source.value, [], 1, maxDepth, entries);
+      for (let j = 0; j < entries.length; j++) {
+        const entry = entries[j];
+        const column = ensureColumn(entry.path, false);
+        if (column && entry.value !== void 0) cells.set(column.id, entry.value);
+      }
+    } else if (source.value !== void 0) {
+      nonObjectRowIndexes.push({ row: i, value: source.value });
+    }
+    rows.push({ index: i, path: source.path, value: source.value, cells });
+  }
+  if (nonObjectRowIndexes.length > 0) {
+    const valueColumn = ensureColumn([], true);
+    if (valueColumn) {
+      for (let i = 0; i < nonObjectRowIndexes.length; i++) {
+        const item = nonObjectRowIndexes[i];
+        rows[item.row].cells.set(valueColumn.id, item.value);
+      }
+    }
+  }
+  return {
+    columns,
+    rows,
+    rowCount: sources.length,
+    truncatedRows: sources.length > maxRows,
+    truncatedColumns
+  };
+}
+
 // plugins/query.js
 var MESSAGES3 = {
   en: {
     qryLabel: "Query",
     qryPlaceholder: "JSONPath, e.g. $.items[?(@.price > 10)].name",
     qryTitle: "JSONPath query",
+    qryEmpty: "Enter a JSONPath query in the toolbar to see results here.",
     qryMatches: "matches",
     qryNoMatch: "No matches",
     qryError: "Query error",
     qryTruncated: "Only the first matches are shown",
+    qryViewLabel: "Result display",
+    qryViewTree: "Tree",
+    qryViewTable: "Table",
+    qryTablePath: "Path",
+    qryTableValue: "value",
+    qryTableRows: "rows",
+    qryTableRowsTruncated: "Only the first rows are shown",
+    qryTableColsTruncated: "Only the first columns are shown",
     qryClear: "Clear query",
     qryCopyPath: "Copy JSONPath",
     qryGenerate: "Generate JSONPath",
@@ -9045,10 +10306,19 @@ var MESSAGES3 = {
     qryLabel: "查询",
     qryPlaceholder: "JSONPath，例如 $.items[?(@.price > 10)].name",
     qryTitle: "JSONPath 查询",
+    qryEmpty: "在顶部输入 JSONPath 查询后，在这里查看结果。",
     qryMatches: "个匹配",
     qryNoMatch: "无匹配结果",
     qryError: "查询错误",
     qryTruncated: "仅显示前部分匹配",
+    qryViewLabel: "结果展示方式",
+    qryViewTree: "树",
+    qryViewTable: "表格",
+    qryTablePath: "路径",
+    qryTableValue: "值",
+    qryTableRows: "行",
+    qryTableRowsTruncated: "仅显示前部分行",
+    qryTableColsTruncated: "仅显示前部分列",
     qryClear: "清除查询",
     qryCopyPath: "复制 JSONPath",
     qryGenerate: "生成JSONPath",
@@ -9092,12 +10362,12 @@ function asJsonPath(path) {
   if (path === "$" || path.startsWith("$.") || path.startsWith("$[")) return path;
   return path.startsWith("[") ? "$" + path : "$." + path;
 }
-var IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+var IDENTIFIER2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 function pathFromSegments(segments) {
   let out = "";
   for (const segment2 of segments) {
     if (segment2.kind === "key") {
-      out += IDENTIFIER.test(segment2.key) ? "." + segment2.key : "[" + JSON.stringify(segment2.key) + "]";
+      out += IDENTIFIER2.test(segment2.key) ? "." + segment2.key : "[" + JSON.stringify(segment2.key) + "]";
     } else if (segment2.kind === "index") {
       out += "[" + segment2.index + "]";
     } else {
@@ -9158,11 +10428,11 @@ var query_default = {
   title: { zh: "JSONPath 查询", en: "JSONPath query" },
   description: { zh: "用 JSONPath 查询当前 JSON，以 JSON 数组列出匹配节点的路径和值", en: "Query the current JSON with JSONPath and list matched paths and values as JSON" },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
-    const React3 = core.React;
-    const { useEffect, useMemo, useRef, useState } = React3;
-    const CompactJsonTree = createCompactJsonTree({ h: h2, C: C2, React: React3 });
+    const React4 = core.React;
+    const { useEffect, useMemo, useRef, useState } = React4;
+    const CompactJsonTree = createCompactJsonTree({ h: h3, C: C2, React: React4 });
     const disposeLocale = core.locale.add(MESSAGES3);
     const stopStyles = core.styles.add(`
 .${C2}-querybox{position:relative;display:flex;align-items:center;gap:4px;flex:1 1 220px;min-width:160px;max-width:360px;height:24px;padding:0 4px 0 8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base)}
@@ -9183,7 +10453,8 @@ var query_default = {
 .${C2}-queryhelpexamples{display:flex;flex-wrap:wrap;gap:3px 4px;min-width:0}
 .${C2}-queryhelpcode{padding:0 3px;border-radius:3px;background:var(--jt-bg-layer-2);color:var(--jt-brand-primary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;white-space:pre}
 .${C2}-queryhelpnote{margin-top:6px;padding-top:6px;border-top:1px solid var(--jt-border-l1);color:var(--jt-label-secondary);font-size:10.5px}
-.${C2}-querytree{margin-top:2px;padding:4px 0;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);overflow:hidden}
+.${C2}-querybody{padding:4px 6px 6px}
+.${C2}-querytree{margin-top:0;padding:4px 0;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);overflow:hidden}
 .${C2}-querygen{position:relative;display:inline-flex;flex:none}
 .${C2}-querygenbody{position:absolute;bottom:calc(100% + 6px);right:0;z-index:40;width:min(340px,calc(100vw - 24px));padding:9px 10px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;line-height:1.45;text-align:left;white-space:normal}
 .${C2}-querygentitle{font-size:11.5px;font-weight:600;margin-bottom:6px}
@@ -9203,11 +10474,27 @@ var query_default = {
 .${C2}-querygenbtn[data-primary="true"]{border-color:var(--jt-brand-primary);background:var(--jt-interactive-bg-active)}
 .${C2}-querygenbtn:disabled{opacity:.45;cursor:default}
 .${C2}-querygenbtn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
-.${C2}-querypanel{flex:none;max-height:220px;overflow:auto;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);padding:4px 6px;font-size:11px}
-.${C2}-queryhead{position:sticky;top:-4px;display:flex;align-items:center;gap:6px;padding:3px 6px;margin:0 -2px 2px;background:var(--jt-bg-layer-1);color:var(--jt-label-secondary);font-size:10.5px}
 .${C2}-queryjson{margin:0;padding:6px 8px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-primary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
-.${C2}-querymsg{padding:4px 6px;color:var(--jt-label-secondary)}
+.${C2}-querymsg{padding:6px 6px 4px;color:var(--jt-label-secondary)}
 .${C2}-querymsg[data-error="true"]{color:var(--jt-state-error-primary)}
+.${C2}-queryviews{flex:none;margin-left:auto;display:inline-flex;align-items:stretch;border:1px solid var(--jt-border-l1);border-radius:5px;overflow:hidden;background:var(--jt-bg-base)}
+.${C2}-queryview{height:20px;padding:0 8px;border:0;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:10.5px;line-height:20px;cursor:pointer;white-space:nowrap}
+.${C2}-queryview+.${C2}-queryview{border-left:1px solid var(--jt-border-l1)}
+.${C2}-queryview:hover{color:var(--jt-label-primary)}
+.${C2}-queryview[aria-pressed="true"]{background:var(--jt-interactive-bg-active);color:var(--jt-label-primary)}
+.${C2}-queryview:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:-2px}
+.${C2}-querytablewrap{width:max-content;min-width:100%;box-sizing:border-box;overflow:visible;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base)}
+.${C2}-querytable{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:10.5px;line-height:1.5}
+.${C2}-querytable th{position:sticky;top:0;z-index:2;padding:4px 8px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);color:var(--jt-label-secondary);font-weight:600;text-align:left;white-space:nowrap}
+.${C2}-querytable td{max-width:280px;padding:3px 8px;border-bottom:1px solid var(--jt-border-l1);color:var(--jt-label-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+.${C2}-querytable tbody tr:last-child td{border-bottom:0}
+.${C2}-querytable tbody tr:hover td{background:var(--jt-bg-layer-2)}
+.${C2}-querytable td[data-missing="true"]{color:var(--jt-state-idle-primary)}
+.${C2}-querytable td[data-kind="number"]{font-variant-numeric:tabular-nums}
+.${C2}-querytable-path{display:inline-block;max-width:240px;padding:0;border:0;background:transparent;color:var(--jt-brand-primary);font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:left;vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.${C2}-querytable-path:hover{text-decoration:underline}
+.${C2}-querytable-path:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-querytablenote{padding:3px 8px 1px;color:var(--jt-label-secondary);font-size:10.5px}
 `);
     let envKey = null;
     const state = { query: "" };
@@ -9223,10 +10510,18 @@ var query_default = {
     const store = {
       getQuery: () => state.query,
       setQuery(value) {
-        if (state.query === value) return;
-        state.query = value;
-        emit();
-        core.patchState({ query: value });
+        const next = String(value == null ? "" : value);
+        if (state.query !== next) {
+          state.query = next;
+          emit();
+          core.patchState({ query: next });
+        }
+        if (next.trim()) store.open();
+      },
+      open() {
+        if (core.results && typeof core.results.activate === "function") {
+          core.results.activate("query");
+        }
       },
       subscribe(listener) {
         listeners.add(listener);
@@ -9271,10 +10566,10 @@ var query_default = {
           document.removeEventListener("keydown", onKey);
         };
       }, [helpOpen]);
-      return h2(
+      return h3(
         "div",
         { className: C2 + "-querybox", ref: rootRef },
-        h2("input", {
+        h3("input", {
           type: "text",
           "data-json-tree-query-input": "true",
           value: query,
@@ -9293,14 +10588,14 @@ var query_default = {
             }
           }
         }),
-        query ? h2("button", {
+        query ? h3("button", {
           type: "button",
           className: C2 + "-queryclear",
           title: core.translate("qryClear"),
           "aria-label": core.translate("qryClear"),
           onClick: () => store.setQuery("")
         }, "×") : null,
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C2 + "-queryhelp",
           "data-json-tree-query-help": "true",
@@ -9309,7 +10604,7 @@ var query_default = {
           "aria-haspopup": "dialog",
           "aria-expanded": helpOpen ? "true" : "false",
           onClick: () => setHelpOpen((value) => !value)
-        }, h2(
+        }, h3(
           "svg",
           {
             width: 12,
@@ -9318,16 +10613,16 @@ var query_default = {
             fill: "none",
             "aria-hidden": true
           },
-          h2("path", {
+          h3("path", {
             d: "M5.8 6.1a2.2 2.2 0 1 1 3.7 1.6c-.8.6-1.5 1.1-1.5 2.1",
             stroke: "currentColor",
             strokeWidth: 1.5,
             strokeLinecap: "round",
             strokeLinejoin: "round"
           }),
-          h2("circle", { cx: 8, cy: 12.1, r: 0.85, fill: "currentColor" })
+          h3("circle", { cx: 8, cy: 12.1, r: 0.85, fill: "currentColor" })
         )),
-        helpOpen ? h2(
+        helpOpen ? h3(
           "div",
           {
             className: C2 + "-queryhelpbody",
@@ -9335,26 +10630,26 @@ var query_default = {
             role: "dialog",
             "aria-label": core.translate("qryHelpTitle")
           },
-          h2("div", { className: C2 + "-queryhelptitle" }, core.translate("qryHelpTitle")),
-          HELP_GROUPS.map((group) => h2(
+          h3("div", { className: C2 + "-queryhelptitle" }, core.translate("qryHelpTitle")),
+          HELP_GROUPS.map((group) => h3(
             "div",
             { key: group.label, className: C2 + "-queryhelpgroup" },
-            h2("span", { className: C2 + "-queryhelpname" }, core.translate(group.label)),
-            h2(
+            h3("span", { className: C2 + "-queryhelpname" }, core.translate(group.label)),
+            h3(
               "span",
               { className: C2 + "-queryhelpexamples" },
-              group.items.map((item, index) => h2("code", {
+              group.items.map((item, index) => h3("code", {
                 key: index,
                 className: C2 + "-queryhelpcode"
               }, item))
             )
           )),
-          h2("div", { className: C2 + "-queryhelpnote" }, core.translate("qryHelpNote"))
+          h3("div", { className: C2 + "-queryhelpnote" }, core.translate("qryHelpNote"))
         ) : null
       );
     }
     function QueryResultTree({ value, json }) {
-      return h2(CompactJsonTree, {
+      return h3(CompactJsonTree, {
         value,
         ariaLabel: core.translate("qryTitle"),
         className: C2 + "-querytree",
@@ -9371,6 +10666,84 @@ var query_default = {
         }
       });
     }
+    function queryTableCellText(value) {
+      if (value === null) return "null";
+      if (typeof value === "string") return JSON.stringify(value);
+      if (typeof value === "number" || typeof value === "boolean") return String(value);
+      try {
+        const compact = JSON.stringify(value);
+        return compact == null ? String(value) : compact;
+      } catch (error) {
+        return String(value);
+      }
+    }
+    function queryTableCellTitle(value) {
+      if (value === null) return "null";
+      if (typeof value === "string") return value;
+      if (typeof value === "number" || typeof value === "boolean") return String(value);
+      try {
+        const pretty = JSON.stringify(value, null, 2);
+        return pretty == null ? String(value) : pretty;
+      } catch (error) {
+        return "";
+      }
+    }
+    function queryTableCellKind(value) {
+      if (value === null) return "null";
+      if (Array.isArray(value)) return "array";
+      return typeof value;
+    }
+    function QueryResultTable({ table }) {
+      const head = h3(
+        "thead",
+        null,
+        h3(
+          "tr",
+          null,
+          h3("th", { scope: "col", "data-query-table-path": "true" }, core.translate("qryTablePath")),
+          table.columns.map((column) => h3("th", {
+            key: column.id,
+            scope: "col",
+            title: column.label,
+            "data-query-table-column": column.label
+          }, column.synthetic ? core.translate("qryTableValue") : column.label))
+        )
+      );
+      const body = h3("tbody", null, table.rows.map((row) => h3(
+        "tr",
+        {
+          key: row.index,
+          "data-query-table-row": String(row.index)
+        },
+        h3("td", null, h3("button", {
+          type: "button",
+          className: C2 + "-querytable-path",
+          title: row.path || "$",
+          "data-query-path": row.path || "$",
+          onClick: () => core.selectPath(row.path || "$")
+        }, row.path || "$")),
+        table.columns.map((column) => {
+          if (!row.cells.has(column.id)) {
+            return h3("td", { key: column.id, "data-missing": "true" }, "—");
+          }
+          const value = row.cells.get(column.id);
+          return h3("td", {
+            key: column.id,
+            title: queryTableCellTitle(value),
+            "data-kind": queryTableCellKind(value)
+          }, queryTableCellText(value));
+        })
+      )));
+      const notes = [];
+      if (table.truncatedRows) notes.push(core.translate("qryTableRowsTruncated"));
+      if (table.truncatedColumns) notes.push(core.translate("qryTableColsTruncated"));
+      return h3(
+        "div",
+        { className: C2 + "-querytableresult", "data-json-tree-query-table": "true" },
+        h3("div", { className: C2 + "-querytablewrap" }, h3("table", { className: C2 + "-querytable" }, head, body)),
+        notes.length ? h3("div", { className: C2 + "-querytablenote", "data-query-table-truncated": "true" }, notes.join(" · ")) : null
+      );
+    }
     function QueryPanel({ context }) {
       const query = useQuery();
       const tree = context.tree;
@@ -9384,12 +10757,32 @@ var query_default = {
         if (!result || !result.ok) return [];
         return result.matches.slice(0, DISPLAY_LIMIT).map((match) => ({ path: match.path, value: match.value }));
       }, [result]);
-      if (!result) return null;
+      const table = useMemo(() => {
+        if (!result || !result.ok) return null;
+        return buildQueryTable(resultValue);
+      }, [result, resultValue]);
+      const [view, setView] = useState("tree");
+      const title = core.translate("qryTitle");
+      if (!result) {
+        return h3(ResultPanel, {
+          id: "query",
+          title,
+          empty: true,
+          emptyText: core.translate("qryEmpty"),
+          panelAttrs: { "data-json-tree-query": "true", "data-query-empty": "true" },
+          bodyClassName: C2 + "-querybody"
+        });
+      }
       if (!result.ok) {
-        return h2(
-          "div",
-          { className: C2 + "-querypanel", "data-json-tree-query": "true" },
-          h2(
+        return h3(
+          ResultPanel,
+          {
+            id: "query",
+            title,
+            panelAttrs: { "data-json-tree-query": "true", "data-query-error": "true" },
+            bodyClassName: C2 + "-querybody"
+          },
+          h3(
             "div",
             { className: C2 + "-querymsg", "data-error": "true", role: "alert" },
             core.translate("qryError") + ": " + result.error
@@ -9398,18 +10791,45 @@ var query_default = {
       }
       const matches = result.matches;
       const more = result.truncated || matches.length > DISPLAY_LIMIT;
+      const showTable = view === "table" && !!table;
       const json = JSON.stringify(resultValue, null, 2);
-      return h2(
-        "div",
-        { className: C2 + "-querypanel", "data-json-tree-query": "true" },
-        h2(
-          "div",
-          { className: C2 + "-queryhead" },
-          h2("span", null, core.translate("qryTitle")),
-          h2("span", null, matches.length + " " + core.translate("qryMatches")),
-          more ? h2("span", null, core.translate("qryTruncated")) : null
-        ),
-        matches.length === 0 ? h2("div", { className: C2 + "-querymsg", "data-error": "false" }, core.translate("qryNoMatch")) : h2(QueryResultTree, { value: resultValue, json })
+      const viewSwitch = table ? h3(
+        "span",
+        { className: C2 + "-queryviews", role: "group", "aria-label": core.translate("qryViewLabel") },
+        h3("button", {
+          type: "button",
+          className: C2 + "-queryview",
+          "data-json-tree-query-view": "tree",
+          "aria-pressed": showTable ? "false" : "true",
+          onClick: () => setView("tree")
+        }, core.translate("qryViewTree")),
+        h3("button", {
+          type: "button",
+          className: C2 + "-queryview",
+          "data-json-tree-query-view": "table",
+          "aria-pressed": showTable ? "true" : "false",
+          onClick: () => setView("table")
+        }, core.translate("qryViewTable"))
+      ) : null;
+      const summary = [
+        h3("span", { key: "matches", "data-query-match-count": "true" }, matches.length + " " + core.translate("qryMatches")),
+        showTable ? h3("span", { key: "rows", "data-query-table-rows": "true" }, table.rowCount + " " + core.translate("qryTableRows")) : null,
+        more ? h3("span", { key: "more" }, core.translate("qryTruncated")) : null
+      ];
+      return h3(
+        ResultPanel,
+        {
+          id: "query",
+          title,
+          summary,
+          actions: viewSwitch,
+          bodyClassName: C2 + "-querybody",
+          panelAttrs: {
+            "data-json-tree-query": "true",
+            "data-query-view": showTable ? "table" : "tree"
+          }
+        },
+        matches.length === 0 ? h3("div", { className: C2 + "-querymsg", "data-error": "false" }, core.translate("qryNoMatch")) : showTable ? h3(QueryResultTable, { table }) : h3(QueryResultTree, { value: resultValue, json })
       );
     }
     function CopyJsonPathButton() {
@@ -9420,7 +10840,7 @@ var query_default = {
         return () => clearTimeout(timer);
       }, [copied]);
       const label = core.translate("qryCopyPath");
-      return h2("button", {
+      return h3("button", {
         type: "button",
         className: C2 + "-copy",
         "data-json-tree-query-copy-jsonpath": "true",
@@ -9473,7 +10893,7 @@ var query_default = {
       const expression = literal == null ? "" : buildFilterExpression(target, activeOp, literal, mode);
       const invalidNumber = kind === "number" && text2.trim() !== "" && literal == null;
       const label = core.translate("qryGenerate");
-      const valueInput = kind === "number" || kind === "string" ? h2("input", {
+      const valueInput = kind === "number" || kind === "string" ? h3("input", {
         type: kind === "number" ? "number" : "text",
         step: kind === "number" ? "any" : void 0,
         className: C2 + "-querygeninput",
@@ -9482,7 +10902,7 @@ var query_default = {
         value: text2,
         placeholder: core.translate(kind === "number" ? "qryGenNumberPlaceholder" : "qryGenStringPlaceholder"),
         onChange: (event) => setText(event.target.value)
-      }) : kind === "boolean" ? h2(
+      }) : kind === "boolean" ? h3(
         "select",
         {
           className: C2 + "-querygenselect",
@@ -9491,13 +10911,13 @@ var query_default = {
           value: booleanText,
           onChange: (event) => setBooleanText(event.target.value)
         },
-        h2("option", { value: "true" }, "true"),
-        h2("option", { value: "false" }, "false")
+        h3("option", { value: "true" }, "true"),
+        h3("option", { value: "false" }, "false")
       ) : null;
-      return h2(
+      return h3(
         "div",
         { className: C2 + "-querygen", ref: rootRef },
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C2 + "-copy",
           "data-json-tree-generate-jsonpath": "true",
@@ -9507,7 +10927,7 @@ var query_default = {
           "aria-expanded": open ? "true" : "false",
           onClick: () => setOpen((value) => !value)
         }, label),
-        open ? h2(
+        open ? h3(
           "div",
           {
             className: C2 + "-querygenbody",
@@ -9515,45 +10935,45 @@ var query_default = {
             role: "dialog",
             "aria-label": label
           },
-          h2("div", { className: C2 + "-querygentitle" }, label),
-          h2(
+          h3("div", { className: C2 + "-querygentitle" }, label),
+          h3(
             "div",
             { className: C2 + "-querygenrow" },
-            h2("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenOperator")),
-            h2("select", {
+            h3("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenOperator")),
+            h3("select", {
               className: C2 + "-querygenselect",
               "data-json-tree-generate-op": "true",
               "aria-label": core.translate("qryGenOperator"),
               value: activeOp,
               onChange: (event) => setOperator(event.target.value)
-            }, allowedOps.map((op) => h2("option", { key: op, value: op }, op)))
+            }, allowedOps.map((op) => h3("option", { key: op, value: op }, op)))
           ),
-          valueInput ? h2(
+          valueInput ? h3(
             "div",
             { className: C2 + "-querygenrow" },
-            h2("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenValue")),
+            h3("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenValue")),
             valueInput
           ) : null,
-          invalidNumber ? h2("div", { className: C2 + "-querygenerror" }, core.translate("qryGenValueInvalid")) : null,
-          h2(
+          invalidNumber ? h3("div", { className: C2 + "-querygenerror" }, core.translate("qryGenValueInvalid")) : null,
+          h3(
             "div",
             { className: C2 + "-querygenrow" },
-            h2("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenReturn")),
-            h2(
+            h3("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenReturn")),
+            h3(
               "div",
               {
                 className: C2 + "-querygenmodes",
                 role: "group",
                 "aria-label": core.translate("qryGenReturn")
               },
-              h2("button", {
+              h3("button", {
                 type: "button",
                 className: C2 + "-querygenmode",
                 "data-json-tree-generate-mode": "value",
                 "aria-pressed": mode === "value" ? "true" : "false",
                 onClick: () => setMode("value")
               }, core.translate("qryGenModeValue")),
-              h2("button", {
+              h3("button", {
                 type: "button",
                 className: C2 + "-querygenmode",
                 "data-json-tree-generate-mode": "element",
@@ -9562,25 +10982,25 @@ var query_default = {
               }, core.translate("qryGenModeElement"))
             )
           ),
-          h2(
+          h3(
             "div",
             { className: C2 + "-querygenpreview" },
-            h2("div", { className: C2 + "-querygenlabel" }, core.translate("qryGenPreview")),
-            h2("code", {
+            h3("div", { className: C2 + "-querygenlabel" }, core.translate("qryGenPreview")),
+            h3("code", {
               className: C2 + "-querygencode",
               "data-json-tree-generate-preview": "true"
             }, expression || "—")
           ),
-          h2(
+          h3(
             "div",
             { className: C2 + "-querygenactions" },
-            h2("button", {
+            h3("button", {
               type: "button",
               className: C2 + "-querygenbtn",
               "data-json-tree-generate-cancel": "true",
               onClick: () => setOpen(false)
             }, core.translate("qryGenCancel")),
-            h2("button", {
+            h3("button", {
               type: "button",
               className: C2 + "-querygenbtn",
               "data-json-tree-generate-apply": "true",
@@ -9588,6 +11008,7 @@ var query_default = {
               disabled: !expression,
               onClick: () => {
                 if (!expression) return;
+                if (typeof core.setFindMode === "function") core.setFindMode("query");
                 store.setQuery(expression);
                 setOpen(false);
               }
@@ -9598,16 +11019,21 @@ var query_default = {
     }
     const stopToolbar = core.toolbar.add({
       id: "query-box",
-      render: (context) => h2(QueryBox, { key: context.storageKey || "query", context })
+      group: "find",
+      order: 20,
+      collapsible: false,
+      render: (context) => h3(QueryBox, { key: context.storageKey || "query", context })
     });
-    const stopPanel = core.panels.add({
-      id: "query-results",
-      render: (context) => h2(QueryPanel, { context })
+    const stopPanel = core.results.add({
+      id: "query",
+      order: 20,
+      title: () => core.translate("qryTitle"),
+      render: (context) => h3(QueryPanel, { context })
     });
     const stopFooter = core.footer.add({
       id: "query-copy-jsonpath",
       when: () => !!core.getSelectedNode(),
-      render: () => h2(CopyJsonPathButton)
+      render: () => h3(CopyJsonPathButton)
     });
     const stopGenerateFooter = core.footer.add({
       id: "query-generate-jsonpath",
@@ -9615,7 +11041,7 @@ var query_default = {
         const node = core.getSelectedNode();
         return !!node && isScalarKind(node.kind) && !!filterTarget(core.getSelectedPath());
       },
-      render: () => h2(GenerateJsonPathAction)
+      render: () => h3(GenerateJsonPathAction)
     });
     return () => {
       try {
@@ -9650,56 +11076,133 @@ var query_default = {
 function toJson(value, mode = "pretty") {
   return mode === "minified" ? JSON.stringify(value) : JSON.stringify(value, null, 2);
 }
-function isPlainObject2(value) {
+function isPlainObject3(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
-function csvCell(value) {
+function jsonlLine(value) {
+  const line = JSON.stringify(value);
+  return line === void 0 ? "null" : line;
+}
+function toJsonl(value) {
+  return Array.isArray(value) ? value.map(jsonlLine).join("\n") : jsonlLine(value);
+}
+function delimitedCell(value, delimiter) {
   if (value === null || value === void 0) return "";
   let text2;
   if (typeof value === "object") text2 = JSON.stringify(value);
   else text2 = String(value);
-  if (/[",\r\n]/.test(text2)) return '"' + text2.replace(/"/g, '""') + '"';
+  if (text2.includes(delimiter) || /["\r\n]/.test(text2)) return '"' + text2.replace(/"/g, '""') + '"';
   return text2;
 }
-function csvLine(cells) {
-  return cells.map(csvCell).join(",");
+function delimitedLine(cells, delimiter) {
+  return cells.map((cell) => delimitedCell(cell, delimiter)).join(delimiter);
 }
-function toCsv(value) {
+function flattenEnabled(options) {
+  if (typeof options === "boolean") return options;
+  if (!options || typeof options !== "object") return false;
+  return !!(options.flattenNested || options.flattenNestedObjects || options.flattenObjects || options.flatten);
+}
+var ARRAY_JOIN = " | ";
+function isRecordArray(value) {
+  return Array.isArray(value) && value.length > 0 && value.every(isPlainObject3);
+}
+function flattenArrayCell(items) {
+  if (items.length === 0) return "";
+  if (items.every((item) => item === null || typeof item !== "object")) {
+    return items.map((item) => item === null ? "null" : String(item)).join(ARRAY_JOIN);
+  }
+  return JSON.stringify(items);
+}
+function flattenObjectRows(value, prefix) {
+  let rows = [{}];
+  for (const key2 of Object.keys(value)) {
+    const path = prefix ? prefix + "." + key2 : key2;
+    const child = value[key2];
+    let branches;
+    if (isPlainObject3(child) && Object.keys(child).length > 0) {
+      branches = flattenObjectRows(child, path);
+    } else if (isRecordArray(child)) {
+      branches = [];
+      for (const item of child) {
+        const expanded = flattenObjectRows(item, path);
+        for (const row of expanded) branches.push(row);
+      }
+    } else if (Array.isArray(child)) {
+      branches = [{ [path]: flattenArrayCell(child) }];
+    } else {
+      branches = [{ [path]: child }];
+    }
+    const next = [];
+    for (const row of rows) {
+      for (const branch of branches) next.push(Object.assign({}, row, branch));
+    }
+    rows = next;
+  }
+  return rows;
+}
+function flattenInputRows(value) {
+  const rows = [];
+  for (const item of value) {
+    const expanded = flattenObjectRows(item, "");
+    for (const row of expanded) rows.push(row);
+  }
+  return rows;
+}
+function flatTableLines(rows, delimiter) {
+  const columns = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const item of rows) {
+    for (const key2 of Object.keys(item)) {
+      if (!seen.has(key2)) {
+        seen.add(key2);
+        columns.push(key2);
+      }
+    }
+  }
+  if (columns.length === 0) return { columns: [], csv: "" };
+  const lines = [delimitedLine(columns, delimiter)];
+  for (const item of rows) lines.push(delimitedLine(columns.map((key2) => item[key2]), delimiter));
+  return { columns, csv: lines.join("\n") };
+}
+function toDelimited(value, delimiter, options) {
+  const label = delimiter === "	" ? "TSV" : "CSV";
+  const flatten = flattenEnabled(options);
   if (Array.isArray(value)) {
     if (value.length === 0) return { ok: true, csv: "", columns: [] };
-    if (value.every((item) => isPlainObject2(item))) {
-      const columns = [];
-      const seen = /* @__PURE__ */ new Set();
-      for (const item of value) {
-        for (const key2 of Object.keys(item)) {
-          if (!seen.has(key2)) {
-            seen.add(key2);
-            columns.push(key2);
-          }
-        }
-      }
-      if (columns.length === 0) return { ok: true, csv: "", columns: [] };
-      const lines = [csvLine(columns)];
-      for (const item of value) lines.push(csvLine(columns.map((key2) => item[key2])));
-      return { ok: true, csv: lines.join("\n"), columns };
+    if (value.every((item) => isPlainObject3(item))) {
+      const rows = flatten ? flattenInputRows(value) : value;
+      const table = flatTableLines(rows, delimiter);
+      return { ok: true, csv: table.csv, columns: table.columns };
     }
     if (value.every((item) => !Array.isArray(item) && !(item !== null && typeof item === "object"))) {
-      return { ok: true, csv: value.map((item) => csvCell(item)).join("\n"), columns: [] };
+      return { ok: true, csv: value.map((item) => delimitedCell(item, delimiter)).join("\n"), columns: [] };
     }
     if (value.every((item) => Array.isArray(item))) {
       const width = value.reduce((max2, row) => Math.max(max2, row.length), 0);
-      const lines = value.map((row) => csvLine(Array.from({ length: width }, (_, i) => row[i])));
+      const lines = value.map((row) => delimitedLine(Array.from({ length: width }, (_, i) => row[i]), delimiter));
       return { ok: true, csv: lines.join("\n"), columns: [] };
     }
-    return { ok: false, error: "CSV export supports an array of objects, an array of arrays or an array of values" };
+    return { ok: false, error: label + " export supports an array of objects, an array of arrays or an array of values" };
   }
-  if (isPlainObject2(value)) {
-    const columns = Object.keys(value);
-    if (columns.length === 0) return { ok: true, csv: "", columns: [] };
-    const lines = [csvLine(columns), csvLine(columns.map((key2) => value[key2]))];
-    return { ok: true, csv: lines.join("\n"), columns };
+  if (isPlainObject3(value)) {
+    const rows = flatten ? flattenObjectRows(value, "") : [value];
+    const table = flatTableLines(rows, delimiter);
+    return { ok: true, csv: table.csv, columns: table.columns };
   }
-  return { ok: false, error: "CSV export needs an object or an array" };
+  return { ok: false, error: label + " export needs an object or an array" };
+}
+function toCsv(value, options = {}) {
+  const result = toDelimited(value, ",", options);
+  if (result.ok) Object.defineProperty(result, "text", { value: result.csv, enumerable: false });
+  return result;
+}
+function toTsv(value, options = {}) {
+  const result = toDelimited(value, "	", options);
+  if (result.ok) {
+    Object.defineProperty(result, "tsv", { value: result.csv, enumerable: false });
+    Object.defineProperty(result, "text", { value: result.csv, enumerable: false });
+  }
+  return result;
 }
 function yamlKey(key2) {
   return /^[A-Za-z_$][A-Za-z0-9_$-]*$/.test(key2) ? key2 : JSON.stringify(key2);
@@ -9713,7 +11216,7 @@ function yamlScalar(value) {
 }
 function isEmptyContainer(value) {
   if (Array.isArray(value)) return value.length === 0;
-  if (isPlainObject2(value)) return Object.keys(value).length === 0;
+  if (isPlainObject3(value)) return Object.keys(value).length === 0;
   return false;
 }
 function isScalar(value) {
@@ -9721,7 +11224,7 @@ function isScalar(value) {
 }
 function yamlInline(value) {
   if (Array.isArray(value)) return "[]";
-  if (isPlainObject2(value)) return "{}";
+  if (isPlainObject3(value)) return "{}";
   return yamlScalar(value);
 }
 function yamlLines(value, indent, lines) {
@@ -9732,7 +11235,7 @@ function yamlLines(value, indent, lines) {
       return;
     }
     for (const item of value) {
-      if (isPlainObject2(item)) {
+      if (isPlainObject3(item)) {
         const keys = Object.keys(item);
         if (keys.length === 0) {
           lines.push(pad + "- {}");
@@ -9760,7 +11263,7 @@ function yamlLines(value, indent, lines) {
     }
     return;
   }
-  if (isPlainObject2(value)) {
+  if (isPlainObject3(value)) {
     const keys = Object.keys(value);
     if (keys.length === 0) {
       lines.push(pad + "{}");
@@ -9786,17 +11289,26 @@ function toYaml(value) {
   yamlLines(value, 0, lines);
   return lines.join("\n") + "\n";
 }
-function serializeForExport(value, format2) {
+function serializeForExport(value, format2, options = {}) {
   if (value === void 0) return { ok: false, error: "No value to export" };
   switch (format2) {
     case "json-pretty":
       return { ok: true, text: toJson(value, "pretty"), extension: "json", mime: "application/json" };
     case "json-min":
       return { ok: true, text: toJson(value, "minified"), extension: "json", mime: "application/json" };
+    case "jsonl":
+      return { ok: true, text: toJsonl(value), extension: "jsonl", mime: "application/x-ndjson" };
+    case "ndjson":
+      return { ok: true, text: toJsonl(value), extension: "ndjson", mime: "application/x-ndjson" };
     case "csv": {
-      const result = toCsv(value);
+      const result = toCsv(value, options);
       if (!result.ok) return result;
       return { ok: true, text: result.csv, extension: "csv", mime: "text/csv" };
+    }
+    case "tsv": {
+      const result = toTsv(value, options);
+      if (!result.ok) return result;
+      return { ok: true, text: result.csv, extension: "tsv", mime: "text/tab-separated-values" };
     }
     case "yaml":
       return { ok: true, text: toYaml(value), extension: "yaml", mime: "text/yaml" };
@@ -9809,39 +11321,85 @@ function serializeForExport(value, format2) {
 var MESSAGES4 = {
   en: {
     expTitle: "Export",
+    expScope: "Scope",
+    expScopeDoc: "Whole document",
+    expScopeSelection: "Selected subtree",
+    expScopeQuery: "JSONPath results",
+    expScopeTable: "Table filtered & sorted rows",
     expFormat: "Format",
     expPretty: "JSON (formatted)",
     expMin: "JSON (minified)",
+    expJsonl: "JSONL (one value per line)",
+    expNdjson: "NDJSON",
     expCsv: "CSV table",
+    expTsv: "TSV table",
     expYaml: "YAML",
+    expFlatten: "Flatten nested objects into columns",
     expCopy: "Copy",
     expDownload: "Download",
     expCopied: "Copied",
     expDownloaded: "Downloaded",
     expDownloadFailedCopied: "Download unavailable — copied to clipboard",
-    expError: "Export failed"
+    expError: "Export failed",
+    expNoSelection: "select a tree node first",
+    expQueryEmpty: "enter a JSONPath query first",
+    expQueryError: "JSONPath error: {error}",
+    expNoTable: "open the table view first",
+    expCsvScopeHint: "CSV/TSV need array or table rows, not a single object or scalar. Use JSON/YAML, select an array, or choose the Table scope while the table view is open.",
+    expCsvNeedsTable: "needs array/table scope",
+    expCsvScopeError: "CSV/TSV need array or table data; single objects and scalars are not supported"
   },
   zh: {
     expTitle: "导出",
+    expScope: "导出范围",
+    expScopeDoc: "整份文档",
+    expScopeSelection: "选中子树",
+    expScopeQuery: "JSONPath 查询结果",
+    expScopeTable: "表格当前筛选/排序结果",
     expFormat: "导出格式",
     expPretty: "JSON（格式化）",
     expMin: "JSON（压缩）",
+    expJsonl: "JSONL（每行一个值）",
+    expNdjson: "NDJSON",
     expCsv: "CSV 表格",
+    expTsv: "TSV 表格",
     expYaml: "YAML",
+    expFlatten: "嵌套对象拍平为列",
     expCopy: "复制",
     expDownload: "下载",
     expCopied: "已复制",
     expDownloaded: "已下载",
     expDownloadFailedCopied: "当前环境无法下载，已复制到剪贴板",
-    expError: "导出失败"
+    expError: "导出失败",
+    expNoSelection: "请先选中一个树节点",
+    expQueryEmpty: "请先输入 JSONPath 查询",
+    expQueryError: "JSONPath 查询出错：{error}",
+    expNoTable: "请先打开表格视图",
+    expCsvScopeHint: "CSV/TSV 仅适用于数组或表格行，不支持单个对象或标量。请改用 JSON/YAML，或在树中选中数组；在表格视图中选择“表格当前筛选/排序结果”范围后导出。",
+    expCsvNeedsTable: "需数组/表格范围",
+    expCsvScopeError: "CSV/TSV 仅适用于数组或表格数据，不支持单个对象或标量"
   }
 };
 var FORMATS = [
   { id: "json-pretty", labelKey: "expPretty", ext: "json", mime: "application/json" },
   { id: "json-min", labelKey: "expMin", ext: "json", mime: "application/json" },
+  { id: "jsonl", labelKey: "expJsonl", ext: "jsonl", mime: "application/x-ndjson" },
+  { id: "ndjson", labelKey: "expNdjson", ext: "ndjson", mime: "application/x-ndjson" },
   { id: "csv", labelKey: "expCsv", ext: "csv", mime: "text/csv" },
+  { id: "tsv", labelKey: "expTsv", ext: "tsv", mime: "text/tab-separated-values" },
   { id: "yaml", labelKey: "expYaml", ext: "yaml", mime: "application/yaml" }
 ];
+var SCOPES = [
+  { id: "document", labelKey: "expScopeDoc" },
+  { id: "selection", labelKey: "expScopeSelection" },
+  { id: "query", labelKey: "expScopeQuery" },
+  { id: "table", labelKey: "expScopeTable" }
+];
+function allowsDelimitedScope(scope, rootValue, selectedNode) {
+  if (scope === "query" || scope === "table") return true;
+  if (scope === "selection") return Boolean(selectedNode && Array.isArray(selectedNode.value));
+  return Array.isArray(rootValue);
+}
 function tryDownload2(fileName, text2, mime) {
   try {
     if (typeof document === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") return false;
@@ -9869,33 +11427,113 @@ function fileBase(context, core) {
 var export_default = {
   id: "export",
   title: { zh: "导出 / 转换", en: "Export / convert" },
-  description: { zh: "把当前 JSON 导出为格式化/压缩 JSON、CSV 或 YAML，支持复制或下载", en: "Export the current JSON as formatted/minified JSON, CSV or YAML, via copy or download" },
+  description: { zh: "把整份文档、选中子树、JSONPath 查询结果或表格当前筛选/排序结果导出为 JSON、JSONL/NDJSON、CSV/TSV 或 YAML；CSV/TSV 仅用于数组或表格范围，CSV 可拍平嵌套对象，支持复制或下载。TypeScript 类型与 JSON Schema 请使用“类型生成”面板", en: "Export the whole document, selected subtree, JSONPath results or current filtered/sorted table rows as JSON, JSONL/NDJSON, CSV/TSV or YAML; CSV/TSV are limited to array or table scopes, with nested-object flattening for CSV, via copy or download. Use the Type generation panel for TypeScript types and JSON Schema" },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
-    const React3 = core.React;
-    const { useState } = React3;
+    const React4 = core.React;
+    const { useEffect, useRef, useState } = React4;
     const disposeLocale = core.locale.add(MESSAGES4);
     const stopStyles = core.styles.add(`
+.${C2}-exportmenu{position:relative;display:inline-flex}
+.${C2}-exportpopover{position:absolute;top:calc(100% + 6px);right:0;z-index:50;width:min(320px,calc(100vw - 24px));padding:8px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);box-sizing:border-box}
+.${C2}-exportpopover[hidden]{display:none}
 .${C2}-exportbar{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 8px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);font-size:11px}
+.${C2}-exportpopover .${C2}-exportbar{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;padding:0;border:0;background:transparent}
+.${C2}-exportpopover .${C2}-exportbar select{width:100%;height:26px;padding:0 6px}
+.${C2}-exportpopover .${C2}-exportbtn{height:26px}
+.${C2}-exportpopover .${C2}-exportstatus{max-width:100%;white-space:normal}
+.${C2}-exportpopover .${C2}-exportlabel{color:var(--jt-label-secondary);font-size:10.5px}
 .${C2}-exportbar select{height:22px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:inherit;font:inherit;font-size:11px;padding:0 4px}
 .${C2}-exportbtn{height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
 .${C2}-exportbtn:hover{color:var(--jt-label-primary);border-color:var(--jt-border-l2,var(--jt-border-l1))}
 .${C2}-exportbtn:disabled{opacity:.45;cursor:default}
 .${C2}-exportstatus{color:var(--jt-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
 .${C2}-exportstatus[data-error="true"]{color:var(--jt-state-error-primary)}
+.${C2}-exportcheck{display:inline-flex;align-items:center;gap:3px;color:var(--jt-label-secondary);white-space:nowrap;cursor:pointer;user-select:none}
+.${C2}-exportcheck input{margin:0;accent-color:var(--jt-brand-primary)}
 `);
     function ExportBar({ context }) {
       const [format2, setFormat] = useState("json-pretty");
+      const [scope, setScope] = useState("document");
+      const [flatten, setFlatten] = useState(false);
       const [status, setStatus] = useState(null);
       const [error, setError] = useState("");
       const tree = context.tree;
       const rootValue = tree && tree.nodes && tree.nodes[tree.rootId] ? tree.nodes[tree.rootId].value : void 0;
+      const selectedNode = core.getSelectedNode() || context.selectedNode;
+      const delimitedAllowed = allowsDelimitedScope(scope, rootValue, selectedNode);
+      useEffect(() => {
+        if (delimitedAllowed || format2 !== "csv" && format2 !== "tsv") return;
+        setFormat("json-pretty");
+        setStatus(null);
+        setError("");
+      }, [delimitedAllowed, format2]);
       if (!tree) return null;
       const spec = FORMATS.find((entry) => entry.id === format2) || FORMATS[0];
+      const flattenAvailable = format2 === "csv" && delimitedAllowed && scope !== "table";
+      const formatTitle = delimitedAllowed ? core.translate("expFormat") : core.translate("expFormat") + " — " + core.translate("expCsvScopeHint");
+      const resolveValue = () => {
+        if (scope === "selection") {
+          if (!selectedNode) return { ok: false, error: core.translate("expNoSelection") };
+          return { ok: true, value: selectedNode.value };
+        }
+        if (scope === "query") {
+          const saved = core.getSavedState();
+          const expression = saved && typeof saved.query === "string" ? saved.query.trim() : "";
+          if (!expression) return { ok: false, error: core.translate("expQueryEmpty") };
+          const result = evaluateJsonPath(rootValue, expression);
+          if (!result || !result.ok) {
+            return {
+              ok: false,
+              error: core.translate("expQueryError").split("{error}").join(result && result.error ? result.error : "")
+            };
+          }
+          return {
+            ok: true,
+            value: result.matches.map((match) => ({ path: match.path, value: match.value }))
+          };
+        }
+        if (scope === "table") {
+          const data = readViewData(tree, "table");
+          if (!data || !Array.isArray(data.rows)) return { ok: false, error: core.translate("expNoTable") };
+          if ((format2 === "csv" || format2 === "tsv") && Array.isArray(data.tableRows)) {
+            const delimiterFormat = format2 === "tsv" ? "tsv" : "csv";
+            return {
+              ok: true,
+              tableText: serializeTableRows(data.tableRows, data.columns, delimiterFormat),
+              extension: delimiterFormat,
+              mime: delimiterFormat === "tsv" ? "text/tab-separated-values" : "text/csv"
+            };
+          }
+          return { ok: true, value: data.rows };
+        }
+        return { ok: true, value: rootValue };
+      };
       const serialize = () => {
         try {
-          const result = serializeForExport(rootValue, format2);
+          const resolved = resolveValue();
+          if (!resolved.ok) {
+            setError(resolved.error || "");
+            setStatus({ ok: false, key: "expError" });
+            return null;
+          }
+          const tableText = typeof resolved.tableText === "string";
+          if (!tableText && (format2 === "csv" || format2 === "tsv") && !Array.isArray(resolved.value)) {
+            setError(core.translate("expCsvScopeError"));
+            setStatus({ ok: false, key: "expError" });
+            return null;
+          }
+          const result = tableText ? {
+            ok: true,
+            text: resolved.tableText,
+            extension: resolved.extension,
+            mime: resolved.mime
+          } : serializeForExport(
+            resolved.value,
+            format2,
+            flattenAvailable ? { flattenNested: flatten } : {}
+          );
           if (!result || !result.ok) {
             setError(result && result.error ? String(result.error) : "");
             setStatus({ ok: false, key: "expError" });
@@ -9918,7 +11556,7 @@ var export_default = {
       const handleDownload = () => {
         const result = serialize();
         if (!result) return;
-        const fileName = fileBase(context, core) + "." + spec.ext;
+        const fileName = fileBase(context, core) + "." + (result.extension || spec.ext);
         const downloaded = tryDownload2(fileName, result.text, result.mime || spec.mime);
         if (downloaded) {
           setStatus({ ok: true, key: "expDownloaded" });
@@ -9927,44 +11565,141 @@ var export_default = {
         const copied = core.copy(result.text);
         setStatus({ ok: copied, key: copied ? "expDownloadFailedCopied" : "expError" });
       };
-      return h2(
+      return h3(
         "div",
         { className: C2 + "-exportbar", "data-json-tree-export": "true" },
-        h2("span", { className: C2 + "-exportlabel" }, core.translate("expTitle")),
-        h2("select", {
-          value: format2,
-          "data-export-format": "true",
-          "aria-label": core.translate("expFormat"),
-          title: core.translate("expFormat"),
+        h3("span", { className: C2 + "-exportlabel" }, core.translate("expTitle")),
+        h3("select", {
+          value: scope,
+          "data-export-scope": "true",
+          "aria-label": core.translate("expScope"),
+          title: core.translate("expScope"),
           onChange: (event) => {
-            setFormat(event.target.value);
+            const nextScope = event.target.value;
+            if (!allowsDelimitedScope(nextScope, rootValue, selectedNode) && (format2 === "csv" || format2 === "tsv")) {
+              setFormat("json-pretty");
+            }
+            setScope(nextScope);
             setStatus(null);
             setError("");
           }
-        }, FORMATS.map((entry) => h2("option", { key: entry.id, value: entry.id }, core.translate(entry.labelKey)))),
-        h2("button", {
+        }, SCOPES.map((entry) => h3("option", { key: entry.id, value: entry.id }, core.translate(entry.labelKey)))),
+        h3("select", {
+          value: format2,
+          "data-export-format": "true",
+          "aria-label": core.translate("expFormat"),
+          title: formatTitle,
+          onChange: (event) => {
+            const nextFormat = event.target.value;
+            if (!delimitedAllowed && (nextFormat === "csv" || nextFormat === "tsv")) return;
+            setFormat(nextFormat);
+            setStatus(null);
+            setError("");
+          }
+        }, FORMATS.map((entry) => {
+          const delimited = entry.id === "csv" || entry.id === "tsv";
+          const unavailable = delimited && !delimitedAllowed;
+          return h3("option", {
+            key: entry.id,
+            value: entry.id,
+            disabled: unavailable,
+            title: unavailable ? core.translate("expCsvScopeHint") : void 0
+          }, core.translate(entry.labelKey) + (unavailable ? " — " + core.translate("expCsvNeedsTable") : ""));
+        })),
+        flattenAvailable ? h3(
+          "label",
+          {
+            className: C2 + "-exportcheck",
+            title: core.translate("expFlatten")
+          },
+          h3("input", {
+            type: "checkbox",
+            "data-export-flatten": "true",
+            checked: flatten,
+            "aria-label": core.translate("expFlatten"),
+            onChange: (event) => {
+              setFlatten(event.target.checked);
+              setStatus(null);
+              setError("");
+            }
+          }),
+          h3("span", null, core.translate("expFlatten"))
+        ) : null,
+        h3("button", {
           type: "button",
           className: C2 + "-exportbtn",
           "data-export-copy": "true",
           onClick: handleCopy
         }, core.translate("expCopy")),
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C2 + "-exportbtn",
           "data-export-download": "true",
           onClick: handleDownload
         }, core.translate("expDownload")),
-        status && !status.ok && error ? h2("span", { className: C2 + "-exportstatus", "data-error": "true", role: "alert" }, core.translate("expError") + ": " + error) : null,
-        status ? h2("span", { className: C2 + "-exportstatus", "data-error": status.ok ? "false" : "true", role: "status" }, core.translate(status.key)) : null
+        status && !status.ok && error ? h3("span", { className: C2 + "-exportstatus", "data-error": "true", role: "alert" }, core.translate("expError") + ": " + error) : null,
+        status ? h3("span", { className: C2 + "-exportstatus", "data-error": status.ok ? "false" : "true", role: "status" }, core.translate(status.key)) : null
       );
     }
-    const stopPanel = core.panels.add({
-      id: "export-bar",
-      render: (context) => h2(ExportBar, { context })
+    function ExportMenu({ context }) {
+      const [open, setOpen] = useState(false);
+      const rootRef = useRef(null);
+      useEffect(() => {
+        if (!open) return void 0;
+        const onPointer = (event) => {
+          if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
+        };
+        const onKey = (event) => {
+          if (event.key === "Escape") setOpen(false);
+        };
+        document.addEventListener("mousedown", onPointer);
+        document.addEventListener("keydown", onKey);
+        return () => {
+          document.removeEventListener("mousedown", onPointer);
+          document.removeEventListener("keydown", onKey);
+        };
+      }, [open]);
+      const title = core.translate("expTitle");
+      return h3(
+        "div",
+        { className: C2 + "-exportmenu", ref: rootRef },
+        h3(
+          "button",
+          {
+            type: "button",
+            className: C2 + "-btn",
+            "data-export-toggle": "true",
+            title,
+            "aria-label": title,
+            "aria-haspopup": "dialog",
+            "aria-expanded": open ? "true" : "false",
+            "data-active": open ? "true" : "false",
+            onClick: () => setOpen((value) => !value)
+          },
+          h3(
+            "svg",
+            { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
+            h3("path", { d: "M6 1.5v6M3.6 5.3 6 7.7l2.4-2.4M2 9.3v1.2h8V9.3", stroke: "currentColor", strokeWidth: 1.25, strokeLinecap: "round", strokeLinejoin: "round" })
+          ),
+          h3("span", { className: C2 + "-btn-label" }, title)
+        ),
+        h3(
+          "div",
+          { className: C2 + "-exportpopover", role: "dialog", "aria-label": title, hidden: !open },
+          h3(ExportBar, { context })
+        )
+      );
+    }
+    const stopToolbar = core.toolbar.add({
+      id: "export-menu",
+      group: "actions",
+      order: 10,
+      collapsible: false,
+      render: (context) => h3(ExportMenu, { context })
     });
     return () => {
       try {
-        stopPanel();
+        stopToolbar();
       } catch (error) {
       }
       try {
@@ -10004,6 +11739,242 @@ function decodeBase64(raw) {
   }
   if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(decoded)) return null;
   return decoded;
+}
+var CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+function bytesToText(bytes) {
+  if (!bytes || bytes.length === 0) return null;
+  let decoded;
+  try {
+    decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch (error) {
+    return null;
+  }
+  if (!decoded || CONTROL_CHARS.test(decoded)) return null;
+  return decoded;
+}
+function decodeHex(raw) {
+  if (typeof raw !== "string") return null;
+  const text2 = raw.trim().replace(/^0[xX]/, "");
+  if (!text2) return null;
+  let hex;
+  if (/^[0-9A-Fa-f]+$/.test(text2)) {
+    if (text2.length < 4 || text2.length % 2 !== 0) return null;
+    hex = text2;
+  } else if (/^[0-9A-Fa-f]{2}(?:[\s:]+[0-9A-Fa-f]{2})+$/.test(text2)) {
+    hex = text2.replace(/[\s:]+/g, "");
+  } else return null;
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return bytesToText(bytes);
+}
+var SIMPLE_ESCAPES = { '"': '"', "'": "'", "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "	", v: "\v" };
+var STRONG_ESCAPE = /\\(?:["']|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2})/;
+var HEX4 = /^[0-9A-Fa-f]{4}$/;
+var HEX2 = /^[0-9A-Fa-f]{2}$/;
+function unescapeText(raw) {
+  let out = "";
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch !== "\\") {
+      out += ch;
+      continue;
+    }
+    if (i + 1 >= raw.length) return null;
+    const next = raw[++i];
+    if (Object.prototype.hasOwnProperty.call(SIMPLE_ESCAPES, next)) {
+      out += SIMPLE_ESCAPES[next];
+      continue;
+    }
+    if (next === "u" || next === "x") {
+      const size = next === "u" ? 4 : 2;
+      const hex = raw.slice(i + 1, i + 1 + size);
+      if (!(next === "u" ? HEX4 : HEX2).test(hex)) return null;
+      out += String.fromCharCode(parseInt(hex, 16));
+      i += size;
+      continue;
+    }
+    return null;
+  }
+  return out;
+}
+function decodeEscaped(raw) {
+  if (typeof raw !== "string") return null;
+  const text2 = raw.trim();
+  if (text2.length >= 2 && text2[0] === '"' && text2[text2.length - 1] === '"') {
+    try {
+      const parsed = JSON.parse(text2);
+      if (typeof parsed === "string" && parsed !== "" && parsed !== text2) return parsed;
+    } catch (error) {
+    }
+  }
+  if (text2.indexOf("\\") < 0 || !STRONG_ESCAPE.test(text2)) return null;
+  const decoded = unescapeText(text2);
+  if (!decoded || decoded === text2) return null;
+  return decoded;
+}
+var NAMED_ENTITIES = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  copy: "©",
+  reg: "®",
+  trade: "™",
+  hellip: "…",
+  mdash: "—",
+  ndash: "–",
+  lsquo: "‘",
+  rsquo: "’",
+  ldquo: "“",
+  rdquo: "”",
+  laquo: "«",
+  raquo: "»",
+  times: "×",
+  divide: "÷",
+  middot: "·",
+  bull: "•",
+  deg: "°",
+  euro: "€",
+  pound: "£",
+  yen: "¥",
+  cent: "¢",
+  larr: "←",
+  rarr: "→",
+  uarr: "↑",
+  darr: "↓",
+  ensp: " ",
+  emsp: " ",
+  thinsp: " ",
+  zwj: "‍",
+  zwnj: "‌"
+};
+function decodeHtmlEntities(raw) {
+  if (typeof raw !== "string" || raw.indexOf("&") < 0) return null;
+  let changed = false;
+  const decoded = raw.replace(/&(?:#(\d+)|#[xX]([0-9A-Fa-f]+)|([A-Za-z][A-Za-z0-9]*));/g, (match, dec, hex, name) => {
+    if (dec !== void 0 || hex !== void 0) {
+      const code = dec !== void 0 ? Number(dec) : parseInt(hex, 16);
+      if (!Number.isInteger(code) || code <= 0 || code > 1114111) return match;
+      if (code >= 55296 && code <= 57343) return match;
+      if (code < 32 && code !== 9 && code !== 10 || code === 127) return match;
+      changed = true;
+      return String.fromCodePoint(code);
+    }
+    const key2 = name.toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(NAMED_ENTITIES, key2)) return match;
+    changed = true;
+    return NAMED_ENTITIES[key2];
+  });
+  return changed && decoded !== raw ? decoded : null;
+}
+var QUERY_KEY = /^[A-Za-z0-9_.~%+\[\]-]+$/;
+function decodeQueryComponent(part) {
+  try {
+    return decodeURIComponent(part.replace(/\+/g, " "));
+  } catch (error) {
+    return null;
+  }
+}
+function queryCandidate(text2) {
+  const trimmed = text2.trim();
+  if (!trimmed) return null;
+  const url = /^[A-Za-z][A-Za-z0-9+.-]*:\/\/[^?#\s]*\?([^#]*)$/.exec(trimmed);
+  if (url) return { query: url[1], bare: false };
+  if (trimmed[0] === "?") return { query: trimmed.slice(1).split("#")[0], bare: false };
+  if (/\s/.test(trimmed) || trimmed.indexOf("=") < 0) return null;
+  if (!/[&%]/.test(trimmed)) return null;
+  const body = trimmed.replace(/&+$/, "");
+  if (!/^[A-Za-z0-9_.~%+\[\]-]+=[^&]*(?:&[A-Za-z0-9_.~%+\[\]-]+=?[^&]*)*$/.test(body)) return null;
+  return { query: body, bare: true };
+}
+function parseQuery2(text2) {
+  const candidate = queryCandidate(text2);
+  if (!candidate || !candidate.query) return null;
+  const map = /* @__PURE__ */ new Map();
+  let count = 0;
+  for (const part of candidate.query.split("&")) {
+    if (!part) continue;
+    const eq = part.indexOf("=");
+    const rawKey = eq < 0 ? part : part.slice(0, eq);
+    if (!rawKey) continue;
+    if (candidate.bare && !QUERY_KEY.test(rawKey)) return null;
+    const key2 = decodeQueryComponent(rawKey);
+    const value = decodeQueryComponent(eq < 0 ? "" : part.slice(eq + 1));
+    if (key2 === null || value === null) return null;
+    count += 1;
+    if (map.has(key2)) {
+      const previous = map.get(key2);
+      if (Array.isArray(previous)) previous.push(value);
+      else map.set(key2, [previous, value]);
+    } else map.set(key2, value);
+  }
+  if (count === 0) return null;
+  return { kind: "query", params: Object.fromEntries(map) };
+}
+function jsonObjectText(text2) {
+  if (typeof text2 !== "string") return void 0;
+  const trimmed = text2.trim();
+  if (!/^[\[{]/.test(trimmed)) return void 0;
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (parsed !== null && typeof parsed === "object") return parsed;
+  } catch (error) {
+  }
+  return void 0;
+}
+function base64ByteLength(raw) {
+  if (typeof raw !== "string") return null;
+  let text2 = raw.replace(/\s+/g, "");
+  if (!text2 || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(text2)) return null;
+  text2 = text2.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
+  if (text2.length % 4 === 1) return null;
+  return Math.floor(text2.length * 3 / 4);
+}
+function isTextMime(mime) {
+  return /^text\//i.test(mime) || /(?:json|xml|javascript|ecmascript|yaml|csv|x-www-form-urlencoded)/i.test(mime);
+}
+function parseDataUri(raw) {
+  if (typeof raw !== "string") return null;
+  const match = /^data:([^,]*),(.*)$/is.exec(raw.trim());
+  if (!match) return null;
+  const meta = match[1];
+  const payload = match[2];
+  if (!payload) return null;
+  const parts = meta.split(";");
+  let base64 = false;
+  if (parts.length > 1 && parts[parts.length - 1].trim().toLowerCase() === "base64") {
+    base64 = true;
+    parts.pop();
+  }
+  const mimeRaw = (parts.shift() || "").trim().toLowerCase();
+  const mime = /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i.test(mimeRaw) ? mimeRaw : "text/plain";
+  const analysis = { kind: "dataUri", mime, base64 };
+  if (base64) {
+    const byteLength = base64ByteLength(payload);
+    if (!byteLength) return null;
+    analysis.byteLength = byteLength;
+    if (isTextMime(mime)) {
+      const text2 = decodeBase64(payload);
+      if (text2 !== null) analysis.text = text2;
+    }
+  } else {
+    let text2;
+    try {
+      text2 = decodeURIComponent(payload);
+    } catch (error) {
+      return null;
+    }
+    if (!text2) return null;
+    analysis.byteLength = new TextEncoder().encode(text2).length;
+    if (!CONTROL_CHARS.test(text2)) analysis.text = text2;
+  }
+  if (analysis.text !== void 0) {
+    const json = jsonObjectText(analysis.text);
+    if (json !== void 0) analysis.json = json;
+  }
+  return analysis;
 }
 function decodeUrl(raw) {
   if (typeof raw !== "string" || raw.indexOf("%") < 0) return null;
@@ -10052,78 +12023,173 @@ function parseJwt(raw, now = Date.now()) {
   }
   return result;
 }
-function parseTimestamp(value) {
-  let num = null;
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) return null;
-    num = value;
-  } else if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!/^\d{10}$|^\d{13}$/.test(trimmed)) return null;
-    num = Number(trimmed);
-  } else return null;
-  let ms;
-  if (num >= 1e12 && num < 1e14) ms = num;
-  else if (num >= 1e9 && num < 1e10) ms = num * 1e3;
-  else return null;
-  const date = new Date(ms);
+function buildTimestamp(seconds, ms) {
+  const numericMs = Math.floor(ms);
+  if (!Number.isFinite(numericMs)) return null;
+  const date = new Date(numericMs);
   if (Number.isNaN(date.getTime())) return null;
   const year = date.getUTCFullYear();
   if (year < 1970 || year > 2200) return null;
-  return { seconds: Math.floor(ms / 1e3), ms, iso: date.toISOString() };
+  return { seconds: Math.floor(seconds), ms: numericMs, iso: date.toISOString() };
 }
-var ISO_DATE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+function parseTimestamp(value) {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return null;
+    if (value >= 1e12 && value < 1e14) return buildTimestamp(value / 1e3, value);
+    if (value >= 1e9 && value < 1e10) return buildTimestamp(value, value * 1e3);
+    if (value >= 1e15 && value < 1e16) return buildTimestamp(value / 1e6, Math.floor(value / 1e3));
+    return null;
+  }
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const digits = trimmed.length;
+  if (digits !== 10 && digits !== 13 && digits !== 16 && digits !== 19) return null;
+  const big = BigInt(trimmed);
+  const ms = digits === 10 ? big * 1000n : big / (digits === 13 ? 1n : digits === 16 ? 1000n : 1000000n);
+  const seconds = big / (digits === 10 ? 1n : digits === 13 ? 1000n : digits === 16 ? 1000000n : 1000000000n);
+  return buildTimestamp(Number(seconds), Number(ms));
+}
+var ISO_EXTENDED = /^(\d{4})-(\d{2})-(\d{2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|z|[+-]\d{2}:?\d{2})?)?$/;
+var ISO_BASIC = /^(\d{4})(\d{2})(\d{2})[Tt](\d{2})(\d{2})(\d{2})(?:\.(\d+))?(Z|z|[+-]\d{2}:?\d{2})?$/;
+var DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+function validCalendarDate(year, month, day) {
+  if (month < 1 || month > 12 || day < 1) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const maxDay = month === 2 && leap ? 29 : DAYS_IN_MONTH[month - 1];
+  return day <= maxDay;
+}
+function validClock(hour, minute, second, zone) {
+  if (hour > 23 || minute > 59 || second > 59) return false;
+  if (!zone || zone === "Z" || zone === "z") return true;
+  const offset = /^[+-](\d{2}):?(\d{2})$/.exec(zone);
+  return Boolean(offset) && Number(offset[1]) <= 23 && Number(offset[2]) <= 59;
+}
 function parseIsoDate(raw) {
   if (typeof raw !== "string") return null;
   const text2 = raw.trim();
-  if (!ISO_DATE.test(text2)) return null;
-  const ms = Date.parse(text2);
+  let normalized;
+  if (ISO_EXTENDED.test(text2)) {
+    const match = ISO_EXTENDED.exec(text2);
+    if (!validCalendarDate(Number(match[1]), Number(match[2]), Number(match[3]))) return null;
+    if (match[4] !== void 0 && !validClock(Number(match[4]), Number(match[5]), match[6] === void 0 ? 0 : Number(match[6]), match[8])) return null;
+    normalized = text2.replace("t", "T").replace(/z$/, "Z");
+  } else {
+    const match = ISO_BASIC.exec(text2);
+    if (!match) return null;
+    if (!validCalendarDate(Number(match[1]), Number(match[2]), Number(match[3]))) return null;
+    if (!validClock(Number(match[4]), Number(match[5]), Number(match[6]), match[8])) return null;
+    normalized = match[1] + "-" + match[2] + "-" + match[3] + "T" + match[4] + ":" + match[5] + ":" + match[6] + (match[7] ? "." + match[7] : "") + (match[8] ? match[8].toUpperCase() : "");
+  }
+  const ms = Date.parse(normalized);
   if (!Number.isFinite(ms)) return null;
   const date = new Date(ms);
   if (Number.isNaN(date.getTime())) return null;
   return { seconds: Math.floor(ms / 1e3), ms, iso: date.toISOString() };
 }
-function analyzeLiteral(value, now = Date.now()) {
+var MAX_DECODE_DEPTH = 3;
+function analysisFingerprint(item) {
+  switch (item.kind) {
+    case "json":
+      return "json:" + JSON.stringify(item.value);
+    case "query":
+      return "query:" + JSON.stringify(item.params);
+    case "jwt":
+      return "jwt:" + item.payloadText;
+    case "dataUri":
+      return "dataUri:" + item.mime + ":" + (item.text === void 0 ? item.byteLength : item.text);
+    case "timestamp":
+    case "isoDate":
+      return item.kind + ":" + item.iso;
+    default:
+      return item.kind + ":" + String(item.text === void 0 ? "" : item.text);
+  }
+}
+function analyzeString(raw, now, depth, seen) {
   const analyses = [];
-  if (typeof value === "number") {
-    const timestamp2 = parseTimestamp(value);
-    if (timestamp2) analyses.push({ kind: "timestamp", ...timestamp2 });
+  if (typeof raw !== "string") return analyses;
+  const trimmed = raw.trim();
+  if (!trimmed || seen.has(trimmed)) return analyses;
+  seen.add(trimmed);
+  const json = jsonObjectText(trimmed);
+  if (json !== void 0) {
+    analyses.push({ kind: "json", value: json });
     return analyses;
   }
-  if (typeof value !== "string") return analyses;
-  const trimmed = value.trim();
-  if (!trimmed) return analyses;
   const jwt = parseJwt(trimmed, now);
-  if (jwt) analyses.push({ kind: "jwt", ...jwt });
+  if (jwt) {
+    analyses.push({ kind: "jwt", ...jwt });
+    return analyses;
+  }
   const timestamp = parseTimestamp(trimmed);
   if (timestamp) analyses.push({ kind: "timestamp", ...timestamp });
   const isoDate = parseIsoDate(trimmed);
   if (isoDate) analyses.push({ kind: "isoDate", ...isoDate });
-  if (/^[\[{]/.test(trimmed)) {
-    try {
-      const parsed = JSON.parse(trimmed);
-      if (parsed !== null && typeof parsed === "object") analyses.push({ kind: "json", value: parsed });
-    } catch (error) {
-    }
+  const looksLikeTime = Boolean(timestamp || isoDate);
+  const dataUri = parseDataUri(trimmed);
+  if (dataUri) {
+    analyses.push(dataUri);
+    return analyses;
   }
-  if (!jwt && analyses.every((item) => item.kind !== "timestamp" && item.kind !== "isoDate")) {
+  const addNested = (text2, skipKinds) => {
+    if (depth >= MAX_DECODE_DEPTH) return;
+    for (const item of analyzeString(text2, now, depth + 1, seen)) {
+      if (!skipKinds || !skipKinds.includes(item.kind)) analyses.push(item);
+    }
+  };
+  const escaped = decodeEscaped(trimmed);
+  if (escaped !== null) {
+    analyses.push({ kind: "escaped", text: escaped });
+    addNested(escaped);
+  }
+  const html2 = decodeHtmlEntities(trimmed);
+  if (html2 !== null) {
+    analyses.push({ kind: "html", text: html2 });
+    addNested(html2);
+  }
+  if (!looksLikeTime) {
     const base64 = decodeBase64(trimmed);
-    if (base64 && base64 !== trimmed) {
+    if (base64 !== null && base64 !== trimmed) {
       const analysis = { kind: "base64", text: base64 };
-      const trimmedDecoded = base64.trim();
-      if (/^[\[{]/.test(trimmedDecoded)) {
-        try {
-          const parsed = JSON.parse(trimmedDecoded);
-          if (parsed !== null && typeof parsed === "object") analysis.json = parsed;
-        } catch (error) {
-        }
-      }
+      const nestedJson = jsonObjectText(base64);
+      if (nestedJson !== void 0) analysis.json = nestedJson;
       analyses.push(analysis);
+      addNested(base64, ["json"]);
+    }
+    const hex = decodeHex(trimmed);
+    if (hex !== null && hex !== trimmed) {
+      const analysis = { kind: "hex", text: hex };
+      const nestedJson = jsonObjectText(hex);
+      if (nestedJson !== void 0) analysis.json = nestedJson;
+      analyses.push(analysis);
+      addNested(hex, ["json"]);
     }
   }
   const url = decodeUrl(trimmed);
-  if (url !== null) analyses.push({ kind: "url", text: url });
+  if (url !== null) {
+    analyses.push({ kind: "url", text: url });
+    addNested(url);
+  }
+  const query = parseQuery2(trimmed);
+  if (query) analyses.push(query);
   return analyses;
+}
+function analyzeLiteral(value, now = Date.now()) {
+  if (typeof value === "number") {
+    const timestamp = parseTimestamp(value);
+    return timestamp ? [{ kind: "timestamp", ...timestamp }] : [];
+  }
+  if (typeof value !== "string") return [];
+  const seen = /* @__PURE__ */ new Set();
+  const fingerprints = /* @__PURE__ */ new Set();
+  const results = [];
+  for (const item of analyzeString(value, now, 0, seen)) {
+    const fingerprint = analysisFingerprint(item);
+    if (fingerprints.has(fingerprint)) continue;
+    fingerprints.add(fingerprint);
+    results.push(item);
+  }
+  return results;
 }
 
 // plugins/strings.js
@@ -10136,9 +12202,18 @@ var MESSAGES5 = {
     srmJson: "Embedded JSON",
     srmBase64: "Base64",
     srmUrl: "URL decoded",
+    srmHex: "Hex",
+    srmHtml: "HTML entities",
+    srmEscaped: "Unescaped",
+    srmQuery: "Query params",
+    srmDataUri: "Data URI",
+    srmDecoded: "Decoded",
     srmExpired: "expired",
     srmExpires: "expires",
+    srmIssuedAt: "Issued at",
+    srmNotBefore: "Not before",
     srmNone: "Nothing to decode",
+    srmHint: "Select a string or number to inspect decoded results",
     srmCopy: "Copy",
     srmCopied: "Copied",
     srmCopyJson: "Copy JSON",
@@ -10152,9 +12227,18 @@ var MESSAGES5 = {
     srmJson: "内嵌 JSON",
     srmBase64: "Base64",
     srmUrl: "URL 解码",
+    srmHex: "Hex",
+    srmHtml: "HTML 实体",
+    srmEscaped: "反转义",
+    srmQuery: "查询参数",
+    srmDataUri: "Data URI",
+    srmDecoded: "解码内容",
     srmExpired: "已过期",
     srmExpires: "过期时间",
+    srmIssuedAt: "签发时间",
+    srmNotBefore: "生效时间",
     srmNone: "无可解析内容",
+    srmHint: "选中字符串或数字后，在此查看解析结果",
     srmCopy: "复制",
     srmCopied: "已复制",
     srmCopyJson: "复制完整 JSON",
@@ -10162,6 +12246,13 @@ var MESSAGES5 = {
   }
 };
 var PREVIEW_LIMIT = 400;
+var TEXT_LABELS = {
+  base64: "srmBase64",
+  url: "srmUrl",
+  hex: "srmHex",
+  html: "srmHtml",
+  escaped: "srmEscaped"
+};
 function clip(text2, limit = PREVIEW_LIMIT) {
   const value = String(text2 == null ? "" : text2);
   return value.length > limit ? value.slice(0, limit - 1) + "…" : value;
@@ -10172,6 +12263,12 @@ function buildRows(analysis) {
     rows.push({ key: "jwt", labelKey: "srmJwt", jsonValue: analysis.payload, copyText: JSON.stringify(analysis.payload, null, 2) });
     if (analysis.expiresAt) {
       rows.push({ key: "jwt-exp", labelKey: analysis.expired ? "srmExpired" : "srmExpires", text: analysis.expiresAt, copyText: analysis.expiresAt });
+    }
+    if (analysis.issuedAt) {
+      rows.push({ key: "jwt-iat", labelKey: "srmIssuedAt", text: analysis.issuedAt, copyText: analysis.issuedAt });
+    }
+    if (analysis.notBefore) {
+      rows.push({ key: "jwt-nbf", labelKey: "srmNotBefore", text: analysis.notBefore, copyText: analysis.notBefore });
     }
     return rows;
   }
@@ -10189,11 +12286,26 @@ function buildRows(analysis) {
     rows.push({ key: "json", labelKey: "srmJson", jsonValue: analysis.value, copyText: JSON.stringify(analysis.value, null, 2) });
     return rows;
   }
+  if (analysis.kind === "query") {
+    rows.push({ key: "query", labelKey: "srmQuery", jsonValue: analysis.params, copyText: JSON.stringify(analysis.params, null, 2) });
+    return rows;
+  }
+  if (analysis.kind === "dataUri") {
+    const meta = analysis.mime + " · " + (analysis.base64 ? "Base64" : "URL") + " · " + analysis.byteLength + " B";
+    rows.push({ key: "datauri-meta", labelKey: "srmDataUri", text: meta, copyText: meta });
+    if (analysis.text !== void 0) {
+      rows.push({ key: "datauri-text", labelKey: "srmDecoded", text: clip(analysis.text), copyText: analysis.text });
+    }
+    if (analysis.json !== void 0) {
+      rows.push({ key: "datauri-json", labelKey: "srmJson", jsonValue: analysis.json, copyText: JSON.stringify(analysis.json, null, 2) });
+    }
+    return rows;
+  }
   const text2 = String(analysis.text == null ? "" : analysis.text);
   const preview = clip(text2);
-  rows.push({ key: analysis.kind, labelKey: analysis.kind === "base64" ? "srmBase64" : "srmUrl", text: preview, copyText: preview });
-  if (analysis.kind === "base64" && analysis.json !== void 0) {
-    rows.push({ key: "json", labelKey: "srmJson", jsonValue: analysis.json, copyText: JSON.stringify(analysis.json, null, 2) });
+  rows.push({ key: analysis.kind, labelKey: TEXT_LABELS[analysis.kind] || "srmDecoded", text: preview, copyText: text2 });
+  if ((analysis.kind === "base64" || analysis.kind === "hex") && analysis.json !== void 0) {
+    rows.push({ key: analysis.kind + "-json", labelKey: "srmJson", jsonValue: analysis.json, copyText: JSON.stringify(analysis.json, null, 2) });
   }
   return rows;
 }
@@ -10231,16 +12343,19 @@ function embeddedPath(tree, node) {
 var strings_default = {
   id: "strings",
   title: { zh: "字符串解析", en: "String decoders" },
-  description: { zh: "选中字符串时自动解析 Base64、URL 编码、内嵌 JSON、JWT 与时间戳", en: "Decode Base64, URL encoding, embedded JSON, JWT and timestamps for selected string values" },
+  description: {
+    zh: "选中字符串时自动解析 Base64、URL 与 Hex 编码、转义文本、HTML 实体、内嵌 JSON、查询参数、Data URI、JWT 与时间戳",
+    en: "Decode Base64, URL and Hex encodings, escaped text, HTML entities, embedded JSON, query params, Data URIs, JWT and timestamps for selected string values"
+  },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
-    const React3 = core.React;
-    const { useEffect, useMemo, useRef, useState } = React3;
+    const React4 = core.React;
+    const { useEffect, useMemo, useRef, useState } = React4;
     const disposeLocale = core.locale.add(MESSAGES5);
     const stopStyles = core.styles.add(`
-.${C2}-strpanel{flex:none;max-height:420px;overflow:auto;padding:6px 10px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);font-size:11px}
-.${C2}-strhead{display:flex;align-items:center;gap:6px;color:var(--jt-label-secondary);font-size:10.5px;margin-bottom:4px}
+.${C2}-strbody{padding:2px 10px 8px}
+.${C2}-strempty{display:flex;align-items:center;justify-content:center;min-height:100%;padding:4px 8px;box-sizing:border-box;color:var(--jt-label-tertiary);font-size:10.5px;line-height:1.5;text-align:center}
 .${C2}-strrow{display:flex;align-items:flex-start;gap:8px;padding:3px 0;border-top:1px dashed var(--jt-border-l1)}
 .${C2}-strrow:first-of-type{border-top:0}
 .${C2}-strlabel{flex:none;min-width:70px;color:var(--jt-label-secondary);white-space:nowrap}
@@ -10301,26 +12416,26 @@ var strings_default = {
         const paddingLeft = 6 + node.depth * 12 + "px";
         let body;
         if (branch) {
-          body = expandable && open ? [h2("span", { key: "open", className: C2 + "-strjsonpunct" }, bracket[0])] : [
-            h2("span", { key: "open", className: C2 + "-strjsonpunct" }, bracket[0]),
-            h2("span", { key: "dots", className: C2 + "-strjsonpunct" }, expandable ? "…" : ""),
-            h2("span", { key: "close", className: C2 + "-strjsonpunct" }, bracket[1]),
-            expandable ? h2("span", { key: "count", className: C2 + "-strjsoncount" }, " " + node.childCount) : null,
-            !isLast && !open ? h2("span", { key: "comma", className: C2 + "-strjsonpunct" }, ",") : null
+          body = expandable && open ? [h3("span", { key: "open", className: C2 + "-strjsonpunct" }, bracket[0])] : [
+            h3("span", { key: "open", className: C2 + "-strjsonpunct" }, bracket[0]),
+            h3("span", { key: "dots", className: C2 + "-strjsonpunct" }, expandable ? "…" : ""),
+            h3("span", { key: "close", className: C2 + "-strjsonpunct" }, bracket[1]),
+            expandable ? h3("span", { key: "count", className: C2 + "-strjsoncount" }, " " + node.childCount) : null,
+            !isLast && !open ? h3("span", { key: "comma", className: C2 + "-strjsonpunct" }, ",") : null
           ];
         } else {
           body = [
-            h2("span", {
+            h3("span", {
               key: "val",
               className: C2 + "-strjsonval",
               "data-kind": node.kind,
               title: node.kind === "string" ? node.value : void 0
             }, primitiveText(node)),
-            !isLast ? h2("span", { key: "comma", className: C2 + "-strjsonpunct" }, ",") : null
+            !isLast ? h3("span", { key: "comma", className: C2 + "-strjsonpunct" }, ",") : null
           ];
         }
-        const keyLabel = node.parentId < 0 ? null : node.inArray ? h2("span", { key: "key", className: C2 + "-strjsonidx" }, String(node.key)) : h2("span", { key: "key", className: C2 + "-strjsonkey" }, JSON.stringify(node.key));
-        rows.push(h2(
+        const keyLabel = node.parentId < 0 ? null : node.inArray ? h3("span", { key: "key", className: C2 + "-strjsonidx" }, String(node.key)) : h3("span", { key: "key", className: C2 + "-strjsonkey" }, JSON.stringify(node.key));
+        rows.push(h3(
           "div",
           {
             key: "n" + id,
@@ -10330,22 +12445,22 @@ var strings_default = {
             "data-json-embedded-depth": node.depth,
             style: { paddingLeft }
           },
-          expandable ? h2("button", {
+          expandable ? h3("button", {
             type: "button",
             className: C2 + "-strjsoncaret",
             "data-str-json-toggle": "true",
             "aria-expanded": open ? "true" : "false",
             onClick: () => toggle(id)
-          }, open ? "▾" : "▸") : h2("span", { className: C2 + "-strjsonpad" }),
+          }, open ? "▾" : "▸") : h3("span", { className: C2 + "-strjsonpad" }),
           keyLabel,
-          keyLabel ? h2("span", { className: C2 + "-strjsonpunct" }, ":") : null,
-          h2("span", { className: C2 + "-strjsonval" }, body)
+          keyLabel ? h3("span", { className: C2 + "-strjsonpunct" }, ":") : null,
+          h3("span", { className: C2 + "-strjsonval" }, body)
         ));
         if (open) {
           for (let i = 0; i < node.childIds.length; i++) {
             walk(node.childIds[i], i === node.childIds.length - 1);
           }
-          rows.push(h2(
+          rows.push(h3(
             "div",
             {
               key: "c" + id,
@@ -10353,21 +12468,21 @@ var strings_default = {
               "data-json-embedded-close": path,
               style: { paddingLeft }
             },
-            h2("span", { className: C2 + "-strjsonpad" }),
-            h2("span", { className: C2 + "-strjsonpunct" }, bracket[1]),
-            !isLast ? h2("span", { className: C2 + "-strjsonpunct" }, ",") : null
+            h3("span", { className: C2 + "-strjsonpad" }),
+            h3("span", { className: C2 + "-strjsonpunct" }, bracket[1]),
+            !isLast ? h3("span", { className: C2 + "-strjsonpunct" }, ",") : null
           ));
         }
       };
       walk(displayTree.rootId, true);
       const fullText = JSON.stringify(value, null, 2);
-      return h2(
+      return h3(
         "div",
         { className: C2 + "-strjson", "data-json-embedded-tree": "true" },
-        h2(
+        h3(
           "div",
           { className: C2 + "-strjsontools" },
-          h2("button", {
+          h3("button", {
             type: "button",
             className: C2 + "-strjsonbtn",
             "data-str-json-sort-keys": "true",
@@ -10375,42 +12490,61 @@ var strings_default = {
             "data-active": sortByChar ? "true" : "false",
             onClick: () => setSortByChar((previous) => !previous)
           }, core.translate("srmSortByChar")),
-          h2("button", {
+          h3("button", {
             type: "button",
             className: C2 + "-strjsonbtn",
             "data-str-json-copy-all": "true",
             onClick: () => copy("all", fullText)
           }, copied === "all" ? "✓ " + core.translate("srmCopied") : core.translate("srmCopyJson"))
         ),
-        h2("div", { className: C2 + "-strjsonbody", role: "tree" }, rows)
+        h3("div", { className: C2 + "-strjsonbody", role: "tree" }, rows)
       );
     }
     function StringsPanel({ context }) {
       const [copiedKey, setCopiedKey] = useState(null);
+      const bodyRef = useRef(null);
       const node = context.selectedNode;
       const value = node ? node.value : void 0;
+      const hasScalar = typeof value === "string" || typeof value === "number";
       const analyses = useMemo(() => {
-        if (typeof value !== "string" && typeof value !== "number") return [];
+        if (!hasScalar) return [];
         return analyzeLiteral(value);
-      }, [value]);
+      }, [value, hasScalar]);
       useEffect(() => {
         setCopiedKey(null);
-      }, [value]);
-      if (analyses.length === 0) return null;
+        if (bodyRef.current) bodyRef.current.scrollTop = 0;
+      }, [value, context.selected]);
       const rows = [];
       for (const analysis of analyses) {
         for (const row of buildRows(analysis)) rows.push(Object.assign({ copyText: row.text }, row));
       }
-      return h2(
-        "div",
-        { className: C2 + "-strpanel", "data-json-tree-strings": "true" },
-        h2("div", { className: C2 + "-strhead" }, core.translate("srmTitle")),
-        rows.map((row, index) => h2(
+      const title = core.translate("srmTitle");
+      const empty = rows.length === 0;
+      return h3(
+        ResultPanel,
+        {
+          id: "strings",
+          title,
+          panelAttrs: {
+            "data-json-tree-strings": "true",
+            "data-strings-empty": empty ? "true" : "false",
+            role: "region",
+            "aria-label": title
+          },
+          bodyClassName: C2 + "-strbody",
+          bodyAttrs: { "data-json-tree-strings-body": "true" },
+          bodyRef
+        },
+        empty ? h3(
+          "div",
+          { className: C2 + "-strempty", "data-strings-empty-hint": "true" },
+          core.translate(hasScalar ? "srmNone" : "srmHint")
+        ) : rows.map((row, index) => h3(
           "div",
           { className: C2 + "-strrow", key: row.key + ":" + index, "data-string-kind": row.key },
-          h2("span", { className: C2 + "-strlabel" }, core.translate(row.labelKey)),
-          row.jsonValue !== void 0 ? h2(EmbeddedJson, { value: row.jsonValue }) : h2("span", { className: C2 + "-strvalue" }, row.text),
-          row.jsonValue !== void 0 ? null : h2("button", {
+          h3("span", { className: C2 + "-strlabel" }, core.translate(row.labelKey)),
+          row.jsonValue !== void 0 ? h3(EmbeddedJson, { value: row.jsonValue }) : h3("span", { className: C2 + "-strvalue" }, row.text),
+          row.jsonValue !== void 0 ? null : h3("button", {
             type: "button",
             className: C2 + "-strcopy",
             onClick: () => {
@@ -10420,9 +12554,12 @@ var strings_default = {
         ))
       );
     }
-    const stopPanel = core.panels.add({
-      id: "strings-panel",
-      render: (context) => h2(StringsPanel, { context })
+    const stopPanel = core.results.add({
+      id: "strings",
+      order: 10,
+      default: true,
+      title: () => core.translate("srmTitle"),
+      render: (context) => h3(StringsPanel, { context })
     });
     return () => {
       try {
@@ -13594,12 +15731,12 @@ function html(diffInput, configuration = {}) {
 var DIFF2HTML_CSS = ':host,:root{--d2h-bg-color:#fff;--d2h-border-color:#ddd;--d2h-dim-color:rgba(0,0,0,.3);--d2h-line-border-color:#eee;--d2h-file-header-bg-color:#f7f7f7;--d2h-file-header-border-color:#d8d8d8;--d2h-empty-placeholder-bg-color:#f1f1f1;--d2h-empty-placeholder-border-color:#e1e1e1;--d2h-selected-color:#c8e1ff;--d2h-ins-bg-color:#dfd;--d2h-ins-border-color:#b4e2b4;--d2h-ins-highlight-bg-color:#97f295;--d2h-ins-label-color:#399839;--d2h-del-bg-color:#fee8e9;--d2h-del-border-color:#e9aeae;--d2h-del-highlight-bg-color:#ffb6ba;--d2h-del-label-color:#c33;--d2h-change-del-color:#fdf2d0;--d2h-change-ins-color:#ded;--d2h-info-bg-color:#f8fafd;--d2h-info-border-color:#d5e4f2;--d2h-change-label-color:#d0b44c;--d2h-moved-label-color:#3572b0;--d2h-dark-color:#e6edf3;--d2h-dark-bg-color:#0d1117;--d2h-dark-border-color:#30363d;--d2h-dark-dim-color:#6e7681;--d2h-dark-line-border-color:#21262d;--d2h-dark-file-header-bg-color:#161b22;--d2h-dark-file-header-border-color:#30363d;--d2h-dark-empty-placeholder-bg-color:hsla(215,8%,47%,.1);--d2h-dark-empty-placeholder-border-color:#30363d;--d2h-dark-selected-color:rgba(56,139,253,.1);--d2h-dark-ins-bg-color:rgba(46,160,67,.15);--d2h-dark-ins-border-color:rgba(46,160,67,.4);--d2h-dark-ins-highlight-bg-color:rgba(46,160,67,.4);--d2h-dark-ins-label-color:#3fb950;--d2h-dark-del-bg-color:rgba(248,81,73,.1);--d2h-dark-del-border-color:rgba(248,81,73,.4);--d2h-dark-del-highlight-bg-color:rgba(248,81,73,.4);--d2h-dark-del-label-color:#f85149;--d2h-dark-change-del-color:rgba(210,153,34,.2);--d2h-dark-change-ins-color:rgba(46,160,67,.25);--d2h-dark-info-bg-color:rgba(56,139,253,.1);--d2h-dark-info-border-color:rgba(56,139,253,.4);--d2h-dark-change-label-color:#d29922;--d2h-dark-moved-label-color:#3572b0}.d2h-wrapper{text-align:left}.d2h-file-header{display:-webkit-box;display:-ms-flexbox;display:flex;height:35px;padding:5px 10px;border-bottom:1px solid #d8d8d8;border-bottom:1px solid var(--d2h-file-header-border-color);background-color:#f7f7f7;background-color:var(--d2h-file-header-bg-color);font-family:Source Sans Pro,Helvetica Neue,Helvetica,Arial,sans-serif}.d2h-file-header.d2h-sticky-header{position:sticky;top:0;z-index:1}.d2h-file-stats{display:-webkit-box;display:-ms-flexbox;display:flex;margin-left:auto;font-size:14px}.d2h-lines-added{text-align:right;border:1px solid #b4e2b4;border:1px solid var(--d2h-ins-border-color);border-radius:5px 0 0 5px;color:#399839;color:var(--d2h-ins-label-color);padding:2px;vertical-align:middle}.d2h-lines-deleted{text-align:left;border:1px solid #e9aeae;border:1px solid var(--d2h-del-border-color);border-radius:0 5px 5px 0;color:#c33;color:var(--d2h-del-label-color);padding:2px;vertical-align:middle;margin-left:1px}.d2h-file-name-wrapper{display:-webkit-box;display:-ms-flexbox;display:flex;-webkit-box-align:center;-ms-flex-align:center;align-items:center;width:100%;font-size:15px}.d2h-file-name{white-space:nowrap;text-overflow:ellipsis;overflow-x:hidden}.d2h-file-wrapper{position:relative;margin-bottom:1em}.d2h-file-collapse,.d2h-file-wrapper{border:1px solid #ddd;border:1px solid var(--d2h-border-color);border-radius:3px}.d2h-file-collapse{-webkit-box-pack:end;-ms-flex-pack:end;justify-content:flex-end;display:none;cursor:pointer;font-size:12px;-webkit-box-align:center;-ms-flex-align:center;align-items:center;padding:4px 8px}.d2h-file-collapse.d2h-selected{background-color:#c8e1ff;background-color:var(--d2h-selected-color)}.d2h-file-collapse-input{margin:0 4px 0 0}.d2h-diff-table{width:100%;border-collapse:collapse;font-family:Menlo,Consolas,monospace;font-size:13px}.d2h-files-diff{display:-webkit-box;display:-ms-flexbox;display:flex;width:100%}.d2h-file-diff{overflow-y:hidden}.d2h-file-diff.d2h-d-none,.d2h-files-diff.d2h-d-none{display:none}.d2h-file-side-diff{display:inline-block;overflow-x:scroll;overflow-y:hidden;width:50%}.d2h-code-line{width:calc(100% - 16em);padding:0 8em}.d2h-code-line,.d2h-code-side-line{display:inline-block;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.d2h-code-side-line{width:calc(100% - 9em);padding:0 4.5em}.d2h-code-line-ctn{display:inline-block;background:none;padding:0;word-wrap:normal;white-space:pre;-webkit-user-select:text;-moz-user-select:text;-ms-user-select:text;user-select:text;width:100%;vertical-align:middle}.d2h-code-line del,.d2h-code-side-line del{display:inline-block;margin-top:-1px;text-decoration:none;background-color:#ffb6ba;background-color:var(--d2h-del-highlight-bg-color);border-radius:.2em}.d2h-code-line ins,.d2h-code-side-line ins{display:inline-block;margin-top:-1px;text-decoration:none;background-color:#97f295;background-color:var(--d2h-ins-highlight-bg-color);border-radius:.2em;text-align:left}.d2h-code-line-prefix{display:inline;background:none;padding:0;word-wrap:normal;white-space:pre}.line-num1{float:left}.line-num1,.line-num2{-webkit-box-sizing:border-box;box-sizing:border-box;width:3.5em;overflow:hidden;text-overflow:ellipsis;padding:0 .5em}.line-num2{float:right}.d2h-code-linenumber{-webkit-box-sizing:border-box;box-sizing:border-box;width:7.5em;position:absolute;display:inline-block;background-color:#fff;background-color:var(--d2h-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);text-align:right;border:solid #eee;border:solid var(--d2h-line-border-color);border-width:0 1px 0 1px;cursor:pointer}.d2h-code-linenumber:after,.d2h-code-side-linenumber:after{content:"\\200b"}.d2h-code-side-linenumber{position:absolute;display:inline-block;-webkit-box-sizing:border-box;box-sizing:border-box;width:4em;background-color:#fff;background-color:var(--d2h-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);text-align:right;border:solid #eee;border:solid var(--d2h-line-border-color);border-width:0 1px 0 1px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;padding:0 .5em}.d2h-code-side-emptyplaceholder,.d2h-emptyplaceholder{background-color:#f1f1f1;background-color:var(--d2h-empty-placeholder-bg-color);border-color:#e1e1e1;border-color:var(--d2h-empty-placeholder-border-color)}.d2h-code-line-prefix,.d2h-code-linenumber,.d2h-code-side-linenumber,.d2h-emptyplaceholder{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.d2h-code-linenumber,.d2h-code-side-linenumber{direction:rtl}.d2h-del{background-color:#fee8e9;background-color:var(--d2h-del-bg-color);border-color:#e9aeae;border-color:var(--d2h-del-border-color)}.d2h-ins{background-color:#dfd;background-color:var(--d2h-ins-bg-color);border-color:#b4e2b4;border-color:var(--d2h-ins-border-color)}.d2h-info{background-color:#f8fafd;background-color:var(--d2h-info-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);border-color:#d5e4f2;border-color:var(--d2h-info-border-color)}.d2h-file-diff .d2h-del.d2h-change{background-color:#fdf2d0;background-color:var(--d2h-change-del-color)}.d2h-file-diff .d2h-ins.d2h-change{background-color:#ded;background-color:var(--d2h-change-ins-color)}.d2h-wrap-lines>.d2h-code-wrapper{width:100%;overflow-x:auto}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table{table-layout:fixed;min-width:16em}.d2h-files-diff.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table{min-width:24em}.d2h-files-diff.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>colgroup>col:nth-child(odd){width:4em}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td{vertical-align:top}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>.d2h-code-linenumber,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>.d2h-code-side-linenumber{position:static;display:table-cell}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line{display:block;width:auto;padding:0 .5em;white-space:break-spaces;word-wrap:anywhere}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td:not(.d2h-info)>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td:not(.d2h-info)>.d2h-code-side-line{display:-webkit-box;display:-ms-flexbox;display:flex;gap:1ch}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn{display:block;-webkit-box-flex:1;-ms-flex:1;flex:1;width:auto;min-width:0;white-space:inherit;word-wrap:inherit}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn>del,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn>ins,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn>del,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn>ins{display:inline}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line{white-space:normal}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line .d2h-file-list-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line .d2h-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line .d2h-file-list-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line .d2h-wrapper{white-space:normal;word-wrap:normal}.d2h-file-list-wrapper{margin-bottom:10px}.d2h-file-list-wrapper a{text-decoration:none}.d2h-file-list-wrapper a,.d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-moved-label-color)}.d2h-file-list-header{text-align:left}.d2h-file-list-title{font-weight:700}.d2h-file-list-line{display:-webkit-box;display:-ms-flexbox;display:flex;text-align:left}.d2h-file-list{display:block;list-style:none;padding:0;margin:0}.d2h-file-list>li{border-bottom:1px solid #ddd;border-bottom:var(--d2h-border-color) solid 1px;padding:5px 10px;margin:0}.d2h-file-list>li:last-child{border-bottom:none}.d2h-file-switch{display:none;font-size:10px;cursor:pointer}.d2h-icon{vertical-align:middle;margin-right:10px;fill:currentColor}.d2h-deleted{color:#c33;color:var(--d2h-del-label-color)}.d2h-added{color:#399839;color:var(--d2h-ins-label-color)}.d2h-changed{color:#d0b44c;color:var(--d2h-change-label-color)}.d2h-moved{color:#3572b0;color:var(--d2h-moved-label-color)}.d2h-tag{display:-webkit-box;display:-ms-flexbox;display:flex;font-size:10px;margin-left:5px;padding:0 2px;background-color:#fff;background-color:var(--d2h-bg-color)}.d2h-deleted-tag{border:1px solid #c33;border:var(--d2h-del-label-color) 1px solid}.d2h-added-tag{border:1px solid #399839;border:var(--d2h-ins-label-color) 1px solid}.d2h-changed-tag{border:1px solid #d0b44c;border:var(--d2h-change-label-color) 1px solid}.d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-moved-label-color) 1px solid}.d2h-file-viewer-files .d2h-file-list{max-height:40vh;overflow-y:auto}.d2h-file-viewer-files .d2h-file-list-line{cursor:pointer}.d2h-file-viewer-files .d2h-file-viewer-active{background-color:#c8e1ff;background-color:var(--d2h-selected-color)}.d2h-file-viewer-status{margin-bottom:10px;font-family:Source Sans Pro,Helvetica Neue,Helvetica,Arial,sans-serif;font-size:14px}.d2h-file-viewer-status:empty{display:none}.d2h-invisible{color:rgba(0,0,0,.3);color:var(--d2h-dim-color)}.d2h-dark-color-scheme{color:#e6edf3;color:var(--d2h-dark-color);background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-header{background-color:#161b22;background-color:var(--d2h-dark-file-header-bg-color);border-bottom:#30363d;border-bottom:var(--d2h-dark-file-header-border-color)}.d2h-dark-color-scheme .d2h-lines-added{border:1px solid rgba(46,160,67,.4);border:1px solid var(--d2h-dark-ins-border-color);color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-dark-color-scheme .d2h-lines-deleted{border:1px solid rgba(248,81,73,.4);border:1px solid var(--d2h-dark-del-border-color);color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-dark-color-scheme .d2h-code-line del,.d2h-dark-color-scheme .d2h-code-side-line del{background-color:rgba(248,81,73,.4);background-color:var(--d2h-dark-del-highlight-bg-color)}.d2h-dark-color-scheme .d2h-code-line ins,.d2h-dark-color-scheme .d2h-code-side-line ins{background-color:rgba(46,160,67,.4);background-color:var(--d2h-dark-ins-highlight-bg-color)}.d2h-dark-color-scheme .d2h-diff-tbody{border-color:#30363d;border-color:var(--d2h-dark-border-color)}.d2h-dark-color-scheme .d2h-code-side-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#6e7681;color:var(--d2h-dark-dim-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-dark-color-scheme .d2h-code-linenumber,.d2h-dark-color-scheme .d2h-info,.d2h-dark-color-scheme .d2h-invisible{color:#6e7681;color:var(--d2h-dark-dim-color)}.d2h-dark-color-scheme .d2h-files-diff .d2h-code-side-emptyplaceholder,.d2h-dark-color-scheme .d2h-files-diff .d2h-emptyplaceholder{--d2h-line-number-tint:var(--d2h-dark-empty-placeholder-bg-color);background-color:hsla(215,8%,47%,.1);background-color:var(--d2h-dark-empty-placeholder-bg-color);border-color:#30363d;border-color:var(--d2h-dark-empty-placeholder-border-color)}.d2h-dark-color-scheme .d2h-code-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-dark-color-scheme .d2h-del{--d2h-line-number-tint:var(--d2h-dark-del-bg-color);background-color:rgba(248,81,73,.1);background-color:var(--d2h-dark-del-bg-color);border-color:rgba(248,81,73,.4);border-color:var(--d2h-dark-del-border-color)}.d2h-dark-color-scheme .d2h-ins{--d2h-line-number-tint:var(--d2h-dark-ins-bg-color);background-color:rgba(46,160,67,.15);background-color:var(--d2h-dark-ins-bg-color);border-color:rgba(46,160,67,.4);border-color:var(--d2h-dark-ins-border-color)}.d2h-dark-color-scheme .d2h-info{--d2h-line-number-tint:var(--d2h-dark-info-bg-color);background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-info-bg-color);border-color:rgba(56,139,253,.4);border-color:var(--d2h-dark-info-border-color)}.d2h-dark-color-scheme .d2h-file-diff .d2h-del.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-del-color);background-color:rgba(210,153,34,.2);background-color:var(--d2h-dark-change-del-color)}.d2h-dark-color-scheme .d2h-file-diff .d2h-ins.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-ins-color);background-color:rgba(46,160,67,.25);background-color:var(--d2h-dark-change-ins-color)}.d2h-dark-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-linenumber,.d2h-dark-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-side-linenumber{background:-webkit-gradient(linear,left top,left bottom,from(transparent),to(transparent)),#0d1117;background:linear-gradient(transparent,transparent),#0d1117;background:linear-gradient(var(--d2h-line-number-tint,transparent),var(--d2h-line-number-tint,transparent)),var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-wrapper{border:1px solid #30363d;border:1px solid var(--d2h-dark-border-color)}.d2h-dark-color-scheme .d2h-file-collapse{border:1px solid #0d1117;border:1px solid var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-collapse.d2h-selected{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}.d2h-dark-color-scheme .d2h-file-list-wrapper a,.d2h-dark-color-scheme .d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-dark-color-scheme .d2h-file-list>li{border-bottom:1px solid #0d1117;border-bottom:var(--d2h-dark-bg-color) solid 1px}.d2h-dark-color-scheme .d2h-deleted{color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-dark-color-scheme .d2h-added{color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-dark-color-scheme .d2h-changed{color:#d29922;color:var(--d2h-dark-change-label-color)}.d2h-dark-color-scheme .d2h-moved{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-dark-color-scheme .d2h-tag{background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-deleted-tag{border:1px solid #f85149;border:var(--d2h-dark-del-label-color) 1px solid}.d2h-dark-color-scheme .d2h-added-tag{border:1px solid #3fb950;border:var(--d2h-dark-ins-label-color) 1px solid}.d2h-dark-color-scheme .d2h-changed-tag{border:1px solid #d29922;border:var(--d2h-dark-change-label-color) 1px solid}.d2h-dark-color-scheme .d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-dark-moved-label-color) 1px solid}.d2h-dark-color-scheme .d2h-file-viewer-files .d2h-file-viewer-active{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}@media(prefers-color-scheme:dark){.d2h-auto-color-scheme{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#e6edf3;color:var(--d2h-dark-color)}.d2h-auto-color-scheme .d2h-file-header{background-color:#161b22;background-color:var(--d2h-dark-file-header-bg-color);border-bottom:#30363d;border-bottom:var(--d2h-dark-file-header-border-color)}.d2h-auto-color-scheme .d2h-lines-added{border:1px solid rgba(46,160,67,.4);border:1px solid var(--d2h-dark-ins-border-color);color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-auto-color-scheme .d2h-lines-deleted{border:1px solid rgba(248,81,73,.4);border:1px solid var(--d2h-dark-del-border-color);color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-auto-color-scheme .d2h-code-line del,.d2h-auto-color-scheme .d2h-code-side-line del{background-color:rgba(248,81,73,.4);background-color:var(--d2h-dark-del-highlight-bg-color)}.d2h-auto-color-scheme .d2h-code-line ins,.d2h-auto-color-scheme .d2h-code-side-line ins{background-color:rgba(46,160,67,.4);background-color:var(--d2h-dark-ins-highlight-bg-color)}.d2h-auto-color-scheme .d2h-diff-tbody{border-color:#30363d;border-color:var(--d2h-dark-border-color)}.d2h-auto-color-scheme .d2h-code-side-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#6e7681;color:var(--d2h-dark-dim-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-auto-color-scheme .d2h-code-linenumber,.d2h-auto-color-scheme .d2h-info,.d2h-auto-color-scheme .d2h-invisible{color:#6e7681;color:var(--d2h-dark-dim-color)}.d2h-auto-color-scheme .d2h-files-diff .d2h-code-side-emptyplaceholder,.d2h-auto-color-scheme .d2h-files-diff .d2h-emptyplaceholder{--d2h-line-number-tint:var(--d2h-dark-empty-placeholder-bg-color);background-color:hsla(215,8%,47%,.1);background-color:var(--d2h-dark-empty-placeholder-bg-color);border-color:#30363d;border-color:var(--d2h-dark-empty-placeholder-border-color)}.d2h-auto-color-scheme .d2h-code-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-auto-color-scheme .d2h-del{--d2h-line-number-tint:var(--d2h-dark-del-bg-color);background-color:rgba(248,81,73,.1);background-color:var(--d2h-dark-del-bg-color);border-color:rgba(248,81,73,.4);border-color:var(--d2h-dark-del-border-color)}.d2h-auto-color-scheme .d2h-ins{--d2h-line-number-tint:var(--d2h-dark-ins-bg-color);background-color:rgba(46,160,67,.15);background-color:var(--d2h-dark-ins-bg-color);border-color:rgba(46,160,67,.4);border-color:var(--d2h-dark-ins-border-color)}.d2h-auto-color-scheme .d2h-info{--d2h-line-number-tint:var(--d2h-dark-info-bg-color);background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-info-bg-color);border-color:rgba(56,139,253,.4);border-color:var(--d2h-dark-info-border-color)}.d2h-auto-color-scheme .d2h-file-diff .d2h-del.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-del-color);background-color:rgba(210,153,34,.2);background-color:var(--d2h-dark-change-del-color)}.d2h-auto-color-scheme .d2h-file-diff .d2h-ins.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-ins-color);background-color:rgba(46,160,67,.25);background-color:var(--d2h-dark-change-ins-color)}.d2h-auto-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-linenumber,.d2h-auto-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-side-linenumber{background:-webkit-gradient(linear,left top,left bottom,from(transparent),to(transparent)),#0d1117;background:linear-gradient(transparent,transparent),#0d1117;background:linear-gradient(var(--d2h-line-number-tint,transparent),var(--d2h-line-number-tint,transparent)),var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-file-wrapper{border:1px solid #30363d;border:1px solid var(--d2h-dark-border-color)}.d2h-auto-color-scheme .d2h-file-collapse{border:1px solid #0d1117;border:1px solid var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-file-collapse.d2h-selected{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}.d2h-auto-color-scheme .d2h-file-list-wrapper a,.d2h-auto-color-scheme .d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-auto-color-scheme .d2h-file-list>li{border-bottom:1px solid #0d1117;border-bottom:var(--d2h-dark-bg-color) solid 1px}.d2h-dark-color-scheme .d2h-deleted{color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-auto-color-scheme .d2h-added{color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-auto-color-scheme .d2h-changed{color:#d29922;color:var(--d2h-dark-change-label-color)}.d2h-auto-color-scheme .d2h-moved{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-auto-color-scheme .d2h-tag{background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-deleted-tag{border:1px solid #f85149;border:var(--d2h-dark-del-label-color) 1px solid}.d2h-auto-color-scheme .d2h-added-tag{border:1px solid #3fb950;border:var(--d2h-dark-ins-label-color) 1px solid}.d2h-auto-color-scheme .d2h-changed-tag{border:1px solid #d29922;border:var(--d2h-dark-change-label-color) 1px solid}.d2h-auto-color-scheme .d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-dark-moved-label-color) 1px solid}.d2h-auto-color-scheme .d2h-file-viewer-files .d2h-file-viewer-active{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}}';
 
 // src/client/diff-model.js
-function isPlainObject3(value) {
+function isPlainObject4(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 function sortJsonKeys(value) {
   if (Array.isArray(value)) return value.map(sortJsonKeys);
-  if (isPlainObject3(value)) {
+  if (isPlainObject4(value)) {
     const sorted = {};
     for (const key2 of Object.keys(value).sort()) {
       Object.defineProperty(sorted, key2, {
@@ -13724,10 +15861,10 @@ var diff_default = {
   title: { zh: "JSON 对比", en: "JSON diff" },
   description: { zh: "粘贴另一份 JSON 与当前文档进行 git 风格并排/统一比对", en: "Paste another JSON to compare with the open document in a git-style side-by-side or unified diff view" },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
-    const React3 = core.React;
-    const { useEffect, useMemo, useRef, useState } = React3;
+    const React4 = core.React;
+    const { useEffect, useMemo, useRef, useState } = React4;
     const disposeLocale = core.locale.add(MESSAGES6);
     const stopBaseStyles = core.styles.add(DIFF2HTML_CSS);
     const stopFeatureStyles = core.styles.add(`
@@ -13777,7 +15914,7 @@ var diff_default = {
 .${C2}-diffemptyhint{font-size:11px;color:var(--jt-label-tertiary);max-width:340px}
 `);
     function diffGlyph() {
-      return h2(
+      return h3(
         "svg",
         {
           width: 14,
@@ -13789,8 +15926,8 @@ var diff_default = {
           strokeLinecap: "round",
           "aria-hidden": "true"
         },
-        h2("rect", { x: 1.5, y: 2.5, width: 13, height: 11, rx: 2 }),
-        h2("path", { d: "M4.5 6h2M4.5 9h3M10 6h1.5M11 6v2M10 9h1.5" })
+        h3("rect", { x: 1.5, y: 2.5, width: 13, height: 11, rx: 2 }),
+        h3("path", { d: "M4.5 6h2M4.5 9h3M10 6h1.5M11 6v2M10 9h1.5" })
       );
     }
     function DiffViewMode({ context }) {
@@ -13952,59 +16089,59 @@ var diff_default = {
         }
         setFilterStats((previous) => previous && previous.total === total && previous.shown === shown ? previous : { total, shown });
       }, [result, filterActive, searchFilter, format2]);
-      const formatCounts = (counts) => h2(
+      const formatCounts = (counts) => h3(
         "span",
         { className: C2 + "-diffstats", "data-diff-stats": "true" },
-        h2("span", { className: C2 + "-diffadd", title: t("dfAdded") }, "+" + counts.added),
-        h2("span", { className: C2 + "-diffdel", title: t("dfRemoved") }, "-" + counts.removed)
+        h3("span", { className: C2 + "-diffadd", title: t("dfAdded") }, "+" + counts.added),
+        h3("span", { className: C2 + "-diffdel", title: t("dfRemoved") }, "-" + counts.removed)
       );
-      const stats = result.status === "diff" || result.status === "too-large" ? formatCounts(result.counts) : result.status === "identical" ? h2("span", { className: C2 + "-diffstats", "data-diff-stats": "true" }, "✓ " + t("dfIdentical")) : null;
+      const stats = result.status === "diff" || result.status === "too-large" ? formatCounts(result.counts) : result.status === "identical" ? h3("span", { className: C2 + "-diffstats", "data-diff-stats": "true" }, "✓ " + t("dfIdentical")) : null;
       let body;
       if (result.status === "empty") {
-        body = h2(
+        body = h3(
           "div",
           { className: C2 + "-diffempty", "data-diff-empty": "true" },
-          h2("div", { className: C2 + "-diffemptyicon" }, "⇄"),
-          h2("div", null, t("dfEmpty"))
+          h3("div", { className: C2 + "-diffemptyicon" }, "⇄"),
+          h3("div", null, t("dfEmpty"))
         );
       } else if (result.status === "error") {
-        body = h2(
+        body = h3(
           "div",
           { className: C2 + "-diffempty", "data-error": "true", "data-diff-error": "true" },
-          h2("div", { className: C2 + "-diffemptyicon" }, "!"),
-          h2("div", null, t("dfParseError")),
-          h2("div", { className: C2 + "-diffemptyhint" }, String(result.error || ""))
+          h3("div", { className: C2 + "-diffemptyicon" }, "!"),
+          h3("div", null, t("dfParseError")),
+          h3("div", { className: C2 + "-diffemptyhint" }, String(result.error || ""))
         );
       } else if (result.status === "identical") {
-        body = h2(
+        body = h3(
           "div",
           { className: C2 + "-diffempty", "data-diff-identical": "true" },
-          h2("div", { className: C2 + "-diffemptyicon" }, "✓"),
-          h2("div", null, t("dfIdentical"))
+          h3("div", { className: C2 + "-diffemptyicon" }, "✓"),
+          h3("div", null, t("dfIdentical"))
         );
       } else if (result.status === "too-large") {
         const message = t("dfTooLarge").split("{added}").join(String(result.counts.added)).split("{removed}").join(String(result.counts.removed));
-        body = h2(
+        body = h3(
           "div",
           { className: C2 + "-diffempty", "data-diff-too-large": "true" },
-          h2("div", { className: C2 + "-diffemptyicon" }, "⚠"),
-          h2("div", { "data-diff-message": "true" }, message)
+          h3("div", { className: C2 + "-diffemptyicon" }, "⚠"),
+          h3("div", { "data-diff-message": "true" }, message)
         );
       } else {
-        const htmlNode = h2("div", {
+        const htmlNode = h3("div", {
           key: "diffhtml",
           className: C2 + "-diffhtml",
           "data-diff-html": "true",
           dangerouslySetInnerHTML: { __html: result.html }
         });
-        body = result.limitedFull ? [h2("div", { key: "note", className: C2 + "-diffnote", "data-diff-note": "true" }, t("dfLargeLimited")), htmlNode] : htmlNode;
+        body = result.limitedFull ? [h3("div", { key: "note", className: C2 + "-diffnote", "data-diff-note": "true" }, t("dfLargeLimited")), htmlNode] : htmlNode;
       }
-      const filterNote = filterActive && result.status === "diff" ? h2(
+      const filterNote = filterActive && result.status === "diff" ? h3(
         "div",
         { className: C2 + "-diffnote", "data-diff-filter-stats": "true" },
         filterStats && filterStats.total > 0 && filterStats.shown === 0 ? t("dfNoMatch") : t("dfFiltered").split("{shown}").join(String(filterStats ? filterStats.shown : "…")).split("{total}").join(String(filterStats ? filterStats.total : "…"))
       ) : null;
-      return h2(
+      return h3(
         "div",
         {
           className: C2 + "-diffview",
@@ -14022,13 +16159,13 @@ var diff_default = {
             if (file) loadFile(file);
           }
         },
-        h2(
+        h3(
           "div",
           { className: C2 + "-diffhead" },
-          h2(
+          h3(
             "div",
             { className: C2 + "-difftop" },
-            h2("button", {
+            h3("button", {
               type: "button",
               className: C2 + "-diffback",
               "data-diff-close": "true",
@@ -14036,41 +16173,41 @@ var diff_default = {
                 if (typeof context.exit === "function") context.exit();
               }
             }, "← " + t("dfClose")),
-            h2("span", { className: C2 + "-diffname", title: baseName(context.storageKey) }, baseName(context.storageKey)),
+            h3("span", { className: C2 + "-diffname", title: baseName(context.storageKey) }, baseName(context.storageKey)),
             stats,
-            h2(
+            h3(
               "div",
               { className: C2 + "-diffseg", role: "group", "aria-label": t("dfLayout") },
-              h2("button", {
+              h3("button", {
                 type: "button",
                 "data-diff-layout": "side",
                 "aria-pressed": format2 === "side" ? "true" : "false",
                 onClick: () => selectFormat("side")
               }, t("dfSide")),
-              h2("button", {
+              h3("button", {
                 type: "button",
                 "data-diff-layout": "line",
                 "aria-pressed": format2 === "line" ? "true" : "false",
                 onClick: () => selectFormat("line")
               }, t("dfLine"))
             ),
-            h2(
+            h3(
               "div",
               { className: C2 + "-diffseg", role: "group", "aria-label": t("dfScope") },
-              h2("button", {
+              h3("button", {
                 type: "button",
                 "data-diff-scope": "full",
                 "aria-pressed": onlyChanges ? "false" : "true",
                 onClick: () => selectScope("full")
               }, t("dfFull")),
-              h2("button", {
+              h3("button", {
                 type: "button",
                 "data-diff-scope": "changes",
                 "aria-pressed": onlyChanges ? "true" : "false",
                 onClick: () => selectScope("changes")
               }, t("dfOnlyChanges"))
             ),
-            h2("button", {
+            h3("button", {
               type: "button",
               className: C2 + "-diffclear",
               "data-diff-ignore-order": ignoreOrder ? "true" : "false",
@@ -14078,13 +16215,13 @@ var diff_default = {
               title: t("dfIgnoreOrderHint"),
               onClick: () => selectIgnoreOrder(!ignoreOrder)
             }, (ignoreOrder ? "✓ " : "") + t("dfIgnoreOrder")),
-            other ? h2("button", {
+            other ? h3("button", {
               type: "button",
               className: C2 + "-diffclear",
               "data-diff-clear": "true",
               onClick: clearOther
             }, t("dfClear")) : null,
-            h2("button", {
+            h3("button", {
               type: "button",
               className: C2 + "-diffclear",
               "data-diff-pick": "true",
@@ -14093,7 +16230,7 @@ var diff_default = {
                 if (fileInputRef.current && typeof fileInputRef.current.click === "function") fileInputRef.current.click();
               }
             }, t("dfPickFile")),
-            h2("input", {
+            h3("input", {
               type: "file",
               ref: fileInputRef,
               className: C2 + "-difffile",
@@ -14106,7 +16243,7 @@ var diff_default = {
                 if (input) input.value = "";
               }
             }),
-            result.patch ? h2("button", {
+            result.patch ? h3("button", {
               type: "button",
               className: C2 + "-diffclear",
               "data-diff-copy-patch": "true",
@@ -14115,10 +16252,10 @@ var diff_default = {
                 if (core.copy(result.patch)) setCopiedPatch(true);
               }
             }, copiedPatch ? "✓ " + t("dfCopied") : t("dfCopyPatch")) : null,
-            dragOver ? h2("span", { className: C2 + "-diffnote" }, t("dfDropHint")) : null
+            dragOver ? h3("span", { className: C2 + "-diffnote" }, t("dfDropHint")) : null
           ),
-          fileError ? h2("div", { className: C2 + "-diffnote", "data-diff-file-error": "true", style: { color: "var(--jt-state-error-primary)" } }, fileError) : null,
-          h2("textarea", {
+          fileError ? h3("div", { className: C2 + "-diffnote", "data-diff-file-error": "true", style: { color: "var(--jt-state-error-primary)" } }, fileError) : null,
+          h3("textarea", {
             className: C2 + "-difftextarea",
             "data-diff-input": "true",
             "aria-label": t("dfPlaceholder"),
@@ -14142,16 +16279,17 @@ var diff_default = {
           })
         ),
         filterNote,
-        h2("div", { className: C2 + "-diffbody", ref: diffRootRef }, body)
+        h3("div", { className: C2 + "-diffbody", ref: diffRootRef }, body)
       );
     }
     const stopMode = core.viewModes.add({
       id: "diff",
+      order: 40,
       label: (context) => context.t("dfTitle"),
       title: (context) => context.t("dfTitle"),
       icon: () => diffGlyph(),
       available: () => true,
-      render: (context) => h2(DiffViewMode, { context })
+      render: (context) => h3(DiffViewMode, { context })
     });
     return () => {
       try {
@@ -14358,7 +16496,7 @@ var CONSTRAINT_KEYWORDS = /* @__PURE__ */ new Set([
 var SINGLE_SCHEMA_KEYWORDS = ["additionalProperties", "additionalItems", "contains", "propertyNames", "not", "if", "then", "else"];
 var ARRAY_SCHEMA_KEYWORDS = ["allOf", "anyOf", "oneOf", "prefixItems"];
 var MAP_SCHEMA_KEYWORDS = ["properties", "patternProperties", "$defs", "definitions", "dependentSchemas"];
-function isPlainObject4(value) {
+function isPlainObject5(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 function inspectJsonSchema(rootSchema) {
@@ -14383,7 +16521,7 @@ function inspectJsonSchema(rootSchema) {
       constrained = true;
       return;
     }
-    if (!isPlainObject4(rawSchema)) {
+    if (!isPlainObject5(rawSchema)) {
       addError(schemaPath, "schema must be an object or boolean");
       return;
     }
@@ -14397,8 +16535,8 @@ function inspectJsonSchema(rootSchema) {
     for (const keyword of CONSTRAINT_KEYWORDS) {
       if (!Object.prototype.hasOwnProperty.call(schema, keyword)) continue;
       if (keyword === "required" && Array.isArray(schema.required) && schema.required.length === 0) continue;
-      if (keyword === "dependencies" && isPlainObject4(schema.dependencies)) continue;
-      if (keyword === "dependentSchemas" && isPlainObject4(schema.dependentSchemas)) continue;
+      if (keyword === "dependencies" && isPlainObject5(schema.dependencies)) continue;
+      if (keyword === "dependentSchemas" && isPlainObject5(schema.dependentSchemas)) continue;
       constrained = true;
     }
     if (schema.additionalProperties === false) constrained = true;
@@ -14423,7 +16561,7 @@ function inspectJsonSchema(rootSchema) {
         const childPath = formatChildPath(schemaPath, keyword, false);
         if (typeof child === "boolean") {
           if (child === false) constrained = true;
-        } else if (!isPlainObject4(child)) {
+        } else if (!isPlainObject5(child)) {
           addError(childPath, '"' + keyword + '" must be a schema object or boolean');
         } else {
           walk(child, childPath);
@@ -14453,7 +16591,7 @@ function inspectJsonSchema(rootSchema) {
       if (!Object.prototype.hasOwnProperty.call(schema, keyword)) continue;
       const map = schema[keyword];
       const mapPath = formatChildPath(schemaPath, keyword, false);
-      if (!isPlainObject4(map)) {
+      if (!isPlainObject5(map)) {
         addError(mapPath, '"' + keyword + '" must be an object mapping names to schemas');
         continue;
       }
@@ -14464,7 +16602,7 @@ function inspectJsonSchema(rootSchema) {
     if (Object.prototype.hasOwnProperty.call(schema, "dependencies")) {
       const deps = schema.dependencies;
       const depsPath = formatChildPath(schemaPath, "dependencies", false);
-      if (!isPlainObject4(deps)) {
+      if (!isPlainObject5(deps)) {
         addError(depsPath, '"dependencies" must be an object');
       } else {
         for (const name of Object.keys(deps)) {
@@ -14481,7 +16619,7 @@ function inspectJsonSchema(rootSchema) {
       }
     }
   }
-  if (rootSchema !== true && rootSchema !== false && !isPlainObject4(rootSchema)) {
+  if (rootSchema !== true && rootSchema !== false && !isPlainObject5(rootSchema)) {
     addError("$", "a JSON Schema must be an object or boolean");
   } else {
     walk(rootSchema, "$");
@@ -14903,10 +17041,10 @@ var schema_default = {
     en: "Validate the open document against a JSON Schema and jump to errors from the panel"
   },
   activate(core) {
-    const h2 = core.h;
+    const h3 = core.h;
     const C2 = core.prefix;
-    const React3 = core.React;
-    const { useEffect, useRef, useState } = React3;
+    const React4 = core.React;
+    const { useEffect, useRef, useState } = React4;
     const disposeLocale = core.locale.add(MESSAGES7);
     const stopStyles = core.styles.add(`
 .${C2}-schema{flex:none;display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);font-size:12px}
@@ -15016,7 +17154,7 @@ var schema_default = {
     function SchemaButton() {
       useSchemaState();
       const t = core.translate;
-      return h2("button", {
+      return h3("button", {
         type: "button",
         className: C2 + "-btn",
         "data-schema-toggle": "true",
@@ -15043,26 +17181,26 @@ var schema_default = {
       const warnings = result && Array.isArray(result.warnings) ? result.warnings : [];
       let status = null;
       if (state.schemaError) {
-        status = h2("div", { className: C2 + "-schema-status " + C2 + "-schema-bad", "data-schema-error": "true" }, state.schemaError);
+        status = h3("div", { className: C2 + "-schema-status " + C2 + "-schema-bad", "data-schema-error": "true" }, state.schemaError);
       } else if (result) {
         if (result.valid && warnings.length > 0) {
-          status = h2("div", {
+          status = h3("div", {
             className: C2 + "-schema-status " + C2 + "-schema-warn",
             "data-schema-valid": "true",
             "data-schema-warn": "true"
           }, "! " + t("scValidWarn").split("{count}").join(String(warnings.length)));
         } else {
-          status = result.valid ? h2("div", { className: C2 + "-schema-status " + C2 + "-schema-ok", "data-schema-valid": "true" }, "✓ " + t("scValid")) : h2(
+          status = result.valid ? h3("div", { className: C2 + "-schema-status " + C2 + "-schema-ok", "data-schema-valid": "true" }, "✓ " + t("scValid")) : h3(
             "div",
             { className: C2 + "-schema-status " + C2 + "-schema-bad", "data-schema-invalid": "true" },
             t("scInvalid").split("{count}").join(String(result.errors.length))
           );
         }
       }
-      const errorList = result && !result.valid && !state.schemaError ? h2(
+      const errorList = result && !result.valid && !state.schemaError ? h3(
         "div",
         { className: C2 + "-schema-errors", role: "list", "aria-label": t("scSummary") },
-        result.errors.map((error, index) => h2(
+        result.errors.map((error, index) => h3(
           "button",
           {
             key: String(index) + ":" + error.path + ":" + error.keyword,
@@ -15080,14 +17218,14 @@ var schema_default = {
               }
             }
           },
-          h2("span", { className: C2 + "-schema-error-path" }, error.path),
-          h2("span", { className: C2 + "-schema-error-msg" }, error.message)
+          h3("span", { className: C2 + "-schema-error-path" }, error.path),
+          h3("span", { className: C2 + "-schema-error-msg" }, error.message)
         ))
       ) : null;
-      const warningList = warnings.length ? h2(
+      const warningList = warnings.length ? h3(
         "div",
         { className: C2 + "-schema-warnings", role: "list", "aria-label": t("scWarnings"), "data-schema-warnings": "true" },
-        warnings.map((warning, index) => h2("div", {
+        warnings.map((warning, index) => h3("div", {
           key: "w:" + String(index) + ":" + (warning.keyword || "") + ":" + (warning.path || ""),
           role: "listitem",
           className: C2 + "-schema-warning",
@@ -15095,14 +17233,14 @@ var schema_default = {
           "data-schema-keyword": warning.keyword || ""
         }, warningText(warning)))
       ) : null;
-      return h2(
+      return h3(
         "div",
         { className: C2 + "-schema", "data-schema-panel": "true" },
-        h2(
+        h3(
           "div",
           { className: C2 + "-schema-head" },
-          h2("span", { className: C2 + "-schema-title", title: t("scTitle") }, t("scTitle")),
-          h2("button", {
+          h3("span", { className: C2 + "-schema-title", title: t("scTitle") }, t("scTitle")),
+          h3("button", {
             type: "button",
             className: C2 + "-schema-btn",
             "data-schema-close": "true",
@@ -15110,17 +17248,17 @@ var schema_default = {
             onClick: () => setState({ open: false })
           }, "×")
         ),
-        h2(
+        h3(
           "div",
           { className: C2 + "-schema-actions" },
-          h2("button", {
+          h3("button", {
             type: "button",
             className: C2 + "-schema-btn",
             "data-primary": "true",
             "data-schema-validate": "true",
             onClick: () => validate(t)
           }, t("scValidate")),
-          h2("button", {
+          h3("button", {
             type: "button",
             className: C2 + "-schema-btn",
             "data-schema-pick": "true",
@@ -15128,13 +17266,13 @@ var schema_default = {
               if (fileRef.current && typeof fileRef.current.click === "function") fileRef.current.click();
             }
           }, t("scLoad")),
-          h2("button", {
+          h3("button", {
             type: "button",
             className: C2 + "-schema-btn",
             "data-schema-clear": "true",
             onClick: () => setState({ schemaText: "", result: null, schemaError: "" })
           }, t("scClear")),
-          h2("input", {
+          h3("input", {
             type: "file",
             ref: fileRef,
             className: C2 + "-schema-file",
@@ -15148,7 +17286,7 @@ var schema_default = {
             }
           })
         ),
-        h2("textarea", {
+        h3("textarea", {
           className: C2 + "-schema-input",
           "data-schema-input": "true",
           "aria-label": t("scPlaceholder"),
@@ -15167,11 +17305,533 @@ var schema_default = {
     }
     const stopToolbar = core.toolbar.add({
       id: "schema-toggle",
-      render: () => h2(SchemaButton)
+      group: "more",
+      order: 20,
+      collapsible: true,
+      render: () => h3(SchemaButton)
     });
     const stopPanel = core.panels.add({
       id: "schema-panel",
-      render: () => h2(SchemaPanel)
+      render: () => h3(SchemaPanel)
+    });
+    return () => {
+      try {
+        stopPanel();
+      } catch (error) {
+      }
+      try {
+        stopToolbar();
+      } catch (error) {
+      }
+      try {
+        stopStyles();
+      } catch (error) {
+      }
+      try {
+        disposeLocale();
+      } catch (error) {
+      }
+    };
+  }
+};
+
+// src/models/typegen-model.js
+var SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema";
+var IDENTIFIER3 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+var ORDER = { string: 0, number: 1, boolean: 2, array: 3, object: 4, null: 5 };
+function inferType(value) {
+  if (value === null) return { kind: "null" };
+  if (Array.isArray(value)) {
+    const element = value.reduce((acc, item) => mergeTypes(acc, inferType(item)), null);
+    return { kind: "array", element: element || { kind: "unknown" } };
+  }
+  const kind = typeof value;
+  if (kind === "string" || kind === "number" || kind === "boolean") return { kind };
+  if (kind !== "object") return { kind: "unknown" };
+  return {
+    kind: "object",
+    fields: Object.keys(value).map((key2) => ({ key: key2, optional: false, type: inferType(value[key2]) }))
+  };
+}
+function mergeObjects(left, right) {
+  const remaining = new Map(right.fields.map((field) => [field.key, field]));
+  const fields = left.fields.map((field) => {
+    const other = remaining.get(field.key);
+    remaining.delete(field.key);
+    if (!other) return { ...field, optional: true };
+    return {
+      key: field.key,
+      optional: field.optional || other.optional,
+      type: mergeTypes(field.type, other.type)
+    };
+  });
+  for (const field of right.fields) {
+    if (remaining.has(field.key)) fields.push({ ...field, optional: true });
+  }
+  return { kind: "object", fields };
+}
+function mergeTypes(left, right) {
+  if (left == null) return right || { kind: "unknown" };
+  if (right == null) return left;
+  const variants = [];
+  const collect = (type) => {
+    if (type.kind === "union") variants.push(...type.variants);
+    else variants.push(type);
+  };
+  collect(left);
+  collect(right);
+  const scalars = /* @__PURE__ */ new Map();
+  let array = null;
+  let object = null;
+  for (const variant of variants) {
+    if (variant.kind === "unknown") continue;
+    if (variant.kind === "array") {
+      array = array ? { kind: "array", element: mergeTypes(array.element, variant.element) } : variant;
+    } else if (variant.kind === "object") {
+      object = object ? mergeObjects(object, variant) : variant;
+    } else {
+      scalars.set(variant.kind, variant);
+    }
+  }
+  const merged = [...scalars.values()];
+  if (array) merged.push(array);
+  if (object) merged.push(object);
+  if (merged.length === 0) return { kind: "unknown" };
+  merged.sort((a, b) => ORDER[a.kind] - ORDER[b.kind]);
+  return merged.length === 1 ? merged[0] : { kind: "union", variants: merged };
+}
+function words(raw) {
+  return String(raw).replace(/[^A-Za-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
+}
+function toTypeName(raw, fallback = "Root") {
+  let name = words(raw).map((word) => word[0].toUpperCase() + word.slice(1)).join("");
+  if (!name) name = fallback;
+  if (/^[0-9]/.test(name)) name = "T" + name;
+  return name;
+}
+function planTypes(rootType, rawName) {
+  const rootName = toTypeName(rawName == null ? "Root" : rawName);
+  const used = /* @__PURE__ */ new Set([rootName]);
+  const names = /* @__PURE__ */ new WeakMap();
+  const definitions = [];
+  function unique(suggested) {
+    const base = toTypeName(suggested, "Item");
+    let name = base;
+    for (let n = 2; used.has(name); n += 1) name = base + n;
+    used.add(name);
+    return name;
+  }
+  function visit2(type, suggested) {
+    if (type.kind === "object") {
+      const name = unique(suggested);
+      names.set(type, name);
+      definitions.push({ name, node: type });
+      for (const field of type.fields) {
+        const part = words(field.key).map((word) => word[0].toUpperCase() + word.slice(1)).join("") || "Field";
+        visit2(field.type, name + part);
+      }
+    } else if (type.kind === "array") {
+      visit2(type.element, suggested + "Item");
+    } else if (type.kind === "union") {
+      for (const variant of type.variants) visit2(variant, suggested);
+    }
+  }
+  const rootIsObject = rootType.kind === "object";
+  if (rootIsObject) {
+    names.set(rootType, rootName);
+    definitions.push({ name: rootName, node: rootType });
+    for (const field of rootType.fields) {
+      const part = words(field.key).map((word) => word[0].toUpperCase() + word.slice(1)).join("") || "Field";
+      visit2(field.type, rootName + part);
+    }
+  } else {
+    visit2(rootType, rootName);
+  }
+  return { rootName, rootIsObject, names, definitions };
+}
+function propertyKey(key2) {
+  return IDENTIFIER3.test(key2) ? key2 : JSON.stringify(key2);
+}
+function tsType(type, plan) {
+  switch (type.kind) {
+    case "array":
+      return "Array<" + tsType(type.element, plan) + ">";
+    case "object":
+      return plan.names.get(type);
+    case "union":
+      return type.variants.map((variant) => tsType(variant, plan)).join(" | ");
+    default:
+      return type.kind;
+  }
+}
+function generateTypeScript(value, options = {}) {
+  const rootType = inferType(value);
+  const plan = planTypes(rootType, options && options.name);
+  const parts = [];
+  for (const { name, node } of plan.definitions) {
+    const lines = [];
+    for (const field of node.fields) {
+      lines.push("  " + propertyKey(field.key) + (field.optional ? "?" : "") + ": " + tsType(field.type, plan) + ";");
+    }
+    if (lines.length === 0) lines.push("  [key: string]: unknown;");
+    parts.push("export interface " + name + " {\n" + lines.join("\n") + "\n}");
+  }
+  if (!plan.rootIsObject) {
+    parts.unshift("export type " + plan.rootName + " = " + tsType(rootType, plan) + ";");
+  }
+  return parts.join("\n\n") + "\n";
+}
+function schemaType(type, plan, inline) {
+  switch (type.kind) {
+    case "object": {
+      if (!inline) return { $ref: "#/$defs/" + plan.names.get(type) };
+      const properties = /* @__PURE__ */ Object.create(null);
+      const required = [];
+      for (const field of type.fields) {
+        properties[field.key] = schemaType(field.type, plan, false);
+        if (!field.optional) required.push(field.key);
+      }
+      const schema = { type: "object" };
+      if (type.fields.length > 0) {
+        schema.properties = properties;
+        if (required.length > 0) schema.required = required;
+      }
+      return schema;
+    }
+    case "array":
+      return { type: "array", items: schemaType(type.element, plan, false) };
+    case "union": {
+      const primitive = type.variants.every((variant) => ["string", "number", "boolean", "null"].includes(variant.kind));
+      if (primitive) return { type: type.variants.map((variant) => variant.kind) };
+      return { anyOf: type.variants.map((variant) => schemaType(variant, plan, false)) };
+    }
+    case "unknown":
+      return {};
+    default:
+      return { type: type.kind };
+  }
+}
+function generateJsonSchema(value, options = {}) {
+  const rootType = inferType(value);
+  const plan = planTypes(rootType, options && options.name);
+  const body = schemaType(rootType, plan, plan.rootIsObject);
+  const schema = { $schema: SCHEMA_DIALECT, title: plan.rootName, ...body };
+  const defs = /* @__PURE__ */ Object.create(null);
+  for (const { name, node } of plan.definitions) {
+    if (node === rootType && plan.rootIsObject) continue;
+    defs[name] = schemaType(node, plan, true);
+  }
+  if (Object.keys(defs).length > 0) schema.$defs = defs;
+  return JSON.stringify(schema, null, 2) + "\n";
+}
+
+// plugins/typegen.js
+var MESSAGES8 = {
+  en: {
+    tgTitle: "Generate types",
+    tgButton: "Types",
+    tgTooltip: "Generate TypeScript interfaces / JSON Schema from the root or selected subtree",
+    tgScope: "Scope",
+    tgRoot: "Root value",
+    tgSelected: "Selected subtree",
+    tgSelectionHint: "Select a tree node first",
+    tgFormat: "Format",
+    tgSource: "Source",
+    tgHint: "Fields missing from some samples become optional; null stays its own type.",
+    tgCopy: "Copy",
+    tgDownload: "Download",
+    tgClose: "Close type generation",
+    tgCopied: "Copied to clipboard",
+    tgCopyFailed: "Copy failed; select the code manually",
+    tgDownloaded: "Downloaded",
+    tgDownloadCopied: "Download unavailable; copied to clipboard",
+    tgDownloadFailed: "Download unavailable and copy failed; select the code manually",
+    tgError: "Type generation failed"
+  },
+  zh: {
+    tgTitle: "类型生成",
+    tgButton: "类型",
+    tgTooltip: "从当前根值或选中子树生成 TypeScript interface / JSON Schema",
+    tgScope: "数据范围",
+    tgRoot: "根值",
+    tgSelected: "选中子树",
+    tgSelectionHint: "请先在树中选择节点",
+    tgFormat: "输出格式",
+    tgSource: "来源",
+    tgHint: "缺席于部分样本的字段自动标为可选；null 单独保留为类型。",
+    tgCopy: "复制",
+    tgDownload: "下载",
+    tgClose: "关闭类型生成",
+    tgCopied: "已复制到剪贴板",
+    tgCopyFailed: "复制失败，请手动选择代码",
+    tgDownloaded: "已下载",
+    tgDownloadCopied: "下载不可用，已复制到剪贴板",
+    tgDownloadFailed: "下载不可用且复制失败，请手动选择代码",
+    tgError: "生成类型失败"
+  }
+};
+function tryDownload3(fileName, text2, mime) {
+  try {
+    if (typeof document === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") return false;
+    const url = URL.createObjectURL(new Blob([text2], { type: mime + ";charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    if (typeof URL.revokeObjectURL === "function") setTimeout(() => URL.revokeObjectURL(url), 1e3);
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+function fileBase2(context, core) {
+  let source = typeof context.storageKey === "string" && context.storageKey ? context.storageKey : "";
+  if (!source && typeof core.getStorageKey === "function") source = String(core.getStorageKey() || "");
+  const clean = source.split(/[\\/]/).pop() || "document.json";
+  return clean.replace(/\.(json|jsonc|json5|jsonl|ndjson)$/i, "") || "document";
+}
+function fileSegment(value) {
+  return String(value == null ? "" : value).replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
+}
+var typegen_default = {
+  id: "typegen",
+  title: { zh: "类型生成", en: "Type generation" },
+  description: {
+    zh: "从当前根值或选中子树一键生成 TypeScript interface 或 JSON Schema，处理可选字段、null、联合类型与对象数组合并，支持复制和下载",
+    en: "Generate TypeScript interfaces or JSON Schema from the current root value or selected subtree, handling optional fields, null, unions and merged object arrays, with copy and download"
+  },
+  activate(core) {
+    const h3 = core.h;
+    const C2 = core.prefix;
+    const React4 = core.React;
+    const { useState, useEffect, useMemo, useSyncExternalStore } = React4;
+    const disposeLocale = core.locale.add(MESSAGES8);
+    const stopStyles = core.styles.add(`
+.${C2}-tg{font-size:11.5px;color:var(--jt-label-primary)}
+.${C2}-tg-bar{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0}
+.${C2}-tg-group{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.${C2}-tg-label{color:var(--jt-label-tertiary);font-size:10.5px;white-space:nowrap}
+.${C2}-tg-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--jt-border-l1);border-radius:7px;background:var(--jt-bg-layer-2)}
+.${C2}-tg-seg button{height:22px;padding:0 8px;border:0;border-radius:5px;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}
+.${C2}-tg-seg button:hover:not(:disabled){color:var(--jt-label-primary)}
+.${C2}-tg-seg button[data-active="true"]{background:color-mix(in srgb,var(--jt-brand-primary) 15%,var(--jt-bg-base));color:var(--jt-brand-primary);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.${C2}-tg-seg button:disabled{opacity:.4;cursor:not-allowed}
+.${C2}-tg-seg button:focus-visible,.${C2}-tg-action:focus-visible,.${C2}-tg-code:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-tg-action{display:inline-flex;align-items:center;justify-content:center;height:24px;padding:0 10px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}
+.${C2}-tg-action:hover:not(:disabled){border-color:var(--jt-border-l2);background:var(--jt-bg-layer-2)}
+.${C2}-tg-action[data-kind="primary"]{border-color:var(--jt-brand-primary);background:var(--jt-brand-primary);color:var(--jt-bg-base);font-weight:600}
+.${C2}-tg-action[data-kind="primary"]:hover:not(:disabled){border-color:var(--jt-brand-primary);background:var(--jt-brand-primary);filter:brightness(1.06)}
+.${C2}-tg-action:disabled{opacity:.45;cursor:not-allowed}
+.${C2}-tg-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;min-width:0;color:var(--jt-label-tertiary);font-size:10.5px;line-height:1.5}
+.${C2}-tg-source{display:inline-flex;align-items:baseline;gap:5px;min-width:0;max-width:100%}
+.${C2}-tg-source code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(52vw,520px);padding:1px 5px;border-radius:4px;background:var(--jt-bg-layer-2);color:var(--jt-label-secondary);font:10.5px var(--jt-font-mono)}
+.${C2}-tg-hint{min-width:0}
+.${C2}-tg-body{padding:8px 10px}
+.${C2}-tg-code{display:block;margin:0;padding:10px 12px;min-height:140px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:12px/1.55 var(--jt-font-mono);white-space:pre;tab-size:2;user-select:text;cursor:text}
+.${C2}-tg .${C2}-resultstatus[data-error="false"]{color:var(--jt-state-success-primary)}
+@media (max-width:560px){.${C2}-tg-hint{display:none}}
+`);
+    function ToggleButton() {
+      const state = useSyncExternalStore(core.results.subscribe, core.results.getState, core.results.getState);
+      const isOpen = state.activeId === "typegen" && !state.collapsed;
+      const t = core.translate;
+      return h3("button", {
+        type: "button",
+        className: C2 + "-btn",
+        "data-typegen-toggle": "true",
+        "aria-pressed": isOpen ? "true" : "false",
+        "aria-expanded": isOpen ? "true" : "false",
+        "aria-controls": C2 + "-typegen-panel",
+        "data-active": isOpen ? "true" : "false",
+        title: t("tgTooltip"),
+        onClick: () => {
+          if (isOpen) core.results.collapse();
+          else core.results.activate("typegen");
+        }
+      }, h3("span", { "aria-hidden": "true", style: { color: isOpen ? "inherit" : "var(--jt-brand-primary)", fontWeight: 700 } }, "{ }"), h3("span", { className: C2 + "-btn-label" }, t("tgButton")));
+    }
+    function TypegenEditor({ context }) {
+      const t = core.translate;
+      const [format2, setFormat] = useState("typescript");
+      const [scopeMode, setScopeMode] = useState("auto");
+      const [notice, setNotice] = useState(null);
+      const tree = context.tree;
+      const rootValue = tree && tree.nodes && tree.nodes[tree.rootId] ? tree.nodes[tree.rootId].value : void 0;
+      const selectedNode = context.selectedNode || null;
+      const selectedValue = selectedNode ? selectedNode.value : void 0;
+      const effectiveScope = scopeMode === "root" ? "root" : scopeMode === "selected" && selectedNode ? "selected" : scopeMode === "auto" && selectedNode ? "selected" : "root";
+      const value = effectiveScope === "selected" ? selectedValue : rootValue;
+      const sourcePath = effectiveScope === "selected" ? context.selectedPath || "$" : "$";
+      const generated = useMemo(() => {
+        try {
+          const text3 = format2 === "typescript" ? generateTypeScript(value) : generateJsonSchema(value);
+          return { text: text3, error: "" };
+        } catch (error2) {
+          return { text: "", error: error2 && error2.message ? error2.message : String(error2) };
+        }
+      }, [tree, value, format2]);
+      const text2 = generated.text;
+      const error = generated.error;
+      useEffect(() => {
+        setNotice(null);
+      }, [text2]);
+      if (!tree) return null;
+      const chooseFormat = (next) => {
+        setFormat(next);
+      };
+      const handleCopy = () => {
+        let ok = false;
+        try {
+          ok = !!core.copy(text2);
+        } catch (copyError) {
+          ok = false;
+        }
+        setNotice({ ok, key: ok ? "tgCopied" : "tgCopyFailed" });
+      };
+      const handleDownload = () => {
+        const base = fileBase2(context, core);
+        let suffix = "";
+        if (effectiveScope === "selected") {
+          const segment2 = fileSegment(selectedNode && selectedNode.key);
+          suffix = segment2 ? "." + segment2 : ".selected";
+        }
+        const fileName = base + suffix + (format2 === "typescript" ? ".ts" : ".schema.json");
+        const mime = format2 === "typescript" ? "text/typescript" : "application/schema+json";
+        if (tryDownload3(fileName, text2, mime)) {
+          setNotice({ ok: true, key: "tgDownloaded" });
+          return;
+        }
+        let copied = false;
+        try {
+          copied = !!core.copy(text2);
+        } catch (copyError) {
+          copied = false;
+        }
+        setNotice(copied ? { ok: true, key: "tgDownloadCopied" } : { ok: false, key: "tgDownloadFailed" });
+      };
+      const scopeButton = (id, labelKey) => {
+        const disabled = id === "selected" && !selectedNode;
+        return h3("button", {
+          type: "button",
+          "data-typegen-scope": id,
+          "data-active": effectiveScope === id ? "true" : "false",
+          "aria-pressed": effectiveScope === id ? "true" : "false",
+          disabled,
+          title: disabled ? t("tgSelectionHint") : void 0,
+          onClick: () => setScopeMode(id)
+        }, t(labelKey));
+      };
+      const formatButton = (id, label) => h3("button", {
+        type: "button",
+        "data-typegen-format": id,
+        "data-active": format2 === id ? "true" : "false",
+        "aria-pressed": format2 === id ? "true" : "false",
+        onClick: () => chooseFormat(id)
+      }, label);
+      const noticeText = error ? t("tgError") + (error ? ": " + error : "") : notice ? t(notice.key) : "";
+      const actions = [
+        h3("button", {
+          key: "copy",
+          type: "button",
+          className: C2 + "-tg-action",
+          "data-kind": "primary",
+          "data-typegen-copy": "true",
+          disabled: !text2 || !!error,
+          onClick: handleCopy
+        }, t("tgCopy")),
+        h3("button", {
+          key: "download",
+          type: "button",
+          className: C2 + "-tg-action",
+          "data-typegen-download": "true",
+          disabled: !text2 || !!error,
+          onClick: handleDownload
+        }, t("tgDownload"))
+      ];
+      const toolbar = [
+        h3(
+          "div",
+          { key: "bar", className: C2 + "-tg-bar" },
+          h3(
+            "div",
+            { className: C2 + "-tg-group", role: "group", "aria-label": t("tgScope") },
+            h3("span", { className: C2 + "-tg-label" }, t("tgScope")),
+            h3(
+              "div",
+              { className: C2 + "-tg-seg" },
+              scopeButton("root", "tgRoot"),
+              scopeButton("selected", "tgSelected")
+            )
+          ),
+          h3(
+            "div",
+            { className: C2 + "-tg-group", role: "group", "aria-label": t("tgFormat") },
+            h3("span", { className: C2 + "-tg-label" }, t("tgFormat")),
+            h3(
+              "div",
+              { className: C2 + "-tg-seg" },
+              formatButton("typescript", "TypeScript"),
+              formatButton("jsonschema", "JSON Schema")
+            )
+          )
+        ),
+        h3(
+          "div",
+          { key: "meta", className: C2 + "-tg-meta" },
+          h3(
+            "span",
+            { className: C2 + "-tg-source", "data-typegen-path": sourcePath },
+            h3("span", null, t("tgSource")),
+            h3("code", { title: sourcePath }, sourcePath)
+          ),
+          h3("span", { className: C2 + "-tg-hint" }, t("tgHint"))
+        )
+      ];
+      return h3(
+        ResultPanel,
+        {
+          id: "typegen",
+          className: C2 + "-tg",
+          title: t("tgTitle"),
+          icon: "TS",
+          actions,
+          toolbar,
+          onClose: () => core.results.collapse(),
+          closeAttrs: {
+            "data-typegen-close": "true",
+            title: t("tgClose"),
+            "aria-label": t("tgClose")
+          },
+          status: noticeText,
+          statusError: !!(notice && !notice.ok || error),
+          statusAttrs: { "data-typegen-status": "true" },
+          bodyClassName: C2 + "-tg-body",
+          panelAttrs: {
+            id: C2 + "-typegen-panel",
+            "data-typegen-panel": "true",
+            "aria-label": t("tgTitle")
+          }
+        },
+        h3("pre", {
+          className: C2 + "-tg-code",
+          "data-typegen-output": "true",
+          "data-typegen-output-format": format2,
+          "data-error": error ? "true" : "false",
+          tabIndex: 0,
+          "aria-label": (format2 === "typescript" ? "TypeScript" : "JSON Schema") + " · " + sourcePath,
+          spellCheck: false
+        }, error ? t("tgError") + (error ? ": " + error : "") : text2)
+      );
+    }
+    const stopToolbar = core.toolbar.add({ id: "typegen-toggle", group: "more", order: 30, collapsible: true, render: () => h3(ToggleButton) });
+    const stopPanel = core.results.add({
+      id: "typegen",
+      order: 30,
+      title: () => core.translate("tgTitle"),
+      render: (context) => h3(TypegenEditor, { context })
     });
     return () => {
       try {
@@ -15211,12 +17871,13 @@ var BUNDLED_PLUGINS = Object.freeze([
   export_default,
   strings_default,
   diff_default,
-  schema_default
+  schema_default,
+  typegen_default
 ]);
 
 // src/client/plugin-kernel.js
 var DEFAULT_VERSION = "1.6.2";
-var DEFAULT_API_VERSION = 3;
+var DEFAULT_API_VERSION = 4;
 var PLUGIN_NAMES = Object.freeze([
   "toolbar",
   "rowActions",
@@ -15226,7 +17887,8 @@ var PLUGIN_NAMES = Object.freeze([
   "modes",
   "keybindings",
   "styles",
-  "treeTransforms"
+  "treeTransforms",
+  "results"
 ]);
 function errorMessage(error) {
   if (error && typeof error.message === "string" && error.message) return error.message;
@@ -15620,7 +18282,7 @@ function createViewSession({
   onUiChange,
   onErrorsChange,
   react,
-  h: h2,
+  h: h3,
   classPrefix,
   copyText: copyText2,
   readState,
@@ -15636,6 +18298,90 @@ function createViewSession({
   const errors = {};
   let flushScheduled = false;
   let selectionHandlers = [];
+  const resultSubscribers = /* @__PURE__ */ new Set();
+  const resultState = { activeId: null, collapsed: false, height: null };
+  let resultSnapshot = Object.assign({}, resultState);
+  let resultPinned = false;
+  const getResultEntries = () => session.lists.results.slice().sort((a, b) => {
+    const ao = typeof a.order === "number" && Number.isFinite(a.order) ? a.order : 0;
+    const bo = typeof b.order === "number" && Number.isFinite(b.order) ? b.order : 0;
+    return ao - bo;
+  });
+  const emitResultState = () => {
+    for (const listener of Array.from(resultSubscribers)) {
+      try {
+        listener();
+      } catch (error) {
+        warnHost("result state subscriber failed", error);
+      }
+    }
+  };
+  const patchResultState = (patch) => {
+    let changed = false;
+    for (const key2 of Object.keys(patch)) {
+      if (resultState[key2] !== patch[key2]) {
+        resultState[key2] = patch[key2];
+        changed = true;
+      }
+    }
+    if (changed) {
+      resultSnapshot = Object.assign({}, resultState);
+      emitResultState();
+    }
+    return changed;
+  };
+  const results = {
+    subscribe(listener) {
+      if (typeof listener !== "function") return () => {
+      };
+      resultSubscribers.add(listener);
+      return () => {
+        resultSubscribers.delete(listener);
+      };
+    },
+    getState: () => resultSnapshot,
+    activate(id) {
+      if (typeof id !== "string" || !session.lists.results.some((entry) => entry.id === id)) return false;
+      resultPinned = true;
+      patchResultState({ activeId: id, collapsed: false });
+      return true;
+    },
+    collapse() {
+      if (!resultState.activeId) return false;
+      patchResultState({ collapsed: true });
+      return true;
+    },
+    expand() {
+      if (!resultState.activeId) return false;
+      patchResultState({ collapsed: false });
+      return true;
+    },
+    toggle() {
+      if (!resultState.activeId) return false;
+      return resultState.collapsed ? results.expand() : results.collapse();
+    },
+    setHeight(value) {
+      if (value == null) return patchResultState({ height: null });
+      const height = Number(value);
+      if (!Number.isFinite(height)) return false;
+      return patchResultState({ height: Math.max(96, Math.min(900, Math.round(height))) });
+    },
+    reconcile(validIds) {
+      const entries = getResultEntries();
+      const valid = Array.isArray(validIds) ? new Set(validIds) : null;
+      const available = valid ? entries.filter((entry) => valid.has(entry.id)) : entries;
+      let activeId = resultState.activeId;
+      const current = activeId ? available.find((entry) => entry.id === activeId) : null;
+      const preferred = available.find((entry) => entry.default === true) || available[0] || null;
+      if (!current || !resultPinned && preferred && preferred.id !== current.id && current.default !== true) {
+        activeId = preferred ? preferred.id : null;
+        resultPinned = false;
+      }
+      return patchResultState({ activeId });
+    },
+    getEntries: getResultEntries
+  };
+  session.results = results;
   const commitErrors = () => {
     if (!isAlive()) return;
     onErrorsChange(Object.assign({}, errors));
@@ -15660,11 +18406,23 @@ function createViewSession({
     delete errors[key2];
     commitErrors();
   };
-  const commitUi = () => {
-    if (!isAlive()) return;
+  const snapshotUi = () => {
     const next = {};
     for (const name of PLUGIN_NAMES) next[name] = session.lists[name].slice();
-    onUiChange(next);
+    const byOrder = (list) => list.map((entry, index) => ({ entry, index })).sort((a, b) => {
+      const aOrder = typeof a.entry.order === "number" && Number.isFinite(a.entry.order) ? a.entry.order : 1e3;
+      const bOrder = typeof b.entry.order === "number" && Number.isFinite(b.entry.order) ? b.entry.order : 1e3;
+      return aOrder - bOrder || a.index - b.index;
+    }).map((item) => item.entry);
+    next.toolbar = byOrder(next.toolbar);
+    next.viewModes = byOrder(next.viewModes);
+    next.modes = byOrder(next.modes);
+    next.results = getResultEntries();
+    return next;
+  };
+  const commitUi = () => {
+    if (!isAlive()) return;
+    onUiChange(snapshotUi());
   };
   const syncSelectionHandlers = () => {
     const handlers = [];
@@ -15773,7 +18531,13 @@ function createViewSession({
       if (!item || typeof item !== "object") return () => {
       };
       const rawId = typeof item.id === "string" && item.id ? item.id : "item";
-      const entry = Object.assign({}, item, {
+      const metadata = {};
+      if (name === "toolbar") {
+        metadata.group = typeof item.group === "string" && item.group.trim() ? item.group.trim() : "custom";
+        metadata.order = typeof item.order === "number" && Number.isFinite(item.order) ? item.order : 1e3;
+        metadata.collapsible = item.collapsible !== false;
+      }
+      const entry = Object.assign({}, item, metadata, {
         __reactKey: rawId + ":" + ++session.seq,
         owner,
         core
@@ -15789,9 +18553,11 @@ function createViewSession({
         if (index !== -1) list.splice(index, 1);
         const regIndex = activation.registrations.findIndex((item2) => item2.entry === entry);
         if (regIndex !== -1) activation.registrations.splice(regIndex, 1);
+        if (name === "results") results.reconcile();
         if (!activation.silent) commitUi();
       };
       activation.removers.push(remove);
+      if (name === "results") results.reconcile();
       commitUi();
       return remove;
     };
@@ -15801,7 +18567,7 @@ function createViewSession({
       owner,
       storagePrefix,
       React: react,
-      h: h2,
+      h: h3,
       prefix: classPrefix,
       classOf: (name) => classPrefix + "-" + String(name == null ? "" : name),
       translate: (key2) => {
@@ -15874,6 +18640,10 @@ function createViewSession({
         const current = live();
         return !!(current && typeof current.enterView === "function" && current.enterView(viewId, targetNodeId));
       },
+      setFindMode: (mode) => {
+        const current = live();
+        return !!(current && typeof current.setFindMode === "function" && current.setFindMode(mode));
+      },
       expandAll: () => {
         const current = live();
         if (current && typeof current.expandAll === "function") current.expandAll();
@@ -15907,6 +18677,9 @@ function createViewSession({
     for (const name of PLUGIN_NAMES) {
       core[name] = { add: (item) => registerEntry(name, item) };
     }
+    core.results = Object.assign({}, results, {
+      add: (item) => registerEntry("results", item)
+    });
     core.styles = {
       add: (css) => {
         if (typeof css !== "string" || !css) return () => {
@@ -16075,6 +18848,12 @@ function createViewSession({
       deactivateEntry(entry, activation);
     }
     for (const name of PLUGIN_NAMES) session.lists[name].length = 0;
+    resultSubscribers.clear();
+    resultState.activeId = null;
+    resultState.collapsed = false;
+    resultState.height = null;
+    resultSnapshot = Object.assign({}, resultState);
+    resultPinned = false;
     selectionHandlers = [];
   };
   const dispatchSelection = (snapshot) => {
@@ -16094,24 +18873,21 @@ function createViewSession({
     syncFeatures,
     dispose,
     dispatchSelection,
-    getUi: () => {
-      const next = {};
-      for (const name of PLUGIN_NAMES) next[name] = session.lists[name].slice();
-      return next;
-    },
+    results: session.results,
+    getUi: snapshotUi,
     getErrors: () => Object.assign({}, errors),
     getSession: () => session
   };
 }
 
 // src/client/utils.js
-var import_react = __toESM(require("react"), 1);
-var h = import_react.default.createElement;
+var import_react2 = __toESM(require("react"), 1);
+var h2 = import_react2.default.createElement;
 function chevron() {
-  return h(
+  return h2(
     "svg",
     { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
-    h("path", {
+    h2("path", {
       d: "M4.5 2.5 8 6l-3.5 3.5",
       stroke: "currentColor",
       strokeWidth: 1.4,
@@ -16197,9 +18973,9 @@ function normalizeTheme(value) {
   return value === "dark" || value === "light" ? value : "auto";
 }
 function createJsonTree(options = {}) {
-  const h2 = import_react2.default.createElement;
-  const { useCallback, useEffect, useMemo, useRef, useState } = import_react2.default;
-  const useLayoutEffect = typeof import_react2.default.useLayoutEffect === "function" ? import_react2.default.useLayoutEffect : useEffect;
+  const h3 = import_react3.default.createElement;
+  const { useCallback, useEffect, useMemo, useRef, useState } = import_react3.default;
+  const useLayoutEffect = typeof import_react3.default.useLayoutEffect === "function" ? import_react3.default.useLayoutEffect : useEffect;
   const storagePrefix = typeof options.storageKeyPrefix === "string" && options.storageKeyPrefix ? options.storageKeyPrefix : STORE_PREFIX;
   const globalName = typeof options.globalName === "string" && options.globalName ? options.globalName : "JsonTreeKitPlugins";
   const logPrefix = typeof options.logPrefix === "string" && options.logPrefix ? options.logPrefix : "[json-tree-kit]";
@@ -16284,8 +19060,8 @@ function createJsonTree(options = {}) {
         isAlive: () => aliveRef.current,
         onUiChange: setUi,
         onErrorsChange: setErrors,
-        react: import_react2.default,
-        h: h2,
+        react: import_react3.default,
+        h: h3,
         classPrefix: C,
         copyText,
         readState: readTreeState,
@@ -16323,11 +19099,11 @@ function createJsonTree(options = {}) {
       [ui]
     );
     return useMemo(
-      () => ({ ui, ready, dispatchSelection, errors, reportError, clearError, styleText }),
+      () => ({ ui, results: session.results, ready, dispatchSelection, errors, reportError, clearError, styleText }),
       [ui, ready, dispatchSelection, errors, reportError, clearError, styleText]
     );
   }
-  const Row = import_react2.default.memo(function JsonTreeRow({
+  const Row = import_react3.default.memo(function JsonTreeRow({
     node,
     open,
     matched,
@@ -16343,11 +19119,11 @@ function createJsonTree(options = {}) {
   }) {
     const branch = isContainer(node);
     const expandable = branch && node.childCount > 0;
-    const guides = node.depth > 0 ? h2("span", {
+    const guides = node.depth > 0 ? h3("span", {
       className: C + "-guides",
       style: { left: "10px", width: node.depth * 14 + "px" }
     }) : null;
-    const marker = h2("span", { className: C + "-chev", "aria-hidden": true }, expandable ? chevron() : null);
+    const marker = h3("span", { className: C + "-chev", "aria-hidden": true }, expandable ? chevron() : null);
     const select = (event) => {
       if (event && typeof event.stopPropagation === "function") event.stopPropagation();
       const target = event && event.currentTarget;
@@ -16367,40 +19143,40 @@ function createJsonTree(options = {}) {
       label = null;
     } else if (node.inArray) {
       label = [
-        h2("span", { key: "k", className: C + "-index", onClick: select }, String(node.key)),
-        h2("span", { key: "c", className: C + "-colon" }, ":")
+        h3("span", { key: "k", className: C + "-index", onClick: select }, String(node.key)),
+        h3("span", { key: "c", className: C + "-colon" }, ":")
       ];
     } else {
       label = [
-        h2("span", { key: "k", className: C + "-key", onClick: select }, JSON.stringify(node.key)),
-        h2("span", { key: "c", className: C + "-colon" }, ":")
+        h3("span", { key: "k", className: C + "-key", onClick: select }, JSON.stringify(node.key)),
+        h3("span", { key: "c", className: C + "-colon" }, ":")
       ];
     }
     let body;
-    const commaSpan = comma ? h2("span", { key: "m", className: C + "-punct" }, ",") : null;
+    const commaSpan = comma ? h3("span", { key: "m", className: C + "-punct" }, ",") : null;
     if (branch) {
       const bracket = node.kind === "array" ? ["[", "]"] : ["{", "}"];
       if (!expandable) {
         body = [
-          h2("span", { key: "b", className: C + "-punct " + C + "-brace" }, bracket[0]),
-          h2("span", { key: "e", className: C + "-punct " + C + "-brace" }, bracket[1]),
+          h3("span", { key: "b", className: C + "-punct " + C + "-brace" }, bracket[0]),
+          h3("span", { key: "e", className: C + "-punct " + C + "-brace" }, bracket[1]),
           commaSpan
         ];
       } else if (open) {
-        body = [h2("span", { key: "b", className: C + "-punct " + C + "-brace" }, bracket[0])];
+        body = [h3("span", { key: "b", className: C + "-punct " + C + "-brace" }, bracket[0])];
       } else {
         body = [
-          h2("span", { key: "b", className: C + "-punct " + C + "-brace" }, bracket[0]),
-          h2("span", { key: "d", className: C + "-punct" }, "…"),
-          h2("span", { key: "e", className: C + "-punct " + C + "-brace" }, bracket[1]),
+          h3("span", { key: "b", className: C + "-punct " + C + "-brace" }, bracket[0]),
+          h3("span", { key: "d", className: C + "-punct" }, "…"),
+          h3("span", { key: "e", className: C + "-punct " + C + "-brace" }, bracket[1]),
           commaSpan,
-          h2("span", { key: "n", className: C + "-count" }, String(node.childCount)),
-          node.childCount > 0 ? h2("span", { key: "p", className: C + "-preview" }, node.preview) : null
+          h3("span", { key: "n", className: C + "-count" }, String(node.childCount)),
+          node.childCount > 0 ? h3("span", { key: "p", className: C + "-preview" }, node.preview) : null
         ];
       }
     } else {
       body = [
-        h2("span", {
+        h3("span", {
           key: "v",
           className: C + "-prim",
           "data-kind": node.kind,
@@ -16409,7 +19185,7 @@ function createJsonTree(options = {}) {
         commaSpan
       ];
     }
-    return h2("div", {
+    return h3("div", {
       className: C + "-row",
       "data-depth": node.depth,
       "data-branch": expandable ? "true" : "false",
@@ -16433,15 +19209,15 @@ function createJsonTree(options = {}) {
           if (typeof onToggle === "function") onToggle(node.id);
         } else if (typeof onSelect === "function") onSelect(node.id);
       }
-    }, guides, marker, label, h2("span", { className: C + "-value", onClick: select }, body), actionButtons, h2("span", { className: C + "-fill" }));
+    }, guides, marker, label, h3("span", { className: C + "-value", onClick: select }, body), actionButtons, h3("span", { className: C + "-fill" }));
   });
-  const CloseRow = import_react2.default.memo(function JsonTreeClose({ node }) {
-    const guides = node.depth > 0 ? h2("span", {
+  const CloseRow = import_react3.default.memo(function JsonTreeClose({ node }) {
+    const guides = node.depth > 0 ? h3("span", {
       className: C + "-guides",
       style: { left: "10px", width: node.depth * 14 + "px" }
     }) : null;
     const bracket = (node.closeOf.kind === "array" ? "]" : "}") + (node.comma ? "," : "");
-    return h2("div", {
+    return h3("div", {
       className: C + "-row",
       "data-depth": node.depth,
       "data-branch": "false",
@@ -16450,7 +19226,7 @@ function createJsonTree(options = {}) {
       "aria-hidden": "true",
       role: "presentation",
       style: { paddingLeft: 10 + node.depth * 14 + 18 + "px" }
-    }, guides, h2("span", { className: C + "-punct " + C + "-brace" }, bracket));
+    }, guides, h3("span", { className: C + "-punct " + C + "-brace" }, bracket));
   });
   function PluginManagerPanel(props) {
     const t = props.t;
@@ -16503,30 +19279,30 @@ function createJsonTree(options = {}) {
       const status = error || (record.enabled ? t("pluginActive") : t("pluginDisabled"));
       const semanticTitle = record.titleKey ? t(record.titleKey) : (isZh ? record.title : record.titleEn || record.title) || record.name;
       const semanticDesc = record.descriptionKey ? t(record.descriptionKey) : isZh ? record.description || "" : record.descriptionEn || record.description || "";
-      return h2(
+      return h3(
         "div",
         {
           key: record.id,
           className: C + "-plugin-row",
           "data-enabled": record.enabled ? "true" : "false"
         },
-        h2("input", {
+        h3("input", {
           type: "checkbox",
           checked: record.enabled,
           title: t("pluginEnabled") + ": " + record.name,
           "aria-label": t("pluginEnabled") + ": " + record.name,
           onChange: (event) => setPluginEnabled(record.id, event.currentTarget.checked)
         }),
-        h2("span", { className: C + "-plugin-name", title: semanticTitle + " (" + record.name + ")" }, semanticTitle),
-        semanticDesc ? h2("span", { className: C + "-plugin-desc", title: semanticDesc }, semanticDesc) : null,
-        h2("span", {
+        h3("span", { className: C + "-plugin-name", title: semanticTitle + " (" + record.name + ")" }, semanticTitle),
+        semanticDesc ? h3("span", { className: C + "-plugin-desc", title: semanticDesc }, semanticDesc) : null,
+        h3("span", {
           className: C + "-plugin-status",
           "data-error": error ? "true" : "false",
           role: error ? "alert" : "status",
           "aria-live": "polite",
           title: status
         }, status),
-        record.bundled ? h2("span", { className: C + "-plugin-tag", title: t("pluginBundled") }, t("pluginBundled")) : h2("button", {
+        record.bundled ? h3("span", { className: C + "-plugin-tag", title: t("pluginBundled") }, t("pluginBundled")) : h3("button", {
           type: "button",
           className: C + "-plugin-remove",
           title: t("pluginRemove") + ": " + record.name,
@@ -16538,15 +19314,15 @@ function createJsonTree(options = {}) {
     const fileError = errors["__file__"];
     const hostError = errors["__host__"] || errors["page"];
     const storageError = pluginState.storageError;
-    return h2(
+    return h3(
       "div",
       { className: C + "-pluginpanel", "data-json-tree-plugins": "true" },
-      h2(
+      h3(
         "div",
         { className: C + "-plugin-head" },
-        h2("span", { className: C + "-plugin-title" }, t("plugins")),
-        h2("span", { className: C + "-plugin-hint", title: t("pluginsHint") }, t("pluginsHint")),
-        h2("button", {
+        h3("span", { className: C + "-plugin-title" }, t("plugins")),
+        h3("span", { className: C + "-plugin-hint", title: t("pluginsHint") }, t("pluginsHint")),
+        h3("button", {
           type: "button",
           className: C + "-btn",
           onClick: () => {
@@ -16555,7 +19331,7 @@ function createJsonTree(options = {}) {
             if (inputRef.current) inputRef.current.click();
           }
         }, t("addPlugin")),
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C + "-copy",
           title: t("close"),
@@ -16565,17 +19341,17 @@ function createJsonTree(options = {}) {
           }
         }, "×")
       ),
-      h2("input", {
+      h3("input", {
         ref: inputRef,
         type: "file",
         accept: ".js,text/javascript,application/javascript",
         style: { display: "none" },
         onChange: onPick
       }),
-      rows.length > 0 ? h2("div", { className: C + "-plugin-list" }, rows) : h2("div", { className: C + "-plugin-empty" }, t("pluginsEmpty")),
-      fileError ? h2("div", { className: C + "-plugin-status", "data-error": "true", role: "alert" }, fileError) : null,
-      hostError ? h2("div", { className: C + "-plugin-status", "data-error": "true", role: "alert" }, hostError) : null,
-      storageError ? h2(
+      rows.length > 0 ? h3("div", { className: C + "-plugin-list" }, rows) : h3("div", { className: C + "-plugin-empty" }, t("pluginsEmpty")),
+      fileError ? h3("div", { className: C + "-plugin-status", "data-error": "true", role: "alert" }, fileError) : null,
+      hostError ? h3("div", { className: C + "-plugin-status", "data-error": "true", role: "alert" }, hostError) : null,
+      storageError ? h3(
         "div",
         { className: C + "-plugin-status", "data-error": "true", role: "alert" },
         t("pluginsStorageError") + ": " + storageError
@@ -16637,10 +19413,10 @@ function createJsonTree(options = {}) {
       children.push(typeof item.icon === "function" ? item.icon(context.node != null ? context.node : core) : item.icon);
     }
     if (label != null) {
-      children.push(context.rowAction ? label : h2("span", { className: C + "-btn-label" }, label));
+      children.push(context.rowAction ? label : h3("span", { className: C + "-btn-label" }, label));
     }
     if (children.length === 0) children.push(item.id || "…");
-    return h2("button", {
+    return h3("button", {
       type: "button",
       className,
       title,
@@ -16660,16 +19436,168 @@ function createJsonTree(options = {}) {
   }
   function renderPluginAction(item, className, context) {
     if (!item) return null;
-    return h2(PluginItemHost, { key: item.__reactKey || item.key || item.id || "item", item, className, context });
+    return h3(PluginItemHost, { key: item.__reactKey || item.key || item.id || "item", item, className, context });
   }
   function renderPluginPanel(item, context) {
     if (!item) return null;
-    return h2(PluginItemHost, {
+    return h3(PluginItemHost, {
       key: item.__reactKey || item.key || item.id || "panel",
       item,
       className: "",
       context: Object.assign({}, context, { panel: true })
     });
+  }
+  function toolbarGlyph(name) {
+    if (name === "tree") {
+      return h3(
+        "svg",
+        { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
+        h3("path", { d: "M2 2v7.5h3M2 5.5h3M6.5 3.5H10M6.5 5.5H10M6.5 9.5H10", stroke: "currentColor", strokeWidth: 1.25, strokeLinecap: "round" })
+      );
+    }
+    if (name === "more") {
+      return h3(
+        "svg",
+        { width: 14, height: 14, viewBox: "0 0 16 16", fill: "currentColor", "aria-hidden": true },
+        h3("circle", { cx: 3, cy: 8, r: 1.25 }),
+        h3("circle", { cx: 8, cy: 8, r: 1.25 }),
+        h3("circle", { cx: 13, cy: 8, r: 1.25 })
+      );
+    }
+    if (name === "paste") {
+      return h3(
+        "svg",
+        { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
+        h3("path", { d: "M4 2H2.5v8h7V2H8M4.5 2V1h3v1h-3zM4 5.5h4M4 7.8h3", stroke: "currentColor", strokeWidth: 1.15, strokeLinecap: "round", strokeLinejoin: "round" })
+      );
+    }
+    return null;
+  }
+  function toolbarLayoutFor(width) {
+    if (!(width > 0)) return "wide";
+    if (width < 600) return "compact";
+    if (width < 900) return "medium";
+    return "wide";
+  }
+  function useToolbarLayout(ref) {
+    const [layout, setLayout] = useState(() => toolbarLayoutFor(typeof window !== "undefined" ? window.innerWidth : 1024));
+    useLayoutEffect(() => {
+      const measure = () => {
+        const node2 = ref.current;
+        const rectWidth = node2 && typeof node2.getBoundingClientRect === "function" ? node2.getBoundingClientRect().width : 0;
+        const width = rectWidth > 0 ? rectWidth : typeof window !== "undefined" ? window.innerWidth : 1024;
+        const next = toolbarLayoutFor(width);
+        setLayout((current) => current === next ? current : next);
+      };
+      measure();
+      const node = ref.current;
+      let observer = null;
+      if (node && typeof ResizeObserver === "function") {
+        observer = new ResizeObserver(measure);
+        observer.observe(node);
+      }
+      if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+        window.addEventListener("resize", measure);
+      }
+      return () => {
+        if (observer) observer.disconnect();
+        if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+          window.removeEventListener("resize", measure);
+        }
+      };
+    }, [ref]);
+    return layout;
+  }
+  function MoreToolsMenu(props) {
+    const [open, setOpen] = useState(false);
+    const rootRef = useRef(null);
+    useEffect(() => {
+      if (!open) return void 0;
+      const onPointer = (event) => {
+        if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
+      };
+      const onKey = (event) => {
+        if (event.key === "Escape") setOpen(false);
+      };
+      document.addEventListener("mousedown", onPointer);
+      document.addEventListener("keydown", onKey);
+      return () => {
+        document.removeEventListener("mousedown", onPointer);
+        document.removeEventListener("keydown", onKey);
+      };
+    }, [open]);
+    const entries = props.entries || [];
+    const hasPlugins = typeof props.onPlugins === "function";
+    if (entries.length === 0 && !hasPlugins) return null;
+    const title = props.t("moreTools");
+    const rows = entries.map((entry, index) => {
+      if (entry.kind === "plugins") {
+        return h3(
+          "div",
+          { key: "host-plugins", className: C + "-more-entry" },
+          h3("button", {
+            type: "button",
+            className: C + "-btn",
+            title: props.t("plugins"),
+            "aria-label": props.t("plugins"),
+            "data-toolbar-plugins": "true",
+            "aria-expanded": props.pluginsOpen ? "true" : "false",
+            "data-active": props.pluginsOpen ? "true" : "false",
+            onClick: () => {
+              setOpen(false);
+              props.onPlugins();
+            }
+          }, h3("span", { className: C + "-btn-label" }, props.t("plugins")))
+        );
+      }
+      const item = entry.item;
+      return h3("div", {
+        key: item.__reactKey || item.key || item.id || "more-" + index,
+        className: C + "-more-entry",
+        "data-toolbar-entry": item.id || void 0,
+        onClick: (event) => {
+          const target = event && event.target;
+          if (!target || typeof target.closest !== "function") return;
+          if (target.closest("." + C + "-expandmenu,." + C + "-exportmenu")) return;
+          if (target.closest("button")) setOpen(false);
+        }
+      }, props.renderItem(item, C + "-btn", props.context));
+    });
+    if (hasPlugins) {
+      rows.push(h3(
+        "div",
+        { key: "host-plugins", className: C + "-more-entry" },
+        h3("button", {
+          type: "button",
+          className: C + "-btn",
+          title: props.t("plugins"),
+          "aria-label": props.t("plugins"),
+          "data-toolbar-plugins": "true",
+          "aria-expanded": props.pluginsOpen ? "true" : "false",
+          "data-active": props.pluginsOpen ? "true" : "false",
+          onClick: () => {
+            setOpen(false);
+            props.onPlugins();
+          }
+        }, h3("span", { className: C + "-btn-label" }, props.t("plugins")))
+      ));
+    }
+    return h3(
+      "div",
+      { className: C + "-more", ref: rootRef },
+      h3("button", {
+        type: "button",
+        className: C + "-btn " + C + "-more-btn",
+        title,
+        "aria-label": title,
+        "aria-haspopup": "menu",
+        "aria-expanded": open ? "true" : "false",
+        "data-toolbar-more": "true",
+        "data-active": open ? "true" : "false",
+        onClick: () => setOpen((value) => !value)
+      }, toolbarGlyph("more")),
+      open ? h3("div", { className: C + "-more-menu", role: "menu", "aria-label": title, "data-toolbar-more-menu": "true" }, rows) : null
+    );
   }
   function pluginViewModeAvailable(entry, onError) {
     if (!entry) return false;
@@ -16705,7 +19633,7 @@ function createJsonTree(options = {}) {
   }
   function renderPasteDialog(t, opts) {
     if (!opts || !opts.open) return null;
-    return h2("div", {
+    return h3("div", {
       className: C + "-pasteoverlay",
       "data-paste-modal": "true",
       role: "dialog",
@@ -16713,21 +19641,21 @@ function createJsonTree(options = {}) {
       onClick: (event) => {
         if (event && event.target === event.currentTarget) opts.onClose();
       }
-    }, h2(
+    }, h3(
       "div",
       { className: C + "-pastebox" },
-      h2(
+      h3(
         "div",
         { className: C + "-pastehead" },
-        h2("span", null, t("pasteTitle")),
-        h2("button", {
+        h3("span", null, t("pasteTitle")),
+        h3("button", {
           type: "button",
           className: C + "-btn",
           "data-paste-close": "true",
           onClick: opts.onClose
         }, t("pasteClose"))
       ),
-      h2("textarea", {
+      h3("textarea", {
         className: C + "-pastetext",
         "data-paste-input": "true",
         value: opts.text,
@@ -16742,33 +19670,33 @@ function createJsonTree(options = {}) {
           }
         }
       }),
-      h2(
+      h3(
         "label",
         { className: C + "-pasteformat" },
-        h2("span", null, t("pasteFormat")),
-        h2("select", {
+        h3("span", null, t("pasteFormat")),
+        h3("select", {
           "data-paste-format": "true",
           "aria-label": t("pasteFormat"),
           value: opts.format || "json",
           onChange: (event) => opts.onFormat(event && event.target ? String(event.target.value || "json") : "json")
         }, [
-          h2("option", { key: "json", value: "json" }, "JSON"),
-          h2("option", { key: "jsonc", value: "jsonc" }, "JSONC"),
-          h2("option", { key: "json5", value: "json5" }, "JSON5"),
-          h2("option", { key: "jsonl", value: "jsonl" }, "JSONL / NDJSON")
+          h3("option", { key: "json", value: "json" }, "JSON"),
+          h3("option", { key: "jsonc", value: "jsonc" }, "JSONC"),
+          h3("option", { key: "json5", value: "json5" }, "JSON5"),
+          h3("option", { key: "jsonl", value: "jsonl" }, "JSONL / NDJSON")
         ])
       ),
-      opts.error ? h2("div", { className: C + "-pasteerror", "data-paste-error": "true" }, opts.error) : null,
-      h2(
+      opts.error ? h3("div", { className: C + "-pasteerror", "data-paste-error": "true" }, opts.error) : null,
+      h3(
         "div",
         { className: C + "-pasteactions" },
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C + "-btn",
           "data-paste-clear": "true",
           onClick: opts.onClear
         }, t("pasteClear")),
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C + "-btn",
           "data-paste-submit": "true",
@@ -16788,6 +19716,7 @@ function createJsonTree(options = {}) {
       rowActions: [],
       footer: [],
       panels: [],
+      results: [],
       viewModes: [],
       modes: [],
       keybindings: [],
@@ -16844,6 +19773,10 @@ function createJsonTree(options = {}) {
     const [selected, setSelected] = useState(-1);
     const [pluginFilter, setPluginFilter] = useState(null);
     const [activeViewId, setActiveViewId] = useState(null);
+    const [findMode, setFindModeState] = useState("filter");
+    const [pluginsOpen, setPluginsOpen] = useState(false);
+    const toolbarRef = useRef(null);
+    const toolbarLayout = useToolbarLayout(toolbarRef);
     const [pasteOpen, setPasteOpen] = useState(false);
     const [pasteText, setPasteText] = useState("");
     const [pasteError, setPasteError] = useState("");
@@ -17191,7 +20124,6 @@ function createJsonTree(options = {}) {
         return false;
       }
     }, [tree, chosen, chosenPath, text2, isJsonl, props.onLocateSource]);
-    const [pluginsOpen, setPluginsOpen] = useState(false);
     const applyPluginFilter = useCallback((filter) => {
       if (!filter || !filter.matches) {
         setPluginFilter(null);
@@ -17288,9 +20220,21 @@ function createJsonTree(options = {}) {
       },
       enterView(viewId, targetNodeId) {
         if (typeof viewId !== "string" || !viewId) return false;
-        if (!pluginUi.viewModes.some((entry) => entry.id === viewId)) return false;
-        if (targetNodeId != null && targetNodeId >= 0) selectRow(targetNodeId, false);
-        setActiveViewId(viewId);
+        if (pluginUi.viewModes.some((entry) => entry.id === viewId)) {
+          if (targetNodeId != null && targetNodeId >= 0) selectRow(targetNodeId, false);
+          setActiveViewId(viewId);
+          return true;
+        }
+        if (pluginUi.modes.some((entry) => entry.id === viewId) && typeof props.onHostModeChange === "function") {
+          props.onHostModeChange(viewId);
+          return true;
+        }
+        return false;
+      },
+      setFindMode(mode) {
+        const next = mode === "search" || mode === "filter" ? "filter" : mode === "query" ? "query" : null;
+        if (!next) return false;
+        setFindModeState(next);
         return true;
       },
       canLocateSource: () => !!(tree && chosen && text2 != null && typeof props.onLocateSource === "function"),
@@ -17327,20 +20271,29 @@ function createJsonTree(options = {}) {
       exit: () => setActiveViewId(null),
       filter: pluginFilter
     }) : null;
-    const pluginPanels = viewActive ? null : pluginUi.panels.map((item) => renderPluginPanel(item, itemContext));
-    const crumbs = viewActive ? null : h2(
+    const hostSourceActive = props.hostMode === "source" && typeof props.onHostModeChange === "function";
+    const treeVisible = !viewActive && !hostSourceActive;
+    const pluginPanels = (hostSourceActive ? [] : viewActive ? pluginUi.panels.filter((item) => item && Array.isArray(item.views) && item.views.includes(activeViewId)) : pluginUi.panels).map((item) => renderPluginPanel(item, itemContext));
+    const resultDock = treeVisible && pluginHost && pluginHost.results && pluginUi.results && pluginUi.results.length > 0 ? h3(ResultDock, {
+      controller: pluginHost.results,
+      entries: pluginUi.results,
+      context: itemContext,
+      t,
+      classNamePrefix: C
+    }) : null;
+    const crumbs = !treeVisible ? null : h3(
       "div",
       { className: C + "-crumbs" },
-      h2(
+      h3(
         "div",
         { className: C + "-path", title: chosenPath },
-        chain.length === 0 ? h2("span", null, t("pick")) : chain.map((node, index) => {
+        chain.length === 0 ? h3("span", null, t("pick")) : chain.map((node, index) => {
           const label = node.parentId < 0 ? "$" : node.inArray ? "[" + node.key + "]" : String(node.key);
-          return h2(
-            import_react2.default.Fragment,
+          return h3(
+            import_react3.default.Fragment,
             { key: node.id },
-            index > 0 ? h2("span", { className: C + "-sep" }, "›") : null,
-            h2("button", {
+            index > 0 ? h3("span", { className: C + "-sep" }, "›") : null,
+            h3("button", {
               type: "button",
               className: C + "-crumb",
               onClick: (event) => {
@@ -17352,29 +20305,105 @@ function createJsonTree(options = {}) {
         })
       ),
       pluginUi.footer.map((item) => renderPluginAction(item, C + "-copy", itemContext)),
-      h2("span", { className: C + "-version", title: "json-tree-kit-preview" }, "v" + VERSION)
+      tree ? h3(
+        "span",
+        { className: C + "-stat" },
+        tree.nodes.length + " " + t("nodes") + (size == null ? "" : " · " + (size / 1024).toFixed(1) + " KB")
+      ) : null,
+      h3("span", { className: C + "-version", title: "json-tree-kit-preview" }, "v" + VERSION)
     );
-    const viewModeButtons = pluginUi.viewModes.map((item) => {
-      if (!pluginViewModeAvailable(item, hostReportError)) return null;
-      const context = Object.assign({}, itemContext, { core: item.core });
-      const active = activeViewId === item.id;
-      const title = typeof item.title === "function" ? item.title(context) : item.title || (typeof item.label === "function" ? item.label(context) : item.label) || item.id;
+    const viewDescriptors = [{ kind: "tree", order: 0, seq: 0 }];
+    let viewSeq = 1;
+    pluginUi.viewModes.forEach((entry) => {
+      viewDescriptors.push({
+        kind: "view",
+        entry,
+        order: typeof entry.order === "number" && Number.isFinite(entry.order) ? entry.order : 1e3,
+        seq: viewSeq++
+      });
+    });
+    if (typeof props.onHostModeChange === "function") {
+      pluginUi.modes.forEach((entry) => {
+        viewDescriptors.push({
+          kind: "mode",
+          entry,
+          order: typeof entry.order === "number" && Number.isFinite(entry.order) ? entry.order : 1e3,
+          seq: viewSeq++
+        });
+      });
+    }
+    viewDescriptors.sort((a, b) => a.order - b.order || a.seq - b.seq);
+    const viewModeButtons = viewDescriptors.map((descriptor) => {
+      if (descriptor.kind === "tree") {
+        const active2 = !hostSourceActive && !viewActive;
+        const title2 = t("viewTree");
+        return h3("button", {
+          key: "view-tree",
+          type: "button",
+          className: C + "-btn " + C + "-viewbtn",
+          title: title2,
+          "aria-label": title2,
+          "aria-pressed": active2 ? "true" : "false",
+          "data-active": active2 ? "true" : "false",
+          "data-mode": "tree",
+          "data-view": "tree",
+          onClick: () => {
+            setActiveViewId(null);
+            if (typeof props.onHostModeChange === "function") props.onHostModeChange("tree");
+          }
+        }, toolbarGlyph("tree"), h3("span", { className: C + "-btn-label" }, title2));
+      }
+      const item = descriptor.entry;
+      const context = descriptor.kind === "mode" && typeof props.hostModeContextFor === "function" ? props.hostModeContextFor(item) : Object.assign({}, itemContext, { core: item.core });
+      const available = pluginViewModeAvailable(item, hostReportError);
+      const active = descriptor.kind === "mode" ? hostSourceActive && props.hostMode === item.id : !hostSourceActive && activeViewId === item.id;
+      const baseTitle = typeof item.title === "function" ? item.title(context) : item.title || (typeof item.label === "function" ? item.label(context) : item.label) || item.id;
+      let title = baseTitle;
+      if (!available) {
+        let reason = "";
+        try {
+          if (typeof item.unavailableReason === "function") reason = item.unavailableReason(context) || "";
+        } catch (error) {
+          hostReportError(item.owner || "page", error);
+        }
+        if (reason) title = baseTitle + " — " + reason;
+      }
       const label = typeof item.label === "function" ? item.label(context) : item.label || item.id;
       const icon = typeof item.icon === "function" ? item.icon(context) : item.icon;
-      return h2("button", {
+      return h3("button", {
         key: item.__reactKey || item.key || item.id,
         type: "button",
-        className: C + "-btn",
+        className: C + "-btn " + C + "-viewbtn",
         title,
         "aria-label": title,
         "aria-pressed": active ? "true" : "false",
+        "aria-disabled": available ? void 0 : "true",
+        disabled: !available,
         "data-active": active ? "true" : "false",
+        "data-mode": item.id,
+        "data-view": item.id,
         onClick: () => {
+          if (!available) return;
+          if (descriptor.kind === "mode") {
+            if (active) {
+              props.onHostModeChange("tree");
+              return;
+            }
+            try {
+              if (typeof item.onSelect === "function") item.onSelect(context);
+              hostClearError(item.owner || "page");
+              props.onHostModeChange(item.id);
+            } catch (error) {
+              hostReportError(item.owner || "page", error);
+            }
+            return;
+          }
           if (active) {
             setActiveViewId(null);
             return;
           }
           try {
+            if (typeof props.onHostModeChange === "function") props.onHostModeChange("tree");
             if (typeof item.enter === "function") item.enter(context);
             hostClearError(item.owner || "page");
             setActiveViewId(item.id);
@@ -17382,39 +20411,121 @@ function createJsonTree(options = {}) {
             hostReportError(item.owner || "page", error);
           }
         }
-      }, icon != null ? icon : null, h2("span", { className: C + "-btn-label" }, label));
+      }, icon != null ? icon : null, h3("span", { className: C + "-btn-label" }, label));
     });
-    const toolbar = viewActive ? null : h2(
+    const groupOf = (item) => {
+      const group = item && item.group;
+      return group === "find" || group === "more" || group === "actions" || group === "tree" || group === "custom" ? group : "custom";
+    };
+    const findItems = pluginUi.toolbar.filter((item) => groupOf(item) === "find");
+    const treeToolbarItems = pluginUi.toolbar.filter((item) => groupOf(item) === "tree");
+    const customToolbarItems = pluginUi.toolbar.filter((item) => groupOf(item) === "custom");
+    const actionToolbarItems = pluginUi.toolbar.filter((item) => groupOf(item) === "actions");
+    const moreToolbarItems = pluginUi.toolbar.filter((item) => groupOf(item) === "more");
+    const hasFilterBox = findItems.some((item) => item.id === "search-box");
+    const hasQueryBox = findItems.some((item) => item.id === "query-box");
+    const activeFindMode = findMode === "query" ? hasQueryBox ? "query" : "filter" : hasFilterBox ? "filter" : hasQueryBox ? "query" : "filter";
+    const findbar = findItems.length ? h3(
       "div",
-      { className: C + "-toolbar" },
-      viewModeButtons,
-      pluginUi.toolbar.map((item) => renderPluginAction(item, C + "-btn", itemContext)),
-      props.hidePaste ? null : h2("button", {
+      { className: C + "-findbar", "data-findbar": "true" },
+      hasFilterBox && hasQueryBox ? h3(
+        "div",
+        { className: C + "-findmodes", role: "group" },
+        h3("button", {
+          type: "button",
+          className: C + "-findmode",
+          "data-find-mode": "filter",
+          "aria-pressed": activeFindMode === "filter" ? "true" : "false",
+          "data-active": activeFindMode === "filter" ? "true" : "false",
+          title: t("findFilter"),
+          onClick: () => setFindModeState("filter")
+        }, t("findFilter")),
+        h3("button", {
+          type: "button",
+          className: C + "-findmode",
+          "data-find-mode": "query",
+          "aria-pressed": activeFindMode === "query" ? "true" : "false",
+          "data-active": activeFindMode === "query" ? "true" : "false",
+          title: t("findQuery"),
+          onClick: () => setFindModeState("query")
+        }, t("findQuery"))
+      ) : null,
+      findItems.map((item) => h3("div", {
+        key: item.__reactKey || item.key || item.id,
+        className: C + "-findslot",
+        "data-find-slot": item.id,
+        hidden: item.id === "search-box" && activeFindMode !== "filter" || item.id === "query-box" && activeFindMode !== "query"
+      }, renderPluginAction(item, C + "-btn", itemContext)))
+    ) : null;
+    const compactToolbar = toolbarLayout === "compact";
+    const mainTreeItems = compactToolbar ? treeToolbarItems.filter((item) => item.collapsible === false) : treeToolbarItems;
+    const mainCustomItems = compactToolbar ? customToolbarItems.filter((item) => item.collapsible === false) : customToolbarItems;
+    const moreEntries = [];
+    if (compactToolbar) {
+      treeToolbarItems.filter((item) => item.collapsible !== false).forEach((item) => moreEntries.push({ kind: "plugin", item }));
+      customToolbarItems.filter((item) => item.collapsible !== false).forEach((item) => moreEntries.push({ kind: "plugin", item }));
+    }
+    moreToolbarItems.forEach((item) => moreEntries.push({ kind: "plugin", item }));
+    const showPasteButton = !props.hidePaste || typeof props.onRequestPaste === "function";
+    const actions = [];
+    actionToolbarItems.forEach((item) => {
+      actions.push(h3(
+        import_react3.default.Fragment,
+        { key: item.__reactKey || item.key || item.id },
+        renderPluginAction(item, C + "-btn", itemContext)
+      ));
+    });
+    if (showPasteButton) {
+      actions.push(h3("button", {
+        key: "paste-json",
         type: "button",
         className: C + "-btn",
         title: t("pasteJson"),
         "aria-label": t("pasteJson"),
         "data-paste-json": "true",
+        "data-sidebar-paste": "true",
+        "data-mode-action": "true",
         onClick: () => {
+          if (typeof props.onRequestPaste === "function") {
+            props.onRequestPaste();
+            return;
+          }
           setPasteFormat("json");
           setPasteError("");
           setPasteOpen(true);
         }
-      }, t("pasteJson")),
-      props.hidePluginUi ? null : h2("button", {
-        type: "button",
-        className: C + "-btn",
-        title: t("plugins"),
-        "aria-label": t("plugins"),
-        "aria-expanded": pluginsOpen ? "true" : "false",
-        "data-active": pluginsOpen ? "true" : "false",
-        onClick: () => setPluginsOpen((value) => !value)
-      }, t("plugins")),
-      tree ? h2(
-        "span",
-        { className: C + "-stat" },
-        tree.nodes.length + " " + t("nodes") + (size == null ? "" : " · " + (size / 1024).toFixed(1) + " KB")
-      ) : null
+      }, toolbarGlyph("paste"), h3("span", { className: C + "-btn-label" }, t("pasteJson"))));
+    }
+    const viewSwitch = viewDescriptors.length > 1 || pluginUi.modes.length > 0 ? h3("div", { className: C + "-viewswitch", role: "group" }, viewModeButtons) : null;
+    const toolbar = h3(
+      "div",
+      {
+        className: C + "-toolbar",
+        ref: toolbarRef,
+        "data-toolbar-layout": toolbarLayout,
+        "data-toolbar": "true"
+      },
+      viewSwitch,
+      findbar,
+      mainTreeItems.length ? h3(
+        "div",
+        { className: C + "-toolgroup", "data-group": "tree" },
+        mainTreeItems.map((item) => renderPluginAction(item, C + "-btn", itemContext))
+      ) : null,
+      mainCustomItems.length ? h3(
+        "div",
+        { className: C + "-toolgroup", "data-group": "custom" },
+        mainCustomItems.map((item) => renderPluginAction(item, C + "-btn", itemContext))
+      ) : null,
+      actions.length ? h3("div", { className: C + "-toolgroup", "data-group": "actions" }, actions) : null,
+      h3(MoreToolsMenu, {
+        entries: moreEntries,
+        t,
+        context: itemContext,
+        renderItem: renderPluginAction,
+        pluginsOpen,
+        onPlugins: props.hidePluginUi ? null : () => setPluginsOpen((value) => !value)
+      })
     );
     const submitPaste = () => {
       const created = createPastedEntry(pasteText, pasteFormat);
@@ -17447,8 +20558,10 @@ function createJsonTree(options = {}) {
       onSubmit: submitPaste
     });
     let panel;
-    if (text2 == null || !text2.trim()) {
-      panel = h2("div", { className: C + "-empty" }, t("empty"));
+    if (hostSourceActive) {
+      panel = props.hostPanel ? h3("div", { className: C + "-hostpanel" }, props.hostPanel) : h3("div", { className: C + "-empty" }, t("empty"));
+    } else if (text2 == null || !text2.trim()) {
+      panel = h3("div", { className: C + "-empty" }, t("empty"));
     } else if (parsed && !parsed.ok) {
       let excerpt = null;
       if (parsed.at) {
@@ -17456,36 +20569,36 @@ function createJsonTree(options = {}) {
         const lineText = lines[parsed.at.line - 1] || "";
         const indent = Math.max(0, parsed.at.column - 1);
         const shown = lineText.length > 160 ? lineText.slice(0, 160) + "…" : lineText;
-        excerpt = h2("pre", { className: C + "-state-code" }, shown + "\n" + " ".repeat(Math.min(indent, shown.length)) + "^");
+        excerpt = h3("pre", { className: C + "-state-code" }, shown + "\n" + " ".repeat(Math.min(indent, shown.length)) + "^");
       }
-      panel = h2(
+      panel = h3(
         "div",
         { className: C + "-state" },
-        h2("div", { className: C + "-state-title" }, t("invalid")),
-        h2("div", { className: C + "-state-msg" }, parsed.message),
-        parsed.at ? h2(
+        h3("div", { className: C + "-state-title" }, t("invalid")),
+        h3("div", { className: C + "-state-msg" }, parsed.message),
+        parsed.at ? h3(
           "div",
           { className: C + "-state-at" },
           t("line") + " " + parsed.at.line + " · " + t("column") + " " + parsed.at.column
         ) : null,
         excerpt,
-        h2("div", { className: C + "-state-hint" }, t("hint"))
+        h3("div", { className: C + "-state-hint" }, t("hint"))
       );
     } else if (!tree) {
-      panel = h2("div", { className: C + "-empty" }, t("empty"));
+      panel = h3("div", { className: C + "-empty" }, t("empty"));
     } else if (activeViewEntry) {
       try {
         panel = typeof activeViewEntry.render === "function" ? activeViewEntry.render(viewContext) : null;
       } catch (error) {
         hostReportError(activeViewEntry.owner || "page", error);
-        panel = h2("div", { className: C + "-empty" }, error && error.message ? String(error.message) : "plugin error");
+        panel = h3("div", { className: C + "-empty" }, error && error.message ? String(error.message) : "plugin error");
       }
     } else {
       const total = rows.length;
       const start = Math.max(0, Math.min(range.start, Math.max(0, total - 1)));
       const end = Math.max(start, Math.min(range.end, total));
       const shown = rows.slice(start, end);
-      const children = shown.map((node) => node.isClose ? h2(CloseRow, { key: node.id, node }) : h2(Row, {
+      const children = shown.map((node) => node.isClose ? h3(CloseRow, { key: node.id, node }) : h3(Row, {
         key: node.id,
         node,
         open: effectiveOpen ? effectiveOpen.has(node.id) : expansion.userExpanded.has(node.id),
@@ -17500,54 +20613,35 @@ function createJsonTree(options = {}) {
         onClearError: hostClearError,
         comma: node.parentId >= 0 && tree.nodes[node.parentId] ? tree.nodes[node.parentId].childIds[tree.nodes[node.parentId].childIds.length - 1] !== node.id : false
       }));
-      panel = h2("div", {
+      panel = h3("div", {
         className: C + "-scroll",
         ref: attachScroll,
         role: "tree",
         "aria-label": t("title"),
         tabIndex: 0,
         onScroll: scheduleScroll
-      }, noMatch ? h2("div", { className: C + "-empty" }, pluginFilter && pluginFilter.emptyText || t("noMatch")) : [
-        start > 0 ? h2("div", { key: "pad-top", className: C + "-pad", style: { height: offsets[start] + "px" } }) : null,
+      }, noMatch ? h3("div", { className: C + "-empty" }, pluginFilter && pluginFilter.emptyText || t("noMatch")) : [
+        start > 0 ? h3("div", { key: "pad-top", className: C + "-pad", style: { height: offsets[start] + "px" } }) : null,
         children,
-        end < total ? h2("div", { key: "pad-bottom", className: C + "-pad", style: { height: offsets[total] - offsets[end] + "px" } }) : null
+        end < total ? h3("div", { key: "pad-bottom", className: C + "-pad", style: { height: offsets[total] - offsets[end] + "px" } }) : null
       ]);
     }
-    const pluginPanel = !props.hidePluginUi && pluginsOpen ? h2(PluginManagerPanel, { t, errors: pluginHost ? pluginHost.errors : null, onClose: () => setPluginsOpen(false) }) : null;
-    const pluginFallbackBar = viewActive && !props.hidePluginUi ? h2(
-      "div",
-      { className: C + "-pluginbar" },
-      h2("button", {
-        type: "button",
-        className: C + "-btn",
-        title: t("plugins"),
-        "aria-label": t("plugins"),
-        "aria-expanded": pluginsOpen ? "true" : "false",
-        "data-active": pluginsOpen ? "true" : "false",
-        onClick: () => setPluginsOpen((value) => !value)
-      }, t("plugins"))
-    ) : null;
-    const viewSearchItems = viewActive ? pluginUi.toolbar.filter((item) => item && item.id === "search-box") : [];
-    const viewSearchBar = viewSearchItems.length ? h2(
-      "div",
-      { className: C + "-viewbar" },
-      viewSearchItems.map((item) => renderPluginAction(item, C + "-btn", itemContext))
-    ) : null;
+    const pluginPanel = !props.hidePluginUi && pluginsOpen ? h3(PluginManagerPanel, { t, errors: pluginHost ? pluginHost.errors : null, onClose: () => setPluginsOpen(false) }) : null;
     if (pasted) {
-      return h2(
+      return h3(
         "div",
         { className: C + "-pastedwrap", "data-pasted-view": "true" },
-        h2(
+        h3(
           "div",
           { className: C + "-pastebar" },
-          h2("span", { className: C + "-pastehead", style: { flex: "1 1 auto", justifyContent: "flex-start" } }, t("pasteTitle")),
-          h2("button", {
+          h3("span", { className: C + "-pastehead", style: { flex: "1 1 auto", justifyContent: "flex-start" } }, t("pasteTitle")),
+          h3("button", {
             type: "button",
             className: C + "-btn",
             "data-paste-back": "true",
             onClick: () => setPasted(null)
           }, t("pasteBack")),
-          h2("button", {
+          h3("button", {
             type: "button",
             className: C + "-btn",
             "data-paste-edit": "true",
@@ -17559,7 +20653,7 @@ function createJsonTree(options = {}) {
             }
           }, t("pasteEdit"))
         ),
-        h2(JsonTreeBodyStandalone, {
+        h3(JsonTreeBodyStandalone, {
           key: pasted.id,
           text: pasted.text,
           path: pastePath(pasted),
@@ -17568,7 +20662,7 @@ function createJsonTree(options = {}) {
         })
       );
     }
-    return h2(
+    return h3(
       "div",
       {
         className: C,
@@ -17578,7 +20672,7 @@ function createJsonTree(options = {}) {
         onKeyDown: (event) => {
           if (!event || event.defaultPrevented) return;
           const key2 = String(event.key || "").toLowerCase();
-          for (const item of viewActive ? pluginUi.keybindings.filter((entry) => entry && entry.id === "search-focus") : pluginUi.keybindings) {
+          for (const item of viewActive || hostSourceActive ? pluginUi.keybindings.filter((entry) => entry && entry.id === "search-focus") : pluginUi.keybindings) {
             if (!item || String(item.key || "").toLowerCase() !== key2) continue;
             if (!!item.ctrl !== !!(event.ctrlKey || event.metaKey)) continue;
             if (!!item.alt !== !!event.altKey) continue;
@@ -17594,31 +20688,30 @@ function createJsonTree(options = {}) {
           }
         }
       },
-      props.styleOwnedByParent ? null : h2(
+      props.styleOwnedByParent ? null : h3(
         "style",
         null,
         pluginHost && pluginHost.styleText ? pluginHost.styleText : CSS
       ),
       pluginPanel,
-      pluginFallbackBar,
-      viewSearchBar,
       toolbar,
       pasteModal,
       pluginPanels,
       panel,
-      crumbs
+      crumbs,
+      resultDock
     );
   }
   function JsonTreeBodyStandalone(props) {
     const liveRef = useRef(null);
     const host = usePluginHost(liveRef);
-    return h2(JsonTreeBodyCore, Object.assign({}, props, {
+    return h3(JsonTreeBodyCore, Object.assign({}, props, {
       pluginHost: host,
       pluginLiveRef: liveRef
     }));
   }
   function JsonTreeBody(props) {
-    return props && props.pluginHost ? h2(JsonTreeBodyCore, props) : h2(JsonTreeBodyStandalone, props);
+    return props && props.pluginHost ? h3(JsonTreeBodyCore, props) : h3(JsonTreeBodyStandalone, props);
   }
   const titleText = () => {
     return resolveText(null, "title");
@@ -17709,7 +20802,6 @@ function createJsonTree(options = {}) {
       });
       if (sourceModeAvailable) setMode("source");
     }, [setMode, sourceModeAvailable]);
-    const [pluginsOpen, setPluginsOpen] = useState(false);
     const [pasted, setPasted] = useState(null);
     const [pasteOpen, setPasteOpen] = useState(false);
     const [pasteText, setPasteText] = useState("");
@@ -17740,7 +20832,7 @@ function createJsonTree(options = {}) {
         hostReportError(activeModeEntry.owner || "page", error);
       }
     }
-    const treeView = h2(JsonTreeBodyCore, {
+    const treeView = h3(JsonTreeBodyCore, {
       text: effectiveText,
       path: props.path,
       size: props.size,
@@ -17748,13 +20840,21 @@ function createJsonTree(options = {}) {
       mtimeMs: effectiveMtime,
       onReload: props.onReload,
       onLocateSource: sourceModeAvailable ? onLocateSource : void 0,
-      hidePluginUi: true,
-      hidePaste: true,
+      hidePluginUi: false,
       styleOwnedByParent: true,
-      hidden: sourceContent != null || pasted != null,
+      hidden: pasted != null,
       t,
       pluginHost,
-      pluginLiveRef: liveRef
+      pluginLiveRef: liveRef,
+      hostMode: activeModeEntry ? mode : "tree",
+      hostModeContextFor: modeContextFor,
+      onHostModeChange: setMode,
+      onRequestPaste: () => {
+        setPasteFormat("json");
+        setPasteError("");
+        setPasteOpen(true);
+      },
+      hostPanel: sourceContent
     });
     const submitSidebarPaste = () => {
       const created = createPastedEntry(pasteText, pasteFormat);
@@ -17786,10 +20886,10 @@ function createJsonTree(options = {}) {
       },
       onSubmit: submitSidebarPaste
     });
-    const pastedView = pasted ? h2(
+    const pastedView = pasted ? h3(
       "div",
       { className: C + "-sidebar-pasted", "data-sidebar-pasted": "true" },
-      h2(JsonTreeBodyStandalone, {
+      h3(JsonTreeBodyStandalone, {
         key: pasted.id,
         text: pasted.text,
         path: pastePath(pasted),
@@ -17799,102 +20899,45 @@ function createJsonTree(options = {}) {
         styleOwnedByParent: true
       })
     ) : null;
-    return h2(
+    const pastedBar = pasted ? h3(
+      "div",
+      { className: C + "-modebar" },
+      h3("button", {
+        key: "pasted-back",
+        type: "button",
+        className: C + "-modebtn",
+        "data-sidebar-paste-back": "true",
+        "data-mode-action": "true",
+        title: t("pasteBackFile"),
+        onClick: () => setPasted(null)
+      }, "← " + t("pasteBackFile")),
+      h3("button", {
+        key: "pasted-edit",
+        type: "button",
+        className: C + "-modebtn",
+        "data-sidebar-paste-edit": "true",
+        "data-mode-action": "true",
+        onClick: () => {
+          setPasteText(pasted.text);
+          setPasteFormat(pasted.format || "json");
+          setPasted(null);
+          setPasteError("");
+          setPasteOpen(true);
+        }
+      }, t("pasteEdit"))
+    ) : null;
+    return h3(
       "div",
       { className: C + "-root " + C, "data-json-tree-root": "true", "data-theme": themeName },
-      h2(
+      h3(
         "style",
         null,
         pluginHost.styleText || CSS
       ),
-      h2(
-        "div",
-        { className: C + "-modebar" },
-        pasted ? [
-          h2("button", {
-            key: "pasted-back",
-            type: "button",
-            className: C + "-modebtn",
-            "data-sidebar-paste-back": "true",
-            "data-mode-action": "true",
-            title: t("pasteBackFile"),
-            onClick: () => setPasted(null)
-          }, "← " + t("pasteBackFile")),
-          h2("button", {
-            key: "pasted-edit",
-            type: "button",
-            className: C + "-modebtn",
-            "data-sidebar-paste-edit": "true",
-            "data-mode-action": "true",
-            onClick: () => {
-              setPasteText(pasted.text);
-              setPasteFormat(pasted.format || "json");
-              setPasted(null);
-              setPasteError("");
-              setPasteOpen(true);
-            }
-          }, t("pasteEdit"))
-        ] : [
-          h2("button", {
-            key: "mode-tree",
-            type: "button",
-            className: C + "-modebtn",
-            "data-mode": "tree",
-            "data-active": mode === "tree" ? "true" : "false",
-            onClick: () => setMode("tree")
-          }, t("viewTree")),
-          pluginUi.modes.filter((entry) => pluginViewModeAvailable(entry, hostReportError)).map((entry) => {
-            const context = modeContextFor(entry);
-            const label = typeof entry.label === "function" ? entry.label(context) : entry.label || entry.id;
-            const title = typeof entry.title === "function" ? entry.title(context) : entry.title || label;
-            const active = mode === entry.id;
-            return h2("button", {
-              key: entry.__reactKey || entry.key || entry.id,
-              type: "button",
-              className: C + "-modebtn",
-              "data-mode": entry.id,
-              title,
-              "aria-label": title,
-              "data-active": active ? "true" : "false",
-              onClick: () => {
-                try {
-                  if (typeof entry.onSelect === "function") entry.onSelect(context);
-                  hostClearError(entry.owner || "page");
-                  setMode(entry.id);
-                } catch (error) {
-                  hostReportError(entry.owner || "page", error);
-                }
-              }
-            }, label);
-          })
-        ],
-        h2("span", { className: C + "-modebar-spacer" }),
-        h2("button", {
-          type: "button",
-          className: C + "-modebtn",
-          title: t("pasteJson"),
-          "data-sidebar-paste": "true",
-          "data-mode-action": "true",
-          onClick: () => {
-            setPasteFormat("json");
-            setPasteError("");
-            setPasteOpen(true);
-          }
-        }, t("pasteJson")),
-        h2("button", {
-          type: "button",
-          className: C + "-modebtn",
-          title: t("plugins"),
-          "data-mode-action": "true",
-          "aria-expanded": pluginsOpen ? "true" : "false",
-          "data-active": pluginsOpen ? "true" : "false",
-          onClick: () => setPluginsOpen((value) => !value)
-        }, t("plugins"))
-      ),
+      pastedBar,
       sidebarPasteModal,
-      pluginsOpen ? h2(PluginManagerPanel, { t, errors: pluginHost.errors, onClose: () => setPluginsOpen(false) }) : null,
       treeView,
-      pasted ? pastedView : sourceContent
+      pasted ? pastedView : null
     );
   }
   function JsonPasteTab() {
@@ -17936,16 +20979,16 @@ function createJsonTree(options = {}) {
       },
       onSubmit: submit
     });
-    return h2(
+    return h3(
       "div",
       { className: C + "-pastetab " + C, "data-paste-tab": "true", "data-theme": themeName },
-      h2("style", null, CSS),
-      h2(
+      h3("style", null, CSS),
+      h3(
         "div",
         { className: C + "-modebar" },
-        h2("span", { className: C + "-modebtn", "data-paste-tab-title": "true" }, t("pasteTabTitle")),
-        h2("span", { className: C + "-modebar-spacer" }),
-        pasted ? h2("button", {
+        h3("span", { className: C + "-modebtn", "data-paste-tab-title": "true" }, t("pasteTabTitle")),
+        h3("span", { className: C + "-modebar-spacer" }),
+        pasted ? h3("button", {
           type: "button",
           className: C + "-modebtn",
           "data-paste-tab-edit": "true",
@@ -17958,14 +21001,14 @@ function createJsonTree(options = {}) {
             setPasteOpen(true);
           }
         }, t("pasteEdit")) : null,
-        pasted ? h2("button", {
+        pasted ? h3("button", {
           type: "button",
           className: C + "-modebtn",
           "data-paste-tab-clear": "true",
           "data-mode-action": "true",
           onClick: () => setPasted(null)
         }, t("pasteNew")) : null,
-        h2("button", {
+        h3("button", {
           type: "button",
           className: C + "-modebtn",
           "data-paste-tab-open": "true",
@@ -17978,10 +21021,10 @@ function createJsonTree(options = {}) {
         }, t("pasteJson"))
       ),
       modal,
-      pasted ? h2(
+      pasted ? h3(
         "div",
         { className: C + "-sidebar-pasted", "data-pasted-view": "true" },
-        h2(JsonTreeBodyStandalone, {
+        h3(JsonTreeBodyStandalone, {
           key: pasted.id,
           text: pasted.text,
           path: pastePath(pasted),
@@ -17989,11 +21032,11 @@ function createJsonTree(options = {}) {
           hidePaste: true,
           styleOwnedByParent: true
         })
-      ) : h2(
+      ) : h3(
         "div",
         { className: C + "-pastetab-empty", "data-paste-tab-empty": "true" },
-        h2("div", null, t("pasteTabEmpty")),
-        h2("button", {
+        h3("div", null, t("pasteTabEmpty")),
+        h3("button", {
           type: "button",
           className: C + "-btn",
           "data-paste-tab-start": "true",
@@ -18025,7 +21068,7 @@ function createJsonTree(options = {}) {
     if (!el) throw new Error("JsonTreeKit.mount(target, props): target element not found");
     const root = (0, import_client.createRoot)(el);
     let currentProps = Object.assign({}, props);
-    const render = () => root.render(h2(JsonTreeView, currentProps));
+    const render = () => root.render(h3(JsonTreeView, currentProps));
     render();
     return {
       root,

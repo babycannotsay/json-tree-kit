@@ -2,8 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDocument, parseJsonl, buildTree, findNodeByPath, nodePath } from '../src/models/tree-model.js';
 import { evaluateJsonPath, parseQueryAst, parseLooseDocument } from '../src/client/query-model.js';
-import { toCsv, toYaml, serializeForExport } from '../src/client/export-model.js';
-import { analyzeLiteral, decodeBase64, decodeUrl, parseJwt, parseTimestamp } from '../src/client/strings-model.js';
+import {
+  toCsv, toTsv, toJsonl, toYaml, serializeForExport,
+} from '../src/client/export-model.js';
+import {
+  analyzeLiteral,
+  decodeBase64,
+  decodeEscaped,
+  decodeHex,
+  decodeHtmlEntities,
+  decodeUrl,
+  parseDataUri,
+  parseIsoDate,
+  parseJwt,
+  parseQuery,
+  parseTimestamp,
+} from '../src/client/strings-model.js';
 import { diffJson, formatJsonLines, sortJsonKeys } from '../src/client/diff-model.js';
 
 test('parseJsonl parses one value per non-empty line and reports real line numbers', () => {
@@ -120,6 +134,131 @@ test('serializeForExport returns text, extension and MIME per format', () => {
   assert.equal(yaml.extension, 'yaml');
   assert.equal(yaml.text, 'b: 1\na:\n  - 1\n  - 2\n');
   assert.equal(serializeForExport(undefined, 'json-pretty').ok, false);
+  for (const removed of ['typescript', 'ts', 'js-module', 'module', 'javascript-module']) {
+    assert.deepEqual(serializeForExport(value, removed), { ok: false, error: 'Unsupported export format' });
+  }
+});
+
+test('JSONL and NDJSON write compact one-value-per-line output', () => {
+  const rows = [{ a: 1, nested: { b: 'x' } }, [2, 3], 'text'];
+  assert.equal(toJsonl(rows), '{"a":1,"nested":{"b":"x"}}\n[2,3]\n"text"');
+  assert.equal(toJsonl({ a: 1 }), '{"a":1}');
+  assert.equal(toJsonl([]), '');
+  assert.equal(toJsonl([1, undefined]), '1\nnull');
+  const jsonl = serializeForExport(rows, 'jsonl');
+  const ndjson = serializeForExport(rows, 'ndjson');
+  assert.equal(jsonl.ok, true);
+  assert.equal(jsonl.text, '{"a":1,"nested":{"b":"x"}}\n[2,3]\n"text"');
+  assert.equal(jsonl.extension, 'jsonl');
+  assert.equal(ndjson.text, jsonl.text);
+  assert.equal(ndjson.extension, 'ndjson');
+  assert.equal(ndjson.mime, 'application/x-ndjson');
+});
+
+test('TSV preserves tabular rules and quotes tabs, quotes and newlines', () => {
+  const value = [{ a: 'x\ty', b: 'line\nnext', c: 'say "hi"' }, { a: 1, b: null }];
+  const tsv = toTsv(value);
+  assert.equal(tsv.ok, true);
+  assert.deepEqual(tsv.columns, ['a', 'b', 'c']);
+  assert.equal(tsv.csv, 'a\tb\tc\n"x\ty"\t"line\nnext"\t"say ""hi"""\n1\t\t');
+  assert.equal(toTsv([[1, 2], [3]]).csv, '1\t2\n3\t');
+  assert.equal(toTsv({ a: 1, b: 'x' }).csv, 'a\tb\n1\tx');
+  assert.equal(toTsv('scalar').ok, false);
+  const nested = toTsv([{ user: { name: 'Ada' }, id: 1 }], { flattenNested: true });
+  assert.deepEqual(nested.columns, ['user.name', 'id']);
+  assert.equal(nested.csv, 'user.name\tid\nAda\t1');
+  const serialized = serializeForExport(value, 'tsv');
+  assert.equal(serialized.extension, 'tsv');
+  assert.equal(serialized.mime, 'text/tab-separated-values');
+  assert.equal(serialized.text, tsv.csv);
+});
+
+test('CSV can flatten nested plain objects into dotted columns', () => {
+  const rows = [
+    { id: 1, user: { name: 'Ada', contact: { email: 'ada@example.com' } }, tags: ['x'] },
+    { id: 2, user: { name: 'Bob' }, extra: null, empty: {} },
+  ];
+  const flat = toCsv(rows, { flattenNested: true });
+  assert.equal(flat.ok, true);
+  assert.deepEqual(flat.columns, ['id', 'user.name', 'user.contact.email', 'tags', 'extra', 'empty']);
+  assert.equal(
+    flat.csv,
+    'id,user.name,user.contact.email,tags,extra,empty\n' +
+      '1,Ada,ada@example.com,x,,\n' +
+      '2,Bob,,,,{}',
+  );
+  assert.deepEqual(toCsv({ user: { name: 'Ada' }, id: 1 }, { flattenObjects: true }).columns, ['user.name', 'id']);
+  assert.deepEqual(toCsv([{ a: { b: 1 } }]).columns, ['a']);
+  const serialized = serializeForExport([{ a: { b: 1 } }], 'csv', { flattenNested: true });
+  assert.equal(serialized.text, 'a.b\n1');
+});
+
+test('CSV flatten joins primitive arrays and expands arrays of records into rows', () => {
+  const data = {
+    project: 'json-tree-kit',
+    version: '0.1.0',
+    features: ['tree view', 'export'],
+    nested: {
+      deep: { level: 3, flags: [true, false, null], ratio: 0.75 },
+      message: 'Hello, JSON Tree!',
+      unicode: '中文 / 日本語 / 한국어',
+    },
+    users: [
+      { id: 1, name: 'Alice', roles: ['admin', 'dev'], active: true },
+      { id: 2, name: 'Bob', roles: ['viewer'], active: false },
+    ],
+  };
+  const flat = toCsv(data, { flattenNested: true });
+  assert.equal(flat.ok, true);
+  assert.deepEqual(flat.columns, [
+    'project', 'version', 'features',
+    'nested.deep.level', 'nested.deep.flags', 'nested.deep.ratio',
+    'nested.message', 'nested.unicode',
+    'users.id', 'users.name', 'users.roles', 'users.active',
+  ]);
+  assert.equal(flat.columns.includes('users'), false);
+  const lines = flat.csv.split('\n');
+  assert.equal(lines.length, 3);
+  assert.equal(
+    lines[0],
+    flat.columns.join(','),
+  );
+  assert.equal(
+    lines[1],
+    'json-tree-kit,0.1.0,tree view | export,3,true | false | null,0.75,'
+      + '"Hello, JSON Tree!",中文 / 日本語 / 한국어,'
+      + '1,Alice,admin | dev,true',
+  );
+  assert.equal(
+    lines[2],
+    'json-tree-kit,0.1.0,tree view | export,3,true | false | null,0.75,'
+      + '"Hello, JSON Tree!",中文 / 日本語 / 한국어,'
+      + '2,Bob,viewer,false',
+  );
+
+  const rows = toCsv([
+    { id: 1, users: [{ id: 10, roles: ['a'] }, { id: 11, roles: [] }] },
+  ], { flattenNested: true });
+  assert.deepEqual(rows.columns, ['id', 'users.id', 'users.roles']);
+  assert.equal(
+    rows.csv,
+    'id,users.id,users.roles\n1,10,a\n1,11,',
+  );
+
+  const combinations = toCsv({
+    tags: ['a', 'b'],
+    users: [{ id: 1 }, { id: 2 }],
+    empty: [],
+  }, { flattenNested: true });
+  assert.deepEqual(combinations.columns, ['tags', 'users.id', 'empty']);
+  assert.equal(
+    combinations.csv,
+    'tags,users.id,empty\na | b,1,\na | b,2,',
+  );
+
+  const fallback = toCsv({ x: 1, mixed: [1, { a: 2 }] }, { flattenNested: true });
+  assert.deepEqual(fallback.columns, ['x', 'mixed']);
+  assert.equal(fallback.csv, 'x,mixed\n1,"[1,{""a"":2}]"');
 });
 
 test('string analysis detects Base64, URL, embedded JSON, ISO dates, timestamps and JWT', () => {
@@ -162,6 +301,148 @@ test('string analysis detects Base64, URL, embedded JSON, ISO dates, timestamps 
   assert.deepEqual(kinds('plain sentence'), []);
   const headerOnly = analyzeLiteral(header, 1700000000000);
   assert.ok(!headerOnly.some((entry) => entry.kind === 'jwt'));
+});
+
+test('string analysis recurses through escaped, URL-encoded and Base64-wrapped JSON', () => {
+  const kinds = (value) => analyzeLiteral(value, 1700000000000).map((entry) => entry.kind);
+  const embedded = JSON.stringify({ name: 'Alice', active: true });
+  const escaped = analyzeLiteral(embedded.replace(/"/g, '\\"'), 1700000000000);
+  assert.deepEqual(escaped.map((entry) => entry.kind), ['escaped', 'json']);
+  assert.equal(escaped[0].text, embedded);
+  assert.deepEqual(escaped[1].value, { name: 'Alice', active: true });
+  const quotedEscaped = analyzeLiteral(JSON.stringify(embedded), 1700000000000);
+  assert.deepEqual(quotedEscaped.map((entry) => entry.kind), ['escaped', 'json']);
+  assert.deepEqual(quotedEscaped[1].value, { name: 'Alice', active: true });
+
+  const urlJson = analyzeLiteral('%7B%22hello%22%3A%22world%22%7D', 1700000000000);
+  assert.deepEqual(urlJson.map((entry) => entry.kind), ['url', 'json']);
+  assert.deepEqual(urlJson[1].value, { hello: 'world' });
+
+  const chain = analyzeLiteral(Buffer.from('hello%20world').toString('base64'), 1700000000000);
+  assert.deepEqual(chain.map((entry) => entry.kind), ['base64', 'url']);
+  assert.equal(chain[1].text, 'hello world');
+
+  const hexJson = analyzeLiteral(Buffer.from('{"ok":true}').toString('hex'), 1700000000000);
+  assert.deepEqual(hexJson.map((entry) => entry.kind), ['hex']);
+  assert.deepEqual(hexJson[0].json, { ok: true });
+
+  assert.equal(decodeEscaped('\\u4f60\\u597d'), '你好');
+  assert.deepEqual(analyzeLiteral('\\u4f60\\u597d', 1700000000000).map((entry) => [entry.kind, entry.text]), [['escaped', '你好']]);
+  assert.equal(decodeEscaped('line1\\nline2\\t\\"x\\"'), 'line1\nline2\t"x"');
+  assert.equal(decodeEscaped('C:\\temp\\new'), null);
+  assert.deepEqual(kinds('C:\\temp\\new'), []);
+  assert.deepEqual(kinds('{bad \\u12 escape'), []);
+
+  // A complete JSON object/array is already structured: decoders must not run over its body.
+  const plainJson = JSON.stringify({ quote: 'say "hi"', encoded: 'a%20b', html: '&amp;' });
+  assert.deepEqual(kinds(plainJson), ['json']);
+
+  const layers = ['a b'];
+  for (let i = 0; i < 5; i++) layers.push(encodeURIComponent(layers[i]));
+  const reached = analyzeLiteral(layers[4], 1700000000000);
+  assert.deepEqual(reached.map((entry) => entry.kind), ['url', 'url', 'url', 'url']);
+  assert.equal(reached[reached.length - 1].text, layers[0]);
+  const limited = analyzeLiteral(layers[5], 1700000000000);
+  assert.deepEqual(limited.map((entry) => entry.kind), ['url', 'url', 'url', 'url']);
+  assert.equal(limited[limited.length - 1].text, layers[1]);
+});
+
+test('string analysis decodes Hex, HTML entities, query strings and Data URIs', () => {
+  assert.equal(decodeHex('E4BDA0E5A5BD'), '你好');
+  assert.equal(decodeHex('0x68656c6c6f'), 'hello');
+  assert.equal(decodeHex('68 65 6c 6c 6f'), 'hello');
+  assert.equal(decodeHex('68656c6c6f'), 'hello');
+  assert.equal(decodeHex('abc'), null);
+  assert.equal(decodeHex('zzzz'), null);
+  assert.equal(decodeHex('fffe'), null);
+  assert.deepEqual(analyzeLiteral('E4BDA0E5A5BD', 1700000000000).map((entry) => [entry.kind, entry.text]), [['hex', '你好']]);
+  const hexJson = analyzeLiteral('7b226f6b223a747275657d', 1700000000000);
+  assert.deepEqual(hexJson.map((entry) => entry.kind), ['hex']);
+  assert.deepEqual(hexJson[0].json, { ok: true });
+
+  assert.equal(decodeHtmlEntities('&lt;p&gt;Tom &amp; Jerry&nbsp;&#33;&#x1F600;&lt;/p&gt;'), '<p>Tom & Jerry\u00A0!😀</p>');
+  assert.equal(decodeHtmlEntities('&amp;lt;b&amp;gt;'), '&lt;b&gt;');
+  assert.equal(decodeHtmlEntities('plain & text &bogus;'), null);
+  assert.equal(decodeHtmlEntities('&#0;'), null);
+  const html = analyzeLiteral('&lt;b&gt;Tom &amp; Jerry&lt;/b&gt;', 1700000000000);
+  assert.deepEqual(html.map((entry) => [entry.kind, entry.text]), [['html', '<b>Tom & Jerry</b>']]);
+  const nestedHtml = analyzeLiteral('&amp;lt;b&amp;gt;', 1700000000000);
+  assert.deepEqual(nestedHtml.map((entry) => entry.text), ['&lt;b&gt;', '<b>']);
+
+  assert.deepEqual(
+    parseQuery('lang=zh-CN&q=json+tree&q=json%20view&empty=&city=%E5%8C%97%E4%BA%AC'),
+    { kind: 'query', params: { lang: 'zh-CN', q: ['json tree', 'json view'], empty: '', city: '北京' } },
+  );
+  assert.deepEqual(parseQuery('?debug&a=1+2'), { kind: 'query', params: { debug: '', a: '1 2' } });
+  assert.equal(parseQuery('a=1'), null);
+  assert.equal(parseQuery('not a query'), null);
+  assert.equal(parseQuery('bad=%E0%A4%A'), null);
+  assert.equal(parseQuery('https://example.com/path?'), null);
+  const fullUrl = analyzeLiteral('https://example.com/search?q=json%20tree&lang=zh-CN&city=%E5%8C%97%E4%BA%AC', 1700000000000);
+  assert.deepEqual(fullUrl.map((entry) => entry.kind), ['url', 'query']);
+  assert.deepEqual(fullUrl[1].params, { q: 'json tree', lang: 'zh-CN', city: '北京' });
+
+  const jsonData = parseDataUri('data:application/json;base64,' + Buffer.from('{"name":"张三"}').toString('base64'));
+  assert.deepEqual(jsonData, {
+    kind: 'dataUri',
+    mime: 'application/json',
+    base64: true,
+    byteLength: Buffer.byteLength('{"name":"张三"}'),
+    text: '{"name":"张三"}',
+    json: { name: '张三' },
+  });
+  const textData = parseDataUri('data:text/plain;charset=utf-8,Hello%20World%21');
+  assert.deepEqual(textData, { kind: 'dataUri', mime: 'text/plain', base64: false, byteLength: 12, text: 'Hello World!' });
+  const pngUri = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  assert.deepEqual(parseDataUri(pngUri), { kind: 'dataUri', mime: 'image/png', base64: true, byteLength: 70 });
+  assert.deepEqual(parseDataUri('data:text/plain;base64,////'), { kind: 'dataUri', mime: 'text/plain', base64: true, byteLength: 3 });
+  assert.equal(parseDataUri('data:text/plain;base64,***'), null);
+  assert.equal(parseDataUri('data:text/plain,'), null);
+  assert.equal(parseDataUri('not a data uri'), null);
+  const dataUri = analyzeLiteral('data:application/json;base64,eyJoZWxsbyI6IndvcmxkIn0=', 1700000000000);
+  assert.deepEqual(dataUri.map((entry) => entry.kind), ['dataUri']);
+  assert.deepEqual(dataUri[0].json, { hello: 'world' });
+  assert.deepEqual(analyzeLiteral(pngUri, 1700000000000).map((entry) => entry.kind), ['dataUri']);
+});
+
+test('timestamp and ISO parsing cover microsecond, nanosecond and compact forms', () => {
+  assert.equal(parseTimestamp('1700000000123456').iso, '2023-11-14T22:13:20.123Z');
+  assert.equal(parseTimestamp('1700000000123456').seconds, 1700000000);
+  assert.equal(parseTimestamp('1700000000000000').ms, 1700000000000);
+  assert.equal(parseTimestamp('1700000000123456789').iso, '2023-11-14T22:13:20.123Z');
+  assert.equal(parseTimestamp(1700000000123456).iso, '2023-11-14T22:13:20.123Z');
+  assert.equal(parseTimestamp(1700000000123456789), null);
+  assert.equal(parseTimestamp('17000000001234567890'), null);
+  assert.equal(parseTimestamp('170000000012'), null);
+  assert.equal(parseTimestamp('9999999999999999999'), null);
+  assert.equal(parseTimestamp('1234567890').iso, '2009-02-13T23:31:30.000Z');
+  assert.equal(parseTimestamp('1234567890123456789').iso, '2009-02-13T23:31:30.123Z');
+
+  assert.equal(parseIsoDate('20261219T142000+0800').iso, '2026-12-19T06:20:00.000Z');
+  assert.equal(parseIsoDate('20261219T142000.123Z').iso, '2026-12-19T14:20:00.123Z');
+  assert.equal(parseIsoDate('2026-12-19t14:20:00z').iso, '2026-12-19T14:20:00.000Z');
+  assert.equal(parseIsoDate('2024-02-29').iso, '2024-02-29T00:00:00.000Z');
+  assert.equal(parseIsoDate('2023-02-29'), null);
+  assert.equal(parseIsoDate('2026-12-19T24:00:00Z'), null);
+  assert.equal(parseIsoDate('2026-12-19T14:20:00+25:00'), null);
+  assert.equal(parseIsoDate('20261219T1420'), null);
+
+  const kinds = (value) => analyzeLiteral(value, 1700000000000).map((entry) => entry.kind);
+  assert.deepEqual(kinds('1700000000123456'), ['timestamp']);
+  assert.deepEqual(kinds(1700000000123456), ['timestamp']);
+  assert.deepEqual(kinds('20261219T142000+0800'), ['isoDate']);
+  assert.deepEqual(kinds('2026-12-19t14:20:00z'), ['isoDate']);
+});
+
+test('JWT analysis reports issued-at and not-before times', () => {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ sub: 'demo', iat: 1700000000, nbf: 1700000000, exp: 2000000000 })).toString('base64url');
+  const [jwt] = analyzeLiteral(header + '.' + payload + '.signature', 1797744000000);
+  assert.equal(jwt.kind, 'jwt');
+  assert.equal(jwt.issuedAt, '2023-11-14T22:13:20.000Z');
+  assert.equal(jwt.notBefore, '2023-11-14T22:13:20.000Z');
+  assert.equal(jwt.expiresAt, '2033-05-18T03:33:20.000Z');
+  assert.equal(jwt.expired, false);
 });
 
 test('diffJson reports added, removed and changed values with viewer paths', () => {

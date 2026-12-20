@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import { buildTree } from '../src/models/tree-model.js';
 import {
   buildTableModel,
+  filterTableRows,
   isObjectArray,
   moveColumn,
   moveColumnWithinGroup,
+  normalizeTableLayout,
   reconcileColumnOrder,
+  serializeTableRows,
   sortTableRows,
   toggleColumnPinned,
 } from '../src/models/table-model.js';
@@ -105,6 +108,70 @@ test('table row sorting is stable and handles missing cells', () => {
   const name = model.columns.find((column) => column.label === 'name');
   const byName = sortTableRows(model.rows, name.id, 1);
   assert.deepEqual(byName.map((row) => row.index), [1, 3, 0, 2]);
+});
+
+test('table column filters are case-insensitive, trimmed and combined with AND', () => {
+  const { model } = modelFor([
+    { name: 'Alpha', score: 10, note: null, tags: ['red', 'blue'] },
+    { name: 'beta', score: 2, note: 'Alpha note', tags: [] },
+    { name: 'gamma', score: 21, note: false },
+  ]);
+  const id = (label) => model.columns.find((column) => column.label === label).id;
+  const indexes = (filters, options) => filterTableRows(model.rows, filters, options).map((row) => row.index);
+
+  assert.deepEqual(indexes({ [id('name')]: '  ALP  ' }), [0]);
+  assert.deepEqual(indexes({ [id('note')]: 'alpha' }), [1]);
+  assert.deepEqual(indexes({ [id('note')]: 'null' }), [0]);
+  assert.deepEqual(indexes({ [id('tags')]: 'red' }), [0]);
+  assert.deepEqual(indexes({ [id('name')]: 'a', [id('score')]: '2' }), [1, 2]);
+  assert.deepEqual(indexes({ [id('name')]: 'ALPHA' }, { caseSensitive: true }), []);
+  assert.deepEqual(indexes({ [id('name')]: '   ' }), [0, 1, 2]);
+  assert.deepEqual(indexes({ [id('name')]: 'not-there' }), []);
+});
+
+test('table export serializes current column order as CSV or TSV with proper quoting', () => {
+  const { model } = modelFor([
+    { name: 'alpha', score: 1, note: 'a,b\tc', tags: ['x', 'y'], flag: true },
+    { name: 'be"ta', score: 2, note: 'line\nbreak', extra: null },
+  ]);
+  const byLabel = (label) => model.columns.find((column) => column.label === label);
+  const columns = ['name', 'score', 'note', 'tags', 'flag', 'extra'].map(byLabel);
+  const rows = sortTableRows(model.rows, byLabel('score').id, -1);
+
+  const csv = serializeTableRows(rows, columns, 'csv');
+  assert.equal(
+    csv,
+    'name,score,note,tags,flag,extra\n'
+      + '"be""ta",2,"line\nbreak",,,null\n'
+      + 'alpha,1,"a,b\tc","[""x"",""y""]",true,',
+  );
+  const tsv = serializeTableRows(rows, columns, 'tsv');
+  assert.equal(
+    tsv,
+    'name\tscore\tnote\ttags\tflag\textra\n'
+      + '"be""ta"\t2\t"line\nbreak"\t\t\tnull\n'
+      + 'alpha\t1\t"a,b\tc"\t"[""x"",""y""]"\ttrue\t',
+  );
+  assert.equal(serializeTableRows([], columns, 'csv'), 'name,score,note,tags,flag,extra');
+  assert.equal(serializeTableRows(rows, [], 'csv'), '');
+});
+
+test('stored table layouts drop unknown columns, group pinned columns and clamp widths', () => {
+  const columns = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const layout = normalizeTableLayout({
+    order: ['c', 'unknown', 'a', 'c'],
+    pinned: ['c', 'unknown', 'a'],
+    widths: { a: 20, b: 2000, c: 120.4, unknown: 100, '#': 80, bad: 'wide' },
+  }, columns);
+  assert.deepEqual(layout.order, ['c', 'a', 'b']);
+  assert.deepEqual(layout.pinned, ['c', 'a']);
+  assert.deepEqual(layout.widths, { a: 56, b: 900, c: 120, '#': 80 });
+  assert.equal(normalizeTableLayout(null, columns), null);
+  assert.deepEqual(normalizeTableLayout({ order: 'bad', pinned: {}, widths: [] }, columns), {
+    order: ['a', 'b', 'c'],
+    pinned: [],
+    widths: {},
+  });
 });
 
 test('column order reconciliation, pinning and movement', () => {

@@ -513,6 +513,7 @@ export default {
 
     const stopMode = core.viewModes.add({
       id: 'diff',
+      order: 40,
       label: (context) => context.t('dfTitle'),
       title: (context) => context.t('dfTitle'),
       icon: () => diffGlyph(),

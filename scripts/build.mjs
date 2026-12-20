@@ -26,7 +26,7 @@ async function run(name, options) {
     bundle: true,
     write: false,
     charset: 'utf8',
-    legalComments: 'none',
+    legalComments: 'eof',
     define,
     logLevel: 'silent',
     ...options,

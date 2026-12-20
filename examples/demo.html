@@ -46,6 +46,7 @@
           <option value="object">嵌套对象 / 数组</option>
           <option value="table">对象数组（表格视图）</option>
           <option value="jsonl">JSONL 文本</option>
+          <option value="strings">字符串解析（Base64 / URL / 转义 / 时间等）</option>
         </select>
       </label>
       <label><span id="themeLabel">主题</span>
@@ -108,6 +109,38 @@
     jsonl: {
       name: 'samples/events.jsonl',
       text: '{"id":1,"type":"click","path":"/home"}\n{"id":2,"type":"view","path":"/docs"}\n{"id":3,"type":"click","path":"/pricing"}\n'
+    },
+    strings: {
+      name: 'samples/strings-example.json',
+      data: {
+        base64_hello: '5L2g5aW9',
+        base64_json: 'eyJoZWxsbyI6IndvcmxkIn0=',
+        url_encoded: 'https://example.com/search?q=json%20tree&lang=zh-CN&city=%E5%8C%97%E4%BA%AC',
+        unix_seconds: 1700000000,
+        unix_milliseconds: 1700000000000,
+        unix_seconds_text: '1700000000',
+        iso_time: '2026-12-19T14:20:00+08:00',
+        iso_date: '2026-12-19',
+        jwt: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6Iua1i-ivleeUqOaItyIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoyMDAwMDAwMDAwfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+        embedded_json_text: '{"name":"Alice","roles":["admin","editor"],"active":true}',
+        escaped_json_text: '{\\"name\\":\\"Alice\\",\\"roles\\":[\\"admin\\",\\"editor\\"],\\"active\\":true}',
+        double_encoded_json: '"{\\"a\\":1}"',
+        unicode_escaped_text: '\\u4f60\\u597d',
+        html_entities: '&lt;div class=&quot;card&quot;&gt;Tom &amp; Jerry&#33;&lt;/div&gt;',
+        hex_utf8: 'E4BDA0E5A5BD',
+        hex_json: '7b2268656c6c6f223a22776f726c64227d',
+        unix_microseconds_text: '1700000000123456',
+        unix_nanoseconds_text: '1700000000123456789',
+        iso_compact: '20261219T142000+0800',
+        iso_time_lowercase: '2026-12-19t14:20:00z',
+        url_encoded_json: '%7B%22hello%22%3A%22world%22%7D',
+        query_string: 'q=json%20tree&lang=zh-CN&city=%E5%8C%97%E4%BA%AC&tag=a&tag=b',
+        base64_url_chain: 'aGVsbG8lMjB3b3JsZA==',
+        data_uri_text: 'data:text/plain;charset=utf-8,Hello%20World%21',
+        data_uri_json: 'data:application/json;base64,eyJoZWxsbyI6IndvcmxkIn0=',
+        data_uri_png: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        jwt_not_before: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZW1vIiwibmJmIjoxNzAwMDAwMDAwLCJleHAiOjIwMDAwMDAwMDB9.signature'
+      }
     }
   };
 

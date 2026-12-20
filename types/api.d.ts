@@ -168,11 +168,54 @@ export interface JsonTreePluginItem {
   key?: string;
   render?: (context: JsonTreePluginContext) => unknown;
   available?: (core: JsonTreePluginCore) => boolean;
+  /** Shown in the tooltip of a disabled view entry registered through `viewModes` / `modes`. */
+  unavailableReason?: string | ((context: JsonTreePluginContext) => string);
+  /** Lower values are placed first in toolbar/view/mode lists; defaults to plugin registration order. */
+  order?: number;
+  /** Toolbar placement: `find` (search field), `tree`, `actions`, `more`, or `custom`. Unknown values fall back to `custom`. */
+  group?: 'find' | 'tree' | 'actions' | 'more' | 'custom' | string;
+  /** When false, a toolbar item stays visible instead of moving into the More menu on narrow viewports. Defaults to true. */
+  collapsible?: boolean;
+  /** View-mode ids in which a panel is also rendered (for example `['table']`). */
+  views?: readonly string[];
   [key: string]: unknown;
 }
 
 export interface JsonTreePluginRegistry<T = JsonTreePluginItem> {
   add(item: T): () => void;
+}
+
+export interface JsonTreeResultEntry extends JsonTreePluginItem {
+  id?: string;
+  /** Lower values appear first in the result dock; defaults to 0. */
+  order?: number;
+  /** Preferred pane while no pane has been explicitly activated. */
+  default?: boolean;
+  title?: string | ((context: JsonTreePluginContext) => string);
+  label?: string;
+}
+
+export interface JsonTreeResultRegistry extends JsonTreePluginRegistry<JsonTreeResultEntry> {}
+
+export interface JsonTreeResultState {
+  activeId: string | null;
+  collapsed: boolean;
+  /** Explicit user height in pixels (96–900), or null for the default height. */
+  height: number | null;
+}
+
+export interface JsonTreeResultController extends JsonTreeResultRegistry {
+  subscribe(listener: () => void): () => void;
+  getState(): JsonTreeResultState;
+  /** Activates a pane, expands the dock and marks the choice as explicit. */
+  activate(id: string): boolean;
+  collapse(): boolean;
+  expand(): boolean;
+  toggle(): boolean;
+  /** Sets a clamped pixel height; null resets to the default; NaN returns false. */
+  setHeight(value: number | null): boolean;
+  reconcile(validIds?: readonly string[]): boolean;
+  getEntries(): JsonTreeResultEntry[];
 }
 
 export type JsonTreeTreeTransform = (tree: JsonTreeModel) => JsonTreeModel;
@@ -206,6 +249,8 @@ export interface JsonTreePluginCore {
   selectNode(id: number, focus?: boolean): boolean;
   toggleNode(id: number): void;
   enterView(viewId: string, targetNodeId?: number): boolean;
+  /** Selects the shared Find bar's Search / JSONPath mode and reveals it. */
+  setFindMode(mode: 'search' | 'filter' | 'query'): boolean;
   expandAll(): void;
   collapseAll(): void;
   expandToLevel(level: number): void;
@@ -217,6 +262,7 @@ export interface JsonTreePluginCore {
   rowActions: JsonTreePluginRegistry;
   footer: JsonTreePluginRegistry;
   panels: JsonTreePluginRegistry;
+  results: JsonTreeResultController;
   viewModes: JsonTreePluginRegistry;
   modes: JsonTreePluginRegistry;
   keybindings: JsonTreePluginRegistry;
@@ -349,6 +395,7 @@ export type JsonTreePluginName =
   | 'rowActions'
   | 'footer'
   | 'panels'
+  | 'results'
   | 'viewModes'
   | 'modes'
   | 'keybindings'
@@ -360,6 +407,7 @@ export interface JsonTreePluginUi {
   rowActions: JsonTreePluginItem[];
   footer: JsonTreePluginItem[];
   panels: JsonTreePluginItem[];
+  results: JsonTreeResultEntry[];
   viewModes: JsonTreePluginItem[];
   modes: JsonTreePluginItem[];
   keybindings: JsonTreePluginItem[];
@@ -402,6 +450,7 @@ export interface JsonTreeViewSession {
   dispatchSelection(snapshot: JsonTreeSelectionSnapshot): void;
   getUi(): JsonTreePluginUi;
   getErrors(): Record<string, string>;
+  results: JsonTreeResultController;
   getSession(): JsonTreeViewSessionState;
 }
 
@@ -472,6 +521,40 @@ export function createViewSession(options: JsonTreeViewSessionOptions): JsonTree
 export function parseDocument<T = unknown>(text: string, tolerant?: boolean): JsonTreeParseResult<T>;
 /** Parse JSON Lines / NDJSON; each non-empty line is parsed as a separate value. */
 export function parseJsonl<T = unknown>(text: string, tolerant?: boolean): JsonTreeParseResult<T[]>;
+
+export interface JsonTreeInferredField {
+  key: string;
+  optional: boolean;
+  type: JsonTreeInferredType;
+}
+
+/** Structural type inferred from a JSON value. Unions are ordered deterministically. */
+export type JsonTreeInferredType =
+  | { kind: 'string' }
+  | { kind: 'number' }
+  | { kind: 'boolean' }
+  | { kind: 'null' }
+  | { kind: 'unknown' }
+  | { kind: 'array'; element: JsonTreeInferredType }
+  | { kind: 'object'; fields: JsonTreeInferredField[] }
+  | { kind: 'union'; variants: JsonTreeInferredType[] };
+
+export interface JsonTreeTypegenOptions {
+  /** Root type name; converted to PascalCase. Defaults to `Root`. */
+  name?: string;
+}
+
+/** Infer a structural type from any JSON value; array elements and object shapes are merged. */
+export function inferType(value: unknown): JsonTreeInferredType;
+/** Merge two inferred types. `unknown` is ignored when a concrete type is available. */
+export function mergeTypes(
+  left: JsonTreeInferredType | null | undefined,
+  right: JsonTreeInferredType | null | undefined
+): JsonTreeInferredType;
+/** Generate named TypeScript interfaces / type aliases. Missing fields become optional; `null` stays explicit. */
+export function generateTypeScript(value: unknown, options?: JsonTreeTypegenOptions): string;
+/** Generate a JSON Schema (draft 2020-12) with `$defs`, `required` and nullable unions. */
+export function generateJsonSchema(value: unknown, options?: JsonTreeTypegenOptions): string;
 
 export function buildTree(rootValue: unknown): JsonTreeModel;
 export function computeRows(

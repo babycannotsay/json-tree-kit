@@ -9,12 +9,12 @@ import { EN, addLocaleMessages as defaultAddLocaleMessages } from './i18n.js';
 import { intersectSets } from '../models/tree-model.js';
 
 const DEFAULT_VERSION = '1.6.2';
-const DEFAULT_API_VERSION = 3;
+const DEFAULT_API_VERSION = 4;
 
 export const PLUGIN_STORE = 'json-tree-kit:plugins:v1';
 export const PLUGIN_TOGGLE_STORE = 'json-tree-kit:bundled-plugins:v1';
 export const PLUGIN_NAMES = Object.freeze([
-  'toolbar', 'rowActions', 'footer', 'panels', 'viewModes', 'modes', 'keybindings', 'styles', 'treeTransforms',
+  'toolbar', 'rowActions', 'footer', 'panels', 'viewModes', 'modes', 'keybindings', 'styles', 'treeTransforms', 'results',
 ]);
 
 export function errorMessage(error) {
@@ -449,6 +449,92 @@ export function createViewSession({
   let flushScheduled = false;
   let selectionHandlers = [];
 
+  /* Shared, view-local result dock state. Plugins contribute result panes,
+     but the host owns which pane is visible, whether the dock is folded and
+     how tall it is. Keeping this controller React-free lets plugins drive
+     explicit activation (for example typing a JSONPath query) while the
+     view simply subscribes to it. */
+  const resultSubscribers = new Set();
+  const resultState = { activeId: null, collapsed: false, height: null };
+  let resultSnapshot = Object.assign({}, resultState);
+  let resultPinned = false;
+  const getResultEntries = () => session.lists.results.slice().sort((a, b) => {
+    const ao = typeof a.order === 'number' && Number.isFinite(a.order) ? a.order : 0;
+    const bo = typeof b.order === 'number' && Number.isFinite(b.order) ? b.order : 0;
+    return ao - bo;
+  });
+  const emitResultState = () => {
+    for (const listener of Array.from(resultSubscribers)) {
+      try { listener(); } catch (error) { warnHost('result state subscriber failed', error); }
+    }
+  };
+  const patchResultState = (patch) => {
+    let changed = false;
+    for (const key of Object.keys(patch)) {
+      if (resultState[key] !== patch[key]) {
+        resultState[key] = patch[key];
+        changed = true;
+      }
+    }
+    if (changed) {
+      resultSnapshot = Object.assign({}, resultState);
+      emitResultState();
+    }
+    return changed;
+  };
+  const results = {
+    subscribe(listener) {
+      if (typeof listener !== 'function') return () => {};
+      resultSubscribers.add(listener);
+      return () => { resultSubscribers.delete(listener); };
+    },
+    getState: () => resultSnapshot,
+    activate(id) {
+      if (typeof id !== 'string' || !session.lists.results.some((entry) => entry.id === id)) return false;
+      resultPinned = true;
+      patchResultState({ activeId: id, collapsed: false });
+      return true;
+    },
+    collapse() {
+      if (!resultState.activeId) return false;
+      patchResultState({ collapsed: true });
+      return true;
+    },
+    expand() {
+      if (!resultState.activeId) return false;
+      patchResultState({ collapsed: false });
+      return true;
+    },
+    toggle() {
+      if (!resultState.activeId) return false;
+      return resultState.collapsed ? results.expand() : results.collapse();
+    },
+    setHeight(value) {
+      if (value == null) return patchResultState({ height: null });
+      const height = Number(value);
+      if (!Number.isFinite(height)) return false;
+      return patchResultState({ height: Math.max(96, Math.min(900, Math.round(height))) });
+    },
+    reconcile(validIds) {
+      const entries = getResultEntries();
+      const valid = Array.isArray(validIds) ? new Set(validIds) : null;
+      const available = valid ? entries.filter((entry) => valid.has(entry.id)) : entries;
+      let activeId = resultState.activeId;
+      const current = activeId ? available.find((entry) => entry.id === activeId) : null;
+      const preferred = available.find((entry) => entry.default === true) || available[0] || null;
+      /* A default pane can register after a non-default one; until the user
+         (or a plugin acting for them) explicitly activates a pane, let the
+         default win while plugins are still coming online. */
+      if (!current || (!resultPinned && preferred && preferred.id !== current.id && current.default !== true)) {
+        activeId = preferred ? preferred.id : null;
+        resultPinned = false;
+      }
+      return patchResultState({ activeId });
+    },
+    getEntries: getResultEntries,
+  };
+  session.results = results;
+
   const commitErrors = () => {
     if (!isAlive()) return;
     onErrorsChange(Object.assign({}, errors));
@@ -480,11 +566,31 @@ export function createViewSession({
     commitErrors();
   };
 
-  const commitUi = () => {
-    if (!isAlive()) return;
+  const snapshotUi = () => {
     const next = {};
     for (const name of PLUGIN_NAMES) next[name] = session.lists[name].slice();
-    onUiChange(next);
+    /* Toolbar metadata is optional for third-party plugins: normalize the
+       legacy shape and keep equal orders in registration order. */
+    const byOrder = (list) => list
+      .map((entry, index) => ({ entry, index }))
+      .sort((a, b) => {
+        const aOrder = typeof a.entry.order === 'number' && Number.isFinite(a.entry.order) ? a.entry.order : 1000;
+        const bOrder = typeof b.entry.order === 'number' && Number.isFinite(b.entry.order) ? b.entry.order : 1000;
+        return aOrder - bOrder || a.index - b.index;
+      })
+      .map((item) => item.entry);
+    next.toolbar = byOrder(next.toolbar);
+    next.viewModes = byOrder(next.viewModes);
+    next.modes = byOrder(next.modes);
+    /* Result tabs are an ordered set: keep the snapshot handed to the host in
+       the same order as the controller's getEntries()/activation list. */
+    next.results = getResultEntries();
+    return next;
+  };
+
+  const commitUi = () => {
+    if (!isAlive()) return;
+    onUiChange(snapshotUi());
   };
 
   const syncSelectionHandlers = () => {
@@ -589,7 +695,13 @@ export function createViewSession({
     const registerEntry = (name, item) => {
       if (!item || typeof item !== 'object') return () => {};
       const rawId = typeof item.id === 'string' && item.id ? item.id : 'item';
-      const entry = Object.assign({}, item, {
+      const metadata = {};
+      if (name === 'toolbar') {
+        metadata.group = typeof item.group === 'string' && item.group.trim() ? item.group.trim() : 'custom';
+        metadata.order = typeof item.order === 'number' && Number.isFinite(item.order) ? item.order : 1000;
+        metadata.collapsible = item.collapsible !== false;
+      }
+      const entry = Object.assign({}, item, metadata, {
         __reactKey: rawId + ':' + (++session.seq),
         owner,
         core,
@@ -605,9 +717,11 @@ export function createViewSession({
         if (index !== -1) list.splice(index, 1);
         const regIndex = activation.registrations.findIndex((item) => item.entry === entry);
         if (regIndex !== -1) activation.registrations.splice(regIndex, 1);
+        if (name === 'results') results.reconcile();
         if (!activation.silent) commitUi();
       };
       activation.removers.push(remove);
+      if (name === 'results') results.reconcile();
       commitUi();
       return remove;
     };
@@ -666,6 +780,10 @@ export function createViewSession({
         const current = live();
         return !!(current && typeof current.enterView === 'function' && current.enterView(viewId, targetNodeId));
       },
+      setFindMode: (mode) => {
+        const current = live();
+        return !!(current && typeof current.setFindMode === 'function' && current.setFindMode(mode));
+      },
       expandAll: () => {
         const current = live();
         if (current && typeof current.expandAll === 'function') current.expandAll();
@@ -696,6 +814,9 @@ export function createViewSession({
     for (const name of PLUGIN_NAMES) {
       core[name] = { add: (item) => registerEntry(name, item) };
     }
+    core.results = Object.assign({}, results, {
+      add: (item) => registerEntry('results', item),
+    });
     core.styles = {
       add: (css) => {
         if (typeof css !== 'string' || !css) return () => {};
@@ -856,6 +977,12 @@ export function createViewSession({
       deactivateEntry(entry, activation);
     }
     for (const name of PLUGIN_NAMES) session.lists[name].length = 0;
+    resultSubscribers.clear();
+    resultState.activeId = null;
+    resultState.collapsed = false;
+    resultState.height = null;
+    resultSnapshot = Object.assign({}, resultState);
+    resultPinned = false;
     selectionHandlers = [];
   };
 
@@ -877,11 +1004,8 @@ export function createViewSession({
     syncFeatures,
     dispose,
     dispatchSelection,
-    getUi: () => {
-      const next = {};
-      for (const name of PLUGIN_NAMES) next[name] = session.lists[name].slice();
-      return next;
-    },
+    results: session.results,
+    getUi: snapshotUi,
     getErrors: () => Object.assign({}, errors),
     getSession: () => session,
   };

@@ -1,5 +1,7 @@
 /* search — built-in JSON viewer feature, shipped as a bundled local plugin. */
 
+import { ResultPanel } from '../src/client/result-kit.js';
+
 export default {
     id: 'search',
     title: { zh: '搜索筛选', en: 'Search & filter' },
@@ -258,6 +260,8 @@ export default {
     function SearchToolbar({ core, controller }) {
       const state = usePluginStore(controller);
       const inputRef = useRef(null);
+      const rootRef = useRef(null);
+      const [optionsOpen, setOptionsOpen] = useState(false);
       const envTree = core.getTree();
       const envKey = core.getStorageKey();
       const timerRef = useRef(null);
@@ -278,6 +282,21 @@ export default {
         });
         return () => controller.setFocus(null);
       }, [controller]);
+      useEffect(() => {
+        if (!optionsOpen) return undefined;
+        const onPointer = (event) => {
+          if (rootRef.current && !rootRef.current.contains(event.target)) setOptionsOpen(false);
+        };
+        const onKey = (event) => {
+          if (event.key === 'Escape') setOptionsOpen(false);
+        };
+        document.addEventListener('mousedown', onPointer);
+        document.addEventListener('keydown', onKey);
+        return () => {
+          document.removeEventListener('mousedown', onPointer);
+          document.removeEventListener('keydown', onKey);
+        };
+      }, [optionsOpen]);
       const change = (value, immediate) => {
         controller.setQueryInput(value);
         flushPending();
@@ -292,7 +311,7 @@ export default {
           core.scrollToTop();
         }, 140);
       };
-      return h('div', { className: C + '-search' },
+      return h('div', { className: C + '-search', ref: rootRef },
         h('input', {
           ref: inputRef,
           'data-json-tree-search': 'true',
@@ -313,36 +332,6 @@ export default {
             }
           },
         }),
-        h('button', {
-          type: 'button',
-          className: C + '-toggle',
-          title: core.translate('matchCase'),
-          'aria-label': core.translate('matchCase'),
-          'aria-pressed': state.caseSensitive ? 'true' : 'false',
-          'data-active': state.caseSensitive ? 'true' : 'false',
-          onClick: () => { flushPending(); controller.update({ caseSensitive: !state.caseSensitive }); },
-        }, 'Aa'),
-        h('button', {
-          type: 'button',
-          className: C + '-toggle',
-          title: core.translate('useRegex'),
-          'aria-label': core.translate('useRegex'),
-          'aria-pressed': state.useRegex ? 'true' : 'false',
-          'data-active': state.useRegex ? 'true' : 'false',
-          onClick: () => { flushPending(); controller.update({ useRegex: !state.useRegex }); },
-        }, '.*'),
-        h('select', {
-          className: C + '-scope',
-          value: state.scope,
-          title: core.translate('scope'),
-          'aria-label': core.translate('scope'),
-          onChange: (event) => { flushPending(); controller.update({ scope: event.target.value }); },
-        },
-          h('option', { value: 'all' }, core.translate('scopeAll')),
-          h('option', { value: 'keys' }, core.translate('scopeKeys')),
-          h('option', { value: 'values' }, core.translate('scopeValues')),
-          h('option', { value: 'path' }, core.translate('scopePath')),
-        ),
         state.matchIds.length > 0
           ? h('span', { className: C + '-count' }, (Math.min(state.activeIndex, state.matchIds.length - 1) + 1) + '/' + state.matchIds.length)
           : null,
@@ -353,19 +342,98 @@ export default {
             'aria-label': 'clear',
             onClick: () => change('', true),
           }, '×')
+          : null,
+        h('button', {
+          type: 'button',
+          className: C + '-searchoptionsbtn',
+          title: core.translate('searchOptions'),
+          'aria-label': core.translate('searchOptions'),
+          'aria-haspopup': 'dialog',
+          'aria-expanded': optionsOpen ? 'true' : 'false',
+          'data-active': optionsOpen || state.caseSensitive || state.useRegex || state.scope !== 'all' ? 'true' : 'false',
+          'data-search-options': 'true',
+          onClick: () => setOptionsOpen((value) => !value),
+        }, h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+          h('path', { d: 'M2.5 4h11M2.5 8h11M2.5 12h11', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' }),
+          h('circle', { cx: 6, cy: 4, r: 1.6, fill: 'var(--jt-bg-base)', stroke: 'currentColor', strokeWidth: 1.2 }),
+          h('circle', { cx: 10.5, cy: 8, r: 1.6, fill: 'var(--jt-bg-base)', stroke: 'currentColor', strokeWidth: 1.2 }),
+          h('circle', { cx: 5.5, cy: 12, r: 1.6, fill: 'var(--jt-bg-base)', stroke: 'currentColor', strokeWidth: 1.2 }))),
+        optionsOpen
+          ? h('div', {
+            className: C + '-searchoptions',
+            'data-search-options-panel': 'true',
+            role: 'dialog',
+            'aria-label': core.translate('searchOptions'),
+          },
+            h('button', {
+              type: 'button',
+              className: C + '-toggle',
+              title: core.translate('matchCase'),
+              'aria-label': core.translate('matchCase'),
+              'aria-pressed': state.caseSensitive ? 'true' : 'false',
+              'data-active': state.caseSensitive ? 'true' : 'false',
+              onClick: () => { flushPending(); controller.update({ caseSensitive: !state.caseSensitive }); },
+            }, 'Aa'),
+            h('button', {
+              type: 'button',
+              className: C + '-toggle',
+              title: core.translate('useRegex'),
+              'aria-label': core.translate('useRegex'),
+              'aria-pressed': state.useRegex ? 'true' : 'false',
+              'data-active': state.useRegex ? 'true' : 'false',
+              onClick: () => { flushPending(); controller.update({ useRegex: !state.useRegex }); },
+            }, '.*'),
+            h('select', {
+              className: C + '-scope',
+              value: state.scope,
+              title: core.translate('scope'),
+              'aria-label': core.translate('scope'),
+              onChange: (event) => { flushPending(); controller.update({ scope: event.target.value }); },
+            },
+              h('option', { value: 'all' }, core.translate('scopeAll')),
+              h('option', { value: 'keys' }, core.translate('scopeKeys')),
+              h('option', { value: 'values' }, core.translate('scopeValues')),
+              h('option', { value: 'path' }, core.translate('scopePath')),
+            ))
           : null);
     }
 
     function SearchResultsPanel({ core, controller }) {
       const state = usePluginStore(controller);
-      if (!state.needle) return null;
-      if (!state.error && state.resultRows.length === 0) return null;
-      return h('div', { className: C + '-results' },
-        state.error
-          ? h('div', { className: C + '-empty' }, core.translate('regexInvalid'))
-          : [
-            h('div', { key: 'head', className: C + '-results-head' },
-              (state.matches ? state.matches.size : state.resultRows.length) + ' ' + core.translate('results')),
+      const title = core.translate('searchResults');
+      const className = C + '-searchresultpanel';
+      const panelAttrs = { 'data-json-tree-search-results': 'true' };
+      if (!state.needle) {
+        return h(ResultPanel, {
+          id: 'search',
+          title,
+          className,
+          panelAttrs: Object.assign({}, panelAttrs, { 'data-search-empty': 'true' }),
+          empty: true,
+          emptyText: core.translate('searchEmpty'),
+        });
+      }
+      if (state.error) {
+        return h(ResultPanel, {
+          id: 'search',
+          title,
+          className,
+          panelAttrs: Object.assign({}, panelAttrs, { 'data-search-error': 'true' }),
+          empty: true,
+          emptyText: core.translate('regexInvalid'),
+        });
+      }
+      const count = state.matches ? state.matches.size : state.resultRows.length;
+      return h(ResultPanel, {
+        id: 'search',
+        title,
+        summary: h('span', { key: 'count', 'data-search-result-count': 'true' }, count + ' ' + core.translate('results')),
+        className,
+        panelAttrs,
+      },
+        state.resultRows.length === 0
+          ? h('div', { className: C + '-searchmsg', 'data-search-no-match': 'true' }, core.translate('noMatch'))
+          : h('div', { className: C + '-results' },
             state.resultRows.map((item) => h('button', {
               key: item.id,
               type: 'button',
@@ -377,13 +445,12 @@ export default {
               },
             },
               h('span', { className: C + '-result-path' }, item.path),
-              h('span', { className: C + '-result-val' }, item.value))),
-          ]);
+              h('span', { className: C + '-result-val' }, item.value)))));
     }
 
       function featureCss(prefix) {
         return `
-.${C}-search{display:flex;align-items:center;gap:4px;flex:1 1 140px;min-width:120px;max-width:260px;height:24px;padding:0 6px 0 8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base)}
+.${C}-search{position:relative;display:flex;align-items:center;gap:4px;flex:1 1 140px;min-width:0;max-width:260px;height:24px;padding:0 4px 0 8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base)}
 .${C}-search:focus-within{border-color:var(--jt-brand-primary)}
 .${C}-search input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:12px}
 .${C}-search input::placeholder{color:var(--jt-state-idle-primary)}
@@ -396,13 +463,17 @@ export default {
 .${C}-toggle[data-active="true"]{color:var(--jt-label-primary);background:var(--jt-interactive-bg-active);border-color:var(--jt-border-l1)}
 .${C}-clear{flex:none;border:0;background:transparent;color:var(--jt-label-secondary);cursor:pointer;padding:0 2px;font-size:14px;line-height:1;border-radius:4px}
 .${C}-clear:hover{color:var(--jt-label-primary)}
-.${C}-results{flex:none;max-height:180px;overflow:auto;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);padding:4px 6px}
-.${C}-results-head{position:sticky;top:-4px;display:flex;align-items:center;gap:6px;padding:3px 6px;margin:0 -2px 2px;background:var(--jt-bg-layer-1);color:var(--jt-label-secondary);font-size:10.5px}
+.${C}-searchoptionsbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:20px;padding:0;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--jt-label-secondary);cursor:pointer}
+.${C}-searchoptionsbtn:hover{background:var(--jt-bg-layer-2);color:var(--jt-label-primary)}
+.${C}-searchoptionsbtn[data-active="true"]{color:var(--jt-brand-primary);background:var(--jt-interactive-bg-active);border-color:var(--jt-border-l1)}
+.${C}-searchoptions{position:absolute;top:calc(100% + 6px);right:0;z-index:45;display:flex;align-items:center;gap:4px;padding:6px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);white-space:nowrap}
+.${C}-results{display:flex;flex-direction:column;gap:1px;min-width:0}
 .${C}-result{display:flex;align-items:baseline;gap:8px;width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:11px;padding:2px 6px;border-radius:4px;cursor:pointer;text-align:left}
 .${C}-result:hover{background:var(--jt-bg-layer-2)}
 .${C}-result[data-active="true"]{background:var(--jt-interactive-bg-active)}
 .${C}-result-path{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-brand-primary)}
 .${C}-result-val{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-label-secondary)}
+.${C}-searchmsg{color:var(--jt-label-secondary);font-size:11px;line-height:1.5;padding:4px 2px}
 .${C}-count{flex:none;padding:0 4px;color:var(--jt-label-secondary);font-size:11px;font-variant-numeric:tabular-nums}
 `;
       }
@@ -426,16 +497,42 @@ export default {
       });
       const stopToolbar = core.toolbar.add({
         id: 'search-box',
+        group: 'find',
+        order: 10,
+        collapsible: false,
         render: () => h(SearchToolbar, { core, controller }),
       });
-      const stopPanel = core.panels.add({
-        id: 'search-results',
+      const stopResults = core.results.add({
+        id: 'search',
+        order: 40,
+        title: () => core.translate('searchResults'),
         render: () => h(SearchResultsPanel, { core, controller }),
       });
+      let wasShowingResults = false;
+      const syncResultsActivation = () => {
+        const state = controller.getState();
+        const showing = !!state.needle && (state.error || state.resultRows.length > 0);
+        const becameVisible = showing && !wasShowingResults;
+        wasShowingResults = showing;
+        if (!becameVisible) return;
+        const dock = core.results;
+        if (!dock || typeof dock.getState !== 'function' || typeof dock.activate !== 'function') return;
+        const before = dock.getState();
+        if (!before || before.activeId === 'search') return;
+        const entries = typeof dock.getEntries === 'function' ? (dock.getEntries() || []) : [];
+        const activeEntry = before.activeId ? entries.find((entry) => entry.id === before.activeId) : null;
+        if (before.activeId && !(activeEntry && activeEntry.default === true)) return;
+        const collapsedBefore = !!before.collapsed;
+        dock.activate('search');
+        if (collapsedBefore) dock.collapse();
+      };
+      const stopResultsSync = controller.subscribe(syncResultsActivation);
+      syncResultsActivation();
       return () => {
+        try { stopResultsSync(); } catch (error) { /* ignore */ }
+        try { stopResults(); } catch (error) { /* ignore */ }
         try { stopSearchFocus(); } catch (error) { /* ignore */ }
         try { stopToolbar(); } catch (error) { /* ignore */ }
-        try { stopPanel(); } catch (error) { /* ignore */ }
         controller.destroy();
       };
     },

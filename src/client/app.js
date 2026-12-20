@@ -19,6 +19,7 @@ import {
 } from '../models/expansion-state.js';
 import { BUNDLED_PLUGINS } from './bundled-plugins.js';
 import { PLUGIN_NAMES, createPluginStore, createViewSession } from './plugin-kernel.js';
+import { ResultDock } from './result-kit.js';
 import {
   errorMessage, chevron, expandGlyph, collapseGlyph, STORE_PREFIX,
   readTreeState, writeTreeState, readStored, writeStored, copyText,
@@ -177,7 +178,7 @@ export function createJsonTree(options = {}) {
     );
 
     return useMemo(
-      () => ({ ui, ready, dispatchSelection, errors, reportError, clearError, styleText }),
+      () => ({ ui, results: session.results, ready, dispatchSelection, errors, reportError, clearError, styleText }),
       [ui, ready, dispatchSelection, errors, reportError, clearError, styleText],
     );
   }
@@ -530,6 +531,144 @@ export function createJsonTree(options = {}) {
     });
   }
 
+  function toolbarGlyph(name) {
+    if (name === 'tree') {
+      return h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
+        h('path', { d: 'M2 2v7.5h3M2 5.5h3M6.5 3.5H10M6.5 5.5H10M6.5 9.5H10', stroke: 'currentColor', strokeWidth: 1.25, strokeLinecap: 'round' }));
+    }
+    if (name === 'more') {
+      return h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'currentColor', 'aria-hidden': true },
+        h('circle', { cx: 3, cy: 8, r: 1.25 }), h('circle', { cx: 8, cy: 8, r: 1.25 }), h('circle', { cx: 13, cy: 8, r: 1.25 }));
+    }
+    if (name === 'paste') {
+      return h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
+        h('path', { d: 'M4 2H2.5v8h7V2H8M4.5 2V1h3v1h-3zM4 5.5h4M4 7.8h3', stroke: 'currentColor', strokeWidth: 1.15, strokeLinecap: 'round', strokeLinejoin: 'round' }));
+    }
+    return null;
+  }
+
+  function toolbarLayoutFor(width) {
+    if (!(width > 0)) return 'wide';
+    if (width < 600) return 'compact';
+    if (width < 900) return 'medium';
+    return 'wide';
+  }
+
+  function useToolbarLayout(ref) {
+    const [layout, setLayout] = useState(() => toolbarLayoutFor(typeof window !== 'undefined' ? window.innerWidth : 1024));
+    useLayoutEffect(() => {
+      const measure = () => {
+        const node = ref.current;
+        const rectWidth = node && typeof node.getBoundingClientRect === 'function' ? node.getBoundingClientRect().width : 0;
+        const width = rectWidth > 0 ? rectWidth : (typeof window !== 'undefined' ? window.innerWidth : 1024);
+        const next = toolbarLayoutFor(width);
+        setLayout((current) => (current === next ? current : next));
+      };
+      measure();
+      const node = ref.current;
+      let observer = null;
+      if (node && typeof ResizeObserver === 'function') {
+        observer = new ResizeObserver(measure);
+        observer.observe(node);
+      }
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('resize', measure);
+      }
+      return () => {
+        if (observer) observer.disconnect();
+        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+          window.removeEventListener('resize', measure);
+        }
+      };
+    }, [ref]);
+    return layout;
+  }
+
+  function MoreToolsMenu(props) {
+    const [open, setOpen] = useState(false);
+    const rootRef = useRef(null);
+    useEffect(() => {
+      if (!open) return undefined;
+      const onPointer = (event) => {
+        if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
+      };
+      const onKey = (event) => {
+        if (event.key === 'Escape') setOpen(false);
+      };
+      document.addEventListener('mousedown', onPointer);
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('mousedown', onPointer);
+        document.removeEventListener('keydown', onKey);
+      };
+    }, [open]);
+    const entries = props.entries || [];
+    const hasPlugins = typeof props.onPlugins === 'function';
+    if (entries.length === 0 && !hasPlugins) return null;
+    const title = props.t('moreTools');
+    const rows = entries.map((entry, index) => {
+      if (entry.kind === 'plugins') {
+        return h('div', { key: 'host-plugins', className: C + '-more-entry' },
+          h('button', {
+            type: 'button',
+            className: C + '-btn',
+            title: props.t('plugins'),
+            'aria-label': props.t('plugins'),
+            'data-toolbar-plugins': 'true',
+            'aria-expanded': props.pluginsOpen ? 'true' : 'false',
+            'data-active': props.pluginsOpen ? 'true' : 'false',
+            onClick: () => {
+              setOpen(false);
+              props.onPlugins();
+            },
+          }, h('span', { className: C + '-btn-label' }, props.t('plugins'))));
+      }
+      const item = entry.item;
+      return h('div', {
+        key: item.__reactKey || item.key || item.id || ('more-' + index),
+        className: C + '-more-entry',
+        'data-toolbar-entry': item.id || undefined,
+        onClick: (event) => {
+          const target = event && event.target;
+          if (!target || typeof target.closest !== 'function') return;
+          if (target.closest('.' + C + '-expandmenu,.' + C + '-exportmenu')) return;
+          if (target.closest('button')) setOpen(false);
+        },
+      }, props.renderItem(item, C + '-btn', props.context));
+    });
+    if (hasPlugins) {
+      rows.push(h('div', { key: 'host-plugins', className: C + '-more-entry' },
+        h('button', {
+          type: 'button',
+          className: C + '-btn',
+          title: props.t('plugins'),
+          'aria-label': props.t('plugins'),
+          'data-toolbar-plugins': 'true',
+          'aria-expanded': props.pluginsOpen ? 'true' : 'false',
+          'data-active': props.pluginsOpen ? 'true' : 'false',
+          onClick: () => {
+            setOpen(false);
+            props.onPlugins();
+          },
+        }, h('span', { className: C + '-btn-label' }, props.t('plugins')))));
+    }
+    return h('div', { className: C + '-more', ref: rootRef },
+      h('button', {
+        type: 'button',
+        className: C + '-btn ' + C + '-more-btn',
+        title,
+        'aria-label': title,
+        'aria-haspopup': 'menu',
+        'aria-expanded': open ? 'true' : 'false',
+        'data-toolbar-more': 'true',
+        'data-active': open ? 'true' : 'false',
+        onClick: () => setOpen((value) => !value),
+      }, toolbarGlyph('more')),
+      open
+        ? h('div', { className: C + '-more-menu', role: 'menu', 'aria-label': title, 'data-toolbar-more-menu': 'true' }, rows)
+        : null);
+  }
+
   function pluginViewModeAvailable(entry, onError) {
     if (!entry) return false;
     if (typeof entry.available !== 'function') return true;
@@ -642,7 +781,7 @@ export function createJsonTree(options = {}) {
     const pluginHost = props.pluginHost;
     const pluginLiveRef = props.pluginLiveRef;
     const pluginUi = pluginHost ? pluginHost.ui : {
-    toolbar: [], rowActions: [], footer: [], panels: [], viewModes: [], modes: [], keybindings: [], styles: [], treeTransforms: [],
+    toolbar: [], rowActions: [], footer: [], panels: [], results: [], viewModes: [], modes: [], keybindings: [], styles: [], treeTransforms: [],
     };
     const direct = props.text;
     const rawT = props.t;
@@ -700,6 +839,10 @@ export function createJsonTree(options = {}) {
     const [selected, setSelected] = useState(-1);
     const [pluginFilter, setPluginFilter] = useState(null);
     const [activeViewId, setActiveViewId] = useState(null);
+    const [findMode, setFindModeState] = useState('filter');
+    const [pluginsOpen, setPluginsOpen] = useState(false);
+    const toolbarRef = useRef(null);
+    const toolbarLayout = useToolbarLayout(toolbarRef);
     const [pasteOpen, setPasteOpen] = useState(false);
     const [pasteText, setPasteText] = useState('');
     const [pasteError, setPasteError] = useState('');
@@ -1082,7 +1225,6 @@ export function createJsonTree(options = {}) {
     }
     }, [tree, chosen, chosenPath, text, isJsonl, props.onLocateSource]);
 
-    const [pluginsOpen, setPluginsOpen] = useState(false);
     const applyPluginFilter = useCallback((filter) => {
     if (!filter || !filter.matches) {
       setPluginFilter(null);
@@ -1178,9 +1320,21 @@ export function createJsonTree(options = {}) {
     },
     enterView(viewId, targetNodeId) {
       if (typeof viewId !== 'string' || !viewId) return false;
-      if (!pluginUi.viewModes.some((entry) => entry.id === viewId)) return false;
-      if (targetNodeId != null && targetNodeId >= 0) selectRow(targetNodeId, false);
-      setActiveViewId(viewId);
+      if (pluginUi.viewModes.some((entry) => entry.id === viewId)) {
+        if (targetNodeId != null && targetNodeId >= 0) selectRow(targetNodeId, false);
+        setActiveViewId(viewId);
+        return true;
+      }
+      if (pluginUi.modes.some((entry) => entry.id === viewId) && typeof props.onHostModeChange === 'function') {
+        props.onHostModeChange(viewId);
+        return true;
+      }
+      return false;
+    },
+    setFindMode(mode) {
+      const next = mode === 'search' || mode === 'filter' ? 'filter' : mode === 'query' ? 'query' : null;
+      if (!next) return false;
+      setFindModeState(next);
       return true;
     },
     canLocateSource: () => !!(tree && chosen && text != null && typeof props.onLocateSource === 'function'),
@@ -1222,10 +1376,28 @@ export function createJsonTree(options = {}) {
       filter: pluginFilter,
     })
     : null;
-    const pluginPanels = viewActive
-    ? null
-    : pluginUi.panels.map((item) => renderPluginPanel(item, itemContext));
-    const crumbs = viewActive ? null : h('div', { className: C + '-crumbs' },
+    /* Legacy plugin panels keep their historical placement. Modules that
+       contribute to the shared result dock do so through `core.results` and
+       do not depend on the legacy panel slot. */
+    const hostSourceActive = props.hostMode === 'source' && typeof props.onHostModeChange === 'function';
+    const treeVisible = !viewActive && !hostSourceActive;
+    const pluginPanels = (hostSourceActive
+      ? []
+      : (viewActive
+        ? pluginUi.panels.filter((item) => item && Array.isArray(item.views) && item.views.includes(activeViewId))
+        : pluginUi.panels)
+    ).map((item) => renderPluginPanel(item, itemContext));
+    const resultDock = treeVisible
+      && pluginHost && pluginHost.results && pluginUi.results && pluginUi.results.length > 0
+      ? h(ResultDock, {
+        controller: pluginHost.results,
+        entries: pluginUi.results,
+        context: itemContext,
+        t,
+        classNamePrefix: C,
+      })
+      : null;
+    const crumbs = !treeVisible ? null : h('div', { className: C + '-crumbs' },
     h('div', { className: C + '-path', title: chosenPath },
       chain.length === 0
       ? h('span', null, t('pick'))
@@ -1243,72 +1415,230 @@ export function createJsonTree(options = {}) {
         }, label));
       })),
     pluginUi.footer.map((item) => renderPluginAction(item, C + '-copy', itemContext)),
+    tree
+      ? h('span', { className: C + '-stat' },
+        tree.nodes.length + ' ' + t('nodes') + (size == null ? '' : ' · ' + (size / 1024).toFixed(1) + ' KB'))
+      : null,
     h('span', { className: C + '-version', title: 'json-tree-kit-preview' }, 'v' + VERSION));
 
-    const viewModeButtons = pluginUi.viewModes.map((item) => {
-    if (!pluginViewModeAvailable(item, hostReportError)) return null;
-    const context = Object.assign({}, itemContext, { core: item.core });
-    const active = activeViewId === item.id;
-    const title = typeof item.title === 'function'
-      ? item.title(context)
-      : (item.title || (typeof item.label === 'function' ? item.label(context) : item.label) || item.id);
-    const label = typeof item.label === 'function' ? item.label(context) : (item.label || item.id);
-    const icon = typeof item.icon === 'function' ? item.icon(context) : item.icon;
-    return h('button', {
-      key: item.__reactKey || item.key || item.id,
-      type: 'button',
-      className: C + '-btn',
-      title,
-      'aria-label': title,
-      'aria-pressed': active ? 'true' : 'false',
-      'data-active': active ? 'true' : 'false',
-      onClick: () => {
-      if (active) {
-        setActiveViewId(null);
-        return;
-      }
-      try {
-        if (typeof item.enter === 'function') item.enter(context);
-        hostClearError(item.owner || 'page');
-        setActiveViewId(item.id);
-      } catch (error) {
-        hostReportError(item.owner || 'page', error);
-      }
-      },
-    }, icon != null ? icon : null, h('span', { className: C + '-btn-label' }, label));
+    const viewDescriptors = [{ kind: 'tree', order: 0, seq: 0 }];
+    let viewSeq = 1;
+    pluginUi.viewModes.forEach((entry) => {
+      viewDescriptors.push({
+        kind: 'view',
+        entry,
+        order: typeof entry.order === 'number' && Number.isFinite(entry.order) ? entry.order : 1000,
+        seq: viewSeq++,
+      });
     });
-    const toolbar = viewActive ? null : h('div', { className: C + '-toolbar' },
-    viewModeButtons,
-    pluginUi.toolbar.map((item) => renderPluginAction(item, C + '-btn', itemContext)),
-    props.hidePaste
-      ? null
-      : h('button', {
+    if (typeof props.onHostModeChange === 'function') {
+      pluginUi.modes.forEach((entry) => {
+        viewDescriptors.push({
+          kind: 'mode',
+          entry,
+          order: typeof entry.order === 'number' && Number.isFinite(entry.order) ? entry.order : 1000,
+          seq: viewSeq++,
+        });
+      });
+    }
+    viewDescriptors.sort((a, b) => a.order - b.order || a.seq - b.seq);
+    const viewModeButtons = viewDescriptors.map((descriptor) => {
+      if (descriptor.kind === 'tree') {
+        const active = !hostSourceActive && !viewActive;
+        const title = t('viewTree');
+        return h('button', {
+          key: 'view-tree',
+          type: 'button',
+          className: C + '-btn ' + C + '-viewbtn',
+          title,
+          'aria-label': title,
+          'aria-pressed': active ? 'true' : 'false',
+          'data-active': active ? 'true' : 'false',
+          'data-mode': 'tree',
+          'data-view': 'tree',
+          onClick: () => {
+            setActiveViewId(null);
+            if (typeof props.onHostModeChange === 'function') props.onHostModeChange('tree');
+          },
+        }, toolbarGlyph('tree'), h('span', { className: C + '-btn-label' }, title));
+      }
+      const item = descriptor.entry;
+      const context = descriptor.kind === 'mode' && typeof props.hostModeContextFor === 'function'
+        ? props.hostModeContextFor(item)
+        : Object.assign({}, itemContext, { core: item.core });
+      const available = pluginViewModeAvailable(item, hostReportError);
+      const active = descriptor.kind === 'mode'
+        ? hostSourceActive && props.hostMode === item.id
+        : !hostSourceActive && activeViewId === item.id;
+      const baseTitle = typeof item.title === 'function'
+        ? item.title(context)
+        : (item.title || (typeof item.label === 'function' ? item.label(context) : item.label) || item.id);
+      let title = baseTitle;
+      if (!available) {
+        let reason = '';
+        try {
+          if (typeof item.unavailableReason === 'function') reason = item.unavailableReason(context) || '';
+        } catch (error) {
+          hostReportError(item.owner || 'page', error);
+        }
+        if (reason) title = baseTitle + ' — ' + reason;
+      }
+      const label = typeof item.label === 'function' ? item.label(context) : (item.label || item.id);
+      const icon = typeof item.icon === 'function' ? item.icon(context) : item.icon;
+      return h('button', {
+        key: item.__reactKey || item.key || item.id,
+        type: 'button',
+        className: C + '-btn ' + C + '-viewbtn',
+        title,
+        'aria-label': title,
+        'aria-pressed': active ? 'true' : 'false',
+        'aria-disabled': available ? undefined : 'true',
+        disabled: !available,
+        'data-active': active ? 'true' : 'false',
+        'data-mode': item.id,
+        'data-view': item.id,
+        onClick: () => {
+          if (!available) return;
+          if (descriptor.kind === 'mode') {
+            if (active) {
+              props.onHostModeChange('tree');
+              return;
+            }
+            try {
+              if (typeof item.onSelect === 'function') item.onSelect(context);
+              hostClearError(item.owner || 'page');
+              props.onHostModeChange(item.id);
+            } catch (error) {
+              hostReportError(item.owner || 'page', error);
+            }
+            return;
+          }
+          if (active) {
+            setActiveViewId(null);
+            return;
+          }
+          try {
+            if (typeof props.onHostModeChange === 'function') props.onHostModeChange('tree');
+            if (typeof item.enter === 'function') item.enter(context);
+            hostClearError(item.owner || 'page');
+            setActiveViewId(item.id);
+          } catch (error) {
+            hostReportError(item.owner || 'page', error);
+          }
+        },
+      }, icon != null ? icon : null, h('span', { className: C + '-btn-label' }, label));
+    });
+    const groupOf = (item) => {
+      const group = item && item.group;
+      return group === 'find' || group === 'more' || group === 'actions' || group === 'tree' || group === 'custom' ? group : 'custom';
+    };
+    const findItems = pluginUi.toolbar.filter((item) => groupOf(item) === 'find');
+    const treeToolbarItems = pluginUi.toolbar.filter((item) => groupOf(item) === 'tree');
+    const customToolbarItems = pluginUi.toolbar.filter((item) => groupOf(item) === 'custom');
+    const actionToolbarItems = pluginUi.toolbar.filter((item) => groupOf(item) === 'actions');
+    const moreToolbarItems = pluginUi.toolbar.filter((item) => groupOf(item) === 'more');
+    const hasFilterBox = findItems.some((item) => item.id === 'search-box');
+    const hasQueryBox = findItems.some((item) => item.id === 'query-box');
+    const activeFindMode = findMode === 'query'
+      ? (hasQueryBox ? 'query' : 'filter')
+      : (hasFilterBox ? 'filter' : (hasQueryBox ? 'query' : 'filter'));
+    const findbar = findItems.length
+      ? h('div', { className: C + '-findbar', 'data-findbar': 'true' },
+        hasFilterBox && hasQueryBox
+          ? h('div', { className: C + '-findmodes', role: 'group' },
+            h('button', {
+              type: 'button',
+              className: C + '-findmode',
+              'data-find-mode': 'filter',
+              'aria-pressed': activeFindMode === 'filter' ? 'true' : 'false',
+              'data-active': activeFindMode === 'filter' ? 'true' : 'false',
+              title: t('findFilter'),
+              onClick: () => setFindModeState('filter'),
+            }, t('findFilter')),
+            h('button', {
+              type: 'button',
+              className: C + '-findmode',
+              'data-find-mode': 'query',
+              'aria-pressed': activeFindMode === 'query' ? 'true' : 'false',
+              'data-active': activeFindMode === 'query' ? 'true' : 'false',
+              title: t('findQuery'),
+              onClick: () => setFindModeState('query'),
+            }, t('findQuery')))
+          : null,
+        findItems.map((item) => h('div', {
+          key: item.__reactKey || item.key || item.id,
+          className: C + '-findslot',
+          'data-find-slot': item.id,
+          hidden: (item.id === 'search-box' && activeFindMode !== 'filter')
+            || (item.id === 'query-box' && activeFindMode !== 'query'),
+        }, renderPluginAction(item, C + '-btn', itemContext))))
+      : null;
+    const compactToolbar = toolbarLayout === 'compact';
+    const mainTreeItems = compactToolbar ? treeToolbarItems.filter((item) => item.collapsible === false) : treeToolbarItems;
+    const mainCustomItems = compactToolbar ? customToolbarItems.filter((item) => item.collapsible === false) : customToolbarItems;
+    const moreEntries = [];
+    if (compactToolbar) {
+      treeToolbarItems.filter((item) => item.collapsible !== false).forEach((item) => moreEntries.push({ kind: 'plugin', item }));
+      customToolbarItems.filter((item) => item.collapsible !== false).forEach((item) => moreEntries.push({ kind: 'plugin', item }));
+    }
+    moreToolbarItems.forEach((item) => moreEntries.push({ kind: 'plugin', item }));
+    const showPasteButton = !props.hidePaste || typeof props.onRequestPaste === 'function';
+    const actions = [];
+    actionToolbarItems.forEach((item) => {
+      actions.push(h(React.Fragment, { key: item.__reactKey || item.key || item.id },
+        renderPluginAction(item, C + '-btn', itemContext)));
+    });
+    if (showPasteButton) {
+      actions.push(h('button', {
+        key: 'paste-json',
         type: 'button',
         className: C + '-btn',
         title: t('pasteJson'),
         'aria-label': t('pasteJson'),
         'data-paste-json': 'true',
+        'data-sidebar-paste': 'true',
+        'data-mode-action': 'true',
         onClick: () => {
+          if (typeof props.onRequestPaste === 'function') {
+            props.onRequestPaste();
+            return;
+          }
           setPasteFormat('json');
           setPasteError('');
           setPasteOpen(true);
         },
-      }, t('pasteJson')),
-    props.hidePluginUi
-      ? null
-      : h('button', {
-      type: 'button',
-      className: C + '-btn',
-      title: t('plugins'),
-      'aria-label': t('plugins'),
-      'aria-expanded': pluginsOpen ? 'true' : 'false',
-      'data-active': pluginsOpen ? 'true' : 'false',
-      onClick: () => setPluginsOpen((value) => !value),
-      }, t('plugins')),
-    tree
-      ? h('span', { className: C + '-stat' },
-      tree.nodes.length + ' ' + t('nodes') + (size == null ? '' : ' · ' + (size / 1024).toFixed(1) + ' KB'))
-      : null);
+      }, toolbarGlyph('paste'), h('span', { className: C + '-btn-label' }, t('pasteJson'))));
+    }
+    const viewSwitch = viewDescriptors.length > 1 || pluginUi.modes.length > 0
+      ? h('div', { className: C + '-viewswitch', role: 'group' }, viewModeButtons)
+      : null;
+    const toolbar = h('div', {
+      className: C + '-toolbar',
+      ref: toolbarRef,
+      'data-toolbar-layout': toolbarLayout,
+      'data-toolbar': 'true',
+    },
+      viewSwitch,
+      findbar,
+      mainTreeItems.length
+        ? h('div', { className: C + '-toolgroup', 'data-group': 'tree' },
+          mainTreeItems.map((item) => renderPluginAction(item, C + '-btn', itemContext)))
+        : null,
+      mainCustomItems.length
+        ? h('div', { className: C + '-toolgroup', 'data-group': 'custom' },
+          mainCustomItems.map((item) => renderPluginAction(item, C + '-btn', itemContext)))
+        : null,
+      actions.length
+        ? h('div', { className: C + '-toolgroup', 'data-group': 'actions' }, actions)
+        : null,
+      h(MoreToolsMenu, {
+        entries: moreEntries,
+        t,
+        context: itemContext,
+        renderItem: renderPluginAction,
+        pluginsOpen,
+        onPlugins: props.hidePluginUi ? null : () => setPluginsOpen((value) => !value),
+      }));
 
     const submitPaste = () => {
       const created = createPastedEntry(pasteText, pasteFormat);
@@ -1342,7 +1672,11 @@ export function createJsonTree(options = {}) {
     });
 
     let panel;
-    if (text == null || !text.trim()) {
+    if (hostSourceActive) {
+    panel = props.hostPanel
+      ? h('div', { className: C + '-hostpanel' }, props.hostPanel)
+      : h('div', { className: C + '-empty' }, t('empty'));
+    } else if (text == null || !text.trim()) {
     panel = h('div', { className: C + '-empty' }, t('empty'));
     } else if (parsed && !parsed.ok) {
     let excerpt = null;
@@ -1420,25 +1754,6 @@ export function createJsonTree(options = {}) {
     const pluginPanel = !props.hidePluginUi && pluginsOpen
     ? h(PluginManagerPanel, { t, errors: pluginHost ? pluginHost.errors : null, onClose: () => setPluginsOpen(false) })
     : null;
-    const pluginFallbackBar = viewActive && !props.hidePluginUi
-    ? h('div', { className: C + '-pluginbar' },
-      h('button', {
-      type: 'button',
-      className: C + '-btn',
-      title: t('plugins'),
-      'aria-label': t('plugins'),
-      'aria-expanded': pluginsOpen ? 'true' : 'false',
-      'data-active': pluginsOpen ? 'true' : 'false',
-      onClick: () => setPluginsOpen((value) => !value),
-      }, t('plugins')))
-    : null;
-    const viewSearchItems = viewActive
-      ? pluginUi.toolbar.filter((item) => item && item.id === 'search-box')
-      : [];
-    const viewSearchBar = viewSearchItems.length
-      ? h('div', { className: C + '-viewbar' },
-        viewSearchItems.map((item) => renderPluginAction(item, C + '-btn', itemContext)))
-      : null;
     if (pasted) {
       return h('div', { className: C + '-pastedwrap', 'data-pasted-view': 'true' },
         h('div', { className: C + '-pastebar' },
@@ -1476,7 +1791,7 @@ export function createJsonTree(options = {}) {
     onKeyDown: (event) => {
       if (!event || event.defaultPrevented) return;
       const key = String(event.key || '').toLowerCase();
-      for (const item of (viewActive
+      for (const item of (viewActive || hostSourceActive
         ? pluginUi.keybindings.filter((entry) => entry && entry.id === 'search-focus')
         : pluginUi.keybindings)) {
       if (!item || String(item.key || '').toLowerCase() !== key) continue;
@@ -1496,7 +1811,7 @@ export function createJsonTree(options = {}) {
     },
     props.styleOwnedByParent ? null : h('style', null,
     pluginHost && pluginHost.styleText ? pluginHost.styleText : CSS),
-    pluginPanel, pluginFallbackBar, viewSearchBar, toolbar, pasteModal, pluginPanels, panel, crumbs);
+    pluginPanel, toolbar, pasteModal, pluginPanels, panel, crumbs, resultDock);
   }
 
   function JsonTreeBodyStandalone(props) {
@@ -1610,7 +1925,6 @@ export function createJsonTree(options = {}) {
     });
     if (sourceModeAvailable) setMode('source');
     }, [setMode, sourceModeAvailable]);
-    const [pluginsOpen, setPluginsOpen] = useState(false);
     const [pasted, setPasted] = useState(null);
     const [pasteOpen, setPasteOpen] = useState(false);
     const [pasteText, setPasteText] = useState('');
@@ -1662,13 +1976,21 @@ export function createJsonTree(options = {}) {
     mtimeMs: effectiveMtime,
     onReload: props.onReload,
     onLocateSource: sourceModeAvailable ? onLocateSource : undefined,
-    hidePluginUi: true,
-    hidePaste: true,
+    hidePluginUi: false,
     styleOwnedByParent: true,
-    hidden: sourceContent != null || pasted != null,
+    hidden: pasted != null,
     t,
     pluginHost,
     pluginLiveRef: liveRef,
+    hostMode: activeModeEntry ? mode : 'tree',
+    hostModeContextFor: modeContextFor,
+    onHostModeChange: setMode,
+    onRequestPaste: () => {
+      setPasteFormat('json');
+      setPasteError('');
+      setPasteOpen(true);
+    },
+    hostPanel: sourceContent,
     });
     const submitSidebarPaste = () => {
       const created = createPastedEntry(pasteText, pasteFormat);
@@ -1712,98 +2034,39 @@ export function createJsonTree(options = {}) {
           styleOwnedByParent: true,
         }))
       : null;
+    const pastedBar = pasted
+      ? h('div', { className: C + '-modebar' },
+        h('button', {
+          key: 'pasted-back',
+          type: 'button',
+          className: C + '-modebtn',
+          'data-sidebar-paste-back': 'true',
+          'data-mode-action': 'true',
+          title: t('pasteBackFile'),
+          onClick: () => setPasted(null),
+        }, '← ' + t('pasteBackFile')),
+        h('button', {
+          key: 'pasted-edit',
+          type: 'button',
+          className: C + '-modebtn',
+          'data-sidebar-paste-edit': 'true',
+          'data-mode-action': 'true',
+          onClick: () => {
+            setPasteText(pasted.text);
+            setPasteFormat(pasted.format || 'json');
+            setPasted(null);
+            setPasteError('');
+            setPasteOpen(true);
+          },
+        }, t('pasteEdit')))
+      : null;
     return h('div', { className: C + '-root ' + C, 'data-json-tree-root': 'true', 'data-theme': themeName },
     h('style', null,
       pluginHost.styleText || CSS),
-    h('div', { className: C + '-modebar' },
-      pasted
-        ? [
-          h('button', {
-            key: 'pasted-back',
-            type: 'button',
-            className: C + '-modebtn',
-            'data-sidebar-paste-back': 'true',
-            'data-mode-action': 'true',
-            title: t('pasteBackFile'),
-            onClick: () => setPasted(null),
-          }, '← ' + t('pasteBackFile')),
-          h('button', {
-            key: 'pasted-edit',
-            type: 'button',
-            className: C + '-modebtn',
-            'data-sidebar-paste-edit': 'true',
-            'data-mode-action': 'true',
-            onClick: () => {
-              setPasteText(pasted.text);
-              setPasteFormat(pasted.format || 'json');
-              setPasted(null);
-              setPasteError('');
-              setPasteOpen(true);
-            },
-          }, t('pasteEdit')),
-        ]
-        : [
-          h('button', {
-            key: 'mode-tree',
-            type: 'button',
-            className: C + '-modebtn',
-            'data-mode': 'tree',
-            'data-active': mode === 'tree' ? 'true' : 'false',
-            onClick: () => setMode('tree'),
-          }, t('viewTree')),
-          pluginUi.modes.filter((entry) => pluginViewModeAvailable(entry, hostReportError)).map((entry) => {
-            const context = modeContextFor(entry);
-            const label = typeof entry.label === 'function' ? entry.label(context) : (entry.label || entry.id);
-            const title = typeof entry.title === 'function' ? entry.title(context) : (entry.title || label);
-            const active = mode === entry.id;
-            return h('button', {
-              key: entry.__reactKey || entry.key || entry.id,
-              type: 'button',
-              className: C + '-modebtn',
-              'data-mode': entry.id,
-              title,
-              'aria-label': title,
-              'data-active': active ? 'true' : 'false',
-              onClick: () => {
-                try {
-                  if (typeof entry.onSelect === 'function') entry.onSelect(context);
-                  hostClearError(entry.owner || 'page');
-                  setMode(entry.id);
-                } catch (error) {
-                  hostReportError(entry.owner || 'page', error);
-                }
-              },
-            }, label);
-          }),
-        ],
-      h('span', { className: C + '-modebar-spacer' }),
-      h('button', {
-      type: 'button',
-      className: C + '-modebtn',
-      title: t('pasteJson'),
-      'data-sidebar-paste': 'true',
-      'data-mode-action': 'true',
-      onClick: () => {
-        setPasteFormat('json');
-        setPasteError('');
-        setPasteOpen(true);
-      },
-      }, t('pasteJson')),
-      h('button', {
-      type: 'button',
-      className: C + '-modebtn',
-      title: t('plugins'),
-      'data-mode-action': 'true',
-      'aria-expanded': pluginsOpen ? 'true' : 'false',
-      'data-active': pluginsOpen ? 'true' : 'false',
-      onClick: () => setPluginsOpen((value) => !value),
-      }, t('plugins'))),
+    pastedBar,
     sidebarPasteModal,
-    pluginsOpen
-      ? h(PluginManagerPanel, { t, errors: pluginHost.errors, onClose: () => setPluginsOpen(false) })
-      : null,
     treeView,
-    pasted ? pastedView : sourceContent);
+    pasted ? pastedView : null);
   }
 
   function JsonPasteTab() {

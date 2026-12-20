@@ -50,8 +50,8 @@ export async function setupUi() {
   return { dom, React, rtl, createJsonTree };
 }
 
-export function createViewer(createJsonTree) {
-  const app = createJsonTree();
+export function createViewer(createJsonTree, options) {
+  const app = createJsonTree(options);
   return {
     app,
     SidebarJsonViewer: app.JsonTreeView,

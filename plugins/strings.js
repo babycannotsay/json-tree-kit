@@ -1,6 +1,7 @@
 /* strings — bundled plugin: decode selected string values (Base64, URL, JSON, JWT, timestamps). */
 import { analyzeLiteral } from '../src/client/strings-model.js';
 import { buildTree, defaultExpanded, nodePath, primitiveText } from '../src/models/tree-model.js';
+import { ResultPanel } from '../src/client/result-kit.js';
 
 const MESSAGES = {
   en: {
@@ -11,9 +12,18 @@ const MESSAGES = {
     srmJson: 'Embedded JSON',
     srmBase64: 'Base64',
     srmUrl: 'URL decoded',
+    srmHex: 'Hex',
+    srmHtml: 'HTML entities',
+    srmEscaped: 'Unescaped',
+    srmQuery: 'Query params',
+    srmDataUri: 'Data URI',
+    srmDecoded: 'Decoded',
     srmExpired: 'expired',
     srmExpires: 'expires',
+    srmIssuedAt: 'Issued at',
+    srmNotBefore: 'Not before',
     srmNone: 'Nothing to decode',
+    srmHint: 'Select a string or number to inspect decoded results',
     srmCopy: 'Copy',
     srmCopied: 'Copied',
     srmCopyJson: 'Copy JSON',
@@ -27,9 +37,18 @@ const MESSAGES = {
     srmJson: '内嵌 JSON',
     srmBase64: 'Base64',
     srmUrl: 'URL 解码',
+    srmHex: 'Hex',
+    srmHtml: 'HTML 实体',
+    srmEscaped: '反转义',
+    srmQuery: '查询参数',
+    srmDataUri: 'Data URI',
+    srmDecoded: '解码内容',
     srmExpired: '已过期',
     srmExpires: '过期时间',
+    srmIssuedAt: '签发时间',
+    srmNotBefore: '生效时间',
     srmNone: '无可解析内容',
+    srmHint: '选中字符串或数字后，在此查看解析结果',
     srmCopy: '复制',
     srmCopied: '已复制',
     srmCopyJson: '复制完整 JSON',
@@ -38,6 +57,13 @@ const MESSAGES = {
 };
 
 const PREVIEW_LIMIT = 400;
+const TEXT_LABELS = {
+  base64: 'srmBase64',
+  url: 'srmUrl',
+  hex: 'srmHex',
+  html: 'srmHtml',
+  escaped: 'srmEscaped',
+};
 
 function clip(text, limit = PREVIEW_LIMIT) {
   const value = String(text == null ? '' : text);
@@ -50,6 +76,12 @@ function buildRows(analysis) {
     rows.push({ key: 'jwt', labelKey: 'srmJwt', jsonValue: analysis.payload, copyText: JSON.stringify(analysis.payload, null, 2) });
     if (analysis.expiresAt) {
       rows.push({ key: 'jwt-exp', labelKey: analysis.expired ? 'srmExpired' : 'srmExpires', text: analysis.expiresAt, copyText: analysis.expiresAt });
+    }
+    if (analysis.issuedAt) {
+      rows.push({ key: 'jwt-iat', labelKey: 'srmIssuedAt', text: analysis.issuedAt, copyText: analysis.issuedAt });
+    }
+    if (analysis.notBefore) {
+      rows.push({ key: 'jwt-nbf', labelKey: 'srmNotBefore', text: analysis.notBefore, copyText: analysis.notBefore });
     }
     return rows;
   }
@@ -67,11 +99,26 @@ function buildRows(analysis) {
     rows.push({ key: 'json', labelKey: 'srmJson', jsonValue: analysis.value, copyText: JSON.stringify(analysis.value, null, 2) });
     return rows;
   }
+  if (analysis.kind === 'query') {
+    rows.push({ key: 'query', labelKey: 'srmQuery', jsonValue: analysis.params, copyText: JSON.stringify(analysis.params, null, 2) });
+    return rows;
+  }
+  if (analysis.kind === 'dataUri') {
+    const meta = analysis.mime + ' · ' + (analysis.base64 ? 'Base64' : 'URL') + ' · ' + analysis.byteLength + ' B';
+    rows.push({ key: 'datauri-meta', labelKey: 'srmDataUri', text: meta, copyText: meta });
+    if (analysis.text !== undefined) {
+      rows.push({ key: 'datauri-text', labelKey: 'srmDecoded', text: clip(analysis.text), copyText: analysis.text });
+    }
+    if (analysis.json !== undefined) {
+      rows.push({ key: 'datauri-json', labelKey: 'srmJson', jsonValue: analysis.json, copyText: JSON.stringify(analysis.json, null, 2) });
+    }
+    return rows;
+  }
   const text = String(analysis.text == null ? '' : analysis.text);
   const preview = clip(text);
-  rows.push({ key: analysis.kind, labelKey: analysis.kind === 'base64' ? 'srmBase64' : 'srmUrl', text: preview, copyText: preview });
-  if (analysis.kind === 'base64' && analysis.json !== undefined) {
-    rows.push({ key: 'json', labelKey: 'srmJson', jsonValue: analysis.json, copyText: JSON.stringify(analysis.json, null, 2) });
+  rows.push({ key: analysis.kind, labelKey: TEXT_LABELS[analysis.kind] || 'srmDecoded', text: preview, copyText: text });
+  if ((analysis.kind === 'base64' || analysis.kind === 'hex') && analysis.json !== undefined) {
+    rows.push({ key: analysis.kind + '-json', labelKey: 'srmJson', jsonValue: analysis.json, copyText: JSON.stringify(analysis.json, null, 2) });
   }
   return rows;
 }
@@ -109,7 +156,10 @@ function embeddedPath(tree, node) {
 export default {
   id: 'strings',
   title: { zh: '字符串解析', en: 'String decoders' },
-  description: { zh: '选中字符串时自动解析 Base64、URL 编码、内嵌 JSON、JWT 与时间戳', en: 'Decode Base64, URL encoding, embedded JSON, JWT and timestamps for selected string values' },
+  description: {
+    zh: '选中字符串时自动解析 Base64、URL 与 Hex 编码、转义文本、HTML 实体、内嵌 JSON、查询参数、Data URI、JWT 与时间戳',
+    en: 'Decode Base64, URL and Hex encodings, escaped text, HTML entities, embedded JSON, query params, Data URIs, JWT and timestamps for selected string values',
+  },
   activate(core) {
     const h = core.h;
     const C = core.prefix;
@@ -118,8 +168,8 @@ export default {
 
     const disposeLocale = core.locale.add(MESSAGES);
     const stopStyles = core.styles.add(`
-.${C}-strpanel{flex:none;max-height:420px;overflow:auto;padding:6px 10px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);font-size:11px}
-.${C}-strhead{display:flex;align-items:center;gap:6px;color:var(--jt-label-secondary);font-size:10.5px;margin-bottom:4px}
+.${C}-strbody{padding:2px 10px 8px}
+.${C}-strempty{display:flex;align-items:center;justify-content:center;min-height:100%;padding:4px 8px;box-sizing:border-box;color:var(--jt-label-tertiary);font-size:10.5px;line-height:1.5;text-align:center}
 .${C}-strrow{display:flex;align-items:flex-start;gap:8px;padding:3px 0;border-top:1px dashed var(--jt-border-l1)}
 .${C}-strrow:first-of-type{border-top:0}
 .${C}-strlabel{flex:none;min-width:70px;color:var(--jt-label-secondary);white-space:nowrap}
@@ -264,36 +314,59 @@ export default {
 
     function StringsPanel({ context }) {
       const [copiedKey, setCopiedKey] = useState(null);
+      const bodyRef = useRef(null);
       const node = context.selectedNode;
       const value = node ? node.value : undefined;
+      const hasScalar = typeof value === 'string' || typeof value === 'number';
       const analyses = useMemo(() => {
-        if (typeof value !== 'string' && typeof value !== 'number') return [];
+        if (!hasScalar) return [];
         return analyzeLiteral(value);
-      }, [value]);
-      useEffect(() => { setCopiedKey(null); }, [value]);
-      if (analyses.length === 0) return null;
+      }, [value, hasScalar]);
+      useEffect(() => {
+        setCopiedKey(null);
+        if (bodyRef.current) bodyRef.current.scrollTop = 0;
+      }, [value, context.selected]);
       const rows = [];
       for (const analysis of analyses) {
         for (const row of buildRows(analysis)) rows.push(Object.assign({ copyText: row.text }, row));
       }
-      return h('div', { className: C + '-strpanel', 'data-json-tree-strings': 'true' },
-        h('div', { className: C + '-strhead' }, core.translate('srmTitle')),
-        rows.map((row, index) => h('div', { className: C + '-strrow', key: row.key + ':' + index, 'data-string-kind': row.key },
-          h('span', { className: C + '-strlabel' }, core.translate(row.labelKey)),
-          row.jsonValue !== undefined
-            ? h(EmbeddedJson, { value: row.jsonValue })
-            : h('span', { className: C + '-strvalue' }, row.text),
-          row.jsonValue !== undefined ? null : h('button', {
-            type: 'button',
-            className: C + '-strcopy',
-            onClick: () => {
-              if (core.copy(row.copyText)) setCopiedKey(row.key);
-            },
-          }, copiedKey === row.key ? core.translate('srmCopied') : core.translate('srmCopy')))));
+      const title = core.translate('srmTitle');
+      const empty = rows.length === 0;
+      return h(ResultPanel, {
+        id: 'strings',
+        title,
+        panelAttrs: {
+          'data-json-tree-strings': 'true',
+          'data-strings-empty': empty ? 'true' : 'false',
+          role: 'region',
+          'aria-label': title,
+        },
+        bodyClassName: C + '-strbody',
+        bodyAttrs: { 'data-json-tree-strings-body': 'true' },
+        bodyRef,
+      },
+        empty
+          ? h('div', { className: C + '-strempty', 'data-strings-empty-hint': 'true' },
+            core.translate(hasScalar ? 'srmNone' : 'srmHint'))
+          : rows.map((row, index) => h('div', { className: C + '-strrow', key: row.key + ':' + index, 'data-string-kind': row.key },
+            h('span', { className: C + '-strlabel' }, core.translate(row.labelKey)),
+            row.jsonValue !== undefined
+              ? h(EmbeddedJson, { value: row.jsonValue })
+              : h('span', { className: C + '-strvalue' }, row.text),
+            row.jsonValue !== undefined ? null : h('button', {
+              type: 'button',
+              className: C + '-strcopy',
+              onClick: () => {
+                if (core.copy(row.copyText)) setCopiedKey(row.key);
+              },
+            }, copiedKey === row.key ? core.translate('srmCopied') : core.translate('srmCopy')))));
     }
 
-    const stopPanel = core.panels.add({
-      id: 'strings-panel',
+    const stopPanel = core.results.add({
+      id: 'strings',
+      order: 10,
+      default: true,
+      title: () => core.translate('srmTitle'),
       render: (context) => h(StringsPanel, { context }),
     });
     return () => {

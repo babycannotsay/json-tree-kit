@@ -63,6 +63,9 @@ export default {
       const stopTransform = core.treeTransforms.add(transform);
       const stopToolbar = core.toolbar.add({
         id: 'sort-keys',
+        group: 'tree',
+        order: 20,
+        collapsible: true,
         render: () => h(SortKeysButton),
       });
       return () => {

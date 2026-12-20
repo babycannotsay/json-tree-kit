@@ -280,7 +280,7 @@ function formatProjectedJson(projection) {
 
 function createController(core) {
   const listeners = new Set();
-  const state = { config: loadConfig(core), settingsOpen: false, collapsed: true, status: null };
+  const state = { config: loadConfig(core), settingsOpen: false, collapsed: true, visible: false, status: null };
   let ruleSeq = 0;
 
   const getState = () => state;
@@ -342,12 +342,23 @@ function createController(core) {
   return {
     getState,
     subscribe,
+    setVisible(visible) {
+      state.visible = !!visible;
+      emit();
+    },
+    openPanel() {
+      state.visible = true;
+      state.collapsed = false;
+      emit();
+    },
     setSettingsOpen(open) {
+      state.visible = true;
       state.settingsOpen = !!open;
       if (state.settingsOpen) state.collapsed = false;
       emit();
     },
     setCollapsed(collapsed) {
+      state.visible = true;
       state.collapsed = !!collapsed;
       emit();
     },
@@ -705,7 +716,7 @@ export default {
       );
 
       if (state.collapsed && !state.settingsOpen) {
-        return h('section', { className: C + '-ks', 'data-key-summary': 'true' }, header);
+        return h('section', { className: C + '-ks', 'data-key-summary': 'true', hidden: !state.visible }, header);
       }
 
       const statusNode = state.status
@@ -973,7 +984,7 @@ export default {
           : h('div', { className: C + '-ks-rulelist' }, rules.map(renderRuleSection))
       );
 
-      return h('section', { className: C + '-ks', 'data-key-summary': 'true' },
+      return h('section', { className: C + '-ks', 'data-key-summary': 'true', hidden: !state.visible },
         header,
         h('div', { className: C + '-ks-body' }, statusNode, editor, summary)
       );
@@ -985,6 +996,45 @@ export default {
     core.panels.add({
       id: 'key-summary',
       render: (context) => h(KeySummaryPanel, { controller, context }),
+    });
+
+    function KeySummaryButton({ context }) {
+      const state = useController(controller);
+      const tree = context && context.tree ? context.tree : core.getTree();
+      const storageKey = context && typeof context.storageKey === 'string' ? context.storageKey : core.getStorageKey();
+      const fileKey = fileKeyFromStorageKey(storageKey, core.storagePrefix || undefined);
+      const meta = useMemo(() => fileMeta(fileKey, tree), [fileKey, tree]);
+      const resolved = useMemo(() => resolveFileConfig(state.config, fileKey, meta), [state.config, fileKey, meta]);
+      const evaluation = useMemo(() => evaluateKeySummary(tree, resolved.rules), [tree, resolved.rules]);
+      const hits = evaluation.totalHits;
+      const label = core.translate('ksTitle');
+      const count = hits > 0 ? core.translate('ksHits').replace('{n}', hits) : '';
+      return h('button', {
+        type: 'button',
+        className: C + '-btn',
+        title: count ? label + ' · ' + count : label,
+        'aria-label': count ? label + ' · ' + count : label,
+        'aria-pressed': state.visible ? 'true' : 'false',
+        'data-active': state.visible ? 'true' : 'false',
+        'data-key-summary-toggle': 'true',
+        onClick: () => {
+          if (state.visible) controller.setVisible(false);
+          else controller.openPanel();
+        },
+      },
+        h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
+          h('path', { d: 'M2 2.5h8M2 6h8M2 9.5h5', stroke: 'currentColor', strokeWidth: 1.25, strokeLinecap: 'round' }),
+          h('circle', { cx: 9.5, cy: 9.5, r: 1.2, fill: 'currentColor' })),
+        h('span', { className: C + '-btn-label' }, label),
+        count ? h('span', { className: C + '-ks-count' }, count) : null);
+    }
+
+    core.toolbar.add({
+      id: 'key-summary-toggle',
+      group: 'more',
+      order: 40,
+      collapsible: true,
+      render: (context) => h(KeySummaryButton, { context }),
     });
   },
 };

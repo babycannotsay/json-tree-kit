@@ -20,6 +20,14 @@ export default {
 .${C}-expandlevels .${C}-expanditem{flex:1 1 auto;justify-content:center;padding:4px 6px;font-variant-numeric:tabular-nums}
 `);
 
+    function expandGlyph() {
+      return h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
+        h('path', {
+          d: 'M2.2 4.2 6 1.2l3.8 3M2.2 7.8 6 10.8l3.8-3',
+          stroke: 'currentColor', strokeWidth: 1.3, strokeLinecap: 'round', strokeLinejoin: 'round',
+        }));
+    }
+
     function ExpandMenu() {
       const [open, setOpen] = React.useState(false);
       const rootRef = React.useRef(null);
@@ -62,7 +70,7 @@ export default {
           'aria-expanded': open ? 'true' : 'false',
           'data-active': open ? 'true' : 'false',
           onClick: () => setOpen((value) => !value),
-        }, h('span', { className: C + '-btn-label' }, label), caret),
+        }, expandGlyph(), h('span', { className: C + '-btn-label' }, label), caret),
         open
           ? h('div', { className: C + '-expandpopover', role: 'menu', 'aria-label': label },
             h('button', {
@@ -94,6 +102,9 @@ export default {
 
     const stopToolbar = core.toolbar.add({
       id: 'expand-controls',
+      group: 'tree',
+      order: 10,
+      collapsible: true,
       render: () => h(ExpandMenu),
     });
     return () => {

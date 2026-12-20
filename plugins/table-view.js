@@ -1,20 +1,24 @@
 /* table-view — built-in JSON viewer feature, shipped as a bundled local plugin. */
 import {
   buildTableModel,
+  filterTableRows,
   isContainer,
   isObjectArray,
   moveColumn,
   moveColumnWithinGroup,
   nodePath,
+  normalizeTableLayout,
   reconcileColumnOrder,
+  serializeTableRows,
   sortTableRows,
   toggleColumnPinned,
 } from '../src/models/table-model.js';
+import { registerViewData } from '../src/client/view-bridge.js';
 
 export default {
     id: 'table-view',
     title: { zh: '表格视图', en: 'Table view' },
-    description: { zh: '把 JSON 对象或数组按表格展示，支持对象扩列、嵌套子表格、固定列、拖拽调整列顺序、单元格详情、定位与复制；数组对象节点旁也有表格图标可直接打开', en: 'Show JSON objects or arrays as a table with object column expansion, nested subtables, pinned columns, drag-reordering, cell details, locate and copy; object-array nodes also show a table icon to open it directly' },
+    description: { zh: '把 JSON 对象或数组按表格展示，支持对象扩列、表头漏斗列筛选、CSV/TSV 导出、可选的列布局记忆、嵌套子表格、固定列、拖拽调整列顺序、单元格详情、定位与复制；数组对象节点旁也有表格图标可直接打开', en: 'Show JSON objects or arrays as a table with object column expansion, funnel-button column filters in the header, CSV/TSV export, optional remembered column layout, nested subtables, pinned columns, drag-reordering, cell details, locate and copy; object-array nodes also show a table icon to open it directly' },
     activate(core) {
       const h = core.h;
       const C = core.prefix;
@@ -113,10 +117,24 @@ export default {
         }));
     }
 
+    function tableFilterGlyph() {
+      return h('svg', { width: 11, height: 11, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
+        h('path', {
+          d: 'M1.5 2h9L7 6.1v3.1L5 10V6.1L1.5 2z',
+          stroke: 'currentColor',
+          strokeWidth: 1.15,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }));
+    }
+
     function tableHeadButton(column, sort, pinned, state, t, handlers) {
       const id = column.id;
       const active = sort.key === id;
       const arrow = active ? (sort.dir === 1 ? '▲' : '▼') : '';
+      const filterValue = state.filterValue || '';
+      const filterActive = !!state.filterActive;
+      const filterOpen = !!state.filterOpen;
       const classes = [C + '-th'];
       if (pinned) classes.push(C + '-th-pin');
       if (state.pinEdge) classes.push(C + '-pin-edge');
@@ -143,7 +161,25 @@ export default {
           onClick: () => handlers.toggleSort(id),
         }, h('span', { className: C + '-th-label' }, column.label),
         arrow ? h('span', { className: C + '-sort' }, arrow) : null),
-        h('div', { className: C + '-th-tools' },
+        h('div', {
+          className: C + '-th-tools' + (filterActive ? ' ' + C + '-th-tools-active' : ''),
+        },
+          h('button', {
+            type: 'button',
+            className: C + '-th-filter-btn',
+            'data-col-filter-toggle': id,
+            'data-active': filterActive ? 'true' : 'false',
+            'aria-label': t('tableFilterColumn') + ': ' + column.label,
+            'aria-haspopup': 'dialog',
+            'aria-expanded': filterOpen ? 'true' : 'false',
+            title: filterActive
+              ? t('tableFilterColumn') + ': ' + column.label + ' — ' + filterValue.trim()
+              : t('tableFilterColumn') + ': ' + column.label,
+            onClick: (event) => {
+              if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+              handlers.toggleFilter(id);
+            },
+          }, tableFilterGlyph()),
           h('button', {
             type: 'button',
             className: C + '-th-pin-btn',
@@ -178,7 +214,57 @@ export default {
             handlers.resizeReset(id);
           },
           onKeyDown: (event) => handlers.resizeKey(event, id),
-        })));
+        })),
+        filterOpen ? h('div', {
+          className: C + '-filter-pop' + (state.filterEnd ? ' ' + C + '-filter-pop-end' : ''),
+          role: 'dialog',
+          'aria-label': t('tableFilterColumn') + ': ' + column.label,
+          'data-col-filter-popover': id,
+          onKeyDown: (event) => {
+            if (!event || event.key !== 'Escape') return;
+            if (typeof event.stopPropagation === 'function') event.stopPropagation();
+            handlers.closeFilter();
+          },
+        }, [
+          h('input', {
+            key: 'input',
+            ref: handlers.filterInputRef,
+            type: 'text',
+            className: C + '-filter-pop-input',
+            value: filterValue,
+            placeholder: t('tableFilterColumn'),
+            'aria-label': t('tableFilterColumn') + ': ' + column.label,
+            title: t('tableFilterColumn') + ': ' + column.label,
+            'data-col-filter': id,
+            'data-col-filter-label': column.label,
+            spellCheck: false,
+            autoComplete: 'off',
+            onChange: (event) => handlers.setFilter(
+              id,
+              event && event.target ? String(event.target.value) : '',
+            ),
+            onKeyDown: (event) => {
+              if (!event || event.key !== 'Enter') return;
+              if (typeof event.preventDefault === 'function') event.preventDefault();
+              handlers.closeFilter();
+            },
+          }),
+          filterValue ? h('button', {
+            key: 'clear',
+            type: 'button',
+            className: C + '-filter-pop-clear',
+            'data-col-filter-clear': 'true',
+            title: t('tableClearFilter'),
+            'aria-label': t('tableClearFilter'),
+            onMouseDown: (event) => {
+              if (event && typeof event.preventDefault === 'function') event.preventDefault();
+            },
+            onClick: (event) => {
+              if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+              handlers.clearFilter(id);
+            },
+          }, '×') : null,
+        ]) : null);
     }
 
     function highlightJson(pretty) {
@@ -236,8 +322,111 @@ export default {
       return true;
     }
 
+    const TABLE_LAYOUT_KEY = 'table-view:layouts:v1';
+
+    function tableLayoutStoreKey() {
+      return typeof core.getPluginStorageKey === 'function'
+        ? core.getPluginStorageKey(TABLE_LAYOUT_KEY)
+        : 'json-tree-kit:' + TABLE_LAYOUT_KEY;
+    }
+
+    function readTableLayoutStore() {
+      if (typeof window === 'undefined') return null;
+      let raw;
+      try {
+        if (!window.localStorage) return null;
+        raw = window.localStorage.getItem(tableLayoutStoreKey());
+      } catch (error) {
+        return null;
+      }
+      if (!raw) return { version: 1, tables: {} };
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.version !== 1 || !parsed.tables
+          || typeof parsed.tables !== 'object' || Array.isArray(parsed.tables)) {
+          return { version: 1, tables: {} };
+        }
+        return { version: 1, tables: parsed.tables };
+      } catch (error) {
+        return { version: 1, tables: {} };
+      }
+    }
+
+    function writeTableLayoutStore(tables) {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return false;
+        const key = tableLayoutStoreKey();
+        if (!tables || Object.keys(tables).length === 0) {
+          window.localStorage.removeItem(key);
+        } else {
+          window.localStorage.setItem(key, JSON.stringify({ version: 1, tables }));
+        }
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function tableLayoutId(tree, node) {
+      const storage = typeof core.getStorageKey === 'function' ? String(core.getStorageKey() || '') : '';
+      return (storage || 'untitled') + '#' + nodePath(tree, node);
+    }
+
+    function loadTableLayout(id, columns) {
+      const store = readTableLayoutStore();
+      if (!store || !Object.prototype.hasOwnProperty.call(store.tables, id)) return null;
+      return normalizeTableLayout(store.tables[id], columns);
+    }
+
+    function saveTableLayout(id, layout, columns) {
+      const store = readTableLayoutStore();
+      if (!store) return false;
+      const normalized = normalizeTableLayout(layout, columns);
+      if (!normalized) return false;
+      return writeTableLayoutStore(Object.assign({}, store.tables, { [id]: normalized }));
+    }
+
+    function removeTableLayout(id) {
+      const store = readTableLayoutStore();
+      if (!store) return false;
+      if (!Object.prototype.hasOwnProperty.call(store.tables, id)) return true;
+      const tables = Object.assign({}, store.tables);
+      delete tables[id];
+      return writeTableLayoutStore(tables);
+    }
+
+    function tryTableDownload(fileName, text, mime) {
+      try {
+        if (typeof document === 'undefined' || typeof Blob === 'undefined'
+          || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return false;
+        const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        if (typeof URL.revokeObjectURL === 'function') setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function tableFileBase() {
+      let source = typeof core.getStorageKey === 'function' ? String(core.getStorageKey() || '') : '';
+      if (typeof core.storagePrefix === 'string' && core.storagePrefix
+        && source.indexOf(core.storagePrefix) === 0) {
+        source = source.slice(core.storagePrefix.length);
+      }
+      const clean = source.split(/[\\/]/).pop() || '';
+      const base = clean.replace(/\.(json|jsonc|json5|jsonl|ndjson)$/i, '');
+      return base || 'document';
+    }
+
     function TableView(props) {
-      const { tree, node, t, onBack, onReveal, onOpenChild, nested, filterMatches } = props;
+      const { tree, node, t, onBack, onReveal, onOpenChild, nested, filterMatches, active } = props;
       const info = useMemo(() => buildTableModel(tree, node), [tree, node]);
       const columnIds = useMemo(() => info.columns.map((column) => column.id), [info]);
       const columnById = useMemo(() => {
@@ -245,24 +434,36 @@ export default {
         for (let i = 0; i < info.columns.length; i++) map.set(info.columns[i].id, info.columns[i]);
         return map;
       }, [info]);
+      const [layoutId] = useState(() => tableLayoutId(tree, node));
+      const [initialLayout] = useState(() => loadTableLayout(layoutId, info.columns));
       const [sort, setSort] = useState({ key: null, dir: 1 });
       const [limit, setLimit] = useState(200);
+      const [columnFilters, setColumnFilters] = useState(() => ({}));
+      const [filterOpenId, setFilterOpenId] = useState(null);
+      const [exportFormat, setExportFormat] = useState('csv');
+      const [exportStatus, setExportStatus] = useState(null);
+      const [persistLayout, setPersistLayout] = useState(() => !!initialLayout);
+      const [layoutError, setLayoutError] = useState(false);
       const [copiedRow, setCopiedRow] = useState(-1);
       const [detail, setDetail] = useState(null);
       const [copiedDetail, setCopiedDetail] = useState(false);
-      const [order, setOrder] = useState(() => columnIds);
-      const [pinned, setPinned] = useState(() => new Set());
+      const [order, setOrder] = useState(() => (initialLayout ? initialLayout.order : columnIds));
+      const [pinned, setPinned] = useState(() => new Set(initialLayout ? initialLayout.pinned : []));
       const [dragId, setDragId] = useState(null);
       const [dropHint, setDropHint] = useState(null);
       const [widths, setWidths] = useState(() => ({ index: 44, columns: {} }));
-      const [customWidths, setCustomWidths] = useState(() => ({}));
+      const [customWidths, setCustomWidths] = useState(() => (
+        initialLayout ? Object.assign({}, initialLayout.widths) : {}
+      ));
       const [resizingId, setResizingId] = useState(null);
       const headRefs = useRef(new Map());
+      const filterInputRef = useRef(null);
       const dragRef = useRef(null);
       const resizeRef = useRef(null);
       const tableWrapRef = useRef(null);
       const orderRef = useRef(columnIds);
       const pinnedRef = useRef(pinned);
+      const lastNodeIdRef = useRef(node.id);
       const effectiveOrder = useMemo(
         () => reconcileColumnOrder(info.columns, order),
         [info, order],
@@ -278,9 +479,28 @@ export default {
       orderRef.current = effectiveOrder;
       pinnedRef.current = pinned;
 
+      const closeFilterPopover = (restoreFocus) => {
+        const closingId = filterOpenId;
+        setFilterOpenId(null);
+        if (!restoreFocus || !closingId) return;
+        const th = headRefs.current.get(closingId);
+        const trigger = th && th.querySelector('[data-col-filter-toggle]');
+        if (trigger && typeof trigger.focus === 'function') trigger.focus();
+      };
+      const toggleFilterPopover = (id) => {
+        setFilterOpenId((previous) => (previous === id ? null : id));
+      };
+
       useEffect(() => {
+        if (lastNodeIdRef.current === node.id) return;
+        lastNodeIdRef.current = node.id;
         setSort({ key: null, dir: 1 });
         setLimit(200);
+        setColumnFilters({});
+        setFilterOpenId(null);
+        setExportStatus(null);
+        setPersistLayout(false);
+        setLayoutError(false);
         setCopiedRow(-1);
         setDetail(null);
         setOrder(columnIds);
@@ -291,7 +511,7 @@ export default {
         setResizingId(null);
         dragRef.current = null;
         resizeRef.current = null;
-      }, [node.id]);
+      }, [node.id, columnIds]);
 
       useEffect(() => {
         setOrder((previous) => {
@@ -306,7 +526,51 @@ export default {
           }
           return next.size === previous.size ? previous : next;
         });
+        setColumnFilters((previous) => {
+          let changed = false;
+          const next = {};
+          for (const id of Object.keys(previous)) {
+            if (columnById.has(id)) next[id] = previous[id];
+            else changed = true;
+          }
+          return changed ? next : previous;
+        });
+        setFilterOpenId((previous) => (previous && !columnById.has(previous) ? null : previous));
       }, [info, columnById]);
+
+      useEffect(() => {
+        if (!filterOpenId) return undefined;
+        const doc = (tableWrapRef.current && tableWrapRef.current.ownerDocument)
+          || (typeof document !== 'undefined' ? document : null);
+        if (!doc || typeof doc.addEventListener !== 'function') return undefined;
+        const wrap = tableWrapRef.current;
+        const onOutside = (event) => {
+          const target = event && event.target;
+          if (wrap && target && typeof target.closest === 'function') {
+            const popover = target.closest('[data-col-filter-popover]');
+            if (popover && wrap.contains(popover)) return;
+            const toggle = target.closest('[data-col-filter-toggle]');
+            if (toggle && wrap.contains(toggle)) return;
+          }
+          setFilterOpenId(null);
+        };
+        const onKeyDown = (event) => {
+          if (event && event.key === 'Escape') setFilterOpenId(null);
+        };
+        doc.addEventListener('mousedown', onOutside);
+        doc.addEventListener('click', onOutside);
+        doc.addEventListener('keydown', onKeyDown);
+        return () => {
+          doc.removeEventListener('mousedown', onOutside);
+          doc.removeEventListener('click', onOutside);
+          doc.removeEventListener('keydown', onKeyDown);
+        };
+      }, [filterOpenId]);
+      useEffect(() => {
+        if (!filterOpenId) return;
+        const input = filterInputRef.current;
+        if (input && typeof input.focus === 'function') input.focus();
+      }, [filterOpenId]);
 
       useEffect(() => {
         if (!detail) return undefined;
@@ -331,6 +595,7 @@ export default {
       }, [copiedDetail]);
 
       const toggleSort = (key) => {
+        setExportStatus(null);
         setSort((previous) => {
           if (previous.key !== key) return { key, dir: 1 };
           if (previous.dir === 1) return { key, dir: -1 };
@@ -430,11 +695,107 @@ export default {
         () => (filteredRowIds ? info.rows.filter((row) => filteredRowIds.has(row.id)) : info.rows),
         [filteredRowIds, info],
       );
+      const columnFilteredRows = useMemo(
+        () => filterTableRows(rowSource, columnFilters),
+        [rowSource, columnFilters],
+      );
       const sortedRows = useMemo(
-        () => sortTableRows(rowSource, sort.key, sort.dir),
-        [rowSource, sort],
+        () => sortTableRows(columnFilteredRows, sort.key, sort.dir),
+        [columnFilteredRows, sort],
       );
       const visible = sortedRows.slice(0, limit);
+      const hasColumnFilters = useMemo(
+        () => Object.keys(columnFilters).some((id) => (
+          typeof columnFilters[id] === 'string' && columnFilters[id].trim().length > 0
+        )),
+        [columnFilters],
+      );
+
+      const setColumnFilter = (id, value) => {
+        setExportStatus(null);
+        setColumnFilters((previous) => {
+          if (!value) {
+            if (!Object.prototype.hasOwnProperty.call(previous, id)) return previous;
+            const next = Object.assign({}, previous);
+            delete next[id];
+            return next;
+          }
+          if (previous[id] === value) return previous;
+          return Object.assign({}, previous, { [id]: value });
+        });
+      };
+      const clearColumnFilters = () => {
+        setColumnFilters({});
+        setFilterOpenId(null);
+        setExportStatus(null);
+      };
+      const toggleLayoutPersistence = (event) => {
+        const next = !!(event && event.target && event.target.checked);
+        if (next) {
+          const saved = saveTableLayout(layoutId, {
+            order: effectiveOrder,
+            pinned: Array.from(pinned),
+            widths: customWidths,
+          }, info.columns);
+          if (!saved) {
+            setLayoutError(true);
+            return;
+          }
+          setLayoutError(false);
+          setPersistLayout(true);
+          return;
+        }
+        removeTableLayout(layoutId);
+        setLayoutError(false);
+        setPersistLayout(false);
+      };
+      const exportTable = (mode) => {
+        let text;
+        try {
+          text = serializeTableRows(sortedRows, displayColumns, exportFormat);
+        } catch (serializeError) {
+          setExportStatus({ ok: false, key: 'tableExportFailed' });
+          return;
+        }
+        if (mode === 'copy') {
+          const ok = core.copy(text);
+          setExportStatus({ ok, key: ok ? 'copied' : 'tableExportFailed' });
+          return;
+        }
+        const extension = exportFormat === 'tsv' ? 'tsv' : 'csv';
+        const mime = extension === 'tsv' ? 'text/tab-separated-values' : 'text/csv';
+        const downloaded = tryTableDownload(tableFileBase() + '.' + extension, text, mime);
+        if (downloaded) {
+          setExportStatus({ ok: true, key: 'tableExportDownloaded' });
+          return;
+        }
+        const copied = core.copy(text);
+        setExportStatus({ ok: copied, key: copied ? 'tableExportFallback' : 'tableExportFailed' });
+      };
+
+      useEffect(() => {
+        if (!active) return undefined;
+        return registerViewData(tree, 'table', () => ({
+          nodeId: node.id,
+          path: nodePath(tree, node),
+          columns: displayColumns.map((column) => ({ id: column.id, label: column.label })),
+          rows: sortedRows.map((row) => row.value),
+          tableRows: sortedRows,
+          sort: sort.key ? { key: sort.key, dir: sort.dir } : null,
+          filtered: !!filteredRowIds || hasColumnFilters,
+          columnFiltered: hasColumnFilters,
+        }));
+      }, [tree, node, active, sortedRows, displayColumns, sort, filteredRowIds, hasColumnFilters]);
+
+      useEffect(() => {
+        if (!persistLayout || resizingId || dragId) return;
+        const saved = saveTableLayout(layoutId, {
+          order: effectiveOrder,
+          pinned: Array.from(pinned),
+          widths: customWidths,
+        }, info.columns);
+        setLayoutError(!saved);
+      }, [persistLayout, layoutId, effectiveOrder, pinned, customWidths, resizingId, dragId, info]);
 
       useEffect(() => {
         if (!resizingId) return undefined;
@@ -595,6 +956,15 @@ export default {
         resizeStart: resizeColumnStart,
         resizeReset: resizeColumnReset,
         resizeKey: resizeColumnByKey,
+        filterInputRef,
+        setFilter: setColumnFilter,
+        clearFilter: (id) => {
+          setColumnFilter(id, '');
+          const input = filterInputRef.current;
+          if (input && typeof input.focus === 'function') input.focus();
+        },
+        toggleFilter: toggleFilterPopover,
+        closeFilter: () => closeFilterPopover(true),
       };
       const head = h('div', { className: C + '-table-head' },
         h('button', {
@@ -605,6 +975,67 @@ export default {
         h('span', { className: C + '-table-path', title: path }, path),
         h('span', { className: C + '-table-meta' },
           info.rows.length + ' ' + t('tableRows') + ' · ' + info.columns.length + ' ' + t('tableCols')));
+      const controls = h('div', { className: C + '-table-controls', 'data-table-controls': 'true' },
+        h('label', { className: C + '-table-persist', title: t('tablePersistHint') },
+          h('input', {
+            type: 'checkbox',
+            checked: persistLayout,
+            'data-table-persist-layout': 'true',
+            'aria-label': t('tablePersistLayout'),
+            onChange: toggleLayoutPersistence,
+          }),
+          h('span', null, t('tablePersistLayout'))),
+        h('div', { className: C + '-table-export', 'data-table-export': 'true' },
+          h('select', {
+            className: C + '-table-export-select',
+            value: exportFormat,
+            'data-table-export-format': 'true',
+            'aria-label': t('tableExportFormat'),
+            title: t('tableExportFormat'),
+            onChange: (event) => {
+              setExportFormat(event && event.target && event.target.value === 'tsv' ? 'tsv' : 'csv');
+              setExportStatus(null);
+            },
+          }, [
+            h('option', { key: 'csv', value: 'csv' }, 'CSV'),
+            h('option', { key: 'tsv', value: 'tsv' }, 'TSV'),
+          ]),
+          h('button', {
+            type: 'button',
+            className: C + '-btn',
+            'data-table-export-copy': 'true',
+            title: t('tableExportCopy') + ' ' + exportFormat.toUpperCase(),
+            onClick: () => exportTable('copy'),
+          }, t('tableExportCopy') + ' ' + exportFormat.toUpperCase()),
+          h('button', {
+            type: 'button',
+            className: C + '-btn',
+            'data-table-export-download': 'true',
+            title: t('tableExportDownload') + ' ' + exportFormat.toUpperCase(),
+            onClick: () => exportTable('download'),
+          }, t('tableExportDownload') + ' ' + exportFormat.toUpperCase())),
+        hasColumnFilters ? h('button', {
+          type: 'button',
+          className: C + '-btn ' + C + '-table-clear-filters',
+          'data-table-clear-filters': 'true',
+          onClick: clearColumnFilters,
+        }, t('tableClearFilters')) : null,
+        exportStatus
+          ? h('span', {
+            className: C + '-table-export-status',
+            'data-error': exportStatus.ok ? 'false' : 'true',
+            'data-table-export-status': 'true',
+            role: exportStatus.ok ? 'status' : 'alert',
+          }, t(exportStatus.key))
+          : null,
+        layoutError
+          ? h('span', {
+            className: C + '-table-export-status',
+            'data-error': 'true',
+            'data-layout-error': 'true',
+            role: 'alert',
+          }, t('tableStorageError'))
+          : null);
       const headRow = h('tr', null, [
         h('th', {
           key: '#',
@@ -631,7 +1062,7 @@ export default {
           },
           onKeyDown: (event) => handlers.resizeKey(event, '#'),
         })),
-        ...displayColumns.map((column) => tableHeadButton(
+        ...displayColumns.map((column, index) => tableHeadButton(
           column,
           sort,
           pinned.has(column.id),
@@ -643,6 +1074,11 @@ export default {
               ? (dropHint.before ? 'before' : 'after') : null,
             resizing: resizingId === column.id,
             width: customWidths[column.id] == null ? null : customWidths[column.id],
+            filterValue: columnFilters[column.id] || '',
+            filterActive: typeof columnFilters[column.id] === 'string'
+              && columnFilters[column.id].trim().length > 0,
+            filterOpen: filterOpenId === column.id,
+            filterEnd: index === displayColumns.length - 1,
           },
           t,
           handlers,
@@ -729,7 +1165,7 @@ export default {
           }, tableCellText(cell)));
         }),
       ]));
-      if (!bodyRows.length && filteredRowIds) {
+      if (!bodyRows.length && (filteredRowIds || hasColumnFilters)) {
         bodyRows.push(h('tr', { key: '__no_match', className: C + '-tr ' + C + '-table-nomatch' },
           h('td', { className: C + '-td', colSpan: displayColumns.length + 1, 'data-table-no-match': 'true' },
             t('noMatch'))));
@@ -738,8 +1174,12 @@ export default {
         h('table', { className: C + '-table' },
           h('thead', null, headRow),
           h('tbody', null, bodyRows)));
+      const rowCounts = [visible.length];
+      if (columnFilteredRows.length !== rowSource.length) rowCounts.push(columnFilteredRows.length);
+      if (filteredRowIds) rowCounts.push(rowSource.length);
+      rowCounts.push(info.rows.length);
       const foot = h('div', { className: C + '-table-foot' },
-        h('span', null, visible.length + ' / ' + (filteredRowIds ? rowSource.length + ' / ' : '') + info.rows.length + ' ' + t('tableRows')),
+        h('span', null, rowCounts.join(' / ') + ' ' + t('tableRows')),
         info.truncated
           ? h('span', { className: C + '-table-truncated', title: t('tableColumnsTruncated') }, t('tableColumnsTruncated'))
           : null,
@@ -798,7 +1238,7 @@ export default {
             }, '×'))),
         h('pre', { className: C + '-detail-json' }, highlightJson(detailPretty)))) : null;
       return h('div', { className: C + '-table-panel', 'data-table': 'true' },
-        head, table, foot, detailView);
+        head, controls, table, foot, detailView);
     }
 
     function pluginTableCandidate(core) {
@@ -861,6 +1301,7 @@ export default {
           node,
           t,
           filterMatches,
+          active,
           nested: index > 0,
           onBack: () => {
             if (index === 0) onExit();
@@ -888,6 +1329,16 @@ export default {
 .${C}-table-head{flex:none;display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);min-width:0}
 .${C}-table-path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-label-secondary);font-size:11px}
 .${C}-table-meta{flex:none;color:var(--jt-label-tertiary);font-size:10.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.${C}-table-controls{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 10px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);color:var(--jt-label-secondary);font-size:11px;min-width:0}
+.${C}-table-controls .${C}-btn{height:22px;padding:0 8px;font-size:11px}
+.${C}-table-controls .${C}-btn:disabled{opacity:.45;cursor:default}
+.${C}-table-controls .${C}-table-clear-filters{flex:none}
+.${C}-table-persist{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer;user-select:none}
+.${C}-table-persist input{margin:0;accent-color:var(--jt-brand-primary)}
+.${C}-table-export{display:inline-flex;align-items:center;gap:4px}
+.${C}-table-export-select{height:22px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:inherit;font:inherit;font-size:11px;padding:0 4px}
+.${C}-table-export-status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.${C}-table-export-status[data-error="true"]{color:var(--jt-state-error-primary)}
 .${C}-table-wrap{flex:1 1 auto;min-height:0;overflow:auto}
 .${C}-table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:12px}
 .${C}-th{position:sticky;top:0;z-index:2;background:var(--jt-bg-layer-1);border-bottom:1px solid var(--jt-border-l1);padding:0;white-space:nowrap}
@@ -899,7 +1350,13 @@ export default {
 .${C}-th-btn:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
 .${C}-sort{color:var(--jt-brand-primary);font-size:9px}
 .${C}-th-tools{flex:none;display:flex;align-items:center;padding-right:4px;opacity:.55}
+.${C}-th-tools-active{opacity:1}
 .${C}-th:hover .${C}-th-tools,.${C}-th:focus-within .${C}-th-tools{opacity:1}
+.${C}-th-filter-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:20px;height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;line-height:1;cursor:pointer}
+.${C}-th-filter-btn:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C}-th-filter-btn:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-th-filter-btn[data-active="true"]{color:var(--jt-brand-primary)}
+.${C}-th-filter-btn[data-active="true"]::after{content:'';position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:var(--jt-brand-primary)}
 .${C}-th-pin-btn,.${C}-th-grip{display:inline-flex;align-items:center;justify-content:center;width:20px;height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:10px;line-height:1;cursor:pointer}
 .${C}-th-pin-btn:hover,.${C}-th-grip:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
 .${C}-th-pin-btn:focus-visible,.${C}-th-grip:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
@@ -910,6 +1367,14 @@ export default {
 .${C}-th-resize::after{content:'';position:absolute;top:5px;bottom:5px;left:3px;width:1px;background:transparent;transition:background-color .12s ease}
 .${C}-th:hover .${C}-th-resize::after,.${C}-th-resize:hover::after,.${C}-th-resizing .${C}-th-resize::after{background:var(--jt-brand-primary)}
 .${C}-th-resizing{cursor:col-resize;user-select:none}
+.${C}-filter-pop{position:absolute;top:calc(100% + 2px);left:0;z-index:8;display:flex;align-items:center;gap:4px;box-sizing:border-box;width:max-content;min-width:170px;max-width:260px;padding:6px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);box-shadow:0 4px 14px rgba(0,0,0,.16);white-space:nowrap}
+.${C}-filter-pop-end{left:auto;right:0}
+.${C}-filter-pop-input{box-sizing:border-box;flex:1 1 auto;width:160px;min-width:110px;height:24px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;padding:2px 6px}
+.${C}-filter-pop-input::placeholder{color:var(--jt-label-tertiary);opacity:.8}
+.${C}-filter-pop-input:focus{outline:2px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-filter-pop-clear{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:14px;line-height:1;cursor:pointer}
+.${C}-filter-pop-clear:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C}-filter-pop-clear:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
 .${C}-table-nomatch .${C}-td{text-align:center;color:var(--jt-label-tertiary);padding:18px 10px}
 .${C}-th-dragging{opacity:.45}
 .${C}-th-drop-before::before,.${C}-th-drop-after::before{content:'';position:absolute;top:2px;bottom:2px;width:2px;z-index:5;background:var(--jt-brand-primary);pointer-events:none}
@@ -950,10 +1415,12 @@ export default {
 
       const stopMode = core.viewModes.add({
         id: 'table',
+        order: 20,
         label: (context) => context.t('viewTable'),
         title: (context) => context.t('viewTable'),
         icon: () => tableGlyph(),
         available: () => !!pluginTableCandidate(core),
+        unavailableReason: (context) => context.t('tableUnavailable'),
         enter: () => {
           const candidate = pluginTableCandidate(core);
           if (!candidate) return;

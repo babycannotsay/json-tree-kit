@@ -130,8 +130,11 @@ export default {
 
     core.modes.add({
       id: 'source',
+      order: 30,
       label: () => core.translate('viewSource'),
       title: () => core.translate('viewSource'),
+      icon: () => h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+        h('path', { d: 'M5.5 3.5 1.8 8l3.7 4.5M10.5 3.5 14.2 8l-3.7 4.5M9.2 2.8 6.8 13.2', stroke: 'currentColor', strokeWidth: 1.35, strokeLinecap: 'round', strokeLinejoin: 'round' })),
       available: () => true,
       render: (context) => h(SourceEditor, { key: context && context.text ? 'src' : 'empty', context }),
     });

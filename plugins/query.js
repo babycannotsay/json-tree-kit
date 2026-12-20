@@ -1,16 +1,27 @@
 /* query — bundled plugin: JSONPath-style structured query over the open document. */
 import { evaluateJsonPath, parseQueryAst } from '../src/client/query-model.js';
+import { buildQueryTable } from '../src/models/query-table-model.js';
 import { createCompactJsonTree } from '../src/client/compact-json-tree.js';
+import { ResultPanel } from '../src/client/result-kit.js';
 
 const MESSAGES = {
   en: {
     qryLabel: 'Query',
     qryPlaceholder: 'JSONPath, e.g. $.items[?(@.price > 10)].name',
     qryTitle: 'JSONPath query',
+    qryEmpty: 'Enter a JSONPath query in the toolbar to see results here.',
     qryMatches: 'matches',
     qryNoMatch: 'No matches',
     qryError: 'Query error',
     qryTruncated: 'Only the first matches are shown',
+    qryViewLabel: 'Result display',
+    qryViewTree: 'Tree',
+    qryViewTable: 'Table',
+    qryTablePath: 'Path',
+    qryTableValue: 'value',
+    qryTableRows: 'rows',
+    qryTableRowsTruncated: 'Only the first rows are shown',
+    qryTableColsTruncated: 'Only the first columns are shown',
     qryClear: 'Clear query',
     qryCopyPath: 'Copy JSONPath',
     qryGenerate: 'Generate JSONPath',
@@ -41,10 +52,19 @@ const MESSAGES = {
     qryLabel: '查询',
     qryPlaceholder: 'JSONPath，例如 $.items[?(@.price > 10)].name',
     qryTitle: 'JSONPath 查询',
+    qryEmpty: '在顶部输入 JSONPath 查询后，在这里查看结果。',
     qryMatches: '个匹配',
     qryNoMatch: '无匹配结果',
     qryError: '查询错误',
     qryTruncated: '仅显示前部分匹配',
+    qryViewLabel: '结果展示方式',
+    qryViewTree: '树',
+    qryViewTable: '表格',
+    qryTablePath: '路径',
+    qryTableValue: '值',
+    qryTableRows: '行',
+    qryTableRowsTruncated: '仅显示前部分行',
+    qryTableColsTruncated: '仅显示前部分列',
     qryClear: '清除查询',
     qryCopyPath: '复制 JSONPath',
     qryGenerate: '生成JSONPath',
@@ -191,7 +211,8 @@ export default {
 .${C}-queryhelpexamples{display:flex;flex-wrap:wrap;gap:3px 4px;min-width:0}
 .${C}-queryhelpcode{padding:0 3px;border-radius:3px;background:var(--jt-bg-layer-2);color:var(--jt-brand-primary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;white-space:pre}
 .${C}-queryhelpnote{margin-top:6px;padding-top:6px;border-top:1px solid var(--jt-border-l1);color:var(--jt-label-secondary);font-size:10.5px}
-.${C}-querytree{margin-top:2px;padding:4px 0;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);overflow:hidden}
+.${C}-querybody{padding:4px 6px 6px}
+.${C}-querytree{margin-top:0;padding:4px 0;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);overflow:hidden}
 .${C}-querygen{position:relative;display:inline-flex;flex:none}
 .${C}-querygenbody{position:absolute;bottom:calc(100% + 6px);right:0;z-index:40;width:min(340px,calc(100vw - 24px));padding:9px 10px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;line-height:1.45;text-align:left;white-space:normal}
 .${C}-querygentitle{font-size:11.5px;font-weight:600;margin-bottom:6px}
@@ -211,11 +232,27 @@ export default {
 .${C}-querygenbtn[data-primary="true"]{border-color:var(--jt-brand-primary);background:var(--jt-interactive-bg-active)}
 .${C}-querygenbtn:disabled{opacity:.45;cursor:default}
 .${C}-querygenbtn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
-.${C}-querypanel{flex:none;max-height:220px;overflow:auto;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);padding:4px 6px;font-size:11px}
-.${C}-queryhead{position:sticky;top:-4px;display:flex;align-items:center;gap:6px;padding:3px 6px;margin:0 -2px 2px;background:var(--jt-bg-layer-1);color:var(--jt-label-secondary);font-size:10.5px}
 .${C}-queryjson{margin:0;padding:6px 8px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-primary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
-.${C}-querymsg{padding:4px 6px;color:var(--jt-label-secondary)}
+.${C}-querymsg{padding:6px 6px 4px;color:var(--jt-label-secondary)}
 .${C}-querymsg[data-error="true"]{color:var(--jt-state-error-primary)}
+.${C}-queryviews{flex:none;margin-left:auto;display:inline-flex;align-items:stretch;border:1px solid var(--jt-border-l1);border-radius:5px;overflow:hidden;background:var(--jt-bg-base)}
+.${C}-queryview{height:20px;padding:0 8px;border:0;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:10.5px;line-height:20px;cursor:pointer;white-space:nowrap}
+.${C}-queryview+.${C}-queryview{border-left:1px solid var(--jt-border-l1)}
+.${C}-queryview:hover{color:var(--jt-label-primary)}
+.${C}-queryview[aria-pressed="true"]{background:var(--jt-interactive-bg-active);color:var(--jt-label-primary)}
+.${C}-queryview:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:-2px}
+.${C}-querytablewrap{width:max-content;min-width:100%;box-sizing:border-box;overflow:visible;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base)}
+.${C}-querytable{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:10.5px;line-height:1.5}
+.${C}-querytable th{position:sticky;top:0;z-index:2;padding:4px 8px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);color:var(--jt-label-secondary);font-weight:600;text-align:left;white-space:nowrap}
+.${C}-querytable td{max-width:280px;padding:3px 8px;border-bottom:1px solid var(--jt-border-l1);color:var(--jt-label-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+.${C}-querytable tbody tr:last-child td{border-bottom:0}
+.${C}-querytable tbody tr:hover td{background:var(--jt-bg-layer-2)}
+.${C}-querytable td[data-missing="true"]{color:var(--jt-state-idle-primary)}
+.${C}-querytable td[data-kind="number"]{font-variant-numeric:tabular-nums}
+.${C}-querytable-path{display:inline-block;max-width:240px;padding:0;border:0;background:transparent;color:var(--jt-brand-primary);font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:left;vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.${C}-querytable-path:hover{text-decoration:underline}
+.${C}-querytable-path:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C}-querytablenote{padding:3px 8px 1px;color:var(--jt-label-secondary);font-size:10.5px}
 `);
 
     let envKey = null;
@@ -229,10 +266,18 @@ export default {
     const store = {
       getQuery: () => state.query,
       setQuery(value) {
-        if (state.query === value) return;
-        state.query = value;
-        emit();
-        core.patchState({ query: value });
+        const next = String(value == null ? '' : value);
+        if (state.query !== next) {
+          state.query = next;
+          emit();
+          core.patchState({ query: next });
+        }
+        if (next.trim()) store.open();
+      },
+      open() {
+        if (core.results && typeof core.results.activate === 'function') {
+          core.results.activate('query');
+        }
       },
       subscribe(listener) {
         listeners.add(listener);
@@ -368,6 +413,78 @@ export default {
       });
     }
 
+    function queryTableCellText(value) {
+      if (value === null) return 'null';
+      if (typeof value === 'string') return JSON.stringify(value);
+      if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+      try {
+        const compact = JSON.stringify(value);
+        return compact == null ? String(value) : compact;
+      } catch (error) {
+        return String(value);
+      }
+    }
+
+    function queryTableCellTitle(value) {
+      if (value === null) return 'null';
+      if (typeof value === 'string') return value;
+      if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+      try {
+        const pretty = JSON.stringify(value, null, 2);
+        return pretty == null ? String(value) : pretty;
+      } catch (error) {
+        return '';
+      }
+    }
+
+    function queryTableCellKind(value) {
+      if (value === null) return 'null';
+      if (Array.isArray(value)) return 'array';
+      return typeof value;
+    }
+
+    function QueryResultTable({ table }) {
+      const head = h('thead', null,
+        h('tr', null,
+          h('th', { scope: 'col', 'data-query-table-path': 'true' }, core.translate('qryTablePath')),
+          table.columns.map((column) => h('th', {
+            key: column.id,
+            scope: 'col',
+            title: column.label,
+            'data-query-table-column': column.label,
+          }, column.synthetic ? core.translate('qryTableValue') : column.label))));
+      const body = h('tbody', null, table.rows.map((row) => h('tr', {
+        key: row.index,
+        'data-query-table-row': String(row.index),
+      },
+        h('td', null, h('button', {
+          type: 'button',
+          className: C + '-querytable-path',
+          title: row.path || '$',
+          'data-query-path': row.path || '$',
+          onClick: () => core.selectPath(row.path || '$'),
+        }, row.path || '$')),
+        table.columns.map((column) => {
+          if (!row.cells.has(column.id)) {
+            return h('td', { key: column.id, 'data-missing': 'true' }, '—');
+          }
+          const value = row.cells.get(column.id);
+          return h('td', {
+            key: column.id,
+            title: queryTableCellTitle(value),
+            'data-kind': queryTableCellKind(value),
+          }, queryTableCellText(value));
+        }))));
+      const notes = [];
+      if (table.truncatedRows) notes.push(core.translate('qryTableRowsTruncated'));
+      if (table.truncatedColumns) notes.push(core.translate('qryTableColsTruncated'));
+      return h('div', { className: C + '-querytableresult', 'data-json-tree-query-table': 'true' },
+        h('div', { className: C + '-querytablewrap' }, h('table', { className: C + '-querytable' }, head, body)),
+        notes.length
+          ? h('div', { className: C + '-querytablenote', 'data-query-table-truncated': 'true' }, notes.join(' · '))
+          : null);
+    }
+
     function QueryPanel({ context }) {
       const query = useQuery();
       const tree = context.tree;
@@ -381,23 +498,76 @@ export default {
         if (!result || !result.ok) return [];
         return result.matches.slice(0, DISPLAY_LIMIT).map((match) => ({ path: match.path, value: match.value }));
       }, [result]);
-      if (!result) return null;
+      const table = useMemo(() => {
+        if (!result || !result.ok) return null;
+        return buildQueryTable(resultValue);
+      }, [result, resultValue]);
+      const [view, setView] = useState('tree');
+      const title = core.translate('qryTitle');
+      if (!result) {
+        return h(ResultPanel, {
+          id: 'query',
+          title,
+          empty: true,
+          emptyText: core.translate('qryEmpty'),
+          panelAttrs: { 'data-json-tree-query': 'true', 'data-query-empty': 'true' },
+          bodyClassName: C + '-querybody',
+        });
+      }
       if (!result.ok) {
-        return h('div', { className: C + '-querypanel', 'data-json-tree-query': 'true' },
+        return h(ResultPanel, {
+          id: 'query',
+          title,
+          panelAttrs: { 'data-json-tree-query': 'true', 'data-query-error': 'true' },
+          bodyClassName: C + '-querybody',
+        },
           h('div', { className: C + '-querymsg', 'data-error': 'true', role: 'alert' },
             core.translate('qryError') + ': ' + result.error));
       }
       const matches = result.matches;
       const more = result.truncated || matches.length > DISPLAY_LIMIT;
+      const showTable = view === 'table' && !!table;
       const json = JSON.stringify(resultValue, null, 2);
-      return h('div', { className: C + '-querypanel', 'data-json-tree-query': 'true' },
-        h('div', { className: C + '-queryhead' },
-          h('span', null, core.translate('qryTitle')),
-          h('span', null, matches.length + ' ' + core.translate('qryMatches')),
-          more ? h('span', null, core.translate('qryTruncated')) : null),
+      const viewSwitch = table
+        ? h('span', { className: C + '-queryviews', role: 'group', 'aria-label': core.translate('qryViewLabel') },
+          h('button', {
+            type: 'button',
+            className: C + '-queryview',
+            'data-json-tree-query-view': 'tree',
+            'aria-pressed': showTable ? 'false' : 'true',
+            onClick: () => setView('tree'),
+          }, core.translate('qryViewTree')),
+          h('button', {
+            type: 'button',
+            className: C + '-queryview',
+            'data-json-tree-query-view': 'table',
+            'aria-pressed': showTable ? 'true' : 'false',
+            onClick: () => setView('table'),
+          }, core.translate('qryViewTable')))
+        : null;
+      const summary = [
+        h('span', { key: 'matches', 'data-query-match-count': 'true' }, matches.length + ' ' + core.translate('qryMatches')),
+        showTable
+          ? h('span', { key: 'rows', 'data-query-table-rows': 'true' }, table.rowCount + ' ' + core.translate('qryTableRows'))
+          : null,
+        more ? h('span', { key: 'more' }, core.translate('qryTruncated')) : null,
+      ];
+      return h(ResultPanel, {
+        id: 'query',
+        title,
+        summary,
+        actions: viewSwitch,
+        bodyClassName: C + '-querybody',
+        panelAttrs: {
+          'data-json-tree-query': 'true',
+          'data-query-view': showTable ? 'table' : 'tree',
+        },
+      },
         matches.length === 0
           ? h('div', { className: C + '-querymsg', 'data-error': 'false' }, core.translate('qryNoMatch'))
-          : h(QueryResultTree, { value: resultValue, json }));
+          : showTable
+            ? h(QueryResultTable, { table })
+            : h(QueryResultTree, { value: resultValue, json }));
     }
 
     function CopyJsonPathButton() {
@@ -566,6 +736,7 @@ export default {
                 disabled: !expression,
                 onClick: () => {
                   if (!expression) return;
+                  if (typeof core.setFindMode === 'function') core.setFindMode('query');
                   store.setQuery(expression);
                   setOpen(false);
                 },
@@ -575,10 +746,15 @@ export default {
 
     const stopToolbar = core.toolbar.add({
       id: 'query-box',
+      group: 'find',
+      order: 20,
+      collapsible: false,
       render: (context) => h(QueryBox, { key: context.storageKey || 'query', context }),
     });
-    const stopPanel = core.panels.add({
-      id: 'query-results',
+    const stopPanel = core.results.add({
+      id: 'query',
+      order: 20,
+      title: () => core.translate('qryTitle'),
       render: (context) => h(QueryPanel, { context }),
     });
     const stopFooter = core.footer.add({

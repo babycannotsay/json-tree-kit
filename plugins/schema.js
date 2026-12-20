@@ -322,6 +322,9 @@ export default {
 
     const stopToolbar = core.toolbar.add({
       id: 'schema-toggle',
+      group: 'more',
+      order: 20,
+      collapsible: true,
       render: () => h(SchemaButton),
     });
     const stopPanel = core.panels.add({

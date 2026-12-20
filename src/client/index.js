@@ -6,3 +6,6 @@ export { CSS } from './style.js';
 export {
   parseDocument, parseJsonl, buildTree, nodePath, findNodeByPath, computeRows, defaultExpanded,
 } from '../models/tree-model.js';
+export {
+  inferType, mergeTypes, generateTypeScript, generateJsonSchema,
+} from '../models/typegen-model.js';
