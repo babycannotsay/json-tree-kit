@@ -102,6 +102,8 @@ export const CSS = `
 .${C}-pastetext{flex:1 1 auto;min-height:220px;max-height:56vh;resize:vertical;padding:10px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:12px;line-height:1.5;outline:none;white-space:pre;overflow:auto}
 .${C}-pastetext:focus-visible{border-color:var(--jt-brand-primary)}
 .${C}-pasteerror{font-size:12px;color:var(--jt-state-error-primary);white-space:pre-wrap;word-break:break-word}
+.${C}-pasteformat{display:flex;align-items:center;gap:6px;margin-right:auto;font-size:12px;color:var(--jt-label-secondary)}
+.${C}-pasteformat>select{padding:4px 6px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:12px}
 .${C}-pasteactions{display:flex;align-items:center;justify-content:flex-end;gap:6px}
 .${C}-sidebar-pasted{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .${C}-sidebar-pasted>.${C}-root{flex:1 1 auto;min-height:0}

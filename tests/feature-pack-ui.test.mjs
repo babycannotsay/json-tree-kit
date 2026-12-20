@@ -487,6 +487,88 @@ test('paste tab lets JSON be viewed without opening a file first', async () => {
   }
 });
 
+test('paste dialog validates input with the selected format', async () => {
+  const { container } = mount({ original: 1 });
+  await screen.findByRole('tree');
+  fireEvent.click(container.querySelector('[data-sidebar-paste]'));
+  await waitFor(() => assert.ok(container.querySelector('[data-paste-modal]')));
+  let select = container.querySelector('[data-paste-format]');
+  assert.equal(select.value, 'json');
+  fireEvent.change(container.querySelector('[data-paste-input]'), { target: { value: '{X:1}' } });
+  fireEvent.click(container.querySelector('[data-paste-submit]'));
+  await waitFor(() => assert.ok(container.querySelector('[data-paste-error]')));
+  assert.equal(container.querySelector('[data-sidebar-pasted]'), null);
+
+  select = container.querySelector('[data-paste-format]');
+  fireEvent.change(select, { target: { value: 'json5' } });
+  fireEvent.click(container.querySelector('[data-paste-submit]'));
+  await waitFor(() => {
+    const pasted = container.querySelector('[data-sidebar-pasted]');
+    assert.ok(pasted);
+    assert.match(pasted.textContent, /X/);
+    assert.equal(container.querySelector('[data-paste-modal]'), null);
+  });
+  fireEvent.click(container.querySelector('[data-sidebar-paste-back]'));
+  await waitFor(() => assert.equal(container.querySelector('[data-sidebar-pasted]'), null));
+
+  fireEvent.click(container.querySelector('[data-sidebar-paste]'));
+  await waitFor(() => assert.ok(container.querySelector('[data-paste-modal]')));
+  select = container.querySelector('[data-paste-format]');
+  assert.equal(select.value, 'json');
+  fireEvent.change(select, { target: { value: 'jsonc' } });
+  fireEvent.change(container.querySelector('[data-paste-input]'), { target: { value: '{/* note */ X: 1,}' } });
+  fireEvent.click(container.querySelector('[data-paste-submit]'));
+  await waitFor(() => assert.match(container.querySelector('[data-sidebar-pasted]').textContent, /X/));
+  fireEvent.click(container.querySelector('[data-sidebar-paste-back]'));
+  await waitFor(() => assert.equal(container.querySelector('[data-sidebar-pasted]'), null));
+
+  fireEvent.click(container.querySelector('[data-sidebar-paste]'));
+  await waitFor(() => assert.ok(container.querySelector('[data-paste-modal]')));
+  fireEvent.change(container.querySelector('[data-paste-format]'), { target: { value: 'jsonl' } });
+  fireEvent.change(container.querySelector('[data-paste-input]'), { target: { value: '{"a":1}\n\n{"a":2}\n' } });
+  fireEvent.click(container.querySelector('[data-paste-submit]'));
+  await waitFor(() => {
+    const pasted = container.querySelector('[data-sidebar-pasted]');
+    assert.ok(pasted);
+    const labels = Array.from(pasted.querySelectorAll('.json-tree-kit-index')).map((el) => el.textContent);
+    assert.deepEqual(labels, ['0', '1']);
+  });
+});
+
+test('paste tab keeps the selected format when editing and restores JSON for new input', async () => {
+  const viewer = createViewer(createJsonTree);
+  disposeViewer = viewer.dispose;
+  const { container } = render(React.createElement(viewer.PasteTab, {}));
+  await waitFor(() => assert.ok(container.querySelector('[data-paste-tab-empty]')));
+  fireEvent.click(container.querySelector('[data-paste-tab-start]'));
+  await waitFor(() => assert.ok(container.querySelector('[data-paste-modal]')));
+  fireEvent.change(container.querySelector('[data-paste-format]'), { target: { value: 'json5' } });
+  fireEvent.change(container.querySelector('[data-paste-input]'), { target: { value: '{X:1}' } });
+  fireEvent.click(container.querySelector('[data-paste-submit]'));
+  await waitFor(() => assert.match(container.querySelector('[data-pasted-view]').textContent, /X/));
+
+  fireEvent.click(container.querySelector('[data-paste-tab-edit]'));
+  await waitFor(() => assert.ok(container.querySelector('[data-paste-modal]')));
+  assert.equal(container.querySelector('[data-paste-format]').value, 'json5');
+  fireEvent.change(container.querySelector('[data-paste-format]'), { target: { value: 'jsonl' } });
+  fireEvent.change(container.querySelector('[data-paste-input]'), { target: { value: '{"a":1}\n{"a":2}\n' } });
+  fireEvent.click(container.querySelector('[data-paste-submit]'));
+  await waitFor(() => {
+    const labels = Array.from(container.querySelectorAll('[data-pasted-view] .json-tree-kit-index')).map((el) => el.textContent);
+    assert.deepEqual(labels, ['0', '1']);
+  });
+
+  fireEvent.click(container.querySelector('[data-paste-tab-edit]'));
+  await waitFor(() => assert.ok(container.querySelector('[data-paste-modal]')));
+  assert.equal(container.querySelector('[data-paste-format]').value, 'jsonl');
+  fireEvent.click(container.querySelector('[data-paste-close]'));
+  await waitFor(() => assert.equal(container.querySelector('[data-paste-modal]'), null));
+  await waitFor(() => assert.ok(container.querySelector('[data-paste-tab-empty]')));
+  fireEvent.click(container.querySelector('[data-paste-tab-start]'));
+  await waitFor(() => assert.ok(container.querySelector('[data-paste-modal]')));
+  assert.equal(container.querySelector('[data-paste-format]').value, 'json');
+});
+
 test('schema plugin validates the current document and lists errors', async () => {
   const { container } = mount({ a: 'x' });
   await screen.findByRole('tree');

@@ -542,9 +542,19 @@ export function createJsonTree(options = {}) {
     }
   }
 
-  function createPastedEntry(text) {
+  const PASTE_FORMATS = ['json', 'jsonc', 'json5', 'jsonl'];
+
+  function pastePath(entry) {
+    const format = entry && PASTE_FORMATS.includes(entry.format) ? entry.format : 'json';
+    return 'pasted-' + entry.id + '.' + format;
+  }
+
+  function createPastedEntry(text, format) {
     if (typeof text !== 'string' || !text.trim()) return { ok: false, message: '' };
-    const checked = parseDocument(text, false);
+    const selected = PASTE_FORMATS.includes(format) ? format : 'json';
+    const checked = selected === 'jsonl'
+      ? parseJsonl(text, false)
+      : parseDocument(text, selected === 'jsonc' || selected === 'json5');
     if (!checked || !checked.ok) {
       return { ok: false, message: checked && checked.message ? checked.message : '' };
     }
@@ -553,6 +563,7 @@ export function createJsonTree(options = {}) {
       entry: {
         id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
         text,
+        format: selected,
       },
     };
   }
@@ -591,6 +602,19 @@ export function createJsonTree(options = {}) {
           }
         },
       }),
+      h('label', { className: C + '-pasteformat' },
+        h('span', null, t('pasteFormat')),
+        h('select', {
+          'data-paste-format': 'true',
+          'aria-label': t('pasteFormat'),
+          value: opts.format || 'json',
+          onChange: (event) => opts.onFormat(event && event.target ? String(event.target.value || 'json') : 'json'),
+        }, [
+          h('option', { key: 'json', value: 'json' }, 'JSON'),
+          h('option', { key: 'jsonc', value: 'jsonc' }, 'JSONC'),
+          h('option', { key: 'json5', value: 'json5' }, 'JSON5'),
+          h('option', { key: 'jsonl', value: 'jsonl' }, 'JSONL / NDJSON'),
+        ])),
       opts.error
         ? h('div', { className: C + '-pasteerror', 'data-paste-error': 'true' }, opts.error)
         : null,
@@ -679,6 +703,7 @@ export function createJsonTree(options = {}) {
     const [pasteOpen, setPasteOpen] = useState(false);
     const [pasteText, setPasteText] = useState('');
     const [pasteError, setPasteError] = useState('');
+    const [pasteFormat, setPasteFormat] = useState('json');
     const [pasted, setPasted] = useState(null);
     const [range, setRange] = useState({ start: 0, end: FALLBACK_ROWS });
     const [heightsTick, setHeightsTick] = useState(0);
@@ -1264,6 +1289,7 @@ export function createJsonTree(options = {}) {
         'aria-label': t('pasteJson'),
         'data-paste-json': 'true',
         onClick: () => {
+          setPasteFormat('json');
           setPasteError('');
           setPasteOpen(true);
         },
@@ -1285,7 +1311,7 @@ export function createJsonTree(options = {}) {
       : null);
 
     const submitPaste = () => {
-      const created = createPastedEntry(pasteText);
+      const created = createPastedEntry(pasteText, pasteFormat);
       if (!created.ok) {
         setPasteError(t('pasteInvalid') + (created.message ? '：' + created.message : ''));
         return;
@@ -1297,7 +1323,12 @@ export function createJsonTree(options = {}) {
     const pasteModal = renderPasteDialog(t, {
       open: pasteOpen,
       text: pasteText,
+      format: pasteFormat,
       error: pasteError,
+      onFormat: (value) => {
+        setPasteFormat(value);
+        setPasteError('');
+      },
       onClose: () => {
         setPasteOpen(false);
         setPasteError('');
@@ -1424,6 +1455,7 @@ export function createJsonTree(options = {}) {
             'data-paste-edit': 'true',
             onClick: () => {
               setPasteText(pasted.text);
+              setPasteFormat(pasted.format || 'json');
               setPasted(null);
               setPasteOpen(true);
             },
@@ -1431,7 +1463,7 @@ export function createJsonTree(options = {}) {
         h(JsonTreeBodyStandalone, {
           key: pasted.id,
           text: pasted.text,
-          path: 'pasted-' + pasted.id + '.json',
+          path: pastePath(pasted),
           t: rawT,
           hidePluginUi: props.hidePluginUi,
         }));
@@ -1541,6 +1573,7 @@ export function createJsonTree(options = {}) {
     setPasted(null);
     setPasteOpen(false);
     setPasteError('');
+    setPasteFormat('json');
     }, [modeKey]);
     const activeModeEntry = mode !== 'tree'
     ? pluginUi.modes.find((entry) => entry.id === mode
@@ -1582,6 +1615,7 @@ export function createJsonTree(options = {}) {
     const [pasteOpen, setPasteOpen] = useState(false);
     const [pasteText, setPasteText] = useState('');
     const [pasteError, setPasteError] = useState('');
+    const [pasteFormat, setPasteFormat] = useState('json');
     /* The host's props.content only refreshes when the sidebar itself
      reloads; after an in-place save we keep the saved text here, so a
      remounted source editor (after switching to tree and back) must be
@@ -1637,7 +1671,7 @@ export function createJsonTree(options = {}) {
     pluginLiveRef: liveRef,
     });
     const submitSidebarPaste = () => {
-      const created = createPastedEntry(pasteText);
+      const created = createPastedEntry(pasteText, pasteFormat);
       if (!created.ok) {
         setPasteError(t('pasteInvalid') + (created.message ? '：' + created.message : ''));
         return;
@@ -1649,7 +1683,12 @@ export function createJsonTree(options = {}) {
     const sidebarPasteModal = renderPasteDialog(t, {
       open: pasteOpen,
       text: pasteText,
+      format: pasteFormat,
       error: pasteError,
+      onFormat: (value) => {
+        setPasteFormat(value);
+        setPasteError('');
+      },
       onClose: () => {
         setPasteOpen(false);
         setPasteError('');
@@ -1666,7 +1705,7 @@ export function createJsonTree(options = {}) {
         h(JsonTreeBodyStandalone, {
           key: pasted.id,
           text: pasted.text,
-          path: 'pasted-' + pasted.id + '.json',
+          path: pastePath(pasted),
           t,
           hidePluginUi: true,
           hidePaste: true,
@@ -1696,6 +1735,7 @@ export function createJsonTree(options = {}) {
             'data-mode-action': 'true',
             onClick: () => {
               setPasteText(pasted.text);
+              setPasteFormat(pasted.format || 'json');
               setPasted(null);
               setPasteError('');
               setPasteOpen(true);
@@ -1744,6 +1784,7 @@ export function createJsonTree(options = {}) {
       'data-sidebar-paste': 'true',
       'data-mode-action': 'true',
       onClick: () => {
+        setPasteFormat('json');
         setPasteError('');
         setPasteOpen(true);
       },
@@ -1773,8 +1814,9 @@ export function createJsonTree(options = {}) {
     const [pasteOpen, setPasteOpen] = useState(false);
     const [pasteText, setPasteText] = useState('');
     const [pasteError, setPasteError] = useState('');
+    const [pasteFormat, setPasteFormat] = useState('json');
     const submit = () => {
-      const created = createPastedEntry(pasteText);
+      const created = createPastedEntry(pasteText, pasteFormat);
       if (!created.ok) {
         setPasteError(t('pasteInvalid') + (created.message ? '：' + created.message : ''));
         return;
@@ -1786,7 +1828,12 @@ export function createJsonTree(options = {}) {
     const modal = renderPasteDialog(t, {
       open: pasteOpen,
       text: pasteText,
+      format: pasteFormat,
       error: pasteError,
+      onFormat: (value) => {
+        setPasteFormat(value);
+        setPasteError('');
+      },
       onClose: () => {
         setPasteOpen(false);
         setPasteError('');
@@ -1811,6 +1858,7 @@ export function createJsonTree(options = {}) {
             'data-mode-action': 'true',
             onClick: () => {
               setPasteText(pasted.text);
+              setPasteFormat(pasted.format || 'json');
               setPasted(null);
               setPasteError('');
               setPasteOpen(true);
@@ -1832,6 +1880,7 @@ export function createJsonTree(options = {}) {
           'data-paste-tab-open': 'true',
           'data-mode-action': 'true',
           onClick: () => {
+            setPasteFormat('json');
             setPasteError('');
             setPasteOpen(true);
           },
@@ -1842,7 +1891,7 @@ export function createJsonTree(options = {}) {
           h(JsonTreeBodyStandalone, {
             key: pasted.id,
             text: pasted.text,
-            path: 'pasted-' + pasted.id + '.json',
+            path: pastePath(pasted),
             t,
             hidePaste: true,
             styleOwnedByParent: true,
@@ -1854,6 +1903,7 @@ export function createJsonTree(options = {}) {
             className: C + '-btn',
             'data-paste-tab-start': 'true',
             onClick: () => {
+              setPasteFormat('json');
               setPasteError('');
               setPasteOpen(true);
             },

@@ -147,7 +147,7 @@ Adds the following on top of `JsonTreeViewProps` (redeclared without `content`):
 | `t` | Overrides the translation function `(key) => string` |
 | `pluginHost` / `pluginLiveRef` | Let a host connection layer share a plugin session; omit when using the component standalone, in which case it creates its own independent instance |
 
-**Paste viewing**: The `JsonTreeView` toolbar has a “Paste JSON” button. After text is pasted into the dialog, it is validated as strict JSON; a failure displays the parse error, and on success the text is viewed as a temporary document in the same viewer, with options to “Return to original document” or “Edit text”. `JsonPasteTab` is a standalone paste tab (empty state → paste → view / edit text / paste again) that internally reuses `JsonTreeBody`, so plugins such as table, query, export, and validation are all available. In both paste flows, `path` is a temporary value; pasted text is kept only in memory and is not persisted, so it is lost when closed.
+**Paste viewing**: The `JsonTreeView` toolbar has a “Paste JSON” button. After text is pasted into the dialog and a format (JSON / JSONC / JSON5 / JSONL) is selected, it is validated according to that format; a failure displays the parse error, and on success the text is viewed as a temporary document in the same viewer, with options to “Return to original document” or “Edit text”. `JsonPasteTab` is a standalone paste tab (empty state → paste → view / edit text / paste again) that internally reuses `JsonTreeBody`, so plugins such as table, query, export, and validation are all available. In both paste flows, `path` is a temporary value (using the extension for the selected format); pasted text is kept only in memory and is not persisted, so it is lost when closed.
 
 ## Built-in Features in Detail
 
@@ -460,7 +460,7 @@ See [`types/api.d.ts`](types/api.d.ts) for the complete types.
 
 ## Limitations and Caveats
 
-- **Format detection relies on the `path` extension**: only `.jsonc` / `.json5` enable error-tolerant parsing (comments, trailing commas, JSON5 literals, etc.); `.jsonl` / `.ndjson` parse each line as strict JSON and do not accept comments or trailing commas; any other extension or no `path` always uses strict JSON.
+- **Format detection relies on the `path` extension**: only `.jsonc` / `.json5` enable error-tolerant parsing (comments, trailing commas, JSON5 literals, etc.); `.jsonl` / `.ndjson` parse each line as strict JSON and do not accept comments or trailing commas; any other extension or no `path` always uses strict JSON. The format selected for paste viewing is passed as the extension of the temporary `path`.
 - Parsing and tree building are performed recursively in memory, not streamed; very large or extremely deep documents may consume a lot of memory or hit the call stack limit; virtual scrolling only optimizes rendering. `bytes` supports UTF-8 decoding only, not UTF-16, gzip, etc.
 - The UI language is only Chinese and English; other language tags fall back to English, and plugins can add their own dictionaries.
 - The fallback implementation of the built-in `source-editor` is a textarea without syntax highlighting; it does not save to disk automatically, and saving is handled by the host in `onChange`.

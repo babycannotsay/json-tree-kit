@@ -16662,6 +16662,8 @@ var JsonTreeKit = (() => {
 .${C}-pastetext{flex:1 1 auto;min-height:220px;max-height:56vh;resize:vertical;padding:10px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:12px;line-height:1.5;outline:none;white-space:pre;overflow:auto}
 .${C}-pastetext:focus-visible{border-color:var(--jt-brand-primary)}
 .${C}-pasteerror{font-size:12px;color:var(--jt-state-error-primary);white-space:pre-wrap;word-break:break-word}
+.${C}-pasteformat{display:flex;align-items:center;gap:6px;margin-right:auto;font-size:12px;color:var(--jt-label-secondary)}
+.${C}-pasteformat>select{padding:4px 6px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:12px}
 .${C}-pasteactions{display:flex;align-items:center;justify-content:flex-end;gap:6px}
 .${C}-sidebar-pasted{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .${C}-sidebar-pasted>.${C}-root{flex:1 1 auto;min-height:0}
@@ -16745,6 +16747,7 @@ var JsonTreeKit = (() => {
     pasteTabDesc: "View JSON from the clipboard without opening a file",
     pasteTabEmpty: "Paste JSON text to view it here without opening a file.",
     pasteInvalid: "Invalid JSON",
+    pasteFormat: "Format",
     tableColumnsTruncated: "Column limit reached; more fields hidden",
     copyRow: "Copy row",
     tableFields: "fields",
@@ -16839,6 +16842,7 @@ var JsonTreeKit = (() => {
     pasteTabDesc: "无需打开文件，直接粘贴 JSON 查看",
     pasteTabEmpty: "粘贴一段 JSON 文本，即可直接查看，无需先打开文件。",
     pasteInvalid: "JSON 格式无效",
+    pasteFormat: "格式",
     tableColumnsTruncated: "已达到列数上限，更多字段已隐藏",
     copyRow: "复制此行",
     tableFields: "个字段",
@@ -31180,9 +31184,15 @@ var JsonTreeKit = (() => {
         return false;
       }
     }
-    function createPastedEntry(text2) {
+    const PASTE_FORMATS = ["json", "jsonc", "json5", "jsonl"];
+    function pastePath(entry) {
+      const format2 = entry && PASTE_FORMATS.includes(entry.format) ? entry.format : "json";
+      return "pasted-" + entry.id + "." + format2;
+    }
+    function createPastedEntry(text2, format2) {
       if (typeof text2 !== "string" || !text2.trim()) return { ok: false, message: "" };
-      const checked = parseDocument(text2, false);
+      const selected = PASTE_FORMATS.includes(format2) ? format2 : "json";
+      const checked = selected === "jsonl" ? parseJsonl(text2, false) : parseDocument(text2, selected === "jsonc" || selected === "json5");
       if (!checked || !checked.ok) {
         return { ok: false, message: checked && checked.message ? checked.message : "" };
       }
@@ -31190,7 +31200,8 @@ var JsonTreeKit = (() => {
         ok: true,
         entry: {
           id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
-          text: text2
+          text: text2,
+          format: selected
         }
       };
     }
@@ -31233,6 +31244,22 @@ var JsonTreeKit = (() => {
             }
           }
         }),
+        h2(
+          "label",
+          { className: C + "-pasteformat" },
+          h2("span", null, t("pasteFormat")),
+          h2("select", {
+            "data-paste-format": "true",
+            "aria-label": t("pasteFormat"),
+            value: opts.format || "json",
+            onChange: (event) => opts.onFormat(event && event.target ? String(event.target.value || "json") : "json")
+          }, [
+            h2("option", { key: "json", value: "json" }, "JSON"),
+            h2("option", { key: "jsonc", value: "jsonc" }, "JSONC"),
+            h2("option", { key: "json5", value: "json5" }, "JSON5"),
+            h2("option", { key: "jsonl", value: "jsonl" }, "JSONL / NDJSON")
+          ])
+        ),
         opts.error ? h2("div", { className: C + "-pasteerror", "data-paste-error": "true" }, opts.error) : null,
         h2(
           "div",
@@ -31322,6 +31349,7 @@ var JsonTreeKit = (() => {
       const [pasteOpen, setPasteOpen] = useState(false);
       const [pasteText, setPasteText] = useState("");
       const [pasteError, setPasteError] = useState("");
+      const [pasteFormat, setPasteFormat] = useState("json");
       const [pasted, setPasted] = useState(null);
       const [range, setRange] = useState({ start: 0, end: FALLBACK_ROWS });
       const [heightsTick, setHeightsTick] = useState(0);
@@ -31870,6 +31898,7 @@ var JsonTreeKit = (() => {
           "aria-label": t("pasteJson"),
           "data-paste-json": "true",
           onClick: () => {
+            setPasteFormat("json");
             setPasteError("");
             setPasteOpen(true);
           }
@@ -31890,7 +31919,7 @@ var JsonTreeKit = (() => {
         ) : null
       );
       const submitPaste = () => {
-        const created = createPastedEntry(pasteText);
+        const created = createPastedEntry(pasteText, pasteFormat);
         if (!created.ok) {
           setPasteError(t("pasteInvalid") + (created.message ? "：" + created.message : ""));
           return;
@@ -31902,7 +31931,12 @@ var JsonTreeKit = (() => {
       const pasteModal = renderPasteDialog(t, {
         open: pasteOpen,
         text: pasteText,
+        format: pasteFormat,
         error: pasteError,
+        onFormat: (value) => {
+          setPasteFormat(value);
+          setPasteError("");
+        },
         onClose: () => {
           setPasteOpen(false);
           setPasteError("");
@@ -32021,6 +32055,7 @@ var JsonTreeKit = (() => {
               "data-paste-edit": "true",
               onClick: () => {
                 setPasteText(pasted.text);
+                setPasteFormat(pasted.format || "json");
                 setPasted(null);
                 setPasteOpen(true);
               }
@@ -32029,7 +32064,7 @@ var JsonTreeKit = (() => {
           h2(JsonTreeBodyStandalone, {
             key: pasted.id,
             text: pasted.text,
-            path: "pasted-" + pasted.id + ".json",
+            path: pastePath(pasted),
             t: rawT,
             hidePluginUi: props.hidePluginUi
           })
@@ -32139,6 +32174,7 @@ var JsonTreeKit = (() => {
         setPasted(null);
         setPasteOpen(false);
         setPasteError("");
+        setPasteFormat("json");
       }, [modeKey]);
       const activeModeEntry = mode !== "tree" ? pluginUi.modes.find((entry) => entry.id === mode && pluginViewModeAvailable(entry, hostReportError)) || null : null;
       useEffect(() => {
@@ -32180,6 +32216,7 @@ var JsonTreeKit = (() => {
       const [pasteOpen, setPasteOpen] = useState(false);
       const [pasteText, setPasteText] = useState("");
       const [pasteError, setPasteError] = useState("");
+      const [pasteFormat, setPasteFormat] = useState("json");
       const modeContextFor = (entry) => ({
         t,
         core: entry.core,
@@ -32222,7 +32259,7 @@ var JsonTreeKit = (() => {
         pluginLiveRef: liveRef
       });
       const submitSidebarPaste = () => {
-        const created = createPastedEntry(pasteText);
+        const created = createPastedEntry(pasteText, pasteFormat);
         if (!created.ok) {
           setPasteError(t("pasteInvalid") + (created.message ? "：" + created.message : ""));
           return;
@@ -32234,7 +32271,12 @@ var JsonTreeKit = (() => {
       const sidebarPasteModal = renderPasteDialog(t, {
         open: pasteOpen,
         text: pasteText,
+        format: pasteFormat,
         error: pasteError,
+        onFormat: (value) => {
+          setPasteFormat(value);
+          setPasteError("");
+        },
         onClose: () => {
           setPasteOpen(false);
           setPasteError("");
@@ -32252,7 +32294,7 @@ var JsonTreeKit = (() => {
         h2(JsonTreeBodyStandalone, {
           key: pasted.id,
           text: pasted.text,
-          path: "pasted-" + pasted.id + ".json",
+          path: pastePath(pasted),
           t,
           hidePluginUi: true,
           hidePaste: true,
@@ -32288,6 +32330,7 @@ var JsonTreeKit = (() => {
               "data-mode-action": "true",
               onClick: () => {
                 setPasteText(pasted.text);
+                setPasteFormat(pasted.format || "json");
                 setPasted(null);
                 setPasteError("");
                 setPasteOpen(true);
@@ -32335,6 +32378,7 @@ var JsonTreeKit = (() => {
             "data-sidebar-paste": "true",
             "data-mode-action": "true",
             onClick: () => {
+              setPasteFormat("json");
               setPasteError("");
               setPasteOpen(true);
             }
@@ -32363,8 +32407,9 @@ var JsonTreeKit = (() => {
       const [pasteOpen, setPasteOpen] = useState(false);
       const [pasteText, setPasteText] = useState("");
       const [pasteError, setPasteError] = useState("");
+      const [pasteFormat, setPasteFormat] = useState("json");
       const submit = () => {
-        const created = createPastedEntry(pasteText);
+        const created = createPastedEntry(pasteText, pasteFormat);
         if (!created.ok) {
           setPasteError(t("pasteInvalid") + (created.message ? "：" + created.message : ""));
           return;
@@ -32376,7 +32421,12 @@ var JsonTreeKit = (() => {
       const modal = renderPasteDialog(t, {
         open: pasteOpen,
         text: pasteText,
+        format: pasteFormat,
         error: pasteError,
+        onFormat: (value) => {
+          setPasteFormat(value);
+          setPasteError("");
+        },
         onClose: () => {
           setPasteOpen(false);
           setPasteError("");
@@ -32404,6 +32454,7 @@ var JsonTreeKit = (() => {
             "data-mode-action": "true",
             onClick: () => {
               setPasteText(pasted.text);
+              setPasteFormat(pasted.format || "json");
               setPasted(null);
               setPasteError("");
               setPasteOpen(true);
@@ -32422,6 +32473,7 @@ var JsonTreeKit = (() => {
             "data-paste-tab-open": "true",
             "data-mode-action": "true",
             onClick: () => {
+              setPasteFormat("json");
               setPasteError("");
               setPasteOpen(true);
             }
@@ -32434,7 +32486,7 @@ var JsonTreeKit = (() => {
           h2(JsonTreeBodyStandalone, {
             key: pasted.id,
             text: pasted.text,
-            path: "pasted-" + pasted.id + ".json",
+            path: pastePath(pasted),
             t,
             hidePaste: true,
             styleOwnedByParent: true
@@ -32448,6 +32500,7 @@ var JsonTreeKit = (() => {
             className: C + "-btn",
             "data-paste-tab-start": "true",
             onClick: () => {
+              setPasteFormat("json");
               setPasteError("");
               setPasteOpen(true);
             }
