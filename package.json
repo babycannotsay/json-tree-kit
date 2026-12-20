@@ -1,6 +1,6 @@
 {
   "name": "json-tree-kit",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "description": "Standalone embeddable JSON/JSONL tree viewer with plugin kernel, bundled feature plugins, and optional React host adapters.",
   "license": "MIT",

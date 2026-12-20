@@ -269,3 +269,62 @@ test('plugin core setFindMode reveals the shared Find bar and enterView reaches 
   assert.equal(Boolean(container.querySelector('[data-toolbar]')), true);
   assert.equal(capturedCore.enterView('missing-view'), false);
 });
+
+test('iconless custom modes and toolbar actions keep their labels visible in compact layouts', async () => {
+  let actionClicks = 0;
+  const plugin = {
+    id: 'iconless-mode-test',
+    activate(core) {
+      core.modes.add({
+        id: 'source',
+        order: 30,
+        label: () => 'Host source',
+        available: () => true,
+        render: (context) => React.createElement('div', { 'data-host-source': 'true' }, context.text),
+      });
+      core.toolbar.add({
+        id: 'iconless-action',
+        group: 'actions',
+        order: 50,
+        collapsible: false,
+        label: 'Iconless action',
+        onClick: () => { actionClicks += 1; },
+      });
+    },
+  };
+  const { container } = mount({ alpha: 1 }, {}, { extraPlugins: [plugin], excludePlugins: ['source-editor'] });
+  await screen.findByRole('tree');
+  const toolbar = toolbarOf(container);
+  const sourceButton = await waitFor(() => {
+    const button = toolbar.querySelector('.json-tree-kit-viewswitch [data-mode="source"]');
+    assert.ok(button);
+    return button;
+  });
+  const sourceLabel = sourceButton.querySelector('.json-tree-kit-btn-label');
+  assert.equal(sourceButton.getAttribute('data-label-only'), 'true');
+  assert.equal(Boolean(sourceButton.querySelector('svg')), false);
+  assert.equal(sourceLabel.textContent, 'Host source');
+
+  const actionButton = toolbar.querySelector('[aria-label="Iconless action"]');
+  assert.ok(actionButton);
+  assert.equal(actionButton.getAttribute('data-label-only'), 'true');
+  assert.equal(actionButton.querySelector('.json-tree-kit-btn-label').textContent, 'Iconless action');
+  assert.notEqual(window.getComputedStyle(actionButton.querySelector('.json-tree-kit-btn-label')).display, 'none');
+  fireEvent.click(actionButton);
+  assert.equal(actionClicks, 1);
+
+  for (const width of [800, 520]) {
+    act(() => {
+      window.innerWidth = width;
+      window.dispatchEvent(new Event('resize'));
+    });
+    await waitFor(() => assert.equal(toolbar.getAttribute('data-toolbar-layout'), width === 800 ? 'medium' : 'compact'));
+    assert.notEqual(window.getComputedStyle(sourceLabel).display, 'none', `source label stays visible at ${width}px`);
+    assert.notEqual(window.getComputedStyle(actionButton.querySelector('.json-tree-kit-btn-label')).display, 'none', `action label stays visible at ${width}px`);
+  }
+
+  fireEvent.click(sourceButton);
+  await waitFor(() => assert.equal(sourceButton.getAttribute('aria-pressed'), 'true'));
+  await waitFor(() => assert.ok(container.querySelector('[data-host-source]')));
+  assert.equal(Boolean(toolbar.querySelector('.json-tree-kit-viewswitch')), true);
+});

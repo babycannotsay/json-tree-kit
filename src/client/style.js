@@ -109,6 +109,8 @@ export const CSS = `
 .${C}-copy:hover{color:var(--jt-label-primary);border-color:var(--jt-border-l2)}
 .${C}-btn[data-active="true"]{color:var(--jt-label-primary);background:var(--jt-interactive-bg-active)}
 @container (max-width:340px){.${C}-stat{display:none}.${C}-viewswitch .${C}-btn-label,.${C}-toolgroup .${C}-btn-label{display:none}}
+.${C}-toolbar[data-toolbar-layout="medium"] .${C}-btn[data-label-only="true"],.${C}-toolbar[data-toolbar-layout="compact"] .${C}-btn[data-label-only="true"]{width:auto;min-width:28px;padding:0 8px;justify-content:center}
+.${C}-toolbar[data-toolbar-layout="medium"] .${C}-btn[data-label-only="true"] .${C}-btn-label,.${C}-toolbar[data-toolbar-layout="compact"] .${C}-btn[data-label-only="true"] .${C}-btn-label{display:inline}
 .${C}-modebar-spacer{flex:1 1 auto}
 .${C}-pluginpanel{flex:none;display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);font-size:11.5px;max-height:40%;overflow:auto}
 .${C}-plugin-head{display:flex;align-items:center;gap:8px;min-width:0}

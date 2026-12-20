@@ -488,11 +488,9 @@ export function createJsonTree(options = {}) {
     const label = item.label != null ? item.label : null;
     const title = item.title || (typeof label === 'string' ? label : '') || item.id || '';
     const children = [];
-    if (item.icon != null) {
-    children.push(typeof item.icon === 'function'
-      ? item.icon(context.node != null ? context.node : core)
-      : item.icon);
-    }
+    const icon = item.icon == null ? null
+      : (typeof item.icon === 'function' ? item.icon(context.node != null ? context.node : core) : item.icon);
+    if (icon != null) children.push(icon);
     if (label != null) {
     children.push(context.rowAction ? label : h('span', { className: C + '-btn-label' }, label));
     }
@@ -502,6 +500,7 @@ export function createJsonTree(options = {}) {
     className,
     title,
     'aria-label': title || undefined,
+    'data-label-only': icon == null && label != null && !context.rowAction ? 'true' : undefined,
     onClick: (event) => {
       if (context.rowAction && event && typeof event.stopPropagation === 'function') event.stopPropagation();
       if (typeof item.onClick !== 'function') return;
@@ -1497,6 +1496,7 @@ export function createJsonTree(options = {}) {
         'data-active': active ? 'true' : 'false',
         'data-mode': item.id,
         'data-view': item.id,
+        'data-label-only': icon == null ? 'true' : undefined,
         onClick: () => {
           if (!available) return;
           if (descriptor.kind === 'mode') {
