@@ -42,6 +42,8 @@ const MESSAGES = {
     qryCopyPath: 'Copy JSONPath',
     qryGenerate: 'Generate JSONPath',
     qryGenOperator: 'Operator',
+    qryGenFunction: 'Function',
+    qryGenFunctionNone: 'None',
     qryGenValue: 'Value',
     qryGenSource: 'Compare with',
     qryGenSourceLiteral: 'Value',
@@ -139,6 +141,8 @@ const MESSAGES = {
     qryCopyPath: '复制 JSONPath',
     qryGenerate: '生成JSONPath',
     qryGenOperator: '运算符',
+    qryGenFunction: '函数',
+    qryGenFunctionNone: '不使用',
     qryGenValue: '比较值',
     qryGenSource: '比较对象',
     qryGenSourceLiteral: '值',
@@ -317,10 +321,6 @@ function filterTarget(path) {
   };
 }
 
-function isScalarKind(kind) {
-  return kind === 'number' || kind === 'string' || kind === 'boolean' || kind === 'null';
-}
-
 function operatorsFor(kind) {
   if (kind === 'string') return ['>', '>=', '<', '<=', '==', '!=', '=~', '!~', 'in'];
   if (kind === 'number') return ['>', '>=', '<', '<=', '==', '!=', 'in'];
@@ -403,9 +403,47 @@ function normalizeValueReference(input) {
   return '$.' + text;
 }
 
-function buildFilterExpression(target, operator, rightOperand, returnSuffix, recursive) {
+const GENERATOR_NUMBER_FUNCTIONS = new Set(['length', 'size', 'count', 'sum', 'min', 'max', 'avg']);
+
+function isGeneratorPredicateFunction(name) {
+  return name === 'match' || name === 'search';
+}
+
+function isNumericAggregateValue(value) {
+  if (typeof value === 'number') return Number.isFinite(value);
+  if (!Array.isArray(value)) return false;
+  return value.every(isNumericAggregateValue);
+}
+
+function generatorFunctionsFor(kind, value) {
+  if (kind === 'string') return ['length', 'size', 'count', 'match', 'search', 'value'];
+  if (kind === 'number') return ['value', 'sum', 'min', 'max', 'avg'];
+  if (kind === 'boolean' || kind === 'null') return ['value'];
+  if (kind === 'array') {
+    return isNumericAggregateValue(value)
+      ? ['length', 'size', 'count', 'sum', 'min', 'max', 'avg']
+      : ['length', 'size', 'count'];
+  }
+  if (kind === 'object') return ['length', 'size', 'count'];
+  return [];
+}
+
+function defaultGeneratorFunction(kind) {
+  return kind === 'array' || kind === 'object' ? 'length' : '';
+}
+
+function generatorResultKind(name, kind) {
+  return GENERATOR_NUMBER_FUNCTIONS.has(name) ? 'number' : kind;
+}
+
+function buildFilterExpression(target, operator, rightOperand, returnSuffix, recursive, functionName) {
   const prefix = recursive ? target.prefix + '..' : target.prefix;
-  return prefix + '[?(' + target.relativeRef + ' ' + operator + ' ' + rightOperand + ')]' + returnSuffix;
+  let left;
+  if (!functionName) left = target.relativeRef + ' ' + operator + ' ' + rightOperand;
+  else if (isGeneratorPredicateFunction(functionName))
+    left = functionName + '(' + target.relativeRef + ', ' + rightOperand + ')';
+  else left = functionName + '(' + target.relativeRef + ') ' + operator + ' ' + rightOperand;
+  return prefix + '[?(' + left + ')]' + returnSuffix;
 }
 
 export default {
@@ -467,6 +505,7 @@ export default {
 .${C}-querygenselect,.${C}-querygeninput{flex:1 1 auto;min-width:0;height:24px;padding:0 6px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px}
 .${C}-querygenvalues{height:54px;min-height:54px;padding:4px 6px;line-height:1.4;resize:vertical}
 .${C}-querygenselect:focus-visible,.${C}-querygeninput:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C}-querygenhint{margin:-2px 0 4px 74px;color:var(--jt-label-secondary);font-size:10.5px;line-height:1.4}
 .${C}-querygenmodes{display:flex;flex:1 1 auto;gap:4px;min-width:0}
 .${C}-querygenmode{flex:1 1 auto;height:24px;padding:0 6px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-secondary);font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
 .${C}-querygenmode:hover{color:var(--jt-label-primary)}
@@ -1552,12 +1591,13 @@ export default {
     function GenerateJsonPathAction() {
       const selected = core.getSelectedNode();
       const selectedPath = core.getSelectedPath();
-      const kind = selected && isScalarKind(selected.kind) ? selected.kind : '';
+      const kind = selected && selected.kind ? selected.kind : '';
       const target = kind ? filterTarget(selectedPath) : null;
-      const allowedOps = operatorsFor(kind);
-      const fallbackOp = defaultOperator(kind);
+      const availableFunctions = generatorFunctionsFor(kind, selected && selected.value);
+      const defaultFunction = defaultGeneratorFunction(kind);
       const [open, setOpen] = useState(false);
-      const [operator, setOperator] = useState(fallbackOp);
+      const [functionName, setFunctionName] = useState(defaultFunction);
+      const [operator, setOperator] = useState(defaultOperator(generatorResultKind(defaultFunction, kind)));
       const [text, setText] = useState('');
       const [valuesText, setValuesText] = useState('');
       const [referenceText, setReferenceText] = useState('');
@@ -1570,7 +1610,8 @@ export default {
 
       useEffect(() => {
         setOpen(false);
-        setOperator(defaultOperator(kind));
+        setFunctionName(defaultFunction);
+        setOperator(defaultOperator(generatorResultKind(defaultFunction, kind)));
         setText('');
         setValuesText('');
         setReferenceText('');
@@ -1598,40 +1639,84 @@ export default {
       }, [open]);
 
       if (!target || !kind) return null;
+      const rawAllowed = kind !== 'array' && kind !== 'object';
+      const activeFunction =
+        availableFunctions.includes(functionName) || (rawAllowed && functionName === '')
+          ? functionName
+          : defaultFunction || availableFunctions[0] || '';
+      const predicate = isGeneratorPredicateFunction(activeFunction);
+      const effectiveKind = predicate ? 'string' : generatorResultKind(activeFunction, kind);
+      const allowedOps = operatorsFor(effectiveKind);
+      const fallbackOp = defaultOperator(effectiveKind);
       const activeOp = allowedOps.includes(operator) ? operator : fallbackOp;
-      const usesSet = activeOp === 'in';
-      const isRegex = activeOp === '=~' || activeOp === '!~';
-      const usesReference = rhsSource === 'reference' && !isRegex;
+      const usesSet = !predicate && activeOp === 'in';
+      const usesPattern = predicate || activeOp === '=~' || activeOp === '!~';
+      const usesReference = !predicate && !usesPattern && rhsSource === 'reference';
       const rightOperand = usesReference
         ? normalizeValueReference(referenceText)
-        : isRegex
+        : usesPattern
           ? regexLiteralFor(text)
           : usesSet
-            ? inLiteralFor(kind, valuesText)
-            : literalFor(kind, text, booleanText);
+            ? inLiteralFor(effectiveKind, valuesText)
+            : literalFor(effectiveKind, text, booleanText);
       const returnSuffix =
         mode === 'element' ? '' : mode === 'value' ? target.relative : normalizeReturnPath(returnText);
+      const parseGenerated = (value) =>
+        typeof core.jsonpath.parse === 'function' ? core.jsonpath.parse(value) : parseQueryAst(value);
       const filterExpression =
-        rightOperand == null ? '' : buildFilterExpression(target, activeOp, rightOperand, '', recursive);
-      const filterOk = filterExpression !== '' && parseQueryAst(filterExpression).ok;
+        rightOperand == null
+          ? ''
+          : buildFilterExpression(target, activeOp, rightOperand, '', recursive, activeFunction);
+      const filterOk = filterExpression !== '' && parseGenerated(filterExpression).ok;
       const returnOk =
-        returnSuffix != null && parseQueryAst(buildFilterExpression(target, '==', 'null', returnSuffix, recursive)).ok;
+        returnSuffix != null && parseGenerated(buildFilterExpression(target, '==', 'null', returnSuffix, recursive)).ok;
       let expression = '';
       if (filterOk && returnOk) {
-        const candidate = buildFilterExpression(target, activeOp, rightOperand, returnSuffix, recursive);
-        if (parseQueryAst(candidate).ok) expression = candidate;
+        const candidate = buildFilterExpression(
+          target,
+          activeOp,
+          rightOperand,
+          returnSuffix,
+          recursive,
+          activeFunction,
+        );
+        if (parseGenerated(candidate).ok) expression = candidate;
       }
       const invalidNumber =
-        !usesReference && !isRegex && !usesSet && kind === 'number' && text.trim() !== '' && rightOperand == null;
+        !usesReference &&
+        !usesPattern &&
+        !usesSet &&
+        effectiveKind === 'number' &&
+        text.trim() !== '' &&
+        rightOperand == null;
       const invalidValues =
-        !usesReference && usesSet && kind === 'number' && valuesText.trim() !== '' && rightOperand == null;
-      const invalidPattern = !usesReference && isRegex && text.trim() !== '' && !filterOk;
+        !usesReference && usesSet && effectiveKind === 'number' && valuesText.trim() !== '' && rightOperand == null;
+      const invalidPattern = usesPattern && text.trim() !== '' && !filterOk;
       const invalidReference = usesReference && referenceText.trim() !== '' && !filterOk;
       const invalidReturn = mode === 'custom' && returnText.trim() !== '' && !returnOk;
       const label = core.translate('qryGenerate');
+      const functionInfo =
+        activeFunction && typeof core.jsonpath.listFunctions === 'function'
+          ? core.jsonpath.listFunctions().find((entry) => entry.name === activeFunction)
+          : null;
+      const functionHint = functionInfo ? jsonPathFunctionDescription(functionInfo) : '';
+      const changeFunction = (event) => {
+        const next = event.target.value;
+        const wasPredicate = predicate;
+        const nextPredicate = isGeneratorPredicateFunction(next);
+        const nextKind = nextPredicate ? 'string' : generatorResultKind(next, kind);
+        setFunctionName(next);
+        if (nextPredicate !== wasPredicate || nextKind !== effectiveKind) {
+          setText('');
+          if (nextKind !== effectiveKind) setValuesText('');
+          if (!nextPredicate && !operatorsFor(nextKind).includes(operator)) {
+            setOperator(defaultOperator(nextKind));
+          }
+        }
+      };
       const valueInput = usesReference
         ? null
-        : isRegex
+        : usesPattern
           ? h('input', {
               type: 'text',
               className: C + '-querygeninput',
@@ -1652,20 +1737,20 @@ export default {
                 rows: 3,
                 onChange: (event) => setValuesText(event.target.value),
               })
-            : kind === 'number' || kind === 'string'
+            : effectiveKind === 'number' || effectiveKind === 'string'
               ? h('input', {
-                  type: kind === 'number' ? 'number' : 'text',
-                  step: kind === 'number' ? 'any' : undefined,
+                  type: effectiveKind === 'number' ? 'number' : 'text',
+                  step: effectiveKind === 'number' ? 'any' : undefined,
                   className: C + '-querygeninput',
                   'data-json-tree-generate-value': 'true',
                   'aria-label': core.translate('qryGenValue'),
                   value: text,
                   placeholder: core.translate(
-                    kind === 'number' ? 'qryGenNumberPlaceholder' : 'qryGenStringPlaceholder',
+                    effectiveKind === 'number' ? 'qryGenNumberPlaceholder' : 'qryGenStringPlaceholder',
                   ),
                   onChange: (event) => setText(event.target.value),
                 })
-              : kind === 'boolean'
+              : effectiveKind === 'boolean'
                 ? h(
                     'select',
                     {
@@ -1710,20 +1795,49 @@ export default {
               h(
                 'div',
                 { className: C + '-querygenrow' },
-                h('span', { className: C + '-querygenlabel' }, core.translate('qryGenOperator')),
+                h('span', { className: C + '-querygenlabel' }, core.translate('qryGenFunction')),
                 h(
                   'select',
                   {
                     className: C + '-querygenselect',
-                    'data-json-tree-generate-op': 'true',
-                    'aria-label': core.translate('qryGenOperator'),
-                    value: activeOp,
-                    onChange: (event) => setOperator(event.target.value),
+                    'data-json-tree-generate-function': 'true',
+                    'aria-label': core.translate('qryGenFunction'),
+                    value: activeFunction,
+                    onChange: changeFunction,
                   },
-                  allowedOps.map((op) => h('option', { key: op, value: op }, op)),
+                  rawAllowed ? h('option', { value: '' }, core.translate('qryGenFunctionNone')) : null,
+                  availableFunctions.map((name) => h('option', { key: name, value: name }, name)),
                 ),
               ),
-              !isRegex
+              functionHint
+                ? h(
+                    'div',
+                    {
+                      className: C + '-querygenhint',
+                      'data-json-tree-generate-function-hint': 'true',
+                    },
+                    functionHint,
+                  )
+                : null,
+              predicate
+                ? null
+                : h(
+                    'div',
+                    { className: C + '-querygenrow' },
+                    h('span', { className: C + '-querygenlabel' }, core.translate('qryGenOperator')),
+                    h(
+                      'select',
+                      {
+                        className: C + '-querygenselect',
+                        'data-json-tree-generate-op': 'true',
+                        'aria-label': core.translate('qryGenOperator'),
+                        value: activeOp,
+                        onChange: (event) => setOperator(event.target.value),
+                      },
+                      allowedOps.map((op) => h('option', { key: op, value: op }, op)),
+                    ),
+                  ),
+              !usesPattern
                 ? h(
                     'div',
                     { className: C + '-querygenrow' },
@@ -1784,7 +1898,7 @@ export default {
                     h(
                       'span',
                       { className: C + '-querygenlabel' },
-                      core.translate(isRegex ? 'qryGenPattern' : usesSet ? 'qryGenValues' : 'qryGenValue'),
+                      core.translate(usesPattern ? 'qryGenPattern' : usesSet ? 'qryGenValues' : 'qryGenValue'),
                     ),
                     valueInput,
                   )
@@ -1991,7 +2105,7 @@ export default {
       id: 'query-generate-jsonpath',
       when: () => {
         const node = core.getSelectedNode();
-        return !!node && isScalarKind(node.kind) && !!filterTarget(core.getSelectedPath());
+        return !!node && !!filterTarget(core.getSelectedPath());
       },
       render: () => h(GenerateJsonPathAction),
     });

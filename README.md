@@ -179,7 +179,7 @@ function Preview({ text, path, onChange }) {
 - 查询输入框右侧的 `?` 会打开语法与功能弹层：上半部分列出支持的语法，下半部分列出内置函数、用法与边界说明，并即时包含通过插件或 `jsonPathFunctions` 注册的自定义函数（见[限制](#限制)）。
 - 结果显示在共享结果区“查询”页；数组匹配可切换为表格，表格与表格视图一样采用列树：对象列默认折叠、表头可就地展开、列管理支持搜索 / 显隐 / 复制列名，已展开列可单独折叠；不限制列数，仅显示前 200 行并提示。每行可点击定位，上限与不支持的写法见[限制](#限制)。
 - 表格视图（含下钻后的子表）中也可直接查询：`$` 指当前显示的表格节点（下钻后即当前子表），结果区显示在表格下方；结果路径仍以文档根显示，点击会切回树视图并定位到匹配节点。
-- 选中节点后可复制规范化的 JSONPath；数组内的标量还可用“生成 JSONPath”面板选择运算符并填写比较值：字符串 / 数字支持 `>` / `>=` / `<` / `<=` / `==` / `!=` / `in`，字符串还支持正则 `=~` / `!~`（`/pattern/flags`，裸写法自动包裹为 `/pattern/`）。比较对象可切换为同行的字段引用（如 `$.maxPrice`、`@.alias`，`config.allowed` 自动补 `$.`）；`in` 使用每行一个值的多行输入，数组其余值按同类型解析并严格比较。可勾选递归搜索后代（生成 `..[?(...)]`）。返回内容可选仅返回值、整个数组元素或自定义相对字段（如 `sub.x`），解析失败时不生成预览并禁用应用；预览后应用查询。
+- 选中节点后可复制规范化的 JSONPath；还可用“生成 JSONPath”面板选择运算符并填写比较值：字符串 / 数字支持 `>` / `>=` / `<` / `<=` / `==` / `!=` / `in`，字符串还支持正则 `=~` / `!~`（`/pattern/flags`，裸写法自动包裹为 `/pattern/`）。也可以选择内置函数：`length` / `size` / `count` / `sum` / `min` / `max` / `avg` / `value` 与谓词 `match` / `search`，可作用于数组内的标量、数组或对象节点；面板按函数结果的类型提供运算符和值输入（如 `sum(@.scores) > 20`、`length(@.name) == 3`、`match(@.name, /^A/)`，其中 `match` / `search` 接受 `/pattern/flags` 或裸正则）。比较对象可切换为同行的字段引用（如 `$.maxPrice`、`@.alias`，`config.allowed` 自动补 `$.`）；`in` 使用每行一个值的多行输入，数组其余值按同类型解析并严格比较。可勾选递归搜索后代（生成 `..[?(...)]`）。返回内容可选仅返回值、整个数组元素或自定义相对字段（如 `sub.x`），解析失败时不生成预览并禁用应用；预览后应用查询。
 - 查询根随视图切换：树视图下 `$` 为文档根，表格视图（含子表）下为当前表格节点；结果区会显示当前查询根。查询词按文件在内存中保留。
 
 ### 导出 / 转换（`export`）
@@ -383,4 +383,4 @@ pnpm run verify       # 构建、许可、文档一致性、lint、格式、覆�
 pnpm run licenses     # 依赖变化后重新生成 THIRD-PARTY-LICENSES.md
 ```
 
-修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 269 项（Node 测试 266 项，真实浏览器冒烟 3 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。
+修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 272 项（Node 测试 269 项，真实浏览器冒烟 3 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。
