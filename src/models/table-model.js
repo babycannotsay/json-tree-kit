@@ -1,9 +1,7 @@
-/* Pure table model for the bundled table view: derives flat leaf columns
-   from an array of objects (expanding pure object columns and keeping mixed
-   parents), sorts rows, and manages column order/pinning. */
-
-export const TABLE_MAX_DEPTH = 4;
-export const TABLE_MAX_COLUMNS = 100;
+/* Pure table model for the bundled table view. The schema is a tree of every
+   object field path (not a pre-flattened leaf list), so object columns can be
+   expanded on demand without a depth or column-count ceiling. Row cells are
+   resolved lazily from the source tree; only requested cells are cached. */
 
 function isObjectArray(tree, node) {
   if (!tree || !node || node.kind !== 'array') return false;
@@ -46,7 +44,7 @@ function columnId(path) {
   return 'p:' + JSON.stringify(path);
 }
 
-function columnLabel(path) {
+export function columnLabel(path) {
   let out = '';
   for (let i = 0; i < path.length; i++) {
     const key = path[i];
@@ -57,105 +55,74 @@ function columnLabel(path) {
   return out;
 }
 
-function buildColumn(path) {
+function buildColumn(path, parentId) {
   return {
     id: columnId(path),
     path: path.slice(),
     label: columnLabel(path),
     depth: path.length,
+    parentId: parentId == null ? null : parentId,
     parentPath: path.length > 1 ? path.slice(0, -1) : null,
     sortable: true,
   };
 }
 
-export function buildTableModel(tree, arrayNode, options) {
-  const maxDepth =
-    options && Number.isInteger(options.maxDepth) && options.maxDepth > 0 ? options.maxDepth : TABLE_MAX_DEPTH;
-  const maxColumns =
-    options && Number.isInteger(options.maxColumns) && options.maxColumns > 0 ? options.maxColumns : TABLE_MAX_COLUMNS;
+/* Map-compatible lazy cell access. Top-level fields are cached eagerly; a
+   nested column is resolved by walking the row's tree nodes only when read,
+   so a wide/deep schema does not allocate a dense rows × columns matrix. */
+class TableRowCells extends Map {
+  constructor(tree, rowNodeId) {
+    super();
+    this.tree = tree;
+    this.rowNodeId = rowNodeId;
+  }
+
+  resolve(id) {
+    if (typeof id !== 'string' || id.indexOf('p:') !== 0) return undefined;
+    let path;
+    try {
+      path = JSON.parse(id.slice(2));
+    } catch (error) {
+      return undefined;
+    }
+    if (!Array.isArray(path) || path.length === 0) return undefined;
+    let current = this.tree && this.tree.nodes ? this.tree.nodes[this.rowNodeId] : null;
+    for (let i = 0; i < path.length; i++) {
+      if (!current || current.kind !== 'object' || !current.childIds) return undefined;
+      const key = path[i];
+      if (typeof key !== 'string') return undefined;
+      let next;
+      for (let j = 0; j < current.childIds.length; j++) {
+        const child = this.tree.nodes[current.childIds[j]];
+        if (child && !child.inArray && String(child.key) === key) {
+          next = child;
+          break;
+        }
+      }
+      if (!next) return undefined;
+      current = next;
+    }
+    return current;
+  }
+
+  get(id) {
+    if (super.has(id)) return super.get(id);
+    const node = this.resolve(id);
+    if (node) super.set(id, node);
+    return node;
+  }
+
+  has(id) {
+    return this.get(id) !== undefined;
+  }
+}
+
+export function buildTableModel(tree, arrayNode) {
   const rowIds = (arrayNode && arrayNode.childIds) || [];
   const root = { path: [], children: new Map() };
-
-  function addFields(rowIndex, objectNode, parent, depth) {
-    const ids = (objectNode && objectNode.childIds) || [];
-    for (let i = 0; i < ids.length; i++) {
-      const field = tree.nodes[ids[i]];
-      if (!field) continue;
-      const key = String(field.key);
-      let child = parent.children.get(key);
-      if (!child) {
-        child = {
-          key,
-          path: parent.path.concat(key),
-          children: new Map(),
-          values: new Map(),
-          objectRows: 0,
-          nonObjectRows: 0,
-        };
-        parent.children.set(key, child);
-      }
-      child.values.set(rowIndex, field);
-      if (field.kind === 'object') {
-        child.objectRows++;
-        if (depth < maxDepth) addFields(rowIndex, field, child, depth + 1);
-      } else {
-        child.nonObjectRows++;
-      }
-    }
-  }
-
-  for (let rowIndex = 0; rowIndex < rowIds.length; rowIndex++) {
-    const rowNode = tree.nodes[rowIds[rowIndex]];
-    if (rowNode && rowNode.kind === 'object') {
-      addFields(rowIndex, rowNode, root, 1);
-    }
-  }
-
-  const entries = [];
-  let truncated = false;
-
-  function emit(columnNode) {
-    if (entries.length >= maxColumns) {
-      truncated = true;
-      return false;
-    }
-    entries.push({
-      column: buildColumn(columnNode.path),
-      values: columnNode.values,
-    });
-    return true;
-  }
-
-  function walk(columnNode) {
-    if (entries.length >= maxColumns) {
-      truncated = true;
-      return;
-    }
-    const hasChildren = columnNode.children.size > 0;
-    const hasObject = columnNode.objectRows > 0;
-    const hasNonObject = columnNode.nonObjectRows > 0;
-    const pureObject = hasObject && !hasNonObject && hasChildren;
-    const mixedObject = hasObject && hasNonObject && hasChildren;
-    if (pureObject) {
-      for (const child of columnNode.children.values()) walk(child);
-      return;
-    }
-    if (!emit(columnNode)) return;
-    if (mixedObject) {
-      for (const child of columnNode.children.values()) walk(child);
-    }
-  }
-
-  for (const child of root.children.values()) walk(child);
-
-  const columns = entries.map((entry) => entry.column);
   const rows = rowIds.map((id, index) => {
     const rowNode = tree.nodes[id];
-    const cells = new Map();
-    for (let i = 0; i < entries.length; i++) {
-      const value = entries[i].values.get(index);
-      if (value) cells.set(entries[i].column.id, value);
-    }
+    const cells = rowNode && rowNode.kind === 'object' ? new TableRowCells(tree, rowNode.id) : new Map();
     return {
       index,
       id: rowNode ? rowNode.id : id,
@@ -164,7 +131,86 @@ export function buildTableModel(tree, arrayNode, options) {
     };
   });
 
-  return { columns, rows, truncated };
+  /* Discover the schema once per row in pre-order. A stack keeps this safe for
+     arbitrarily deep object nesting and preserves source key order. */
+  for (let rowIndex = 0; rowIndex < rowIds.length; rowIndex++) {
+    const rowNode = tree.nodes[rowIds[rowIndex]];
+    if (!rowNode || rowNode.kind !== 'object') continue;
+    const cells = rows[rowIndex].cells;
+    const stack = [];
+    const topIds = rowNode.childIds || [];
+    for (let i = topIds.length - 1; i >= 0; i--) {
+      const field = tree.nodes[topIds[i]];
+      if (field && !field.inArray) stack.push({ field, parent: root, top: true });
+    }
+    while (stack.length) {
+      const item = stack.pop();
+      const field = item.field;
+      const key = String(field.key);
+      let child = item.parent.children.get(key);
+      if (!child) {
+        child = {
+          id: columnId(item.parent.path.concat(key)),
+          key,
+          path: item.parent.path.concat(key),
+          children: new Map(),
+          presentRows: 0,
+          objectRows: 0,
+          nonObjectRows: 0,
+        };
+        item.parent.children.set(key, child);
+      }
+      child.presentRows++;
+      if (field.kind === 'object') {
+        child.objectRows++;
+        const childIds = field.childIds || [];
+        for (let i = childIds.length - 1; i >= 0; i--) {
+          const nested = tree.nodes[childIds[i]];
+          if (nested && !nested.inArray) stack.push({ field: nested, parent: child, top: false });
+        }
+      } else {
+        child.nonObjectRows++;
+      }
+      if (item.top && typeof cells.set === 'function') cells.set(child.id, field);
+    }
+  }
+
+  const columns = [];
+  const columnById = new Map();
+  const rootSchemas = Array.from(root.children.values());
+  const stack = [];
+  for (let i = rootSchemas.length - 1; i >= 0; i--) stack.push({ schema: rootSchemas[i], parentId: null });
+  while (stack.length) {
+    const item = stack.pop();
+    const schema = item.schema;
+    const childSchemas = Array.from(schema.children.values());
+    const childIds = childSchemas.map((child) => child.id);
+    const hasChildren = childIds.length > 0;
+    const pureObject = hasChildren && schema.objectRows > 0 && schema.nonObjectRows === 0;
+    const column = Object.assign(buildColumn(schema.path, item.parentId), {
+      kind: hasChildren ? (pureObject ? 'object' : 'mixed') : 'leaf',
+      hasChildren,
+      expandable: hasChildren,
+      pureObject,
+      childIds,
+      objectRows: schema.objectRows,
+      nonObjectRows: schema.nonObjectRows,
+      presentRows: schema.presentRows,
+    });
+    columns.push(column);
+    columnById.set(column.id, column);
+    for (let i = childSchemas.length - 1; i >= 0; i--) {
+      stack.push({ schema: childSchemas[i], parentId: column.id });
+    }
+  }
+
+  return {
+    columns,
+    roots: rootSchemas.map((schema) => schema.id),
+    rows,
+    columnById,
+    truncated: false,
+  };
 }
 
 export function tableSortValue(node) {
@@ -308,13 +354,18 @@ export function serializeTableRows(rows, columns, format) {
   return lines.join('\n');
 }
 
-/* Validate a stored column layout against the columns that exist now. Unknown
-   columns are dropped, pinned columns are moved to the front, and widths are
-   kept inside the same 56–900px range as the resize handles. */
+/* Validate a stored column layout against every schema column that exists now.
+   Unknown columns are dropped, pinned columns are moved to the front, widths
+   are clamped to the resize range, and visibility/expansion only keep valid
+   ids. Older layouts without hidden/expanded remain loadable. */
 export function normalizeTableLayout(raw, columns) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const order = reconcileColumnOrder(columns, Array.isArray(raw.order) ? raw.order : []);
   const available = new Set(order);
+  const byId = new Map();
+  for (const column of columns || []) {
+    if (column && typeof column === 'object') byId.set(column.id, column);
+  }
   const pinnedSet = new Set();
   const rawPinned = Array.isArray(raw.pinned) ? raw.pinned : [];
   for (let i = 0; i < rawPinned.length; i++) {
@@ -333,7 +384,64 @@ export function normalizeTableLayout(raw, columns) {
       widths[id] = Math.max(56, Math.min(900, Math.round(width)));
     }
   }
-  return { order: finalOrder, pinned, widths };
+  const hiddenSet = new Set();
+  if (Array.isArray(raw.hidden)) {
+    for (const id of raw.hidden) {
+      if (available.has(id)) hiddenSet.add(id);
+    }
+  }
+  const expandedSet = new Set();
+  if (Array.isArray(raw.expanded)) {
+    for (const id of raw.expanded) {
+      const column = byId.get(id);
+      if (available.has(id) && column && column.hasChildren) expandedSet.add(id);
+    }
+  }
+  const hidden = finalOrder.filter((id) => hiddenSet.has(id));
+  const expanded = finalOrder.filter((id) => expandedSet.has(id));
+  return { order: finalOrder, pinned, widths, hidden, expanded };
+}
+
+/* Turn the full schema order into the columns actually shown. An expanded
+   pure-object column is replaced by its direct children; a mixed column
+   stays visible next to its children so scalar values are not lost. Hidden
+   ancestors hide their whole branch, and descendants of a collapsed branch
+   are unreachable until that branch is expanded again. */
+export function resolveVisibleColumns(columns, layout) {
+  const list = Array.isArray(columns) ? columns : [];
+  const byId = new Map();
+  for (const column of list) {
+    if (column && typeof column === 'object') byId.set(column.id, column);
+  }
+  const order = reconcileColumnOrder(list, layout && Array.isArray(layout.order) ? layout.order : []);
+  const hidden =
+    layout && layout.hidden instanceof Set
+      ? layout.hidden
+      : new Set(layout && Array.isArray(layout.hidden) ? layout.hidden : []);
+  const expanded =
+    layout && layout.expanded instanceof Set
+      ? layout.expanded
+      : new Set(layout && Array.isArray(layout.expanded) ? layout.expanded : []);
+  const visible = [];
+  const reachable = [];
+  for (const id of order) {
+    const column = byId.get(id);
+    if (!column) continue;
+    let enabled = !hidden.has(id);
+    let parentId = column.parentId;
+    while (enabled && parentId != null) {
+      const parent = byId.get(parentId);
+      if (!parent || hidden.has(parent.id) || !expanded.has(parent.id)) {
+        enabled = false;
+        break;
+      }
+      parentId = parent.parentId;
+    }
+    if (!enabled) continue;
+    reachable.push(column);
+    if (!(column.hasChildren && column.pureObject && expanded.has(id))) visible.push(column);
+  }
+  return { visible, reachable };
 }
 
 export function reconcileColumnOrder(columns, order) {

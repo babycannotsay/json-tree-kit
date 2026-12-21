@@ -386,3 +386,142 @@ test('table layouts persist widths, pinned columns and order only when remembere
   assert.equal(third.container.querySelector('[data-table-persist-layout="true"]').checked, false);
   assert.notEqual(headerFor('name').style.width, '200px');
 });
+
+test('JSONPath in a table follows the shown table node and locating returns to the tree', async () => {
+  const { container } = mount(
+    {
+      items: [
+        { name: 'a', tags: [{ label: 'x' }, { label: 'y' }] },
+        { name: 'b', tags: [{ label: 'z' }] },
+      ],
+    },
+    { path: 'D:/tmp/table-feature-query-scope.json' },
+  );
+  await openTable(container);
+  assert.equal(
+    Boolean(container.querySelector('[data-result-dock]')),
+    false,
+    'the default result pane must not shrink the table view',
+  );
+
+  fireEvent.click(container.querySelector('[data-find-mode="query"]'));
+  const input = await waitFor(() => {
+    const element = container.querySelector('[data-json-tree-query-input]');
+    assert.ok(element);
+    return element;
+  });
+  assert.equal(
+    Boolean(container.querySelector('[data-result-dock]')),
+    false,
+    'an empty JSONPath must not open the result dock',
+  );
+  fireEvent.change(input, { target: { value: '$[*]' } });
+  const queryPanel = await waitFor(() => {
+    const panel = container.querySelector('[data-result-dock] [data-json-tree-query]');
+    assert.ok(panel, 'query results should be visible below the active table');
+    return panel;
+  });
+  assert.ok(container.querySelector('.json-tree-kit-table-panel'), 'the table view stays active while reading results');
+  assert.equal(Boolean(queryPanel.querySelector('[data-query-error]')), false);
+  const scope = () => {
+    const bar = queryPanel.querySelector('[data-query-scope]');
+    assert.ok(bar, 'the query panel states its root');
+    return { kind: bar.getAttribute('data-query-scope'), text: bar.textContent };
+  };
+  const resultPaths = () =>
+    Array.from(queryPanel.querySelectorAll('tbody [data-query-path]')).map((element) =>
+      element.getAttribute('data-query-path'),
+    );
+  await waitFor(() => {
+    assert.equal(scope().kind, 'table');
+    assert.ok(scope().text.includes('$.items'), 'the top-level table is the query root, not the document root');
+  });
+
+  fireEvent.click(queryPanel.querySelector('[data-json-tree-query-view="table"]'));
+  await waitFor(() => assert.deepEqual(resultPaths(), ['$.items[0]', '$.items[1]']));
+
+  const subtableButton = container.querySelector('button[data-subtable="true"]');
+  assert.ok(subtableButton, 'object-array cell should expose a subtable button');
+  fireEvent.click(subtableButton);
+  await waitFor(() => assert.equal(container.querySelectorAll('.json-tree-kit-table-pane').length, 2));
+  /* The drilled subtable becomes the query root without retyping: the same
+     `$[*]` now lists only the two tags of the first row. */
+  await waitFor(() => {
+    assert.equal(scope().kind, 'table');
+    assert.ok(scope().text.includes('$.items[0].tags'), 'the drilled subtable should be the query root');
+    assert.deepEqual(resultPaths(), ['$.items[0].tags[0]', '$.items[0].tags[1]']);
+  });
+  assert.ok(container.querySelector('.json-tree-kit-table-panel'), 'the table view still stays active');
+
+  fireEvent.click(queryPanel.querySelector('tbody [data-query-path]'));
+  await waitFor(() => assert.ok(screen.queryByRole('tree'), 'locating a query result returns to the tree view'));
+  assert.equal(Boolean(container.querySelector('.json-tree-kit-table-panel')), false);
+  await waitFor(() => {
+    assert.equal(scope().kind, 'document');
+    assert.ok(scope().text.includes('$'));
+  });
+  const selected = container.querySelector('[role="treeitem"][data-selected="true"]');
+  assert.ok(selected, 'the matched node should be selected in the tree');
+  assert.ok(
+    container.querySelector('[role="tree"]').textContent.includes('"label":"x"'),
+    'locating reveals the matched tag inside the expanded tree',
+  );
+  assert.equal(container.querySelector('[data-json-tree-query-input]').value, '$[*]');
+});
+
+test('exported JSONPath results in a drilled subtable use the same scope as the query panel', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  const writes = [];
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      writeText: (text) => {
+        writes.push(text);
+        return Promise.resolve();
+      },
+    },
+  });
+  try {
+    const { container } = mount(
+      [
+        { name: 'a', tags: [{ label: 'x' }, { label: 'y' }] },
+        { name: 'b', tags: [{ label: 'z' }] },
+      ],
+      { path: 'D:/tmp/table-feature-export-scope.json' },
+    );
+    await screen.findByRole('tree');
+    fireEvent.click(container.querySelector('[data-view="table"]'));
+    await waitFor(() => assert.ok(container.querySelector('.json-tree-kit-table-panel')));
+    const subtableButton = container.querySelector('button[data-subtable="true"]');
+    assert.ok(subtableButton, 'object-array cell should expose a subtable button');
+    fireEvent.click(subtableButton);
+    await waitFor(() => assert.equal(container.querySelectorAll('.json-tree-kit-table-pane').length, 2));
+
+    fireEvent.click(container.querySelector('[data-find-mode="query"]'));
+    const input = await waitFor(() => {
+      const element = container.querySelector('[data-json-tree-query-input]');
+      assert.ok(element);
+      return element;
+    });
+    fireEvent.change(input, { target: { value: '$[*].label' } });
+    const queryPanel = await waitFor(() => {
+      const panel = container.querySelector('[data-result-dock] [data-json-tree-query]');
+      assert.ok(panel);
+      return panel;
+    });
+    assert.equal(queryPanel.querySelector('[data-query-scope]').getAttribute('data-query-scope'), 'table');
+
+    fireEvent.change(container.querySelector('[data-export-scope]'), { target: { value: 'query' } });
+    fireEvent.change(container.querySelector('[data-export-format]'), { target: { value: 'json-min' } });
+    fireEvent.click(container.querySelector('[data-export-copy]'));
+    await waitFor(() => assert.equal(writes.length, 1));
+    const exported = JSON.parse(writes[0]);
+    assert.deepEqual(exported, [
+      { path: '$[0].tags[0].label', value: 'x' },
+      { path: '$[0].tags[1].label', value: 'y' },
+    ]);
+  } finally {
+    if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
+    else delete navigator.clipboard;
+  }
+});

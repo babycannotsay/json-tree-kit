@@ -154,11 +154,18 @@ test('opens table view from the array-of-objects row icon and returns to the tre
 
   const table = container.querySelector('.json-tree-kit-table');
   assert.ok(table, 'table element should render');
-  const headers = Array.from(table.querySelectorAll('th')).map((th) => {
-    const label = th.querySelector('.json-tree-kit-th-label');
-    return label ? label.textContent.trim() : th.textContent.trim();
-  });
-  assert.deepEqual(headers, ['#', 'name', 'score', 'meta.ok', 'links']);
+  const headers = () =>
+    Array.from(table.querySelectorAll('th')).map((th) => {
+      const label = th.querySelector('.json-tree-kit-th-label');
+      return label ? label.textContent.trim() : th.textContent.trim();
+    });
+  assert.deepEqual(headers(), ['#', 'name', 'score', 'meta', 'links']);
+  const metaHeader = Array.from(table.querySelectorAll('th')).find(
+    (th) => th.querySelector('.json-tree-kit-th-label')?.textContent === 'meta',
+  );
+  assert.ok(metaHeader, 'object column header should render');
+  fireEvent.click(metaHeader.querySelector('[data-col-expand]'));
+  await waitFor(() => assert.deepEqual(headers(), ['#', 'name', 'score', 'meta.ok', 'links']));
   const rows = Array.from(table.querySelectorAll('tbody tr')).map((tr) => tr.textContent);
   assert.equal(rows.length, 2);
   assert.match(rows[0], /beta/);
@@ -381,14 +388,14 @@ test('key info panel and rule sections start collapsed, show JSON and reveal a h
   assert.ok(jsonBlocks.includes(7));
   const itemsJson = jsonBlocks.find((value) => Array.isArray(value));
   assert.ok(itemsJson);
-  assert.deepEqual(itemsJson, [{ price: 10 }, { price: 20 }]);
+  assert.deepEqual(itemsJson, [10, 20]);
   const itemsTree = Array.from(card.querySelectorAll('.json-tree-kit-ks-summarytree')).find((el) =>
     Array.isArray(JSON.parse(el.getAttribute('data-json'))),
   );
   assert.ok(itemsTree, 'summary JSON should render as an interactive tree');
   assert.deepEqual(
-    Array.from(itemsTree.querySelectorAll('.json-tree-kit-key')).map((el) => el.textContent),
-    ['"price"', '"price"'],
+    Array.from(itemsTree.querySelectorAll('.json-tree-kit-prim')).map((el) => el.textContent),
+    ['10', '20'],
   );
 
   fireEvent.click(within(card).getByText('$.user.name').closest('button'));
@@ -495,11 +502,11 @@ test('key info panel auto-applies structure templates and allows template switch
   fireEvent.click(within(card).getByRole('button', { name: /标识\/名称/ }));
   fireEvent.click(within(card).getByRole('button', { name: /数值/ }));
   await waitFor(() => {
-    const blocks = Array.from(card.querySelectorAll('.json-tree-kit-ks-hitjson')).map(
-      (el) => el.getAttribute('data-json') || '',
+    const blocks = Array.from(card.querySelectorAll('.json-tree-kit-ks-hitjson')).map((el) =>
+      JSON.parse(el.getAttribute('data-json')),
     );
-    assert.ok(blocks.some((text) => text.includes('"name":"a"') && text.includes('"name":"b"')));
-    assert.ok(blocks.some((text) => text.includes('"price":1') && text.includes('"price":2')));
+    assert.ok(blocks.some((value) => JSON.stringify(value) === JSON.stringify(['a', 'b'])));
+    assert.ok(blocks.some((value) => JSON.stringify(value) === JSON.stringify([1, 2])));
   });
   fireEvent.click(within(card).getByRole('button', { name: 'Configure' }));
   await waitFor(() => {
@@ -528,7 +535,7 @@ test('key info panel auto-applies structure templates and allows template switch
     const blocks = Array.from(current.querySelectorAll('.json-tree-kit-ks-hitjson')).map(
       (el) => el.getAttribute('data-json') || '',
     );
-    assert.ok(blocks.some((text) => text.includes('"name":"a"') && text.includes('"name":"b"')));
+    assert.ok(blocks.includes('["a","b"]'));
     assert.equal(
       blocks.some((text) => text.includes('"price"')),
       false,
@@ -562,7 +569,7 @@ test('key info supports path expressions and aggregated JSON', async () => {
   assert.equal(within(row0).getByLabelText('Match against').disabled, true);
   assert.equal(within(row0).getByLabelText('Match mode').disabled, true);
   fireEvent.change(within(row0).getByLabelText('Path expression'), {
-    target: { value: 'analysis.[all_context_contracts_passed|exact_five_arms_present|missing]' },
+    target: { value: 'analysis.[all_context_contracts_passed,exact_five_arms_present,missing]' },
   });
 
   fireEvent.click(within(card()).getByRole('button', { name: 'Add rule' }));
@@ -570,7 +577,7 @@ test('key info supports path expressions and aggregated JSON', async () => {
   const row6 = rows()[6];
   fireEvent.change(within(row6).getByLabelText('Match syntax'), { target: { value: 'path' } });
   fireEvent.change(within(row6).getByLabelText('Path expression'), {
-    target: { value: 'items[*].[price|size]' },
+    target: { value: 'items[*].[price,size]' },
   });
 
   fireEvent.click(within(card()).getByRole('button', { name: 'Configure' }));

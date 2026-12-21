@@ -16,6 +16,7 @@ import strings from '../../plugins/strings.js';
 import diff from '../../plugins/diff.js';
 import schema from '../../plugins/schema.js';
 import typegen from '../../plugins/typegen.js';
+import escape from '../../plugins/escape.js';
 
 export const BUNDLED_PLUGINS = Object.freeze([
   tableView,
@@ -35,4 +36,5 @@ export const BUNDLED_PLUGINS = Object.freeze([
   diff,
   schema,
   typegen,
+  escape,
 ]);

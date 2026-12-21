@@ -1,27 +1,43 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  buildQueryTable,
-  QUERY_TABLE_MAX_COLUMNS,
-  QUERY_TABLE_MAX_ROWS,
-  QUERY_TABLE_VALUE_COLUMN,
-} from '../src/models/query-table-model.js';
+import { buildQueryTable, QUERY_TABLE_MAX_ROWS, QUERY_TABLE_VALUE_COLUMN } from '../src/models/query-table-model.js';
+import { resolveVisibleColumns } from '../src/models/table-model.js';
 
-function cell(model, rowIndex, label) {
-  const column = model.columns.find((entry) => entry.label === label);
-  return column ? model.rows[rowIndex].cells.get(column.id) : undefined;
+function column(model, label) {
+  return model.columns.find((entry) => entry.label === label);
 }
 
-test('object matches become rows with union columns and flattened nested objects', () => {
+function cell(model, rowIndex, label) {
+  const entry = column(model, label);
+  return entry ? model.rows[rowIndex].cells.get(entry.id) : undefined;
+}
+
+function labels(model, expanded = []) {
+  return resolveVisibleColumns(model.columns, { expanded: new Set(expanded) }).visible.map((entry) => entry.label);
+}
+
+test('object matches keep nested objects collapsed until their column is expanded', () => {
   const model = buildQueryTable([
     { path: '$.items[0]', value: { id: 1, profile: { name: 'Ann', address: { city: 'Paris' } }, tags: ['a'] } },
     { path: '$.items[2]', value: { id: 2, profile: { name: 'Bob' }, extra: true } },
   ]);
   assert.ok(model);
   assert.deepEqual(
-    model.columns.map((column) => column.label),
-    ['id', 'profile.name', 'profile.address.city', 'tags', 'extra'],
+    model.columns.map((entry) => entry.label),
+    ['id', 'profile', 'profile.name', 'profile.address', 'profile.address.city', 'tags', 'extra'],
   );
+  assert.deepEqual(labels(model), ['id', 'profile', 'tags', 'extra']);
+  const profile = column(model, 'profile');
+  assert.equal(profile.pureObject, true);
+  assert.deepEqual(labels(model, [profile.id]), ['id', 'profile.name', 'profile.address', 'tags', 'extra']);
+  const address = column(model, 'profile.address');
+  assert.deepEqual(labels(model, [profile.id, address.id]), [
+    'id',
+    'profile.name',
+    'profile.address.city',
+    'tags',
+    'extra',
+  ]);
   assert.equal(model.rowCount, 2);
   assert.equal(model.truncatedRows, false);
   assert.equal(model.truncatedColumns, false);
@@ -34,6 +50,7 @@ test('object matches become rows with union columns and flattened nested objects
   assert.equal(cell(model, 0, 'profile.address.city'), 'Paris');
   assert.deepEqual(cell(model, 0, 'tags'), ['a']);
   assert.equal(cell(model, 0, 'extra'), undefined);
+  assert.equal(model.rows[0].cells.has(column(model, 'extra').id), false);
   assert.equal(cell(model, 1, 'profile.name'), 'Bob');
   assert.equal(cell(model, 1, 'profile.address.city'), undefined);
   assert.equal(cell(model, 1, 'extra'), true);
@@ -51,7 +68,7 @@ test('an array match is expanded into one row per element with indexed paths', (
   ]);
   assert.ok(model);
   assert.deepEqual(
-    model.columns.map((column) => column.label),
+    model.columns.map((entry) => entry.label),
     ['name', 'price'],
   );
   assert.deepEqual(
@@ -70,7 +87,7 @@ test('multiple array matches flatten into shared rows', () => {
   ]);
   assert.ok(model);
   assert.deepEqual(
-    model.columns.map((column) => column.label),
+    model.columns.map((entry) => entry.label),
     ['id'],
   );
   assert.deepEqual(
@@ -83,17 +100,38 @@ test('multiple array matches flatten into shared rows', () => {
   );
 });
 
-test('scalar-only matches and empty results are not tabular', () => {
+test('empty results are not tabular', () => {
   assert.equal(buildQueryTable([]), null);
-  assert.equal(
-    buildQueryTable([
-      { path: '$.a', value: 1 },
-      { path: '$.b', value: 'x' },
-    ]),
-    null,
-  );
   assert.equal(buildQueryTable([{ path: '$.items', value: [] }]), null);
   assert.equal(buildQueryTable(null), null);
+});
+
+test('scalar-only matches share a synthetic value column with their own paths', () => {
+  const model = buildQueryTable([
+    { path: '$.items[0].name', value: 'a' },
+    { path: '$.items[1].name', value: 'b' },
+    { path: '$.items[2].name', value: null },
+  ]);
+  assert.ok(model);
+  assert.equal(model.columns.length, 1);
+  assert.equal(model.columns[0].synthetic, true);
+  assert.equal(model.columns[0].id, QUERY_TABLE_VALUE_COLUMN);
+  assert.equal(model.columns[0].label, 'value');
+  assert.equal(model.rowCount, 3);
+  assert.equal(model.truncatedRows, false);
+  assert.equal(model.truncatedColumns, false);
+  assert.deepEqual(
+    model.rows.map((row) => row.path),
+    ['$.items[0].name', '$.items[1].name', '$.items[2].name'],
+  );
+  assert.deepEqual(
+    model.rows.map((row) => row.cells.get(QUERY_TABLE_VALUE_COLUMN)),
+    ['a', 'b', null],
+  );
+  assert.deepEqual(
+    model.rows.map((row) => row.value),
+    ['a', 'b', null],
+  );
 });
 
 test('scalar array matches become a single value column', () => {
@@ -119,7 +157,7 @@ test('mixed object and scalar rows keep object columns and a trailing value colu
   ]);
   assert.ok(model);
   assert.deepEqual(
-    model.columns.map((column) => column.label),
+    model.columns.map((entry) => entry.label),
     ['id', 'value', 'value'],
   );
   assert.equal(model.columns[2].id, QUERY_TABLE_VALUE_COLUMN);
@@ -128,40 +166,50 @@ test('mixed object and scalar rows keep object columns and a trailing value colu
   assert.equal(cell(model, 0, 'value'), 'inner');
   assert.equal(model.rows[1].cells.get(QUERY_TABLE_VALUE_COLUMN), 'plain');
   assert.equal(model.rows[1].cells.has(model.columns[1].id), false);
+  assert.equal(model.rows[0].cells.has(QUERY_TABLE_VALUE_COLUMN), false);
 });
 
 test('columns with non-identifier keys use bracket notation labels', () => {
   const model = buildQueryTable([{ path: '$.a', value: { 'first name': 'Ann', ok: true } }]);
   assert.ok(model);
   assert.deepEqual(
-    model.columns.map((column) => column.label),
+    model.columns.map((entry) => entry.label),
     ['["first name"]', 'ok'],
   );
 });
 
-test('row and column caps are reported and depth limits stop flattening', () => {
+test('nested objects are not cut off by a depth limit and wide objects are not capped', () => {
+  const deep = { a: { b: { c: { d: { e: { f: { g: { h: 1 } } } } } } } };
+  const model = buildQueryTable([{ path: '$.x', value: deep }]);
+  assert.deepEqual(
+    model.columns.map((entry) => entry.label),
+    ['a', 'a.b', 'a.b.c', 'a.b.c.d', 'a.b.c.d.e', 'a.b.c.d.e.f', 'a.b.c.d.e.f.g', 'a.b.c.d.e.f.g.h'],
+  );
+  const expanded = ['a', 'a.b', 'a.b.c', 'a.b.c.d', 'a.b.c.d.e', 'a.b.c.d.e.f', 'a.b.c.d.e.f.g'].map(
+    (label) => column(model, label).id,
+  );
+  assert.deepEqual(labels(model, expanded), ['a.b.c.d.e.f.g.h']);
+  assert.equal(cell(model, 0, 'a.b.c.d.e.f.g.h'), 1);
+
+  const many = {};
+  for (let i = 0; i < 450; i++) many['k' + i] = i;
+  const wide = buildQueryTable([{ path: '$.x', value: many }]);
+  assert.equal(wide.columns.length, 450);
+  assert.equal(wide.truncatedColumns, false);
+  assert.equal(wide.rows[0].cells.get(wide.columns[449].id), 449);
+});
+
+test('only the row display limit remains and it is reported as truncated rows', () => {
   const rows = Array.from({ length: 5 }, (_, i) => ({ path: '$[' + i + ']', value: { id: i } }));
   const cappedRows = buildQueryTable(rows, { maxRows: 3 });
   assert.equal(cappedRows.rows.length, 3);
   assert.equal(cappedRows.rowCount, 5);
   assert.equal(cappedRows.truncatedRows, true);
 
-  const wide = { a: { b: { c: { d: 1 } } } };
-  const shallow = buildQueryTable([{ path: '$.x', value: wide }], { maxDepth: 2 });
-  assert.deepEqual(
-    shallow.columns.map((column) => column.label),
-    ['a.b'],
-  );
-  assert.deepEqual(shallow.rows[0].cells.get(shallow.columns[0].id), { c: { d: 1 } });
-
-  const many = {};
-  for (let i = 0; i < QUERY_TABLE_MAX_COLUMNS + 5; i++) many['k' + i] = i;
-  const cappedColumns = buildQueryTable([{ path: '$.x', value: many }]);
-  assert.equal(cappedColumns.columns.length, QUERY_TABLE_MAX_COLUMNS);
-  assert.equal(cappedColumns.truncatedColumns, true);
-
   const manyRows = Array.from({ length: QUERY_TABLE_MAX_ROWS + 2 }, (_, i) => ({ id: i }));
   const cappedDefault = buildQueryTable([{ path: '$.x', value: manyRows }]);
   assert.equal(cappedDefault.rows.length, QUERY_TABLE_MAX_ROWS);
+  assert.equal(cappedDefault.rowCount, QUERY_TABLE_MAX_ROWS + 2);
   assert.equal(cappedDefault.truncatedRows, true);
+  assert.equal(cappedDefault.truncatedColumns, false);
 });

@@ -139,7 +139,7 @@ function ResultPane(props) {
 
 export function ResultDock(props) {
   const C = props.classNamePrefix || 'json-tree-kit';
-  const { controller, entries, context, t } = props;
+  const { controller, entries, context, t, explicitOnly } = props;
   const translate = typeof t === 'function' ? t : (key) => key;
   const state = React.useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
   const dockRef = React.useRef(null);
@@ -159,6 +159,10 @@ export function ResultDock(props) {
   }, [idsKey, controller]);
 
   if (list.length === 0) return null;
+  /* A view plugin (for example the table view) only surfaces the dock once
+     the user explicitly asked for a pane, such as typing a JSONPath query.
+     The default pane stays out of the way instead of shrinking every view. */
+  if (explicitOnly && !state.pinned) return null;
   if (activeId) mountedRef.current.add(activeId);
 
   const toggleCollapsed = () => {

@@ -1,6 +1,10 @@
 /* query — bundled plugin: JSONPath-style structured query over the open document. */
-import { evaluateJsonPath, parseQueryAst } from '../src/client/query-model.js';
+import { parseQueryAst, rebaseQueryPath } from '../src/client/query-model.js';
+import { isChineseLocale } from '../src/client/i18n.js';
+import { readViewData, subscribeViewData } from '../src/client/view-bridge.js';
 import { buildQueryTable } from '../src/models/query-table-model.js';
+import { resolveVisibleColumns } from '../src/models/table-model.js';
+import { nodePath } from '../src/models/tree-model.js';
 import { createCompactJsonTree } from '../src/client/compact-json-tree.js';
 import { ResultPanel } from '../src/client/result-kit.js';
 
@@ -11,6 +15,8 @@ const MESSAGES = {
     qryTitle: 'JSONPath query',
     qryEmpty: 'Enter a JSONPath query in the toolbar to see results here.',
     qryMatches: 'matches',
+    qryScopeDoc: 'Root: document',
+    qryScopeTable: 'Root: current table',
     qryNoMatch: 'No matches',
     qryError: 'Query error',
     qryTruncated: 'Only the first matches are shown',
@@ -21,18 +27,47 @@ const MESSAGES = {
     qryTableValue: 'value',
     qryTableRows: 'rows',
     qryTableRowsTruncated: 'Only the first rows are shown',
-    qryTableColsTruncated: 'Only the first columns are shown',
+    qryTableManageColumns: 'Columns',
+    qryTableExpandedColumns: 'Expanded',
+    qryTableExpandColumn: 'Expand column',
+    qryTableCollapseColumn: 'Collapse column',
+    qryTableCopyColumn: 'Copy column name',
+    qryTableSearchColumns: 'Search columns',
+    qryTableNoMatch: 'No matching columns',
+    qryTableMore: 'More',
+    qryTableHideColumn: 'Hide column',
+    qryTableShowColumn: 'Show column',
+    qryTableColumnUnreachable: 'Expand its parent column to show this column',
     qryClear: 'Clear query',
     qryCopyPath: 'Copy JSONPath',
     qryGenerate: 'Generate JSONPath',
     qryGenOperator: 'Operator',
     qryGenValue: 'Value',
+    qryGenSource: 'Compare with',
+    qryGenSourceLiteral: 'Value',
+    qryGenSourceReference: 'Field reference',
+    qryGenReference: 'Reference field',
+    qryGenReferencePlaceholder: 'e.g. $.maxPrice or @.alias',
+    qryGenReferenceInvalid: 'Enter a valid root or current-node path, e.g. $.maxPrice or @.alias',
+    qryGenPattern: 'Pattern',
+    qryGenRegexPlaceholder: 'e.g. /^Ada/i or ^Ada',
+    qryGenRegexInvalid: 'Enter a valid regular expression and flags (i, m, s, u)',
+    qryGenScope: 'Search scope',
+    qryGenScopeArray: 'This array',
+    qryGenScopeRecursive: 'Recursive descendants',
     qryGenNumberPlaceholder: 'e.g. 100',
     qryGenStringPlaceholder: 'Enter text to compare',
     qryGenValueInvalid: 'Enter a valid number',
+    qryGenValues: 'Values',
+    qryGenValuesPlaceholder: 'One value per line',
+    qryGenValuesInvalid: 'Each line must be a valid number',
     qryGenReturn: 'Return',
     qryGenModeValue: 'Values only',
     qryGenModeElement: 'Whole elements',
+    qryGenModeCustom: 'Custom field',
+    qryGenReturnField: 'Return field',
+    qryGenReturnPlaceholder: 'e.g. sub or sub.id',
+    qryGenReturnInvalid: 'Enter a valid relative path, e.g. sub or sub.id',
     qryGenPreview: 'Generated JSONPath',
     qryGenApply: 'Apply',
     qryGenCancel: 'Cancel',
@@ -46,23 +81,30 @@ const MESSAGES = {
     qryHelpRefs: 'Filter references',
     qryHelpOperators: 'Comparisons & logic',
     qryHelpLiterals: 'Literals',
-    qryHelpNote: 'Expressions start with $. Inside filters, @ is the current node and $ refers to the document root.',
-    qryHelpExt: 'Extended syntax — supported',
+    qryHelpNote:
+      'Expressions start with $. Inside filters, @ is the current node and $ is the query root: the document root in the tree view, or the table node currently shown (including a drilled-down subtable) in a table view.',
     qryHelpSupported: 'Supported',
     qryHelpRegexTitle: 'Regex filters',
     qryHelpRegexHint:
       '=~ matches and !~ does not; the right side is /pattern/flags or a string pattern. Flags: i, m, s, u. Only string values match.',
+    qryHelpInTitle: 'Set membership',
+    qryHelpInHint:
+      'Checks whether the left value equals an item in an array literal (["alpha","beta"]) or an array read from the document ($.allowed). The right side must be an array; literal elements may only be strings, numbers, booleans or null.',
     qryHelpFunctionTitle: 'Functions',
     qryHelpFunctionHint:
-      'length / size / count work on strings, arrays and objects; match tests the whole string, search tests a substring.',
+      'length / size / count work on strings, arrays and objects; match tests the whole string and search tests a substring. value returns its argument; sum / min / max / avg aggregate numbers. Registered custom functions appear below.',
     qryHelpRootRefTitle: 'Root reference inside filters',
     qryHelpRootRefHint:
-      '$.maxPrice, $["key"] or $[0] reads from the document root; compare it with @ fields or pass it to a function.',
+      '$.maxPrice, $["key"] or $[0] reads from the query root (document root in the tree view, current table node in a table view); compare it with @ fields or pass it to a function.',
     qryHelpRecursiveTitle: 'Filters / indexes directly after ..',
     qryHelpRecursiveHint:
       'Put a filter, index, slice or union right after ..; it is applied to the node itself and every descendant.',
     qryHelpLimitsNote:
-      'Limits: 2000 results / 50000 visits; the list shows at most 200. Unknown functions, invalid regexes and flags outside i/m/s/u report an error.',
+      'Limits: 2000 results / 50000 visits; the list shows at most 200. Functions, regex operators, in and the other syntax marked as extensions are viewer-specific additions, not part of RFC 9535. Unknown functions, invalid regexes, flags outside i/m/s/u and a non-array right side for in report an error.',
+    qryHelpExt: 'Extended syntax (viewer-specific)',
+    qryHelpFunctions: 'Available functions',
+    qryHelpBuiltin: 'built-in',
+    qryHelpCustom: 'custom',
   },
   zh: {
     qryLabel: '查询',
@@ -70,6 +112,8 @@ const MESSAGES = {
     qryTitle: 'JSONPath 查询',
     qryEmpty: '在顶部输入 JSONPath 查询后，在这里查看结果。',
     qryMatches: '个匹配',
+    qryScopeDoc: '查询根：文档根',
+    qryScopeTable: '查询根：当前表格',
     qryNoMatch: '无匹配结果',
     qryError: '查询错误',
     qryTruncated: '仅显示前部分匹配',
@@ -80,18 +124,47 @@ const MESSAGES = {
     qryTableValue: '值',
     qryTableRows: '行',
     qryTableRowsTruncated: '仅显示前部分行',
-    qryTableColsTruncated: '仅显示前部分列',
+    qryTableManageColumns: '列',
+    qryTableExpandedColumns: '已展开',
+    qryTableExpandColumn: '展开列',
+    qryTableCollapseColumn: '折叠列',
+    qryTableCopyColumn: '复制列名',
+    qryTableSearchColumns: '搜索列',
+    qryTableNoMatch: '没有匹配的列',
+    qryTableMore: '更多',
+    qryTableHideColumn: '隐藏列',
+    qryTableShowColumn: '显示列',
+    qryTableColumnUnreachable: '展开上级列后显示',
     qryClear: '清除查询',
     qryCopyPath: '复制 JSONPath',
     qryGenerate: '生成JSONPath',
     qryGenOperator: '运算符',
     qryGenValue: '比较值',
+    qryGenSource: '比较对象',
+    qryGenSourceLiteral: '值',
+    qryGenSourceReference: '字段引用',
+    qryGenReference: '引用字段',
+    qryGenReferencePlaceholder: '例如 $.maxPrice 或 @.alias',
+    qryGenReferenceInvalid: '请输入有效的根路径或当前节点路径，例如 $.maxPrice 或 @.alias',
+    qryGenPattern: '正则表达式',
+    qryGenRegexPlaceholder: '例如 /^Ada/i 或 ^Ada',
+    qryGenRegexInvalid: '请输入有效的正则表达式和允许的标志（i、m、s、u）',
+    qryGenScope: '搜索范围',
+    qryGenScopeArray: '当前数组',
+    qryGenScopeRecursive: '递归后代',
     qryGenNumberPlaceholder: '例如 100',
     qryGenStringPlaceholder: '输入要比较的文本',
     qryGenValueInvalid: '请输入有效的数字',
+    qryGenValues: '值集合',
+    qryGenValuesPlaceholder: '每行一个值',
+    qryGenValuesInvalid: '每行都需要是有效数字',
     qryGenReturn: '返回内容',
     qryGenModeValue: '仅返回值',
     qryGenModeElement: '整个数组元素',
+    qryGenModeCustom: '自定义字段',
+    qryGenReturnField: '返回字段',
+    qryGenReturnPlaceholder: '例如 sub 或 sub.id',
+    qryGenReturnInvalid: '请输入有效的相对路径，例如 sub 或 sub.id',
     qryGenPreview: '生成的 JSONPath',
     qryGenApply: '应用',
     qryGenCancel: '取消',
@@ -105,20 +178,29 @@ const MESSAGES = {
     qryHelpRefs: '过滤内引用',
     qryHelpOperators: '比较与逻辑',
     qryHelpLiterals: '字面量',
-    qryHelpNote: '表达式以 $ 开头；过滤器内 @ 指向当前节点，$ 指向文档根。',
-    qryHelpExt: '扩展语法（已支持）',
+    qryHelpNote:
+      '表达式以 $ 开头；过滤器内 @ 指向当前节点，$ 指向查询根（树视图下为文档根，表格视图含子表下为当前表格节点）。',
     qryHelpSupported: '已支持',
     qryHelpRegexTitle: '正则过滤',
     qryHelpRegexHint:
       '=~ 匹配、!~ 不匹配；右侧写 /pattern/flags 或字符串模式。可用标志 i、m、s、u，仅字符串值参与匹配。',
+    qryHelpInTitle: '集合成员判断',
+    qryHelpInHint:
+      '判断左侧值是否等于右侧数组中的某一项；右侧可写字面量数组（["alpha","beta"]）或文档中的数组路径（$.allowed）。右侧必须是数组，字面量元素只接受字符串、数字、布尔和 null。',
     qryHelpFunctionTitle: '函数',
-    qryHelpFunctionHint: 'length / size / count 接受字符串、数组或对象；match 要求整串匹配，search 匹配子串。',
+    qryHelpFunctionHint:
+      'length / size / count 接受字符串、数组或对象；match 要求整串匹配，search 匹配子串。value 返回参数值；sum / min / max / avg 聚合数字。已注册的自定义函数见下方列表。',
     qryHelpRootRefTitle: '过滤器内引用根',
-    qryHelpRootRefHint: '$.maxPrice、$["key"]、$[0] 读取文档根；可与 @ 字段比较，也可作为函数参数。',
+    qryHelpRootRefHint:
+      '$.maxPrice、$["key"]、$[0] 读取查询根（树视图下为文档根，表格视图含子表下为当前表格节点）；可与 @ 字段比较，也可作为函数参数。',
     qryHelpRecursiveTitle: '递归后直接接过滤 / 下标',
     qryHelpRecursiveHint: '在 .. 后可直接写过滤、下标、切片或联合；它会对当前节点及其所有后代逐个应用该选择器。',
     qryHelpLimitsNote:
-      '上限：2000 条结果 / 50000 次访问；列表最多显示 200 条。未知函数、非法正则以及 i/m/s/u 之外的标志会直接报错。',
+      '上限：2000 条结果 / 50000 次访问；列表最多显示 200 条。函数、正则运算符、in 及其他标记为扩展的语法属于本查看器的附加能力，不属于 RFC 9535 标准。未知函数、非法正则、i/m/s/u 之外的标志以及 in 右侧不是数组时会直接报错。',
+    qryHelpExt: '扩展语法（查看器附加）',
+    qryHelpFunctions: '可用函数',
+    qryHelpBuiltin: '内置',
+    qryHelpCustom: '自定义',
   },
 };
 
@@ -130,8 +212,11 @@ const HELP_GROUPS = [
   { label: 'qryHelpRecursive', items: ['..key', '..*', "..['key']", '..[?(...)]', '..[0]', '..[0:2]'] },
   { label: 'qryHelpFilter', items: ['[?(@.price > 10)]', '[?(@.active)]', '[?(@.a && !@.b)]'] },
   { label: 'qryHelpRefs', items: ['@', '@.field', "@['field']", '@[0]'] },
-  { label: 'qryHelpOperators', items: ['==', '!=', '<', '<=', '>', '>=', '=~', '!~', '&&', '||', '!', '( )'] },
-  { label: 'qryHelpLiterals', items: ["'text'", '"text"', '10', '-1.5', 'true', 'false', 'null'] },
+  {
+    label: 'qryHelpOperators',
+    items: ['==', '!=', '<', '<=', '>', '>=', '=~', '!~', 'in', '&&', '||', '!', '( )'],
+  },
+  { label: 'qryHelpLiterals', items: ["'text'", '"text"', '10', '-1.5', 'true', 'false', 'null', '["a","b"]'] },
 ];
 const HELP_EXTENSIONS = [
   {
@@ -143,7 +228,15 @@ const HELP_EXTENSIONS = [
   {
     id: 'function',
     title: 'qryHelpFunctionTitle',
-    examples: ['length(@.tags) > 0', '@.tags.length()', 'match(@.name, /^A.*/)', 'search(@.name, /Ada/)'],
+    examples: [
+      'length(@.tags) > 0',
+      '@.tags.length()',
+      'match(@.name, /^A.*/)',
+      'search(@.name, /Ada/)',
+      'value(@.tags) == value($.expected)',
+      'sum(@.prices) >= 100',
+      'avg(@.scores) > 60',
+    ],
     hint: 'qryHelpFunctionHint',
   },
   {
@@ -153,12 +246,31 @@ const HELP_EXTENSIONS = [
     hint: 'qryHelpRootRefHint',
   },
   {
+    id: 'in',
+    title: 'qryHelpInTitle',
+    examples: ['@.name in ["alpha","beta"]', '@.id in $.allowedIds'],
+    hint: 'qryHelpInHint',
+  },
+  {
     id: 'recursive',
     title: 'qryHelpRecursiveTitle',
     examples: ['$..[?(@.price < 10)]', '$..[0]', '$..[0:2]'],
     hint: 'qryHelpRecursiveHint',
   },
 ];
+
+function jsonPathFunctionArity(fn) {
+  if (fn.maxArgs == null) return fn.minArgs === 0 ? '…' : fn.minArgs + '+';
+  if (fn.minArgs === fn.maxArgs) return String(fn.minArgs);
+  return fn.minArgs + '–' + fn.maxArgs;
+}
+
+function jsonPathFunctionDescription(fn) {
+  const description = fn.description;
+  if (!description) return '';
+  if (typeof description === 'string') return description;
+  return isChineseLocale() ? description.zh || description.en || '' : description.en || description.zh || '';
+}
 
 function asJsonPath(path) {
   if (!path) return '';
@@ -210,7 +322,9 @@ function isScalarKind(kind) {
 }
 
 function operatorsFor(kind) {
-  return kind === 'number' || kind === 'string' ? ['>', '>=', '<', '<=', '==', '!='] : ['==', '!='];
+  if (kind === 'string') return ['>', '>=', '<', '<=', '==', '!=', '=~', '!~', 'in'];
+  if (kind === 'number') return ['>', '>=', '<', '<=', '==', '!=', 'in'];
+  return ['==', '!='];
 }
 
 function defaultOperator(kind) {
@@ -230,9 +344,68 @@ function literalFor(kind, text, booleanText) {
   return null;
 }
 
-function buildFilterExpression(target, operator, literal, mode) {
-  const expression = target.prefix + '[?(' + target.relativeRef + ' ' + operator + ' ' + literal + ')]';
-  return mode === 'element' ? expression : expression + target.relative;
+function inLiteralFor(kind, text) {
+  const lines = String(text == null ? '' : text)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!lines.length) return null;
+  if (kind === 'number') {
+    const numbers = [];
+    for (const line of lines) {
+      const number = Number(line);
+      if (!Number.isFinite(number)) return null;
+      if (!numbers.includes(number)) numbers.push(number);
+    }
+    return JSON.stringify(numbers);
+  }
+  return JSON.stringify(Array.from(new Set(lines)));
+}
+
+function displayReturnPath(relative) {
+  if (!relative) return '';
+  return relative.startsWith('.') ? relative.slice(1) : relative;
+}
+
+function normalizeReturnPath(input) {
+  let text = String(input == null ? '' : input).trim();
+  if (text.startsWith('@')) text = text.slice(1).trim();
+  if (!text) return null;
+  if (text[0] !== '.' && text[0] !== '[') text = '.' + text;
+  return text;
+}
+
+function regexLiteralFor(input) {
+  const source = String(input == null ? '' : input).trim();
+  if (!source) return null;
+  if (source.startsWith('/')) return source;
+  let pattern = '';
+  let inClass = false;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === '\\') {
+      pattern += ch;
+      if (i + 1 < source.length) pattern += source[++i];
+      continue;
+    }
+    if (ch === '[') inClass = true;
+    else if (ch === ']') inClass = false;
+    pattern += ch === '/' && !inClass ? '\\/' : ch;
+  }
+  return '/' + pattern + '/';
+}
+
+function normalizeValueReference(input) {
+  const text = String(input == null ? '' : input).trim();
+  if (!text) return null;
+  if (text[0] === '$' || text[0] === '@') return text;
+  if (text[0] === '.' || text[0] === '[') return '$' + text;
+  return '$.' + text;
+}
+
+function buildFilterExpression(target, operator, rightOperand, returnSuffix, recursive) {
+  const prefix = recursive ? target.prefix + '..' : target.prefix;
+  return prefix + '[?(' + target.relativeRef + ' ' + operator + ' ' + rightOperand + ')]' + returnSuffix;
 }
 
 export default {
@@ -274,6 +447,8 @@ export default {
 .${C}-queryhelpextitem{display:flex;flex-direction:column;gap:2px;padding:4px 0}
 .${C}-queryhelpextitem+.${C}-queryhelpextitem{border-top:1px dashed var(--jt-border-l1)}
 .${C}-queryhelpextname{font-size:11px;font-weight:600;color:var(--jt-label-primary)}
+.${C}-queryhelpfnname{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.${C}-queryhelpbadge{padding:0 5px;border:1px solid var(--jt-border-l1);border-radius:999px;color:var(--jt-label-secondary);font-size:9.5px;font-weight:400;line-height:1.55}
 .${C}-queryhelpextsamples{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;min-width:0}
 .${C}-queryhelpitem{display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%}
 .${C}-queryhelpmark{flex:none;font-size:10px;line-height:1.2}
@@ -281,6 +456,8 @@ export default {
 .${C}-queryhelptexthint{font-size:10.5px;line-height:1.45;color:var(--jt-label-secondary)}
 .${C}-queryhelpnote{margin-top:6px;padding-top:6px;border-top:1px solid var(--jt-border-l1);color:var(--jt-label-secondary);font-size:10.5px}
 .${C}-querybody{padding:4px 6px 6px}
+.${C}-queryscope{display:flex;align-items:baseline;gap:6px;margin:2px 0 4px;padding:3px 6px;border-radius:4px;background:var(--jt-bg-layer-2);color:var(--jt-label-secondary);font-size:10.5px;line-height:1.4;min-width:0}
+.${C}-queryscope code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-label-primary);font-family:inherit}
 .${C}-querytree{margin-top:0;padding:4px 0;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);overflow:hidden}
 .${C}-querygen{position:relative;display:inline-flex;flex:none}
 .${C}-querygenbody{position:absolute;bottom:calc(100% + 6px);right:0;z-index:40;width:min(340px,calc(100vw - 24px));padding:9px 10px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;line-height:1.45;text-align:left;white-space:normal}
@@ -288,6 +465,7 @@ export default {
 .${C}-querygenrow{display:flex;align-items:center;gap:6px;margin:5px 0}
 .${C}-querygenlabel{flex:none;width:68px;color:var(--jt-label-secondary)}
 .${C}-querygenselect,.${C}-querygeninput{flex:1 1 auto;min-width:0;height:24px;padding:0 6px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px}
+.${C}-querygenvalues{height:54px;min-height:54px;padding:4px 6px;line-height:1.4;resize:vertical}
 .${C}-querygenselect:focus-visible,.${C}-querygeninput:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C}-querygenmodes{display:flex;flex:1 1 auto;gap:4px;min-width:0}
 .${C}-querygenmode{flex:1 1 auto;height:24px;padding:0 6px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-secondary);font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
@@ -310,6 +488,44 @@ export default {
 .${C}-queryview:hover{color:var(--jt-label-primary)}
 .${C}-queryview[aria-pressed="true"]{background:var(--jt-interactive-bg-active);color:var(--jt-label-primary)}
 .${C}-queryview:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:-2px}
+.${C}-querytable-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:3px 0 5px;color:var(--jt-label-secondary);font-size:10.5px}
+.${C}-qcolmanager-wrap{position:relative;display:inline-flex;flex:none}
+.${C}-qcolmanager-btn{height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.${C}-qcolmanager-btn:hover{background:var(--jt-bg-layer-2)}
+.${C}-qcolmanager-btn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C}-qcolmanager{position:absolute;top:calc(100% + 4px);left:0;z-index:12;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:min(360px,80vw);max-height:min(420px,60vh);padding:8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);box-shadow:0 6px 18px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;white-space:normal}
+.${C}-qcolmanager-search{flex:none;box-sizing:border-box;width:100%;height:24px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;padding:2px 6px}
+.${C}-qcolmanager-search:focus{outline:2px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-qcolmanager-list{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.${C}-qcolmanager-empty{padding:8px 4px;color:var(--jt-label-tertiary)}
+.${C}-qcolmanager-item{display:flex;align-items:center;gap:4px;min-width:0;padding:2px 4px;border-radius:4px}
+.${C}-qcolmanager-item:hover{background:var(--jt-bg-layer-2)}
+.${C}-qcolmanager-item[data-reachable="false"] .${C}-qcolmanager-label{color:var(--jt-label-tertiary)}
+.${C}-qcolmanager-toggle,.${C}-qcolmanager-copy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:10px;line-height:1;cursor:pointer}
+.${C}-qcolmanager-toggle:hover,.${C}-qcolmanager-copy:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C}-qcolmanager-toggle:focus-visible,.${C}-qcolmanager-copy:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-qcolmanager-spacer{flex:none;display:inline-block;width:20px;height:20px}
+.${C}-qcolmanager-check{flex:none;margin:0;accent-color:var(--jt-brand-primary)}
+.${C}-qcolmanager-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;text-align:left}
+.${C}-querytable-expanded{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;font-size:10px;color:var(--jt-label-tertiary)}
+.${C}-querytable-expanded-chip{display:inline-flex;align-items:center;gap:3px;max-width:240px;padding:1px 6px;border:1px solid var(--jt-border-l1);border-radius:10px;background:var(--jt-bg-layer-2);color:var(--jt-label-secondary);font:inherit;font-size:10px;line-height:16px;cursor:pointer;white-space:nowrap}
+.${C}-querytable-expanded-chip:hover{color:var(--jt-label-primary);border-color:var(--jt-brand-primary)}
+.${C}-querytable-expanded-chip:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:1px}
+.${C}-querytable-expanded-x{font-size:11px;line-height:1;color:var(--jt-label-tertiary)}
+.${C}-querytable-th-inner{display:flex;align-items:center;gap:3px;min-width:0}
+.${C}-querytable-th-label{min-width:0}
+.${C}-querytable-th-label-btn{padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:600;line-height:inherit;cursor:pointer;text-align:left;white-space:nowrap}
+.${C}-querytable-th-label-btn:hover{color:var(--jt-label-primary);text-decoration:underline}
+.${C}-querytable-th-label-btn:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:1px}
+.${C}-querytable-th-expand,.${C}-querytable-th-copy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:11px;line-height:1;cursor:pointer}
+.${C}-querytable-th-expand{width:22px;height:22px;color:var(--jt-label-secondary);font-size:12px}
+.${C}-querytable-th-expand:hover,.${C}-querytable-th-copy:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C}-querytable-th-expand:focus-visible,.${C}-querytable-th-copy:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-querytable-th-expand::before{content:'▸';font-size:12px;line-height:1}
+.${C}-querytable-th-expand[aria-expanded="true"]::before{content:'▾'}
+.${C}-querytable-th-expand[aria-expanded="true"]{color:var(--jt-brand-primary)}
+.${C}-querytable-th-copy::before{content:'⧉';font-size:11px;line-height:1}
+.${C}-querytable-th-copy-done{font-size:11px;line-height:1}
 .${C}-querytablewrap{width:max-content;min-width:100%;box-sizing:border-box;overflow:visible;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base)}
 .${C}-querytable{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:10.5px;line-height:1.5}
 .${C}-querytable th{position:sticky;top:0;z-index:2;padding:4px 8px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);color:var(--jt-label-secondary);font-weight:600;text-align:left;white-space:nowrap}
@@ -322,6 +538,39 @@ export default {
 .${C}-querytable-path:hover{text-decoration:underline}
 .${C}-querytable-path:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C}-querytablenote{padding:3px 8px 1px;color:var(--jt-label-secondary);font-size:10.5px}
+.${C}-querytable-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:3px 0 5px;color:var(--jt-label-secondary);font-size:10.5px}
+.${C}-qcolmanager-wrap{position:relative;display:inline-flex;flex:none}
+.${C}-qcolmanager-btn{height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.${C}-qcolmanager-btn:hover{background:var(--jt-bg-layer-2)}
+.${C}-qcolmanager-btn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C}-qcolmanager{position:absolute;top:calc(100% + 4px);left:0;z-index:12;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:min(360px,80vw);max-height:min(420px,60vh);padding:8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);box-shadow:0 6px 18px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;white-space:normal}
+.${C}-qcolmanager-search{flex:none;box-sizing:border-box;width:100%;height:24px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;padding:2px 6px}
+.${C}-qcolmanager-search:focus{outline:2px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-qcolmanager-list{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.${C}-qcolmanager-empty{padding:8px 4px;color:var(--jt-label-tertiary)}
+.${C}-qcolmanager-item{display:flex;align-items:center;gap:4px;min-width:0;padding:2px 4px;border-radius:4px}
+.${C}-qcolmanager-item:hover{background:var(--jt-bg-layer-2)}
+.${C}-qcolmanager-item[data-reachable="false"] .${C}-qcolmanager-label{color:var(--jt-label-tertiary)}
+.${C}-qcolmanager-toggle,.${C}-qcolmanager-copy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:10px;line-height:1;cursor:pointer}
+.${C}-qcolmanager-toggle:hover,.${C}-qcolmanager-copy:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C}-qcolmanager-toggle:focus-visible,.${C}-qcolmanager-copy:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-qcolmanager-spacer{flex:none;display:inline-block;width:20px;height:20px}
+.${C}-qcolmanager-check{flex:none;margin:0;accent-color:var(--jt-brand-primary)}
+.${C}-qcolmanager-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;text-align:left}
+.${C}-querytable-expanded{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;font-size:10px;color:var(--jt-label-tertiary)}
+.${C}-querytable-expanded-chip{display:inline-flex;align-items:center;gap:3px;max-width:240px;padding:1px 6px;border:1px solid var(--jt-border-l1);border-radius:10px;background:var(--jt-bg-layer-2);color:var(--jt-label-secondary);font:inherit;font-size:10px;line-height:16px;cursor:pointer;white-space:nowrap}
+.${C}-querytable-expanded-chip:hover{color:var(--jt-label-primary);border-color:var(--jt-brand-primary)}
+.${C}-querytable-expanded-chip:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:1px}
+.${C}-querytable-expanded-x{font-size:11px;line-height:1;color:var(--jt-label-tertiary)}
+.${C}-querytable-th-inner{display:flex;align-items:center;gap:2px;min-width:0}
+.${C}-querytable-th-label{min-width:0}
+.${C}-querytable-th-expand,.${C}-querytable-th-copy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:11px;line-height:1;cursor:pointer}
+.${C}-querytable-th-expand:hover,.${C}-querytable-th-copy:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C}-querytable-th-expand:focus-visible,.${C}-querytable-th-copy:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-querytable-th-expand::before{content:'▸';font-size:10px;line-height:1}
+.${C}-querytable-th-expand[aria-expanded="true"]::before{content:'▾'}
+.${C}-querytable-th-copy::before{content:'⧉';font-size:11px;line-height:1}
+.${C}-querytable-th-copy-done{font-size:11px;line-height:1}
 `);
 
     let envKey = null;
@@ -377,8 +626,23 @@ export default {
       return query;
     }
 
+    function useJsonPathRevision() {
+      const [, forceRender] = useState(0);
+      useEffect(() => core.jsonpath.subscribe(() => forceRender((value) => value + 1)), []);
+    }
+
+    /* While a table view is active its active pane (the drilled subtable,
+       when there is one) publishes the node it shows. Re-render whenever that
+       registration changes so `$` follows the current table. */
+    function useTableViewData(tree) {
+      const [, forceRender] = useState(0);
+      useEffect(() => subscribeViewData(() => forceRender((value) => value + 1)), []);
+      return readViewData(tree, 'table');
+    }
+
     function QueryBox({ context }) {
       const query = useQuery();
+      useJsonPathRevision();
       const [helpOpen, setHelpOpen] = useState(false);
       const rootRef = useRef(null);
       useEffect(() => store.refresh(), [context.storageKey]);
@@ -548,6 +812,55 @@ export default {
                   ),
                 ),
               ),
+              h(
+                'div',
+                {
+                  className: C + '-queryhelpext',
+                  'data-json-tree-query-help-functions': 'true',
+                },
+                h(
+                  'div',
+                  { className: C + '-queryhelptitle ' + C + '-queryhelpext-title' },
+                  core.translate('qryHelpFunctions'),
+                ),
+                core.jsonpath.listFunctions().map((fn) =>
+                  h(
+                    'div',
+                    {
+                      key: 'function-' + fn.name,
+                      className: C + '-queryhelpextitem',
+                      'data-query-help-function': fn.name,
+                    },
+                    h(
+                      'div',
+                      { className: C + '-queryhelpfnname' },
+                      h('code', { className: C + '-queryhelpcode' }, fn.name + '(' + jsonPathFunctionArity(fn) + ')'),
+                      h(
+                        'span',
+                        { className: C + '-queryhelpbadge' },
+                        core.translate(fn.builtin ? 'qryHelpBuiltin' : 'qryHelpCustom'),
+                      ),
+                    ),
+                    jsonPathFunctionDescription(fn)
+                      ? h('div', { className: C + '-queryhelptexthint' }, jsonPathFunctionDescription(fn))
+                      : null,
+                    fn.example
+                      ? h(
+                          'div',
+                          { className: C + '-queryhelpextsamples' },
+                          h(
+                            'code',
+                            {
+                              className: C + '-queryhelpcode',
+                              'data-query-help-function-example': 'true',
+                            },
+                            fn.example,
+                          ),
+                        )
+                      : null,
+                  ),
+                ),
+              ),
               h('div', { className: C + '-queryhelpnote' }, core.translate('qryHelpLimitsNote')),
             )
           : null,
@@ -604,6 +917,328 @@ export default {
     }
 
     function QueryResultTable({ table }) {
+      const [hidden, setHidden] = useState(() => new Set());
+      const [expanded, setExpanded] = useState(() => new Set());
+      const [managerOpen, setManagerOpen] = useState(false);
+      const [managerQuery, setManagerQuery] = useState('');
+      const [managerLimit, setManagerLimit] = useState(200);
+      const [copiedColumn, setCopiedColumn] = useState(null);
+      const managerRef = useRef(null);
+      const managerInputRef = useRef(null);
+      const copiedTimerRef = useRef(null);
+      const byId = useMemo(() => {
+        const map = new Map();
+        for (const column of table.columns) map.set(column.id, column);
+        return map;
+      }, [table]);
+      const layout = useMemo(
+        () => resolveVisibleColumns(table.columns, { hidden, expanded }),
+        [table, hidden, expanded],
+      );
+      const reachableIds = useMemo(() => new Set(layout.reachable.map((column) => column.id)), [layout]);
+      const expandedColumns = layout.reachable.filter((column) => column.hasChildren && expanded.has(column.id));
+      const managerMatches = useMemo(() => {
+        const needle = managerQuery.trim().toLowerCase();
+        if (needle) {
+          const included = new Set();
+          for (const column of table.columns) {
+            if (!column.label.toLowerCase().includes(needle)) continue;
+            included.add(column.id);
+            let parentId = column.parentId;
+            while (parentId != null) {
+              included.add(parentId);
+              const parent = byId.get(parentId);
+              parentId = parent ? parent.parentId : null;
+            }
+          }
+          return table.columns.filter((column) => included.has(column.id));
+        }
+        return table.columns.filter((column) => {
+          let parentId = column.parentId;
+          while (parentId != null) {
+            if (!expanded.has(parentId)) return false;
+            const parent = byId.get(parentId);
+            parentId = parent ? parent.parentId : null;
+          }
+          return true;
+        });
+      }, [table, byId, managerQuery, expanded]);
+
+      useEffect(() => {
+        const ids = new Set(table.columns.map((column) => column.id));
+        setHidden((previous) => {
+          const next = new Set();
+          for (const id of previous) if (ids.has(id)) next.add(id);
+          return next.size === previous.size ? previous : next;
+        });
+        setExpanded((previous) => {
+          const next = new Set();
+          for (const id of previous) {
+            const column = ids.has(id) ? table.columns.find((entry) => entry.id === id) : null;
+            if (column && column.hasChildren) next.add(id);
+          }
+          return next.size === previous.size ? previous : next;
+        });
+        setManagerOpen(false);
+        setManagerQuery('');
+        setManagerLimit(200);
+      }, [table]);
+
+      useEffect(() => {
+        if (!managerOpen) return undefined;
+        const onPointerDown = (event) => {
+          const wrap = managerRef.current;
+          if (wrap && event && event.target && !wrap.contains(event.target)) setManagerOpen(false);
+        };
+        const onKeyDown = (event) => {
+          if (event && event.key === 'Escape') {
+            event.stopPropagation();
+            setManagerOpen(false);
+          }
+        };
+        document.addEventListener('mousedown', onPointerDown, true);
+        document.addEventListener('keydown', onKeyDown);
+        if (managerInputRef.current && typeof managerInputRef.current.focus === 'function') {
+          managerInputRef.current.focus();
+        }
+        return () => {
+          document.removeEventListener('mousedown', onPointerDown, true);
+          document.removeEventListener('keydown', onKeyDown);
+        };
+      }, [managerOpen]);
+
+      useEffect(
+        () => () => {
+          if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+        },
+        [],
+      );
+
+      const toggleExpanded = (id) => {
+        setExpanded((previous) => {
+          const next = new Set(previous);
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+          return next;
+        });
+      };
+      const setColumnVisible = (id, visible) => {
+        if (visible) {
+          setHidden((previous) => {
+            if (!previous.has(id)) return previous;
+            const next = new Set(previous);
+            next.delete(id);
+            return next;
+          });
+          setExpanded((previous) => {
+            let next = null;
+            let parentId = byId.get(id) ? byId.get(id).parentId : null;
+            while (parentId != null) {
+              if (!previous.has(parentId)) {
+                if (!next) next = new Set(previous);
+                next.add(parentId);
+              }
+              const parent = byId.get(parentId);
+              parentId = parent ? parent.parentId : null;
+            }
+            return next || previous;
+          });
+        } else {
+          setHidden((previous) => {
+            if (previous.has(id)) return previous;
+            const next = new Set(previous);
+            next.add(id);
+            return next;
+          });
+        }
+      };
+      const copyColumnName = (id) => {
+        const column = byId.get(id);
+        if (!column || !core.copy(column.label)) return;
+        setCopiedColumn(id);
+        if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+        copiedTimerRef.current = setTimeout(() => setCopiedColumn(null), 1200);
+      };
+
+      const managerPanel = managerOpen
+        ? h(
+            'div',
+            {
+              className: C + '-qcolmanager',
+              role: 'dialog',
+              'aria-label': core.translate('qryTableManageColumns'),
+              'data-query-col-manager-popover': 'true',
+            },
+            [
+              h('input', {
+                key: 'search',
+                ref: managerInputRef,
+                type: 'search',
+                className: C + '-qcolmanager-search',
+                value: managerQuery,
+                placeholder: core.translate('qryTableSearchColumns'),
+                'aria-label': core.translate('qryTableSearchColumns'),
+                'data-query-col-manager-search': 'true',
+                spellCheck: false,
+                autoComplete: 'off',
+                onChange: (event) => {
+                  setManagerQuery(event && event.target ? String(event.target.value) : '');
+                  setManagerLimit(200);
+                },
+              }),
+              managerMatches.length === 0
+                ? h('div', { key: 'empty', className: C + '-qcolmanager-empty' }, core.translate('qryTableNoMatch'))
+                : h(
+                    'div',
+                    { key: 'list', className: C + '-qcolmanager-list' },
+                    managerMatches.slice(0, managerLimit).map((column) => {
+                      const isHidden = hidden.has(column.id);
+                      const isReachable = reachableIds.has(column.id);
+                      const isExpanded = expanded.has(column.id);
+                      const isShown = isReachable && !isHidden;
+                      const toggleTitle = isExpanded
+                        ? core.translate('qryTableCollapseColumn')
+                        : core.translate('qryTableExpandColumn');
+                      return h(
+                        'div',
+                        {
+                          key: column.id,
+                          className: C + '-qcolmanager-item',
+                          'data-query-col-manager-id': column.id,
+                          'data-hidden': isHidden ? 'true' : 'false',
+                          'data-reachable': isReachable ? 'true' : 'false',
+                          style: { paddingLeft: Math.min(column.depth - 1, 10) * 12 + 'px' },
+                        },
+                        [
+                          column.hasChildren
+                            ? h(
+                                'button',
+                                {
+                                  key: 'toggle',
+                                  type: 'button',
+                                  className: C + '-qcolmanager-toggle',
+                                  'data-query-col-manager-toggle': column.id,
+                                  'aria-expanded': isExpanded ? 'true' : 'false',
+                                  'aria-label': toggleTitle + ': ' + column.label,
+                                  title: toggleTitle + ': ' + column.label,
+                                  onClick: () => toggleExpanded(column.id),
+                                },
+                                isExpanded ? '▾' : '▸',
+                              )
+                            : h('span', {
+                                key: 'toggle',
+                                className: C + '-qcolmanager-spacer',
+                                'aria-hidden': true,
+                              }),
+                          h('input', {
+                            key: 'check',
+                            type: 'checkbox',
+                            className: C + '-qcolmanager-check',
+                            checked: isShown,
+                            'data-query-col-manager-visible': column.id,
+                            'aria-label':
+                              (isShown ? core.translate('qryTableHideColumn') : core.translate('qryTableShowColumn')) +
+                              ': ' +
+                              column.label,
+                            onChange: (event) =>
+                              setColumnVisible(column.id, !!(event && event.target && event.target.checked)),
+                          }),
+                          h(
+                            'span',
+                            {
+                              key: 'label',
+                              className: C + '-qcolmanager-label',
+                              'data-query-col-manager-label': column.label,
+                              title: isReachable
+                                ? column.label
+                                : column.label + ' — ' + core.translate('qryTableColumnUnreachable'),
+                            },
+                            column.synthetic ? core.translate('qryTableValue') : column.label,
+                          ),
+                          h(
+                            'button',
+                            {
+                              key: 'copy',
+                              type: 'button',
+                              className: C + '-qcolmanager-copy',
+                              'data-query-col-manager-copy': column.id,
+                              title: core.translate('qryTableCopyColumn') + ': ' + column.label,
+                              'aria-label': core.translate('qryTableCopyColumn') + ': ' + column.label,
+                              onClick: () => copyColumnName(column.id),
+                            },
+                            copiedColumn === column.id ? '✓' : '⧉',
+                          ),
+                        ],
+                      );
+                    }),
+                  ),
+              managerMatches.length > managerLimit
+                ? h(
+                    'button',
+                    {
+                      key: 'more',
+                      type: 'button',
+                      className: C + '-qcolmanager-btn',
+                      'data-query-col-manager-more': 'true',
+                      onClick: () => setManagerLimit((value) => value + 200),
+                    },
+                    core.translate('qryTableMore'),
+                  )
+                : null,
+            ],
+          )
+        : null;
+
+      const toolbar = h(
+        'div',
+        { className: C + '-querytable-toolbar', 'data-query-table-toolbar': 'true' },
+        h(
+          'div',
+          { className: C + '-qcolmanager-wrap', ref: managerRef },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-qcolmanager-btn',
+              'data-query-table-column-manager': 'true',
+              'aria-haspopup': 'dialog',
+              'aria-expanded': managerOpen ? 'true' : 'false',
+              title: core.translate('qryTableManageColumns'),
+              onClick: () => setManagerOpen((open) => !open),
+            },
+            core.translate('qryTableManageColumns') + ' (' + layout.visible.length + '/' + table.columns.length + ')',
+          ),
+          managerPanel,
+        ),
+        expandedColumns.length
+          ? h('div', { className: C + '-querytable-expanded', 'data-query-table-expanded': 'true' }, [
+              h(
+                'span',
+                { key: 'label', className: C + '-querytable-expanded-label' },
+                core.translate('qryTableExpandedColumns'),
+              ),
+              ...expandedColumns.map((column) =>
+                h(
+                  'button',
+                  {
+                    key: column.id,
+                    type: 'button',
+                    className: C + '-querytable-expanded-chip',
+                    'data-collapse-column': column.id,
+                    title: core.translate('qryTableCollapseColumn') + ': ' + column.label,
+                    'aria-label': core.translate('qryTableCollapseColumn') + ': ' + column.label,
+                    onClick: () => toggleExpanded(column.id),
+                  },
+                  [
+                    h('span', { key: 'label' }, column.label),
+                    h('span', { key: 'x', className: C + '-querytable-expanded-x', 'aria-hidden': true }, '×'),
+                  ],
+                ),
+              ),
+            ])
+          : null,
+      );
+
       const head = h(
         'thead',
         null,
@@ -611,7 +1246,7 @@ export default {
           'tr',
           null,
           h('th', { scope: 'col', 'data-query-table-path': 'true' }, core.translate('qryTablePath')),
-          table.columns.map((column) =>
+          layout.visible.map((column) =>
             h(
               'th',
               {
@@ -619,8 +1254,76 @@ export default {
                 scope: 'col',
                 title: column.label,
                 'data-query-table-column': column.label,
+                'data-col-id': column.id,
+                className: C + '-querytable-th',
               },
-              column.synthetic ? core.translate('qryTableValue') : column.label,
+              h(
+                'div',
+                { className: C + '-querytable-th-inner' },
+                column.hasChildren
+                  ? h('button', {
+                      type: 'button',
+                      className: C + '-querytable-th-expand',
+                      'data-col-expand': column.id,
+                      'aria-expanded': expanded.has(column.id) ? 'true' : 'false',
+                      'aria-label':
+                        (expanded.has(column.id)
+                          ? core.translate('qryTableCollapseColumn')
+                          : core.translate('qryTableExpandColumn')) +
+                        ': ' +
+                        column.label,
+                      title:
+                        (expanded.has(column.id)
+                          ? core.translate('qryTableCollapseColumn')
+                          : core.translate('qryTableExpandColumn')) +
+                        ': ' +
+                        column.label,
+                      onClick: (event) => {
+                        if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                        toggleExpanded(column.id);
+                      },
+                    })
+                  : null,
+                column.hasChildren
+                  ? h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: C + '-querytable-th-label ' + C + '-querytable-th-label-btn',
+                        title:
+                          (expanded.has(column.id)
+                            ? core.translate('qryTableCollapseColumn')
+                            : core.translate('qryTableExpandColumn')) +
+                          ': ' +
+                          column.label,
+                        onClick: (event) => {
+                          if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                          toggleExpanded(column.id);
+                        },
+                      },
+                      column.synthetic ? core.translate('qryTableValue') : column.label,
+                    )
+                  : h(
+                      'span',
+                      { className: C + '-querytable-th-label' },
+                      column.synthetic ? core.translate('qryTableValue') : column.label,
+                    ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: C + '-querytable-th-copy',
+                    'data-col-copy': column.id,
+                    title: core.translate('qryTableCopyColumn') + ': ' + column.label,
+                    'aria-label': core.translate('qryTableCopyColumn') + ': ' + column.label,
+                    onClick: (event) => {
+                      if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                      copyColumnName(column.id);
+                    },
+                  },
+                  copiedColumn === column.id ? h('span', { className: C + '-querytable-th-copy-done' }, '✓') : null,
+                ),
+              ),
             ),
           ),
         ),
@@ -650,7 +1353,7 @@ export default {
                 row.path || '$',
               ),
             ),
-            table.columns.map((column) => {
+            layout.visible.map((column) => {
               if (!row.cells.has(column.id)) {
                 return h('td', { key: column.id, 'data-missing': 'true' }, '—');
               }
@@ -670,10 +1373,10 @@ export default {
       );
       const notes = [];
       if (table.truncatedRows) notes.push(core.translate('qryTableRowsTruncated'));
-      if (table.truncatedColumns) notes.push(core.translate('qryTableColsTruncated'));
       return h(
         'div',
         { className: C + '-querytableresult', 'data-json-tree-query-table': 'true' },
+        toolbar,
         h('div', { className: C + '-querytablewrap' }, h('table', { className: C + '-querytable' }, head, body)),
         notes.length
           ? h('div', { className: C + '-querytablenote', 'data-query-table-truncated': 'true' }, notes.join(' · '))
@@ -683,17 +1386,29 @@ export default {
 
     function QueryPanel({ context }) {
       const query = useQuery();
+      const jsonPathRevision = useJsonPathRevision();
       const tree = context.tree;
-      const rootValue = tree && tree.nodes && tree.nodes[tree.rootId] ? tree.nodes[tree.rootId].value : undefined;
+      const tableData = useTableViewData(tree);
+      const tableNode =
+        tree && tableData && typeof tableData.nodeId === 'number' && tree.nodes[tableData.nodeId]
+          ? tree.nodes[tableData.nodeId]
+          : null;
+      const scopeNode = tableNode || (tree && tree.nodes ? tree.nodes[tree.rootId] : null);
+      const rootValue = scopeNode ? scopeNode.value : undefined;
+      const tableScope = !!tableNode;
+      const scopePath = tableNode ? asJsonPath(nodePath(tree, tableNode)) : '$';
       const result = useMemo(() => {
         const expression = query.trim();
         if (!expression || !tree) return null;
-        return evaluateJsonPath(rootValue, expression);
-      }, [query, rootValue, tree]);
+        return core.jsonpath.evaluate(rootValue, expression);
+      }, [query, rootValue, tree, jsonPathRevision]);
       const resultValue = useMemo(() => {
         if (!result || !result.ok) return [];
-        return result.matches.slice(0, DISPLAY_LIMIT).map((match) => ({ path: match.path, value: match.value }));
-      }, [result]);
+        return result.matches.slice(0, DISPLAY_LIMIT).map((match) => ({
+          path: rebaseQueryPath(scopePath, match.path),
+          value: match.value,
+        }));
+      }, [result, scopePath]);
       const table = useMemo(() => {
         if (!result || !result.ok) return null;
         return buildQueryTable(resultValue);
@@ -773,6 +1488,20 @@ export default {
           : null,
         more ? h('span', { key: 'more' }, core.translate('qryTruncated')) : null,
       ];
+      /* `$` is the document root in the tree view and the table node shown
+         while a table view is active; state that scope next to the results
+         so the same expression is never silently evaluated against another
+         root. */
+      const scopeBar = h(
+        'div',
+        {
+          className: C + '-queryscope',
+          'data-query-scope': tableScope ? 'table' : 'document',
+          title: scopePath,
+        },
+        h('span', null, core.translate(tableScope ? 'qryScopeTable' : 'qryScopeDoc')),
+        h('code', null, scopePath),
+      );
       return h(
         ResultPanel,
         {
@@ -786,6 +1515,7 @@ export default {
             'data-query-view': showTable ? 'table' : 'tree',
           },
         },
+        scopeBar,
         matches.length === 0
           ? h('div', { className: C + '-querymsg', 'data-error': 'false' }, core.translate('qryNoMatch'))
           : showTable
@@ -829,6 +1559,11 @@ export default {
       const [open, setOpen] = useState(false);
       const [operator, setOperator] = useState(fallbackOp);
       const [text, setText] = useState('');
+      const [valuesText, setValuesText] = useState('');
+      const [referenceText, setReferenceText] = useState('');
+      const [rhsSource, setRhsSource] = useState('literal');
+      const [recursive, setRecursive] = useState(false);
+      const [returnText, setReturnText] = useState(() => displayReturnPath(target && target.relative));
       const [booleanText, setBooleanText] = useState(selected && selected.value === false ? 'false' : 'true');
       const [mode, setMode] = useState('value');
       const rootRef = useRef(null);
@@ -837,6 +1572,11 @@ export default {
         setOpen(false);
         setOperator(defaultOperator(kind));
         setText('');
+        setValuesText('');
+        setReferenceText('');
+        setRhsSource('literal');
+        setRecursive(false);
+        setReturnText(displayReturnPath(target && target.relative));
         setBooleanText(selected && selected.value === false ? 'false' : 'true');
         setMode('value');
       }, [selectedPath, kind]);
@@ -859,36 +1599,86 @@ export default {
 
       if (!target || !kind) return null;
       const activeOp = allowedOps.includes(operator) ? operator : fallbackOp;
-      const literal = literalFor(kind, text, booleanText);
-      const expression = literal == null ? '' : buildFilterExpression(target, activeOp, literal, mode);
-      const invalidNumber = kind === 'number' && text.trim() !== '' && literal == null;
+      const usesSet = activeOp === 'in';
+      const isRegex = activeOp === '=~' || activeOp === '!~';
+      const usesReference = rhsSource === 'reference' && !isRegex;
+      const rightOperand = usesReference
+        ? normalizeValueReference(referenceText)
+        : isRegex
+          ? regexLiteralFor(text)
+          : usesSet
+            ? inLiteralFor(kind, valuesText)
+            : literalFor(kind, text, booleanText);
+      const returnSuffix =
+        mode === 'element' ? '' : mode === 'value' ? target.relative : normalizeReturnPath(returnText);
+      const filterExpression =
+        rightOperand == null ? '' : buildFilterExpression(target, activeOp, rightOperand, '', recursive);
+      const filterOk = filterExpression !== '' && parseQueryAst(filterExpression).ok;
+      const returnOk =
+        returnSuffix != null && parseQueryAst(buildFilterExpression(target, '==', 'null', returnSuffix, recursive)).ok;
+      let expression = '';
+      if (filterOk && returnOk) {
+        const candidate = buildFilterExpression(target, activeOp, rightOperand, returnSuffix, recursive);
+        if (parseQueryAst(candidate).ok) expression = candidate;
+      }
+      const invalidNumber =
+        !usesReference && !isRegex && !usesSet && kind === 'number' && text.trim() !== '' && rightOperand == null;
+      const invalidValues =
+        !usesReference && usesSet && kind === 'number' && valuesText.trim() !== '' && rightOperand == null;
+      const invalidPattern = !usesReference && isRegex && text.trim() !== '' && !filterOk;
+      const invalidReference = usesReference && referenceText.trim() !== '' && !filterOk;
+      const invalidReturn = mode === 'custom' && returnText.trim() !== '' && !returnOk;
       const label = core.translate('qryGenerate');
-      const valueInput =
-        kind === 'number' || kind === 'string'
+      const valueInput = usesReference
+        ? null
+        : isRegex
           ? h('input', {
-              type: kind === 'number' ? 'number' : 'text',
-              step: kind === 'number' ? 'any' : undefined,
+              type: 'text',
               className: C + '-querygeninput',
               'data-json-tree-generate-value': 'true',
-              'aria-label': core.translate('qryGenValue'),
+              'aria-label': core.translate('qryGenPattern'),
+              'aria-invalid': invalidPattern ? 'true' : 'false',
               value: text,
-              placeholder: core.translate(kind === 'number' ? 'qryGenNumberPlaceholder' : 'qryGenStringPlaceholder'),
+              placeholder: core.translate('qryGenRegexPlaceholder'),
               onChange: (event) => setText(event.target.value),
             })
-          : kind === 'boolean'
-            ? h(
-                'select',
-                {
-                  className: C + '-querygenselect',
+          : usesSet
+            ? h('textarea', {
+                className: C + '-querygeninput ' + C + '-querygenvalues',
+                'data-json-tree-generate-values': 'true',
+                'aria-label': core.translate('qryGenValues'),
+                value: valuesText,
+                placeholder: core.translate('qryGenValuesPlaceholder'),
+                rows: 3,
+                onChange: (event) => setValuesText(event.target.value),
+              })
+            : kind === 'number' || kind === 'string'
+              ? h('input', {
+                  type: kind === 'number' ? 'number' : 'text',
+                  step: kind === 'number' ? 'any' : undefined,
+                  className: C + '-querygeninput',
                   'data-json-tree-generate-value': 'true',
                   'aria-label': core.translate('qryGenValue'),
-                  value: booleanText,
-                  onChange: (event) => setBooleanText(event.target.value),
-                },
-                h('option', { value: 'true' }, 'true'),
-                h('option', { value: 'false' }, 'false'),
-              )
-            : null;
+                  value: text,
+                  placeholder: core.translate(
+                    kind === 'number' ? 'qryGenNumberPlaceholder' : 'qryGenStringPlaceholder',
+                  ),
+                  onChange: (event) => setText(event.target.value),
+                })
+              : kind === 'boolean'
+                ? h(
+                    'select',
+                    {
+                      className: C + '-querygenselect',
+                      'data-json-tree-generate-value': 'true',
+                      'aria-label': core.translate('qryGenValue'),
+                      value: booleanText,
+                      onChange: (event) => setBooleanText(event.target.value),
+                    },
+                    h('option', { value: 'true' }, 'true'),
+                    h('option', { value: 'false' }, 'false'),
+                  )
+                : null;
 
       return h(
         'div',
@@ -933,17 +1723,133 @@ export default {
                   allowedOps.map((op) => h('option', { key: op, value: op }, op)),
                 ),
               ),
+              !isRegex
+                ? h(
+                    'div',
+                    { className: C + '-querygenrow' },
+                    h('span', { className: C + '-querygenlabel' }, core.translate('qryGenSource')),
+                    h(
+                      'div',
+                      {
+                        className: C + '-querygenmodes',
+                        role: 'group',
+                        'aria-label': core.translate('qryGenSource'),
+                      },
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: C + '-querygenmode',
+                          'data-json-tree-generate-source': 'literal',
+                          'aria-pressed': rhsSource === 'literal' ? 'true' : 'false',
+                          onClick: () => setRhsSource('literal'),
+                        },
+                        core.translate('qryGenSourceLiteral'),
+                      ),
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: C + '-querygenmode',
+                          'data-json-tree-generate-source': 'reference',
+                          'aria-pressed': rhsSource === 'reference' ? 'true' : 'false',
+                          onClick: () => setRhsSource('reference'),
+                        },
+                        core.translate('qryGenSourceReference'),
+                      ),
+                    ),
+                  )
+                : null,
+              usesReference
+                ? h(
+                    'div',
+                    { className: C + '-querygenrow' },
+                    h('span', { className: C + '-querygenlabel' }, core.translate('qryGenReference')),
+                    h('input', {
+                      type: 'text',
+                      className: C + '-querygeninput',
+                      'data-json-tree-generate-reference': 'true',
+                      'aria-label': core.translate('qryGenReference'),
+                      'aria-invalid': invalidReference ? 'true' : 'false',
+                      value: referenceText,
+                      placeholder: core.translate('qryGenReferencePlaceholder'),
+                      onChange: (event) => setReferenceText(event.target.value),
+                    }),
+                  )
+                : null,
               valueInput
                 ? h(
                     'div',
                     { className: C + '-querygenrow' },
-                    h('span', { className: C + '-querygenlabel' }, core.translate('qryGenValue')),
+                    h(
+                      'span',
+                      { className: C + '-querygenlabel' },
+                      core.translate(isRegex ? 'qryGenPattern' : usesSet ? 'qryGenValues' : 'qryGenValue'),
+                    ),
                     valueInput,
                   )
                 : null,
               invalidNumber
-                ? h('div', { className: C + '-querygenerror' }, core.translate('qryGenValueInvalid'))
+                ? h(
+                    'div',
+                    { className: C + '-querygenerror', 'data-json-tree-generate-value-error': 'true' },
+                    core.translate('qryGenValueInvalid'),
+                  )
+                : invalidValues
+                  ? h(
+                      'div',
+                      { className: C + '-querygenerror', 'data-json-tree-generate-values-error': 'true' },
+                      core.translate('qryGenValuesInvalid'),
+                    )
+                  : invalidPattern
+                    ? h(
+                        'div',
+                        { className: C + '-querygenerror', 'data-json-tree-generate-pattern-error': 'true' },
+                        core.translate('qryGenRegexInvalid'),
+                      )
+                    : null,
+              invalidReference
+                ? h(
+                    'div',
+                    { className: C + '-querygenerror', 'data-json-tree-generate-reference-error': 'true' },
+                    core.translate('qryGenReferenceInvalid'),
+                  )
                 : null,
+              h(
+                'div',
+                { className: C + '-querygenrow' },
+                h('span', { className: C + '-querygenlabel' }, core.translate('qryGenScope')),
+                h(
+                  'div',
+                  {
+                    className: C + '-querygenmodes',
+                    role: 'group',
+                    'aria-label': core.translate('qryGenScope'),
+                  },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: C + '-querygenmode',
+                      'data-json-tree-generate-recursive': 'false',
+                      'aria-pressed': recursive ? 'false' : 'true',
+                      onClick: () => setRecursive(false),
+                    },
+                    core.translate('qryGenScopeArray'),
+                  ),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: C + '-querygenmode',
+                      'data-json-tree-generate-recursive': 'true',
+                      'aria-pressed': recursive ? 'true' : 'false',
+                      onClick: () => setRecursive(true),
+                    },
+                    core.translate('qryGenScopeRecursive'),
+                  ),
+                ),
+              ),
               h(
                 'div',
                 { className: C + '-querygenrow' },
@@ -977,8 +1883,43 @@ export default {
                     },
                     core.translate('qryGenModeElement'),
                   ),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: C + '-querygenmode',
+                      'data-json-tree-generate-mode': 'custom',
+                      'aria-pressed': mode === 'custom' ? 'true' : 'false',
+                      onClick: () => setMode('custom'),
+                    },
+                    core.translate('qryGenModeCustom'),
+                  ),
                 ),
               ),
+              mode === 'custom'
+                ? h(
+                    'div',
+                    { className: C + '-querygenrow' },
+                    h('span', { className: C + '-querygenlabel' }, core.translate('qryGenReturnField')),
+                    h('input', {
+                      type: 'text',
+                      className: C + '-querygeninput',
+                      'data-json-tree-generate-return-input': 'true',
+                      'aria-label': core.translate('qryGenReturnField'),
+                      'aria-invalid': invalidReturn ? 'true' : 'false',
+                      value: returnText,
+                      placeholder: core.translate('qryGenReturnPlaceholder'),
+                      onChange: (event) => setReturnText(event.target.value),
+                    }),
+                  )
+                : null,
+              invalidReturn
+                ? h(
+                    'div',
+                    { className: C + '-querygenerror', 'data-json-tree-generate-return-error': 'true' },
+                    core.translate('qryGenReturnInvalid'),
+                  )
+                : null,
               h(
                 'div',
                 { className: C + '-querygenpreview' },

@@ -344,3 +344,65 @@ test('dispose runs cleanups and empties the view lists', () => {
   assert.equal(session.getUi().footer.length, 0);
   assert.equal(state.ui.footer.length, 1, 'dispose does not flush UI after the view is gone');
 });
+
+test('view session shares plugin JSONPath functions and rolls back a failed activation', () => {
+  const fake = makeFakeWindow();
+  let customCore = null;
+  let changes = 0;
+  const custom = {
+    id: 'custom-jsonpath',
+    activate(core) {
+      customCore = core;
+      core.jsonpath.subscribe(() => {
+        changes += 1;
+      });
+      core.jsonpath.registerFunction('double', {
+        fn: ([value]) => value * 2,
+        minArgs: 1,
+        maxArgs: 1,
+        description: 'Double a number',
+      });
+    },
+  };
+  const broken = {
+    id: 'broken-jsonpath',
+    activate(core) {
+      core.jsonpath.registerFunction('leak', { fn: () => 1 });
+      core.jsonpath.registerFunction('length', { fn: () => 1 });
+    },
+  };
+  let registerFromOther = null;
+  const other = {
+    id: 'other-jsonpath',
+    activate(core) {
+      registerFromOther = () => core.jsonpath.registerFunction('triple', { fn: ([value]) => value * 3 });
+    },
+  };
+  const store = createPluginStore({ bundledPlugins: [custom, broken, other], win: fake.win });
+  store.ensurePluginsLoaded();
+  const live = { current: { setFilter: () => {}, t: (key) => key } };
+  const { session, state } = makeView(store, live);
+  session.syncFeatures();
+
+  assert.ok(customCore);
+  assert.equal(customCore.jsonpath.evaluate({ rows: [{ n: 2 }] }, '$.rows[?(double(@.n) == 4)].n').matches.length, 1);
+  assert.ok(customCore.jsonpath.listFunctions().some((fn) => fn.name === 'double' && !fn.builtin));
+  assert.match(state.errors['broken-jsonpath'], /built in/i);
+  assert.equal(
+    customCore.jsonpath.listFunctions().some((fn) => fn.name === 'leak'),
+    false,
+  );
+  assert.equal(customCore.jsonpath.evaluate({ n: 2 }, '$.n[?(double(@) == 4)]').ok, true);
+
+  store.setPluginEnabled('custom-jsonpath', false);
+  session.syncFeatures();
+  assert.equal(customCore.jsonpath.evaluate({ rows: [{ n: 2 }] }, '$.rows[?(double(@.n) == 4)]').ok, false);
+  assert.equal(
+    customCore.jsonpath.listFunctions().some((fn) => fn.name === 'double'),
+    false,
+  );
+  const afterDisable = changes;
+  registerFromOther();
+  assert.equal(changes, afterDisable, 'disabling a plugin removes its JSONPath subscriptions');
+  session.dispose();
+});

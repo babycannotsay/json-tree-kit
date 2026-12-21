@@ -1,6 +1,6 @@
 {
   "name": "json-tree-kit",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "type": "module",
   "description": "Standalone embeddable JSON/JSONL tree viewer with plugin kernel, bundled feature plugins, and optional React host adapters.",
   "license": "MIT",
@@ -84,7 +84,8 @@
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "yaml": "^2.9.1"
   },
   "peerDependencies": {
     "react": "^19.0.0",

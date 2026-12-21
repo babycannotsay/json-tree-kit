@@ -280,45 +280,61 @@ export function compileRule(rule) {
   }
 }
 
+function applyPathStep(tree, step, current) {
+  const next = [];
+  const seen = new Set();
+  const push = (id) => {
+    if (!seen.has(id)) {
+      seen.add(id);
+      next.push(id);
+    }
+  };
+  if (step.kind === 'group') {
+    for (const id of current) {
+      for (const branch of step.branches) {
+        for (const hit of resolveSteps(tree, branch, [id])) push(hit);
+      }
+    }
+    return next;
+  }
+  for (const id of current) {
+    const node = tree.nodes[id];
+    if (!node || !Array.isArray(node.childIds)) continue;
+    const children = node.childIds.map((childId) => tree.nodes[childId]).filter(Boolean);
+    if (step.kind === 'any') {
+      for (const child of children) push(child.id);
+    } else if (step.kind === 'key') {
+      for (const name of step.names) {
+        for (const child of children) {
+          if (!child.inArray && String(child.key) === name) push(child.id);
+        }
+      }
+    } else if (step.kind === 'index') {
+      const byIndex = new Map();
+      for (const child of children) {
+        if (child.inArray) byIndex.set(Number(child.key), child.id);
+      }
+      for (const index of step.indexes) {
+        if (byIndex.has(index)) push(byIndex.get(index));
+      }
+    }
+  }
+  return next;
+}
+
+function resolveSteps(tree, steps, startIds) {
+  let current = startIds;
+  for (const step of steps) {
+    if (!step || current.length === 0) break;
+    current = applyPathStep(tree, step, current);
+  }
+  return current;
+}
+
 export function resolvePathExpression(tree, segments) {
   if (!tree || !Array.isArray(tree.nodes) || !Array.isArray(segments) || segments.length === 0) return [];
   if (tree.nodes[tree.rootId] == null) return [];
-  let current = [tree.rootId];
-  for (const segment of segments) {
-    const next = [];
-    const seen = new Set();
-    const push = (id) => {
-      if (!seen.has(id)) {
-        seen.add(id);
-        next.push(id);
-      }
-    };
-    for (const id of current) {
-      const node = tree.nodes[id];
-      if (!node || !Array.isArray(node.childIds)) continue;
-      const children = node.childIds.map((childId) => tree.nodes[childId]).filter(Boolean);
-      if (segment.kind === 'any') {
-        for (const child of children) push(child.id);
-      } else if (segment.kind === 'key') {
-        for (const name of segment.names) {
-          for (const child of children) {
-            if (!child.inArray && String(child.key) === name) push(child.id);
-          }
-        }
-      } else if (segment.kind === 'index') {
-        const byIndex = new Map();
-        for (const child of children) {
-          if (child.inArray) byIndex.set(Number(child.key), child.id);
-        }
-        for (const index of segment.indexes) {
-          if (byIndex.has(index)) push(byIndex.get(index));
-        }
-      }
-    }
-    current = next;
-    if (current.length === 0) break;
-  }
-  return current;
+  return resolveSteps(tree, segments, [tree.rootId]);
 }
 
 function materializePartial(part) {
@@ -366,6 +382,19 @@ export function projectRuleSummary(tree, hits) {
   const lca = chains[0][common - 1];
   const path = canonicalPath(tree, lca);
   const matched = unique.length;
+  const first = unique[0];
+  const singleLeafField =
+    unique.length > 1 &&
+    unique.every(
+      (node) =>
+        node.inArray !== true &&
+        node.kind !== 'object' &&
+        node.kind !== 'array' &&
+        String(node.key) === String(first.key),
+    );
+  if (singleLeafField) {
+    return { nodeId: lca.id, path, value: unique.map((node) => node.value), matched };
+  }
   const selectedIds = new Set(unique.map((node) => node.id));
   if (selectedIds.has(lca.id) || (lca.kind !== 'object' && lca.kind !== 'array')) {
     return { nodeId: lca.id, path, value: lca.value, matched };
@@ -405,132 +434,184 @@ export function projectRuleSummary(tree, hits) {
   return { nodeId: lca.id, path, value: materializePartial(rootContainer), matched };
 }
 
-function splitBracketEntries(inner) {
-  const entries = [];
-  let i = 0;
-  while (i < inner.length) {
-    while (i < inner.length && /\s/.test(inner[i])) i += 1;
-    if (i >= inner.length) break;
-    let value = '';
-    let quoted = false;
-    const first = inner[i];
-    if (first === '"' || first === "'") {
-      quoted = true;
-      const quote = first;
-      i += 1;
-      let closed = false;
-      while (i < inner.length) {
-        const ch = inner[i];
-        if (ch === '\\' && i + 1 < inner.length) {
-          value += inner[i + 1];
-          i += 2;
-          continue;
-        }
-        if (ch === quote) {
-          i += 1;
-          closed = true;
-          break;
-        }
-        value += ch;
-        i += 1;
-      }
-      if (!closed) return { error: 'unterminated quote in path expression' };
-    } else {
-      const start = i;
-      while (i < inner.length && inner[i] !== '|') i += 1;
-      value = inner.slice(start, i).trim();
-    }
-    while (i < inner.length && /\s/.test(inner[i])) i += 1;
-    if (i < inner.length) {
-      if (inner[i] !== '|') return { error: 'expected | between path alternatives' };
-      i += 1;
-      if (i >= inner.length) return { error: 'empty path alternative' };
-    }
-    if (value === '') return { error: 'empty path alternative' };
-    entries.push({ value, quoted });
-  }
-  if (entries.length === 0) return { error: 'empty bracket in path expression' };
-  return { entries };
-}
+const PATH_BARE_STOPS = new Set(['.', '[', ']', '(', ')', '|', ',']);
 
 export function parsePathExpression(expression) {
   const raw = typeof expression === 'string' ? expression.trim() : '';
   if (!raw) return { segments: [], error: 'empty path expression' };
   let i = 0;
-  if (raw[i] === '$') {
-    i += 1;
-    if (i < raw.length && raw[i] !== '.' && raw[i] !== '[') {
-      return { segments: [], error: 'expected . or [ after $' };
-    }
-  }
-  const segments = [];
-  const parseKey = () => {
-    const start = i;
-    while (i < raw.length && raw[i] !== '.' && raw[i] !== '[') i += 1;
-    const name = raw.slice(start, i).trim();
-    if (!name) return { error: 'empty path segment' };
-    if (name === '*' && name.length === 1) segments.push({ kind: 'any' });
-    else segments.push({ kind: 'key', names: [name] });
-    return null;
+
+  const skipSpaces = () => {
+    while (i < raw.length && /\s/.test(raw[i])) i += 1;
   };
-  while (i < raw.length) {
-    if (raw[i] === '.') {
+  const fail = (message) => ({ segments: [], error: message });
+  const readQuoted = () => {
+    const quote = raw[i];
+    i += 1;
+    let value = '';
+    let closed = false;
+    while (i < raw.length) {
+      const ch = raw[i];
+      if (ch === '\\' && i + 1 < raw.length) {
+        value += raw[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        i += 1;
+        closed = true;
+        break;
+      }
+      value += ch;
       i += 1;
-      if (i >= raw.length) return { segments: [], error: 'path expression ends with .' };
-      if (raw[i] === '[') continue;
-      if (raw[i] === '.') return { segments: [], error: 'empty path segment' };
-      const error = parseKey();
-      if (error) return { segments: [], error: error.error };
-      continue;
     }
-    if (raw[i] === '[') {
-      let j = i + 1;
-      let quote = null;
-      while (j < raw.length) {
-        const ch = raw[j];
-        if (quote) {
-          if (ch === '\\') {
-            j += 2;
-            continue;
-          }
-          if (ch === quote) quote = null;
-          j += 1;
-          continue;
+    if (!closed) return { error: 'unterminated quote in path expression' };
+    return { value };
+  };
+
+  const readStep = () => {
+    skipSpaces();
+    if (i >= raw.length) return { error: 'empty path segment' };
+    const ch = raw[i];
+    if (ch === '[') return readBracket();
+    if (ch === '(') return readGroup();
+    if (ch === '"' || ch === "'") {
+      const quoted = readQuoted();
+      if (quoted.error) return quoted;
+      return { step: { kind: 'key', names: [quoted.value], quoted: true } };
+    }
+    const start = i;
+    while (i < raw.length && !PATH_BARE_STOPS.has(raw[i])) i += 1;
+    const name = raw.slice(start, i).trim();
+    if (!name) return { error: 'empty key in path expression' };
+    if (name === '*') return { step: { kind: 'any' } };
+    return { step: { kind: 'key', names: [name], quoted: false } };
+  };
+
+  const finishBracket = (branches) => {
+    const normalized = branches.map((branch) => {
+      if (branch.length === 1) {
+        const only = branch[0];
+        if (only.kind === 'key' && only.quoted === false && only.names.length === 1 && /^\d+$/.test(only.names[0])) {
+          return [{ kind: 'index', indexes: [Number(only.names[0])] }];
         }
-        if (ch === '"' || ch === "'") {
-          quote = ch;
-          j += 1;
-          continue;
-        }
-        if (ch === ']') break;
-        j += 1;
       }
-      if (j >= raw.length) return { segments: [], error: 'unclosed [ in path expression' };
-      const parsed = splitBracketEntries(raw.slice(i + 1, j));
-      if (parsed.error) return { segments: [], error: parsed.error };
-      const entries = parsed.entries;
-      if (entries.length === 1 && !entries[0].quoted && entries[0].value === '*') {
-        segments.push({ kind: 'any' });
-      } else if (entries.some((entry) => !entry.quoted && entry.value === '*')) {
-        return { segments: [], error: 'wildcard * must be used alone in brackets' };
-      } else if (entries.every((entry) => !entry.quoted && /^\d+$/.test(entry.value))) {
-        segments.push({ kind: 'index', indexes: entries.map((entry) => Number(entry.value)) });
-      } else {
-        segments.push({ kind: 'key', names: entries.map((entry) => entry.value) });
+      return branch;
+    });
+    const simples = normalized.map((branch) => (branch.length === 1 ? branch[0] : null));
+    if (simples.every((only) => only && only.kind === 'key')) {
+      return { step: { kind: 'key', names: simples.flatMap((only) => only.names) } };
+    }
+    if (simples.every((only) => only && only.kind === 'index')) {
+      return { step: { kind: 'index', indexes: simples.flatMap((only) => only.indexes) } };
+    }
+    if (simples.every((only) => only && only.kind === 'any')) return { step: { kind: 'any' } };
+    return { step: { kind: 'group', branches: normalized } };
+  };
+
+  const readBracket = () => {
+    i += 1;
+    skipSpaces();
+    if (i >= raw.length) return fail('unclosed [ in path expression');
+    if (raw[i] === ']') return fail('empty bracket in path expression');
+    const branches = [];
+    while (true) {
+      skipSpaces();
+      if (i >= raw.length) return fail('unclosed [ in path expression');
+      if (raw[i] === '|') return fail('use commas inside [ ]; | only separates paths inside ( )');
+      if (raw[i] === ',' || raw[i] === ']') return fail('empty path alternative');
+      const parsed = readSteps([',', ']', '|']);
+      if (parsed.error) return fail(parsed.error);
+      if (parsed.steps.length === 0) return fail('empty path alternative');
+      branches.push(parsed.steps);
+      skipSpaces();
+      if (i >= raw.length) return fail('unclosed [ in path expression');
+      if (raw[i] === ']') {
+        i += 1;
+        break;
       }
-      i = j + 1;
-      continue;
+      if (raw[i] === '|') return fail('use commas inside [ ]; | only separates paths inside ( )');
+      if (raw[i] === ',') {
+        i += 1;
+        continue;
+      }
+      return fail('expected , or ] in bracket expression');
     }
-    if (segments.length === 0) {
-      if (raw[i] === '$') return { segments: [], error: 'unexpected $ in path expression' };
-      const error = parseKey();
-      if (error) return { segments: [], error: error.error };
-      continue;
+    return finishBracket(branches);
+  };
+
+  const readGroup = () => {
+    i += 1;
+    skipSpaces();
+    if (i >= raw.length) return fail('unclosed ( in path expression');
+    if (raw[i] === ')') return fail('empty group in path expression');
+    const branches = [];
+    while (true) {
+      skipSpaces();
+      if (i >= raw.length) return fail('unclosed ( in path expression');
+      if (raw[i] === ',') return fail('use | inside ( ); , only separates keys or paths inside [ ]');
+      if (raw[i] === '|' || raw[i] === ')') return fail('empty path alternative');
+      const parsed = readSteps(['|', ')', ',']);
+      if (parsed.error) return fail(parsed.error);
+      if (parsed.steps.length === 0) return fail('empty path alternative');
+      branches.push(parsed.steps);
+      skipSpaces();
+      if (i >= raw.length) return fail('unclosed ( in path expression');
+      if (raw[i] === ')') {
+        i += 1;
+        break;
+      }
+      if (raw[i] === ',') return fail('use | inside ( ); , only separates keys or paths inside [ ]');
+      if (raw[i] === '|') {
+        i += 1;
+        continue;
+      }
+      return fail('expected | or ) in group expression');
     }
-    return { segments: [], error: 'expected . or [ in path expression' };
-  }
-  if (segments.length === 0) return { segments: [], error: 'empty path expression' };
-  return { segments, error: '' };
+    return { step: { kind: 'group', branches } };
+  };
+
+  const readSteps = (terminators) => {
+    const steps = [];
+    skipSpaces();
+    if (raw[i] === '$') {
+      i += 1;
+      skipSpaces();
+      if (i >= raw.length || terminators.includes(raw[i])) return fail('empty path expression');
+      if (raw[i] === '.') {
+        i += 1;
+        skipSpaces();
+        if (i >= raw.length || raw[i] === '.' || terminators.includes(raw[i])) return fail('empty path segment');
+      } else if (raw[i] !== '[' && raw[i] !== '(') {
+        return fail('expected . or [ after $');
+      }
+    }
+    while (true) {
+      skipSpaces();
+      if (i >= raw.length) break;
+      const ch = raw[i];
+      if (terminators.includes(ch)) break;
+      if (ch === '.') {
+        if (steps.length === 0) return fail('empty path segment');
+        i += 1;
+        skipSpaces();
+        if (i >= raw.length || raw[i] === '.' || terminators.includes(raw[i])) return fail('empty path segment');
+      } else if (steps.length > 0 && ch !== '[' && ch !== '(') {
+        return fail('expected . or [ in path expression');
+      }
+      const parsed = readStep();
+      if (parsed.error) return fail(parsed.error);
+      steps.push(parsed.step);
+    }
+    return { steps };
+  };
+
+  const parsed = readSteps([]);
+  if (parsed.error) return fail(parsed.error);
+  skipSpaces();
+  if (i < raw.length) return fail('unexpected "' + raw[i] + '" in path expression');
+  if (parsed.steps.length === 0) return fail('empty path expression');
+  return { segments: parsed.steps, error: '' };
 }
 
 export function evaluateKeySummary(tree, rules, options = {}) {

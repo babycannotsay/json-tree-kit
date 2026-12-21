@@ -172,7 +172,7 @@ test('evaluateKeySummary matches paths, keys, modes and skips invalid/disabled r
     ['10', '20', '30'],
   );
   assert.equal(price.projection.path, '$.items');
-  assert.deepEqual(price.projection.value, [{ price: 10 }, { price: 20 }, { price: 30 }]);
+  assert.deepEqual(price.projection.value, [10, 20, 30]);
   assert.equal(result.totalHits, 7);
   assert.equal(result.truncated, false);
 
@@ -195,12 +195,12 @@ test('evaluateKeySummary limits hits per group but keeps totals', () => {
   );
   assert.equal(result.groups[0].total, 3);
   assert.equal(result.groups[0].hits.length, 2);
-  assert.deepEqual(result.groups[0].projection.value, [{ price: 1 }, { price: 2 }]);
+  assert.deepEqual(result.groups[0].projection.value, [1, 2]);
   assert.equal(result.truncated, true);
   assert.equal(result.totalHits, 3);
 });
 
-test('path expressions support relative and $ roots, alternation, wildcards and field order', () => {
+test('path expressions support relative and $ roots, multi-select, wildcards and field order', () => {
   const tree = treeOf({
     analysis: { exact_five_arms_present: true, all_context_contracts_passed: true, extra: 1 },
     items: [
@@ -219,13 +219,13 @@ test('path expressions support relative and $ roots, alternation, wildcards and 
     mode: 'full',
     enabled: true,
   });
-  assert.equal(compileRule(rule('analysis.[exact_five_arms_present|all_context_contracts_passed]')).error, '');
-  assert.equal(compileRule(rule('$.analysis.[exact_five_arms_present|all_context_contracts_passed]')).error, '');
-  assert.notEqual(compileRule(rule('analysis.[a|b')).error, '');
+  assert.equal(compileRule(rule('analysis.[exact_five_arms_present,all_context_contracts_passed]')).error, '');
+  assert.equal(compileRule(rule('$.analysis.[exact_five_arms_present,all_context_contracts_passed]')).error, '');
+  assert.notEqual(compileRule(rule('analysis.[a,b')).error, '');
   assert.notEqual(compileRule(rule('$')).error, '');
 
   const relative = evaluateKeySummary(tree, [
-    rule('analysis.[all_context_contracts_passed|missing|exact_five_arms_present]'),
+    rule('analysis.[all_context_contracts_passed,missing,exact_five_arms_present]'),
   ]);
   assert.equal(relative.invalid.length, 0);
   assert.equal(relative.groups[0].syntax, 'path');
@@ -245,7 +245,7 @@ test('path expressions support relative and $ roots, alternation, wildcards and 
   ]);
 
   const absolute = evaluateKeySummary(tree, [
-    rule('$.analysis.[exact_five_arms_present|all_context_contracts_passed]'),
+    rule('$.analysis.[exact_five_arms_present,all_context_contracts_passed]'),
   ]);
   assert.equal(absolute.groups[0].total, 2);
   assert.equal(absolute.groups[0].projection.path, '$.analysis');
@@ -257,27 +257,27 @@ test('path expressions support relative and $ roots, alternation, wildcards and 
   const prices = evaluateKeySummary(tree, [rule('items[*].price')]);
   assert.equal(prices.groups[0].total, 2);
   assert.equal(prices.groups[0].projection.path, '$.items');
-  assert.deepEqual(prices.groups[0].projection.value, [{ price: 10 }, { price: 20 }]);
+  assert.deepEqual(prices.groups[0].projection.value, [10, 20]);
 
-  const objects = evaluateKeySummary(tree, [rule('items[*].[price|size]')]);
+  const objects = evaluateKeySummary(tree, [rule('items[*].[price,size]')]);
   assert.deepEqual(objects.groups[0].projection.value, [
     { price: 10, size: 'S' },
     { price: 20, size: 'M' },
   ]);
   assert.deepEqual(Object.keys(objects.groups[0].projection.value[0]), ['price', 'size']);
 
-  const singleObject = evaluateKeySummary(tree, [rule('items[0].[price|size]')]);
+  const singleObject = evaluateKeySummary(tree, [rule('items[0].[price,size]')]);
   assert.equal(singleObject.groups[0].projection.path, '$.items[0]');
   assert.deepEqual(singleObject.groups[0].projection.value, { price: 10, size: 'S' });
 
-  const indexList = evaluateKeySummary(tree, [rule('items[0|1].[price|size]')]);
+  const indexList = evaluateKeySummary(tree, [rule('items[0,1].[price,size]')]);
   assert.equal(indexList.groups[0].projection.path, '$.items');
   assert.deepEqual(indexList.groups[0].projection.value, [
     { price: 10, size: 'S' },
     { price: 20, size: 'M' },
   ]);
 
-  const upward = evaluateKeySummary(tree, [rule('*.[x|y]')]);
+  const upward = evaluateKeySummary(tree, [rule('*.[x,y]')]);
   assert.equal(upward.groups[0].projection.path, '$');
   assert.deepEqual(upward.groups[0].projection.value, { a: { x: 1 }, b: { y: 2 } });
 
@@ -285,12 +285,12 @@ test('path expressions support relative and $ roots, alternation, wildcards and 
   assert.equal(full.groups[0].projection.path, '$.keep.nested');
   assert.deepEqual(full.groups[0].projection.value, { z: 3, w: 4 });
 
-  const invalidPath = evaluateKeySummary(tree, [rule('analysis.[a|b')]);
+  const invalidPath = evaluateKeySummary(tree, [rule('analysis.[a,b')]);
   assert.equal(invalidPath.invalid.length, 1);
 });
 
 test('path syntax survives normalize, export and import', () => {
-  const rule = normalizeRule({ label: '路径', pattern: 'analysis.[a|b]', syntax: 'path' });
+  const rule = normalizeRule({ label: '路径', pattern: 'analysis.[a,b]', syntax: 'path' });
   assert.equal(rule.syntax, 'path');
   assert.equal(normalizeRule({ pattern: 'price' }).syntax, 'regex');
   const exported = buildExportPayload(normalizeStore(null), '路径模板', [rule]);
@@ -451,4 +451,326 @@ test('buildExportPayload does not duplicate the current rules', () => {
   assert.equal(payload.templates.length, 1);
   assert.equal(payload.templates[0].name, '同规则');
   assert.equal(payload.templates[0].rules[0].pattern, 'price');
+});
+
+function pathRule(pattern) {
+  return { label: pattern, pattern, syntax: 'path', target: 'path', mode: 'full', enabled: true };
+}
+
+test('path expressions support grouped alternatives with different depths and a shared suffix', () => {
+  const tree = treeOf({
+    wrap: { deep: { bill: { id: 1, type: 'A', extra: 9 } } },
+    bill: { id: 2, type: 'B', extra: 9 },
+    list: [{ wrap: { deep: { bill: { id: 3, type: 'C' } } } }, { bill: { id: 4, type: 'D' } }, { other: { id: 5 } }],
+    directOnly: { id: 6, type: 'F' },
+  });
+
+  const both = evaluateKeySummary(tree, [pathRule('(wrap.deep.bill|bill).[id,type]')]);
+  assert.equal(both.invalid.length, 0);
+  assert.equal(both.groups[0].syntax, 'path');
+  assert.equal(both.groups[0].total, 4);
+  assert.deepEqual(
+    both.groups[0].hits.map((hit) => hit.path),
+    ['$.wrap.deep.bill.id', '$.wrap.deep.bill.type', '$.bill.id', '$.bill.type'],
+  );
+  assert.equal(both.groups[0].projection.path, '$');
+  assert.deepEqual(both.groups[0].projection.value, {
+    wrap: { deep: { bill: { id: 1, type: 'A' } } },
+    bill: { id: 2, type: 'B' },
+  });
+
+  const perItem = evaluateKeySummary(tree, [pathRule('list[*].(wrap.deep.bill|bill).id')]);
+  assert.equal(perItem.groups[0].total, 2);
+  assert.deepEqual(
+    perItem.groups[0].hits.map((hit) => hit.path),
+    ['$.list[0].wrap.deep.bill.id', '$.list[1].bill.id'],
+  );
+  assert.deepEqual(perItem.groups[0].projection.value, [3, 4]);
+
+  const leafGroup = evaluateKeySummary(tree, [pathRule('(wrap.deep.bill.id|directOnly.id)')]);
+  assert.deepEqual(
+    leafGroup.groups[0].hits.map((hit) => hit.path),
+    ['$.wrap.deep.bill.id', '$.directOnly.id'],
+  );
+  assert.deepEqual(leafGroup.groups[0].projection.value, [1, 6]);
+  assert.equal(leafGroup.groups[0].projection.path, '$');
+});
+
+test('path expressions support comma multi-select and nested paths inside brackets', () => {
+  const tree = treeOf({
+    rows: [
+      { meta: { title: 't1', owner: { name: 'n1', age: 30 } }, price: 10 },
+      { meta: { title: 't2', owner: { name: 'n2', age: 40 } }, price: 20 },
+      { price: 30 },
+    ],
+  });
+
+  const nested = evaluateKeySummary(tree, [pathRule('rows[*].[meta.[title,owner.name],price]')]);
+  assert.equal(nested.invalid.length, 0);
+  assert.equal(nested.groups[0].total, 7);
+  assert.deepEqual(
+    nested.groups[0].hits.map((hit) => hit.path),
+    [
+      '$.rows[0].meta.title',
+      '$.rows[0].meta.owner.name',
+      '$.rows[0].price',
+      '$.rows[1].meta.title',
+      '$.rows[1].meta.owner.name',
+      '$.rows[1].price',
+      '$.rows[2].price',
+    ],
+  );
+  assert.equal(nested.groups[0].projection.path, '$.rows');
+  assert.deepEqual(nested.groups[0].projection.value, [
+    { meta: { title: 't1', owner: { name: 'n1' } }, price: 10 },
+    { meta: { title: 't2', owner: { name: 'n2' } }, price: 20 },
+    { price: 30 },
+  ]);
+
+  const mixed = evaluateKeySummary(tree, [pathRule('rows[1].[meta.title,price,meta.owner.age]')]);
+  assert.deepEqual(
+    mixed.groups[0].hits.map((hit) => hit.path),
+    ['$.rows[1].meta.title', '$.rows[1].price', '$.rows[1].meta.owner.age'],
+  );
+  assert.deepEqual(mixed.groups[0].projection.value, {
+    meta: { title: 't2', owner: { age: 40 } },
+    price: 20,
+  });
+
+  const groupedBracket = evaluateKeySummary(tree, [pathRule('rows[0].[(meta|price).title,price]')]);
+  assert.equal(groupedBracket.invalid.length, 0);
+  assert.deepEqual(
+    groupedBracket.groups[0].hits.map((hit) => hit.path),
+    ['$.rows[0].meta.title', '$.rows[0].price'],
+  );
+});
+
+test('path expressions deduplicate alternatives and support quoted keys', () => {
+  const tree = treeOf({
+    'a,b': { 'x|y': 1, 'p.q': { r: 2 } },
+    rows: [{ k: 1 }, { k: 2 }],
+  });
+
+  const quoted = evaluateKeySummary(tree, [pathRule('["a,b"].["x|y","p.q".r]')]);
+  assert.equal(quoted.invalid.length, 0);
+  assert.deepEqual(
+    quoted.groups[0].hits.map((hit) => hit.path),
+    ['$["a,b"]["x|y"]', '$["a,b"]["p.q"].r'],
+  );
+  assert.deepEqual(quoted.groups[0].projection.value, { 'x|y': 1, 'p.q': { r: 2 } });
+
+  const duplicated = evaluateKeySummary(tree, [pathRule('(rows[*].k|rows[*].k)')]);
+  assert.equal(duplicated.groups[0].total, 2);
+  assert.deepEqual(
+    duplicated.groups[0].hits.map((hit) => hit.path),
+    ['$.rows[0].k', '$.rows[1].k'],
+  );
+  assert.deepEqual(duplicated.groups[0].projection.value, [1, 2]);
+
+  const overlapping = evaluateKeySummary(tree, [pathRule('(rows[*]|rows[*].k)')]);
+  assert.equal(overlapping.groups[0].total, 4);
+  assert.deepEqual(overlapping.groups[0].projection.value, [{ k: 1 }, { k: 2 }]);
+});
+
+test('single leaf fields project to value arrays while multiple fields keep object shape', () => {
+  const tree = treeOf({
+    businessConfigDTO: {
+      typInfSnapList: [
+        { expNam: '住宿费', expCode: 'HOTEL', extra: { deep: true } },
+        { expNam: '交通费', expCode: 'TRAVEL' },
+      ],
+    },
+    items: [
+      { price: 10, name: 'pen', meta: { tag: 'x' } },
+      { price: 20, name: 'book', meta: { tag: 'y' } },
+    ],
+  });
+
+  const names = evaluateKeySummary(tree, [
+    pathRule('(businessConfigDTO|body.businessConfigDTO).typInfSnapList[*].expNam'),
+  ]);
+  assert.equal(names.invalid.length, 0);
+  assert.equal(names.groups[0].total, 2);
+  assert.equal(names.groups[0].projection.path, '$.businessConfigDTO.typInfSnapList');
+  assert.deepEqual(names.groups[0].projection.value, ['住宿费', '交通费']);
+
+  const fields = evaluateKeySummary(tree, [pathRule('businessConfigDTO.typInfSnapList[*].[expNam,expCode]')]);
+  assert.equal(fields.invalid.length, 0);
+  assert.equal(fields.groups[0].total, 4);
+  assert.equal(fields.groups[0].projection.path, '$.businessConfigDTO.typInfSnapList');
+  assert.deepEqual(fields.groups[0].projection.value, [
+    { expNam: '住宿费', expCode: 'HOTEL' },
+    { expNam: '交通费', expCode: 'TRAVEL' },
+  ]);
+
+  const nested = evaluateKeySummary(tree, [pathRule('items[*].meta.tag')]);
+  assert.deepEqual(nested.groups[0].projection.value, ['x', 'y']);
+  assert.equal(nested.groups[0].projection.path, '$.items');
+
+  const regexPrice = evaluateKeySummary(tree, [
+    { label: '价格', pattern: 'price', target: 'key', mode: 'full', enabled: true },
+  ]);
+  assert.deepEqual(regexPrice.groups[0].projection.value, [10, 20]);
+  assert.equal(regexPrice.groups[0].projection.path, '$.items');
+
+  const regexFields = evaluateKeySummary(tree, [
+    { label: '字段', pattern: 'price|name', target: 'key', mode: 'full', enabled: true },
+  ]);
+  assert.deepEqual(regexFields.groups[0].projection.value, [
+    { price: 10, name: 'pen' },
+    { price: 20, name: 'book' },
+  ]);
+});
+
+test('path expressions reject malformed grouping and separators', () => {
+  const tree = treeOf({ a: { b: 1 } });
+  const malformed = [
+    '(a|b',
+    '((a|b)',
+    '(a|)',
+    '(|a)',
+    '()',
+    'a.(b|)',
+    'a..b',
+    'a.',
+    '[]',
+    '[a,]',
+    '[,a]',
+    '[a|]',
+    '[a|b]',
+    'a.[x|y]',
+    '[a,b|c]',
+    '(a,b)',
+    'a.(b,c)',
+    'a.[b',
+    'a)',
+    '$',
+    '$.',
+    '(a|b))',
+    '"unclosed',
+  ];
+  for (const pattern of malformed) {
+    assert.notEqual(compileRule(pathRule(pattern)).error, '', pattern);
+    const result = evaluateKeySummary(tree, [pathRule(pattern)]);
+    assert.equal(result.invalid.length, 1, pattern);
+    assert.equal(result.groups.length, 0, pattern);
+  }
+  assert.match(compileRule(pathRule('a.[b|c]')).error, /commas inside/);
+  assert.match(compileRule(pathRule('a.(b,c)')).error, /| inside/);
+  for (const pattern of ['(a)', '(a|b)', '[a,b]', '$[0]', '$["a"]', '"a"', 'a(b|c)']) {
+    assert.equal(compileRule(pathRule(pattern)).error, '', pattern);
+  }
+});
+
+test('converted Zipkin response paths compile and nested projections resolve', () => {
+  // [number] is spelled [*] and the rule-list semicolon typo is corrected to a comma.
+  const zipkinPaths = [
+    'values.TripReimburseExpense.value.expenseList[*].values.TripExpParticipantList.value[*].empNumber',
+    '(businessDataDTO.expBillInsDto|expBillInsDto).[eventType,aplSeqId,expTotalCnt,billComNam,aplNam,wrNam,wrSeqId,comId,billId,eventNam,firstApplyTim]',
+    '(body.values.TripReimburseExpense.value.expenseList[*].businessDataDTO.expBodyInsDto|values.TripReimburseExpense.value.expenseList[*].businessDataDTO.expBodyInsDto|expBodyInsDtoList[*]).[crtMode,expenseTotalAmountDTO,currencyCode,rate,systemRate,originalCurrencyReimAmt,taxPriceSeparationType,taxAutoSeparationState,expTypeVersion,billBodySeqId,taxFreeAmount,belongDstntFromUser,payCity,trainCabin,taxAmount,expNam,relApplyBillId,dstntIndex,expSeqId,taxInvoiceReimType,expRuleSeqId,reimAmt,certificate.invoiceCloudCertificates[*].[buyerName,invoiceAmount,reimTaxAmount],certificate.bizCardCertificates,endTim,bgnTim,wrTim]',
+    '(values.TripReimburseExpense.value.subsidyExpenseList[*].businessDataDTO.expBodyInsDto|subsidyList[*]|subsidyExpenseList[*].businessDataDTO.expBodyInsDto).[crtMode,billBodySeqId,expNam,currencyCode,originalCurrencyReimAmt,reimAmt,certificate,dstntIndex,ssdCclTyp,taxAmount,taxFreeAmount,subsidyCount,policySeqId,dstntSeqId]',
+    '(businessDataDTO.billFurtherData|billFurtherData).expenseFurtherData',
+    '(businessConfigDTO|body.businessConfigDTO).typInfSnapList[*].expNam',
+    '(values.TripReimburseExpense.value.expenseList[*].businessDataDTO.expBodyInsDto|expBodyInsDtoList[*]).certificate.invoiceCloudCertificates[*].[invoiceAmount,invoiceNumber,invoiceCode,reimAmount,zcafAmt,taxRate,deductByException,invoiceType,trafficAmount,selectedInvoiceDetailArray]',
+    'values.TripReimburseExpense.value.expenseList[*].[businessDataDTO.expBodyInsDto.[expNam,belongDstntFromUser],values]',
+    'businessConfigDTO.formSchema.body[*].[name,required,key,code]',
+    '(values.TripTravelInfo.value.dstntList|dstntList).[departDat,arriveDat,seqId]',
+    '(businessConfigDTO.eventRuleConfigDto.travelReimEventTypeRuleConfig|businessConfigDTO.eventRuleConfigDto.commonReimEventTypeRuleConfig).[chooseTimeRangeType]',
+    'values.TripReimburseExpense.value.expenseList[*].values.TripExpReimAmount',
+    '([*]|data[*]).(expTypInfList[*]|expType).[expSeqId,expNam]',
+    'subsidyList[*].expenseDetailList[*].hasModify',
+    '(values.TripReimburseExpense.value.subsidyExpenseList[*]|subsidyList[*]).businessDataDTO.expBodyInsDto.expenseDetailList[*].amount',
+  ];
+  for (const pattern of zipkinPaths) {
+    assert.equal(compileRule(pathRule(pattern)).error, '', pattern);
+  }
+
+  const valuesTree = treeOf({
+    values: {
+      TripReimburseExpense: {
+        value: {
+          expenseList: [
+            {
+              businessDataDTO: { expBodyInsDto: { expNam: '差旅费', belongDstntFromUser: false } },
+              values: { TripExpReimAmount: 100, ignored: 1 },
+            },
+            {
+              businessDataDTO: { expBodyInsDto: { expNam: '餐费', belongDstntFromUser: true } },
+              values: { TripExpReimAmount: 50 },
+            },
+          ],
+        },
+      },
+    },
+  });
+  const values = evaluateKeySummary(valuesTree, [pathRule(zipkinPaths[7])]);
+  assert.equal(values.invalid.length, 0);
+  assert.equal(values.groups[0].total, 6);
+  assert.deepEqual(
+    values.groups[0].hits.map((hit) => hit.path),
+    [
+      '$.values.TripReimburseExpense.value.expenseList[0].businessDataDTO.expBodyInsDto.expNam',
+      '$.values.TripReimburseExpense.value.expenseList[0].businessDataDTO.expBodyInsDto.belongDstntFromUser',
+      '$.values.TripReimburseExpense.value.expenseList[0].values',
+      '$.values.TripReimburseExpense.value.expenseList[1].businessDataDTO.expBodyInsDto.expNam',
+      '$.values.TripReimburseExpense.value.expenseList[1].businessDataDTO.expBodyInsDto.belongDstntFromUser',
+      '$.values.TripReimburseExpense.value.expenseList[1].values',
+    ],
+  );
+  assert.equal(values.groups[0].projection.path, '$.values.TripReimburseExpense.value.expenseList');
+  assert.deepEqual(values.groups[0].projection.value, [
+    {
+      businessDataDTO: { expBodyInsDto: { expNam: '差旅费', belongDstntFromUser: false } },
+      values: { TripExpReimAmount: 100, ignored: 1 },
+    },
+    {
+      businessDataDTO: { expBodyInsDto: { expNam: '餐费', belongDstntFromUser: true } },
+      values: { TripExpReimAmount: 50 },
+    },
+  ]);
+
+  const invoiceTree = treeOf({
+    body: {
+      values: {
+        TripReimburseExpense: {
+          value: {
+            expenseList: [
+              {
+                businessDataDTO: {
+                  expBodyInsDto: {
+                    expNam: '差旅费',
+                    reimAmt: 100,
+                    certificate: {
+                      invoiceCloudCertificates: [
+                        { buyerName: 'A公司', invoiceAmount: 10, reimTaxAmount: 1, ignored: true },
+                        { buyerName: 'B公司', invoiceAmount: 20, reimTaxAmount: 2 },
+                      ],
+                    },
+                  },
+                },
+              },
+              { values: 'keep' },
+            ],
+          },
+        },
+      },
+    },
+  });
+  const fees = evaluateKeySummary(invoiceTree, [pathRule(zipkinPaths[2])]);
+  assert.equal(fees.invalid.length, 0);
+  assert.equal(fees.groups[0].total, 8);
+  assert.equal(
+    fees.groups[0].projection.path,
+    '$.body.values.TripReimburseExpense.value.expenseList[0].businessDataDTO.expBodyInsDto',
+  );
+  assert.deepEqual(fees.groups[0].projection.value, {
+    expNam: '差旅费',
+    reimAmt: 100,
+    certificate: {
+      invoiceCloudCertificates: [
+        { buyerName: 'A公司', invoiceAmount: 10, reimTaxAmount: 1 },
+        { buyerName: 'B公司', invoiceAmount: 20, reimTaxAmount: 2 },
+      ],
+    },
+  });
 });
