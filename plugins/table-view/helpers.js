@@ -113,10 +113,22 @@ export function createTableHelpers({ h, C, isContainer, isObjectArray }) {
     );
   }
 
+  function tableCopyGlyph() {
+    return h(
+      'svg',
+      { width: 10, height: 10, viewBox: '0 0 10 10', fill: 'none', 'aria-hidden': true },
+      h('rect', { x: 3, y: 3, width: 5.5, height: 5.5, rx: 0.8, stroke: 'currentColor', strokeWidth: 1 }),
+      h('path', { d: 'M2 6.8H1.5V1.5h5.3V2', stroke: 'currentColor', strokeWidth: 1 }),
+    );
+  }
+
   function tableHeadButton(column, sort, pinned, state, t, handlers) {
     const id = column.id;
     const active = sort.key === id;
-    const arrow = active ? (sort.dir === 1 ? '▲' : '▼') : '';
+    const arrow = active ? (sort.dir === 1 ? '↑' : '↓') : '↕';
+    const sortTitle = active
+      ? t('tableSortColumn') + ': ' + column.label + ' — ' + (sort.dir === 1 ? t('sortAsc') : t('sortDesc'))
+      : t('tableSortColumn') + ': ' + column.label;
     const filterValue = state.filterValue || '';
     const filterActive = !!state.filterActive;
     const filterOpen = !!state.filterOpen;
@@ -149,22 +161,76 @@ export function createTableHelpers({ h, C, isContainer, isObjectArray }) {
       h(
         'div',
         { className: C + '-th-inner' },
+        column.hasChildren
+          ? h(
+              'button',
+              {
+                type: 'button',
+                className: C + '-th-expand-btn',
+                'data-col-expand': id,
+                'aria-expanded': state.expanded ? 'true' : 'false',
+                'aria-label':
+                  (state.expanded ? t('tableCollapseColumn') : t('tableExpandColumn')) + ': ' + column.label,
+                title: (state.expanded ? t('tableCollapseColumn') : t('tableExpandColumn')) + ': ' + column.label,
+                onClick: (event) => {
+                  if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                  handlers.toggleExpand(id);
+                },
+              },
+              state.expanded ? '▾' : '▸',
+            )
+          : null,
         h(
           'button',
           {
             type: 'button',
             className: C + '-th-btn',
-            title: column.label,
-            onClick: () => handlers.toggleSort(id),
+            title: column.hasChildren
+              ? (state.expanded ? t('tableCollapseColumn') : t('tableExpandColumn')) + ': ' + column.label
+              : column.label,
+            onClick: () => {
+              if (column.hasChildren) handlers.toggleExpand(id);
+              else handlers.toggleSort(id);
+            },
           },
           h('span', { className: C + '-th-label' }, column.label),
-          arrow ? h('span', { className: C + '-sort' }, arrow) : null,
         ),
         h(
           'div',
           {
             className: C + '-th-tools' + (filterActive ? ' ' + C + '-th-tools-active' : ''),
           },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-th-sort-btn',
+              'data-col-sort': id,
+              'aria-pressed': active ? 'true' : 'false',
+              'aria-label': sortTitle,
+              title: sortTitle,
+              onClick: (event) => {
+                if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                handlers.toggleSort(id);
+              },
+            },
+            arrow,
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-th-copy-btn',
+              'data-col-copy': id,
+              title: state.copied ? t('copied') : t('tableCopyColumn') + ': ' + column.label,
+              'aria-label': t('tableCopyColumn') + ': ' + column.label,
+              onClick: (event) => {
+                if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                handlers.copyColumn(id);
+              },
+            },
+            state.copied ? '✓' : tableCopyGlyph(),
+          ),
           h(
             'button',
             {

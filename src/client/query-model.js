@@ -1,8 +1,9 @@
 /* Pure JSONPath query evaluator and loose document parser.
    Supported: $, .key, ['key'], [n], [start:end:step], [*], [a,b],
-   ..key, ..*, ..[selector], filters with root references, functions
-   (length, size, count, match, search), regex operators (=~, !~),
-   &&, ||, ! and parentheses. */
+   ..key, ..*, ..[selector], filters with root references, regex
+   operators (=~, !~), &&, ||, ! and parentheses. Functions are an
+   extension: length, size, count, match, search, value, sum, min, max,
+   avg, plus app/plugin-registered functions. */
 import JSON5 from 'json5';
 import { parse as parseJsonc } from 'jsonc-parser';
 
@@ -58,7 +59,294 @@ class QueryError extends Error {}
 
 const ALLOWED_REGEX_FLAGS = 'imsu';
 const REGEX_FUNCTIONS = ['match', 'search'];
-const CALL_FUNCTIONS = ['length', 'size', 'count', ...REGEX_FUNCTIONS];
+const BUILTIN_FUNCTIONS = Object.freeze([
+  'length',
+  'size',
+  'count',
+  ...REGEX_FUNCTIONS,
+  'value',
+  'sum',
+  'min',
+  'max',
+  'avg',
+]);
+const RESERVED_FUNCTION_NAMES = new Set(['true', 'false', 'null', '$']);
+const FUNCTION_REGISTRY = Symbol('jsonPathFunctionRegistry');
+const CALL_IMPLEMENTATION = Symbol('jsonPathCallImplementation');
+const BUILTIN_INFO = Object.freeze({
+  length: {
+    minArgs: 1,
+    maxArgs: 1,
+    description: {
+      en: 'Length of a string (Unicode code points), array, or object (own keys).',
+      zh: '字符串字符数（Unicode 码点）、数组元素数或对象自有键数。',
+    },
+    example: 'length(@.tags) > 0',
+  },
+  size: {
+    minArgs: 1,
+    maxArgs: 1,
+    description: {
+      en: 'Alias of length(): length of a string, array, or object.',
+      zh: 'length() 的别名：字符串长度、数组元素数或对象自有键数。',
+    },
+    example: 'size(@.tags) == 2',
+  },
+  count: {
+    minArgs: 1,
+    maxArgs: 1,
+    description: {
+      en: 'Alias of length(): length of a string, array, or object.',
+      zh: 'length() 的别名：字符串长度、数组元素数或对象自有键数。',
+    },
+    example: 'count(@.meta) == 2',
+  },
+  match: {
+    minArgs: 2,
+    maxArgs: 2,
+    description: {
+      en: 'True when a string matches the whole regular expression. Also available as value.match(pattern).',
+      zh: '字符串完全匹配正则时返回 true；也可写成 value.match(pattern)。',
+    },
+    example: 'match(@.name, /^A.*/)',
+  },
+  search: {
+    minArgs: 2,
+    maxArgs: 2,
+    description: {
+      en: 'True when a string contains a regular expression match. Also available as value.search(pattern).',
+      zh: '字符串包含正则匹配时返回 true；也可写成 value.search(pattern)。',
+    },
+    example: 'search(@.name, /Ada/)',
+  },
+  value: {
+    minArgs: 1,
+    maxArgs: 1,
+    description: {
+      en: 'Returns the argument value unchanged; a missing path stays missing. == / != compare arrays and objects structurally.',
+      zh: '原样返回参数值，缺失的路径仍视为缺失；对数组和对象使用 == / != 会进行结构比较。',
+    },
+    example: 'value(@.tags) == value($.expected)',
+  },
+  sum: {
+    minArgs: 1,
+    maxArgs: Infinity,
+    description: {
+      en: 'Numeric sum of numbers, numeric arrays, or several numeric arguments. An empty array sums to 0.',
+      zh: '数字求和：接受数字、数字数组或若干数字参数；空数组结果为 0。',
+    },
+    example: 'sum(@.prices) >= 100',
+  },
+  min: {
+    minArgs: 1,
+    maxArgs: Infinity,
+    description: {
+      en: 'Numeric minimum of numbers, numeric arrays, or several numeric arguments. Empty arrays and non-numbers are missing.',
+      zh: '数字最小值：接受数字、数字数组或若干数字参数；空数组或非数字视为缺失。',
+    },
+    example: 'min(@.scores) >= 60',
+  },
+  max: {
+    minArgs: 1,
+    maxArgs: Infinity,
+    description: {
+      en: 'Numeric maximum of numbers, numeric arrays, or several numeric arguments. Empty arrays and non-numbers are missing.',
+      zh: '数字最大值：接受数字、数字数组或若干数字参数；空数组或非数字视为缺失。',
+    },
+    example: 'max(@.scores) < 100',
+  },
+  avg: {
+    minArgs: 1,
+    maxArgs: Infinity,
+    description: {
+      en: 'Arithmetic mean of numbers, numeric arrays, or several numeric arguments. Empty arrays and non-numbers are missing.',
+      zh: '数字平均值：接受数字、数字数组或若干数字参数；空数组或非数字视为缺失。',
+    },
+    example: 'avg(@.scores) >= 60',
+  },
+});
+
+function builtinFunctionTable() {
+  const table = new Map();
+  for (const name of BUILTIN_FUNCTIONS) {
+    table.set(name, Object.assign({ name, builtin: true }, BUILTIN_INFO[name]));
+  }
+  return table;
+}
+
+function normalizeFunctionDescription(description, name) {
+  if (description == null) return {};
+  if (typeof description === 'string') return { en: description, zh: description };
+  if (typeof description !== 'object' || Array.isArray(description)) {
+    throw new TypeError('JSONPath function "' + name + '": description must be a string or an { en, zh } object');
+  }
+  const normalized = {};
+  for (const lang of ['en', 'zh']) {
+    const value = description[lang];
+    if (value === undefined) continue;
+    if (typeof value !== 'string') {
+      throw new TypeError('JSONPath function "' + name + '": description.' + lang + ' must be a string');
+    }
+    normalized[lang] = value;
+  }
+  return normalized;
+}
+
+function normalizeCustomFunction(name, definition) {
+  if (typeof name !== 'string' || !IDENT.test(name) || RESERVED_FUNCTION_NAMES.has(name)) {
+    throw new TypeError('Invalid JSONPath function name "' + name + '"');
+  }
+  if (BUILTIN_FUNCTIONS.includes(name)) {
+    throw new Error('JSONPath function "' + name + '" is built in and cannot be replaced');
+  }
+  const source = typeof definition === 'function' ? { fn: definition } : definition;
+  if (!source || typeof source !== 'object' || Array.isArray(source) || typeof source.fn !== 'function') {
+    throw new TypeError('JSONPath function "' + name + '" needs a fn function');
+  }
+  const minArgs = source.minArgs == null ? 0 : source.minArgs;
+  if (!Number.isInteger(minArgs) || minArgs < 0) {
+    throw new TypeError('JSONPath function "' + name + '": minArgs must be a non-negative integer');
+  }
+  const rawMax = source.maxArgs == null ? Infinity : source.maxArgs;
+  if (rawMax !== Infinity && (!Number.isInteger(rawMax) || rawMax < 0)) {
+    throw new TypeError('JSONPath function "' + name + '": maxArgs must be a non-negative integer or null');
+  }
+  if (rawMax < minArgs) {
+    throw new TypeError('JSONPath function "' + name + '": maxArgs must be at least minArgs');
+  }
+  if (source.example != null && typeof source.example !== 'string') {
+    throw new TypeError('JSONPath function "' + name + '": example must be a string');
+  }
+  const normalized = {
+    name,
+    builtin: false,
+    custom: true,
+    minArgs,
+    maxArgs: rawMax,
+    fn: source.fn,
+    description: normalizeFunctionDescription(source.description, name),
+  };
+  if (source.example != null) normalized.example = source.example;
+  return normalized;
+}
+
+function functionTableFrom(source) {
+  if (source != null && (typeof source === 'object' || typeof source === 'function')) {
+    const getTable = source[FUNCTION_REGISTRY];
+    if (typeof getTable === 'function') return getTable.call(source);
+  }
+  const table = builtinFunctionTable();
+  if (source == null) return table;
+  if (typeof source !== 'object' || Array.isArray(source)) {
+    throw new TypeError('JSONPath functions must be a function registry or a map of function definitions');
+  }
+  for (const name of Object.keys(source)) {
+    const normalized = normalizeCustomFunction(name, source[name]);
+    if (table.has(normalized.name)) {
+      throw new Error('JSONPath function "' + normalized.name + '" is built in and cannot be replaced');
+    }
+    table.set(normalized.name, normalized);
+  }
+  return table;
+}
+
+function publicFunctionInfo(definition) {
+  const info = {
+    name: definition.name,
+    builtin: Boolean(definition.builtin),
+    minArgs: definition.minArgs,
+    maxArgs: Number.isFinite(definition.maxArgs) ? definition.maxArgs : null,
+    description: Object.assign({}, definition.description),
+  };
+  if (definition.example != null) info.example = definition.example;
+  return info;
+}
+
+export function createJsonPathFunctionRegistry(initialFunctions) {
+  const custom = new Map();
+  const listeners = new Set();
+  let revision = 0;
+  if (initialFunctions != null) {
+    for (const name of Object.keys(initialFunctions)) {
+      custom.set(name, normalizeCustomFunction(name, initialFunctions[name]));
+    }
+  }
+  const emit = () => {
+    for (const listener of Array.from(listeners)) {
+      try {
+        listener();
+      } catch (error) {
+        /* a failed observer must not break other observers or query evaluation */
+      }
+    }
+  };
+  const change = () => {
+    revision += 1;
+    emit();
+  };
+  const internalTable = () => {
+    const table = builtinFunctionTable();
+    for (const [name, definition] of custom) table.set(name, definition);
+    return table;
+  };
+  const registry = {
+    registerFunction(name, definition) {
+      if (typeof name !== 'string' || !IDENT.test(name) || RESERVED_FUNCTION_NAMES.has(name)) {
+        throw new TypeError('Invalid JSONPath function name "' + String(name) + '"');
+      }
+      if (BUILTIN_FUNCTIONS.includes(name)) {
+        throw new Error('JSONPath function "' + name + '" is built in and cannot be replaced');
+      }
+      if (custom.has(name)) throw new Error('JSONPath function "' + name + '" is already registered');
+      const normalized = normalizeCustomFunction(name, definition);
+      custom.set(name, normalized);
+      change();
+      let active = true;
+      return () => {
+        if (!active) return;
+        active = false;
+        if (custom.get(name) !== normalized) return;
+        custom.delete(name);
+        change();
+      };
+    },
+    listFunctions() {
+      const result = [];
+      for (const definition of builtinFunctionTable().values()) result.push(publicFunctionInfo(definition));
+      for (const definition of custom.values()) result.push(publicFunctionInfo(definition));
+      return result;
+    },
+    getRevision() {
+      return revision;
+    },
+    subscribe(listener) {
+      if (typeof listener !== 'function') throw new TypeError('JSONPath function listener must be a function');
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    evaluate(root, expression, options = {}) {
+      return evaluateJsonPath(root, expression, Object.assign({}, options, { functions: registry }));
+    },
+    parse(expression) {
+      return parseQueryAst(expression, { functions: registry });
+    },
+    dispose() {
+      if (custom.size > 0) {
+        custom.clear();
+        change();
+      }
+      listeners.clear();
+    },
+  };
+  Object.defineProperty(registry, FUNCTION_REGISTRY, {
+    value: internalTable,
+  });
+  return registry;
+}
+
+export function validateJsonPathFunctions(functions) {
+  functionTableFrom(functions);
+}
 
 /* Reads a JavaScript-style regex literal (/pattern/flags) starting at the opening slash.
    Slashes inside a character class do not terminate the literal. */
@@ -287,7 +575,7 @@ function tokenizeFilter(src) {
   return tokens;
 }
 
-function parseFilter(src) {
+function parseFilter(src, functions) {
   const tokens = tokenizeFilter(src);
   let index = 0;
   const peek = () => tokens[index];
@@ -316,6 +604,10 @@ function parseFilter(src) {
   function parseComparison() {
     let left = parseUnary();
     const tok = peek();
+    if (tok && tok.type === 'name' && tok.value === 'in') {
+      index++;
+      return { type: 'in', left, right: parseInRight() };
+    }
     if (tok && tok.type === 'op' && ['==', '!=', '<', '<=', '>', '>=', '=~', '!~'].includes(tok.value)) {
       index++;
       const right = parseUnary();
@@ -330,6 +622,25 @@ function parseFilter(src) {
       } else left = { type: 'compare', op: tok.value, left, right };
     }
     return left;
+  }
+  function parseInRight() {
+    if (peek() && peek().type === 'punct' && peek().value === '[') {
+      index++;
+      const items = [];
+      if (consume('punct', ']')) return { type: 'array', items };
+      while (true) {
+        const tok = peek();
+        if (!tok || tok.type !== 'literal') {
+          throw new QueryError('Array literal after "in" accepts only string, number, boolean or null values');
+        }
+        index++;
+        items.push(tok.value);
+        if (consume('punct', ']')) break;
+        if (!consume('punct', ',')) throw new QueryError('Expected "," or "]" in array literal after "in"');
+      }
+      return { type: 'array', items };
+    }
+    return parseUnary();
   }
   function parseUnary() {
     if (consume('punct', '!')) return { type: 'not', arg: parseUnary() };
@@ -381,15 +692,23 @@ function parseFilter(src) {
   }
 
   function buildCall(name, args, base) {
-    if (!CALL_FUNCTIONS.includes(name)) {
-      throw new QueryError('Unknown function "' + name + '" (supported: ' + CALL_FUNCTIONS.join(', ') + ')');
+    const definition = functions.get(name);
+    if (!definition) {
+      throw new QueryError(
+        'Unknown function "' + name + '" (supported: ' + Array.from(functions.keys()).join(', ') + ')',
+      );
     }
     const finalArgs = base ? [base, ...args] : args;
-    const isRegexFn = REGEX_FUNCTIONS.includes(name);
-    const expected = isRegexFn ? 2 : 1;
-    if (finalArgs.length !== expected) {
+    const { minArgs, maxArgs } = definition;
+    if (finalArgs.length < minArgs || finalArgs.length > maxArgs) {
+      let expected;
+      if (minArgs === maxArgs) expected = String(minArgs);
+      else if (maxArgs === Infinity) expected = 'at least ' + minArgs;
+      else if (minArgs === 0) expected = 'at most ' + maxArgs;
+      else expected = minArgs + ' to ' + maxArgs;
       throw new QueryError('Function "' + name + '" expects ' + expected + ' argument(s)');
     }
+    const isRegexFn = REGEX_FUNCTIONS.includes(name);
     if (isRegexFn) {
       const regex = regexFromNode(finalArgs[1], name === 'match');
       if (!regex) {
@@ -397,9 +716,13 @@ function parseFilter(src) {
           'Function "' + name + '" needs a regular expression or string pattern as its second argument',
         );
       }
-      return { type: 'call', name, args: [finalArgs[0]], regex };
+      const regexNode = { type: 'call', name, args: [finalArgs[0]], regex };
+      Object.defineProperty(regexNode, CALL_IMPLEMENTATION, { value: definition });
+      return regexNode;
     }
-    return { type: 'call', name, args: finalArgs };
+    const callNode = { type: 'call', name, args: finalArgs };
+    Object.defineProperty(callNode, CALL_IMPLEMENTATION, { value: definition });
+    return callNode;
   }
 
   function parseRef(root) {
@@ -450,14 +773,35 @@ function parseFilter(src) {
 }
 
 function compareValues(op, left, right) {
-  if (op === '==') return left === right || (left == null && right == null);
-  if (op === '!=') return !(left === right || (left == null && right == null));
+  if (op === '==') return deepEqual(left, right);
+  if (op === '!=') return !deepEqual(left, right);
   if (left == null || right == null) return false;
   if (op === '<') return left < right;
   if (op === '<=') return left <= right;
   if (op === '>') return left > right;
   if (op === '>=') return left >= right;
   return false;
+}
+
+function deepEqual(left, right) {
+  if (left === right) return true;
+  if (Number.isNaN(left) && Number.isNaN(right)) return true;
+  if (left == null || right == null) return left == null && right == null;
+  if (typeof left !== 'object' || typeof right !== 'object') return false;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+    for (let i = 0; i < left.length; i++) {
+      if (!deepEqual(left[i], right[i])) return false;
+    }
+    return true;
+  }
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  if (leftKeys.length !== rightKeys.length) return false;
+  for (const key of leftKeys) {
+    if (!Object.prototype.hasOwnProperty.call(right, key) || !deepEqual(left[key], right[key])) return false;
+  }
+  return true;
 }
 
 function evalFilter(node, candidate, root) {
@@ -475,6 +819,20 @@ function evalFilter(node, candidate, root) {
       if (node.op === '&&')
         return truthyFilter(node.left, candidate, root) && truthyFilter(node.right, candidate, root);
       return truthyFilter(node.left, candidate, root) || truthyFilter(node.right, candidate, root);
+    }
+    case 'in': {
+      const left = filterOperand(node.left, candidate, root);
+      if (!left.found) return false;
+      let values;
+      if (node.right.type === 'array') values = node.right.items;
+      else {
+        const right = filterOperand(node.right, candidate, root);
+        if (!right.found || !Array.isArray(right.value)) {
+          throw new QueryError('Operator "in" needs an array on the right');
+        }
+        values = right.value;
+      }
+      return values.some((value) => deepEqual(left.value, value));
     }
     case 'compare': {
       if (node.regex) {
@@ -515,11 +873,61 @@ function resolveRef(node, candidate, root) {
 }
 
 function evalCall(node, candidate, root) {
-  const arg = filterOperand(node.args[0], candidate, root);
+  const definition = node[CALL_IMPLEMENTATION];
+  if (definition && definition.custom) {
+    const args = node.args.map((argNode) => filterOperand(argNode, candidate, root).value);
+    let result;
+    try {
+      result = definition.fn(args, { root, current: candidate });
+      if (result && typeof result.then === 'function') {
+        throw new Error('functions must return a value synchronously');
+      }
+    } catch (error) {
+      const message = error && error.message ? error.message : String(error);
+      throw new QueryError('Function "' + node.name + '" failed: ' + message);
+    }
+    return result === undefined ? { found: false, value: undefined } : { found: true, value: result };
+  }
+  const operands = node.args.map((argNode) => filterOperand(argNode, candidate, root));
+  const arg = operands[0] || { found: false, value: undefined };
   const value = arg.value;
   if (node.name === 'match' || node.name === 'search') {
     if (!arg.found || typeof value !== 'string') return { found: true, value: false };
     return { found: true, value: node.regex.test(value) };
+  }
+  if (node.name === 'value') return arg;
+  if (node.name === 'sum' || node.name === 'min' || node.name === 'max' || node.name === 'avg') {
+    const numbers = [];
+    const collect = (entry) => {
+      if (Array.isArray(entry)) {
+        for (const item of entry) if (!collect(item)) return false;
+        return true;
+      }
+      if (typeof entry === 'number' && Number.isFinite(entry)) {
+        numbers.push(entry);
+        return true;
+      }
+      return false;
+    };
+    for (const operand of operands) {
+      if (!operand.found || !collect(operand.value)) return { found: false, value: undefined };
+    }
+    if (node.name === 'sum') {
+      let total = 0;
+      for (const number of numbers) total += number;
+      return { found: true, value: total };
+    }
+    if (numbers.length === 0) return { found: false, value: undefined };
+    if (node.name === 'min' || node.name === 'max') {
+      let result = numbers[0];
+      for (let i = 1; i < numbers.length; i++) {
+        result = node.name === 'min' ? Math.min(result, numbers[i]) : Math.max(result, numbers[i]);
+      }
+      return { found: true, value: result };
+    }
+    let total = 0;
+    for (const number of numbers) total += number;
+    return { found: true, value: total / numbers.length };
   }
   if (!arg.found) return { found: false, value: undefined };
   if (typeof value === 'string') return { found: true, value: Array.from(value).length };
@@ -544,7 +952,7 @@ function filterOperand(node, candidate, root) {
 
 /* ------------------------------------------------------------ path parser */
 
-function parseBracketSelector(s, open) {
+function parseBracketSelector(s, open, functions) {
   const close = findBracketEnd(s, open);
   const inner = s.slice(open + 1, close).trim();
   if (!inner) throw new QueryError('Empty [] selector');
@@ -585,7 +993,7 @@ function parseBracketSelector(s, open) {
       }
       if (end === expr.length - 1) expr = expr.slice(1, -1).trim();
     }
-    return { segment: { kind: 'filter', predicate: parseFilter(expr) }, next };
+    return { segment: { kind: 'filter', predicate: parseFilter(expr, functions) }, next };
   }
   const parts = splitTopLevel(inner).map((part) => part.trim());
   if (parts.length > 1) {
@@ -612,7 +1020,7 @@ function parseScalarSelector(part) {
   throw new QueryError('Invalid selector "' + part + '"');
 }
 
-function parseQuery(expression) {
+function parseQuery(expression, functions) {
   const source = String(expression == null ? '' : expression).trim();
   if (!source) throw new QueryError('查询表达式为空');
   if (source[0] !== '$') throw new QueryError('查询必须以 $ 开头');
@@ -624,7 +1032,7 @@ function parseQuery(expression) {
       const recursive = source[i + 1] === '.';
       i += recursive ? 2 : 1;
       if (source[i] === '[') {
-        const parsed = parseBracketSelector(source, i);
+        const parsed = parseBracketSelector(source, i, functions);
         i = parsed.next;
         segments.push(recursive ? { kind: 'descendant', selector: parsed.segment } : parsed.segment);
         continue;
@@ -637,7 +1045,7 @@ function parseQuery(expression) {
       continue;
     }
     if (ch === '[') {
-      const parsed = parseBracketSelector(source, i);
+      const parsed = parseBracketSelector(source, i, functions);
       segments.push(parsed.segment);
       i = parsed.next;
       continue;
@@ -776,13 +1184,7 @@ function descendantApply(item, selector, out, counter, root, limit) {
   }
 }
 
-export function evaluateJsonPath(root, expression, options = {}) {
-  let segments;
-  try {
-    segments = parseQuery(expression);
-  } catch (error) {
-    return { ok: false, error: error && error.message ? error.message : String(error) };
-  }
+function evaluateSegments(root, segments, options) {
   const limit = Number.isFinite(options.limit) && options.limit > 0 ? Math.floor(options.limit) : MAX_RESULTS;
   const counter = { count: 0 };
   let nodes = [{ value: root, path: '$' }];
@@ -842,6 +1244,15 @@ export function evaluateJsonPath(root, expression, options = {}) {
   return { ok: true, matches, truncated };
 }
 
+export function evaluateJsonPath(root, expression, options = {}) {
+  try {
+    const segments = parseQuery(expression, functionTableFrom(options.functions));
+    return evaluateSegments(root, segments, options);
+  } catch (error) {
+    return { ok: false, error: error && error.message ? error.message : String(error) };
+  }
+}
+
 export function normalizeQueryPath(path) {
   if (typeof path !== 'string') return '';
   if (path === '$') return '$';
@@ -849,9 +1260,27 @@ export function normalizeQueryPath(path) {
   return '$.' + path;
 }
 
-export function parseQueryAst(expression) {
+/* Turn a tree-model path (which omits the leading `$`, e.g. `items[0].tags`)
+   into an absolute JSONPath. */
+export function absoluteQueryPath(path) {
+  if (typeof path !== 'string' || !path) return '$';
+  if (path === '$' || path.startsWith('$.') || path.startsWith('$[')) return path;
+  return path.startsWith('[') ? '$' + path : '$.' + path;
+}
+
+/* Rebase a match path produced by evaluating against a sub-root (for example
+   the table node currently shown) onto the document root, so displayed and
+   clickable result paths keep addressing real document nodes. */
+export function rebaseQueryPath(rootPath, matchPath) {
+  if (typeof matchPath !== 'string' || !matchPath.startsWith('$')) return matchPath;
+  if (typeof rootPath !== 'string' || !rootPath || rootPath === '$') return matchPath;
+  if (matchPath === '$') return rootPath;
+  return rootPath + matchPath.slice(1);
+}
+
+export function parseQueryAst(expression, options = {}) {
   try {
-    return { ok: true, segments: parseQuery(expression) };
+    return { ok: true, segments: parseQuery(expression, functionTableFrom(options.functions)) };
   } catch (error) {
     return { ok: false, error: error && error.message ? error.message : String(error) };
   }

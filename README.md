@@ -2,9 +2,9 @@
 
 简体中文 | [English](README.en.md)
 
-可独立嵌入任意页面的 JSON / JSONC / JSON5 / JSONL 查看器，自带插件内核和 17 个内置功能插件。
+可独立嵌入任意页面的 JSON / JSONC / JSON5 / JSONL 查看器，并支持 YAML（安全子集）导入，自带插件内核和 18 个内置功能插件。
 
-- 版本 `0.1.4`，插件 API 版本 `API_VERSION = 3`
+- 版本 `0.1.5`，插件 API 版本 `API_VERSION = 3`
 - 样式随组件以 `<style>` 注入，无独立 CSS 文件
 - ESM / CJS 需要宿主提供 React 19；IIFE 已内置 React，可直接用 `<script>` 引入
 - 完整类型声明见 [`types/api.d.ts`](types/api.d.ts)
@@ -13,9 +13,9 @@
 
 - **视图**：树形、表格、源码、JSON 对比。
 - **查找**：筛选、JSONPath 查询，支持复制和生成 JSONPath。
-- **共享结果区**：值解析、JSONPath 结果、筛选结果和类型生成共用树下方的标签页停靠区，可调高、折叠。
+- **共享结果区**：值解析、JSONPath 结果、筛选结果、类型生成和 JSON 转义共用树下方的标签页停靠区，可调高、折叠。
 - **导出**：整份文档、选中子树、JSONPath 结果或表格当前结果 → JSON、JSONL / NDJSON、YAML、CSV / TSV。
-- **辅助**：TypeScript / JSON Schema 类型生成、字符串解码分析、JSON Schema 校验、关键信息摘要。
+- **辅助**：TypeScript / JSON Schema 类型生成、JSON 字符串转义、字符串解码分析、JSON Schema 校验、关键信息摘要。
 - **扩展**：插件开关与本地脚本、`extraPlugins`、全局注册 API。
 
 ## 快速开始
@@ -97,7 +97,7 @@ function Preview({ text, path, onChange }) {
 | `setTheme(theme)`                    | 设置当前实例主题，不持久化                 |
 | `dispose()`                          | 清理主题监听，不卸载 React 根              |
 | `pluginStore`                        | 插件内核存储                               |
-| `version` / `apiVersion`             | `'0.1.4'` / `3`                            |
+| `version` / `apiVersion`             | `'0.1.5'` / `3`                            |
 
 ### 组件 Props
 
@@ -116,7 +116,7 @@ function Preview({ text, path, onChange }) {
 
 `JsonTreeBody` 额外接受 `hidden`、`hidePaste`、`hidePluginUi`、`styleOwnedByParent`、`t`、`pluginHost` / `pluginLiveRef`，用于宿主嵌入、隐藏部分 UI 或接管样式。
 
-**粘贴查看**：工具栏“粘贴 JSON”支持 JSON / JSONC / JSON5 / JSONL，输入时会自动切换到能解析当前内容的格式，也可手动选择；内容只保存在内存中。`JsonPasteTab` 是无 props 的独立粘贴页签。
+**粘贴查看**：工具栏“粘贴 JSON”支持 JSON / JSONC / JSON5 / JSONL / YAML，输入时会自动切换到能解析当前内容的格式，也可手动选择；YAML 只在根为对象或数组且属于安全子集时自动识别，纯标量可手动选择 YAML 导入。内容只保存在内存中。`JsonPasteTab` 是无 props 的独立粘贴页签。
 
 ### 命名导出
 
@@ -124,21 +124,25 @@ function Preview({ text, path, onChange }) {
 
 - `createJsonTree`（默认导出）；`createPluginStore`、`createViewSession`
 - `parseDocument(text, tolerant?)`、`parseJsonl(text, tolerant?)`
+- `parseYaml(text)`、`isStructuredYaml(text)`
 - `buildTree`、`computeRows`、`defaultExpanded`、`nodePath`、`findNodeByPath`
 - `inferType`、`mergeTypes`、`generateTypeScript`、`generateJsonSchema`
+- `escapeJsonString(value, options?)`、`unescapeJsonString(value, options?)`
 - `CSS`、`EN`、`ZH`、`PLUGIN_NAMES`、`setLocaleService`、`resolveText`
 - `VERSION`、`API_VERSION`、`DEF_ID`、`NS`、`EXTENSIONS`
 
 ## 内置功能
 
-17 个插件默认启用，可在“更多工具 → 插件”中停用。
+18 个插件默认启用，可在“更多工具 → 插件”中停用。
 
 ### 树形视图（核心）
 
-- `.json` 严格解析，`.jsonc` / `.json5` 容错解析，`.jsonl` / `.ndjson` 每行一个值；解析失败显示消息、行列和出错位置。
+- `.json` 严格解析，`.jsonc` / `.json5` 容错解析，`.jsonl` / `.ndjson` 每行一个值，`.yaml` / `.yml` 按安全 YAML → JSON 子集解析；解析失败显示消息、行列和出错位置。
+- YAML 导入接受与 JSON 兼容的映射、序列、字符串、数字、布尔值和 null（不含由导入程序识别的日期 / 二进制类型），`.yaml` / `.yml` 中的纯标量也可手动导入为 YAML；拒绝别名 / 锚点、非 JSON 标签（含二进制、集合、时间戳）、非有限数、重复键、非字符串键、多文档和过深嵌套，空文档或仅注释得到 `null`。
 - 虚拟滚动、按类型着色、缩进参考线、闭合括号行、容器预览。
 - 点击节点选中并显示面包屑；默认展开根，节点不超过 400 个时同时展开第一层。
 - 底部显示节点数、文档大小和版本号。
+- 值解析或 JSON 转义结果中的对象 / 数组可在结果区点击“在主树打开”，临时把主树切换为该 JSON；顶部提供“返回原文档”，不修改原文件。打开临时 JSON 或 YAML 文档时禁用“定位源码”。
 
 ### 源码编辑（`source-editor`）
 
@@ -147,10 +151,11 @@ function Preview({ text, path, onChange }) {
 
 ### 表格视图（`table-view`）
 
-- 当前选中节点（不满足时回退到根）是非空对象数组时可用；对象字段递归展开为点分列名（最多 4 层、100 列）。
-- 点击表头循环升序 / 降序 / 原始顺序；表头漏斗可按列筛选；支持固定列、拖拽或 `Alt+←/→` 调列序、拖拽列宽。
+- 当前选中节点（不满足时回退到根）是非空对象数组时可用；嵌套对象默认折叠为点分列名的一列，点击对象列头或 ▸ 原地展开为子列（纯对象父列被替换，混合列保留），已展开列可用上方标签折叠；不再限制列深度或列数。
+- 点击标量列头或独立排序按钮循环升序 / 降序 / 原始顺序；对象列点击列头或 ▸ 展开 / 折叠。表头漏斗可按列筛选；支持固定列、拖拽或 `Alt+←/→` 调列序、拖拽列宽。
+- “列”菜单按当前展开状态列出列，可搜索、展开 / 折叠对象列、显示 / 隐藏列，并可复制完整列名；搜索时会连同祖先路径一起列出匹配项。
 - 默认渲染前 200 行，可继续加载；点击行号复制整行 JSON。对象数组单元格可下钻为子表，其他容器打开详情弹层。
-- 可选“记住列布局”，按文件保存列顺序、固定列和列宽；排序与筛选不持久化。
+- 可选“记住列布局”，按文件保存列顺序、固定列、列宽、隐藏列和展开状态；排序与筛选不持久化。
 - 可复制或下载当前筛选、搜索、排序后的全部行；详见[导出](#导出--转换export)。
 
 ### JSON 对比（`diff`）
@@ -170,11 +175,12 @@ function Preview({ text, path, onChange }) {
 
 ### JSONPath 查询（`query`）
 
-- 在工具栏查找位切到“JSONPath”；支持 `$`、`.key`、`['key']`、`*`、数组下标与切片、联合、递归下降（`..` 后可直接跟过滤、下标、切片、联合或键名）和过滤表达式：比较（含正则 `=~` / `!~`）、逻辑运算、字面量，以及 `@` 当前节点与 `$` 根引用。函数支持 `length` / `size` / `count` 与 `match` / `search`，可写成 `length(@.tags)` 或 `@.tags.length()`。
-- 查询输入框右侧的 `?` 会打开语法与功能弹层：上半部分列出支持的语法，下半部分给出扩展语法的示例和边界说明（见[限制](#限制)）。
-- 结果显示在共享结果区“查询”页；数组匹配可切换为表格，每行可点击定位，上限与不支持的写法见[限制](#限制)。
-- 选中节点后可复制规范化的 JSONPath；数组内的标量还支持选择运算符和比较值来生成过滤表达式。
-- 查询始终对当前文档根值求值，查询词按文件在内存中保留。
+- 在工具栏查找位切到“JSONPath”；支持 `$`、`.key`、`['key']`、`*`、数组下标与切片、联合、递归下降（`..` 后可直接跟过滤、下标、切片、联合或键名）和过滤表达式：比较（含正则 `=~` / `!~`）、逻辑运算、字面量，以及 `@` 当前节点与 `$` 根引用。还支持集合成员判断 `in`，例如 `@.name in ["alpha","beta"]` 或 `@.name in $.allowed`，按值与类型严格比较。函数支持 `length` / `size` / `count`、`match` / `search`、`value` 与数值聚合 `sum` / `min` / `max` / `avg`，可写成 `sum(@.prices)` 或 `@.tags.length()`；还支持注册自定义函数（见[插件开发](#插件开发)）。
+- 查询输入框右侧的 `?` 会打开语法与功能弹层：上半部分列出支持的语法，下半部分列出内置函数、用法与边界说明，并即时包含通过插件或 `jsonPathFunctions` 注册的自定义函数（见[限制](#限制)）。
+- 结果显示在共享结果区“查询”页；数组匹配可切换为表格，表格与表格视图一样采用列树：对象列默认折叠、表头可就地展开、列管理支持搜索 / 显隐 / 复制列名，已展开列可单独折叠；不限制列数，仅显示前 200 行并提示。每行可点击定位，上限与不支持的写法见[限制](#限制)。
+- 表格视图（含下钻后的子表）中也可直接查询：`$` 指当前显示的表格节点（下钻后即当前子表），结果区显示在表格下方；结果路径仍以文档根显示，点击会切回树视图并定位到匹配节点。
+- 选中节点后可复制规范化的 JSONPath；数组内的标量还可用“生成 JSONPath”面板选择运算符并填写比较值：字符串 / 数字支持 `>` / `>=` / `<` / `<=` / `==` / `!=` / `in`，字符串还支持正则 `=~` / `!~`（`/pattern/flags`，裸写法自动包裹为 `/pattern/`）。比较对象可切换为同行的字段引用（如 `$.maxPrice`、`@.alias`，`config.allowed` 自动补 `$.`）；`in` 使用每行一个值的多行输入，数组其余值按同类型解析并严格比较。可勾选递归搜索后代（生成 `..[?(...)]`）。返回内容可选仅返回值、整个数组元素或自定义相对字段（如 `sub.x`），解析失败时不生成预览并禁用应用；预览后应用查询。
+- 查询根随视图切换：树视图下 `$` 为文档根，表格视图（含子表）下为当前表格节点；结果区会显示当前查询根。查询词按文件在内存中保留。
 
 ### 导出 / 转换（`export`）
 
@@ -183,7 +189,7 @@ function Preview({ text, path, onChange }) {
 - **范围**：整份文档、选中子树、JSONPath 查询结果、表格当前筛选 / 排序结果（含当前子表，不受渲染行数限制）。
 - **格式**：美化或压缩 JSON、JSONL、NDJSON、YAML；CSV / TSV 仅用于数组或表格型范围。TypeScript 类型请使用“类型生成”。
 - CSV 可勾选“嵌套对象拍平为列”，把嵌套对象转为点分列、对象数组展开为多行；表格视图的 CSV / TSV 按当前筛选、排序和列顺序输出。
-- JSONL / NDJSON 将数组每项写成一行紧凑 JSON；YAML 是内置简化实现（双引号字符串、2 空格缩进，不支持注释、锚点等）。
+- JSONL / NDJSON 将数组每项写成一行紧凑 JSON（空数组输出空文本）；打开 `.jsonl` / `.ndjson` 文件，或在“粘贴 JSON”中手动选择 JSONL / NDJSON，会按行解析为 JSON 数组并在主树查看，再导出为美化 JSON 即可得到 JSON 数组。粘贴时自动识别优先尝试整段 JSON，整段解析失败后才尝试 JSONL；需要确定按行解析时请手动选择格式。YAML 导出是内置简化实现（双引号字符串、2 空格缩进）；YAML 导入使用独立的 `yaml` 依赖并只接受上述 JSON 兼容子集，不复用导出的简化输出逻辑。
 - 文件名为文档名加对应扩展名；浏览器下载失败时回退为复制到剪贴板。
 
 ### 类型生成（`typegen`）
@@ -192,11 +198,18 @@ function Preview({ text, path, onChange }) {
 - 对象数组按字段合并，只在部分样本出现的字段标为可选；保留 `null` 并生成联合类型；根值不是对象时生成类型别名。
 - 仅描述当前样本结构：不生成 `enum` / `const`、`format` / `pattern` 或范围约束，Schema 不代表完整业务校验规则。
 
+### JSON 转义（`escape`）
+
+- 工具栏“更多工具 → 转义”在共享结果区打开“JSON 转义”页，明确选择转义或反转义；可选是否包含外围双引号：开启时处理完整 JSON 字符串字面量，关闭时只处理字符串内容。
+- 严格遵循 JSON 字符串语法：转义使用 `JSON.stringify`，反转义按标准 JSON 解析（支持 `\uXXXX` 与代理对，拒绝裸换行、裸引号和非法转义）。只转换一层，不递归解码，也不做 Java、HTML、URL 或 SQL 转义。
+- 选中字符串节点后可用“使用选中字符串”填入其解码后的值。结果只预览和复制，不会写回文档；输入为空时无操作，合法空字符串 `""` 会明确报告为空结果。
+- 反转义结果若是对象或数组（合法 JSON 文本），可点击“在主树打开”临时查看；点击顶部“返回原文档”恢复原树，不会改名或保存原文档。
+
 ### 值解析（`strings`）
 
 选中字符串或数字时自动分析，结果显示在共享结果区“值解析”页：
 
-- 支持转义序列、HTML 实体、Base64 / Base64URL、Hex、URL 编码、查询参数、Data URI、JWT、Unix 时间戳（秒 / 毫秒 / 微秒 / 纳秒）和常见 ISO 日期；可解析的 JSON 以内嵌树展示。
+- 支持转义序列、HTML 实体、Base64 / Base64URL、Hex、URL 编码、查询参数、Data URI、JWT、Unix 时间戳（秒 / 毫秒 / 微秒 / 纳秒）和常见 ISO 日期；可解析的 JSON 以内嵌树展示，并可点击“在主树打开”临时把主树切换为该对象 / 数组，顶部“返回原文档”恢复原树。
 - 解码结果继续递归识别（最多 3 层），相同结果只显示一次；普通文本预览上限 400 字符，复制得到完整文本。
 - JWT 展示 payload 以及 `exp` / `iat` / `nbf` 信息，不展示 header，**不验证签名**；值解析只做最佳努力识别，不保证语义。
 
@@ -212,6 +225,8 @@ function Preview({ text, path, onChange }) {
 - 工具栏“更多工具 → 关键信息”打开按需面板；摘要只在面板可见时计算（结果按树和规则缓存），关闭面板不会扫描大树；用正则（键名或完整路径）或路径表达式规则抽取字段，并聚合到最近公共祖先形成可折叠 JSON 树，点击路径可定位。
 - 内置通用、接口响应、列表字段、配置摘要模板，可按文件名和根结构自动匹配；支持切换、新增、保存、删除和重置模板，以及导入 / 导出。
 - 每个文件可覆盖规则或选择模板，配置保存在 `localStorage`，规则通过面板中的配置入口编辑。
+- 路径表达式：可省略 `$` 根；键用 `.` 连接，`[*]`（或 `.*`）遍历当前节点的所有子项，`[0]` 取数组下标；方括号 `[a,b]` 用逗号列出同级多选（也可写嵌套路径），圆括号 `(路径A|路径B)` 用竖线分隔多个路径备选，备选可以是层数不同的相对路径，命中结果取并集且组后可以继续接路径，例如 `(businessDataDTO.expBillInsDto|expBillInsDto).[eventType,billId]`；方括号内可以嵌套路径，例如 `expenseList[*].[businessDataDTO.expBodyInsDto.[expNam,belongDstntFromUser],values]`；`|` 只用于圆括号，`,` 只用于方括号，混用会被判为无效表达式；含 `.`、`,`、`|` 或括号的键名写成带引号的键，例如 `["a,b"]`。
+- 叶子字段汇总：一条规则命中的都是同一字段的叶子值时，直接显示值数组，例如 `typInfSnapList[*].expNam` → `["住宿费","交通费"]`；一次选择多个字段（如 `typInfSnapList[*].[expNam,expCode]`）时显示对象数组，保留字段对应关系。
 
 ### 浏览辅助插件
 
@@ -266,16 +281,40 @@ const countPlugin = {
 const app = createJsonTree({ extraPlugins: [countPlugin] });
 ```
 
+### 注册 JSONPath 自定义函数
+
+在 `activate(core)` 里通过 `core.jsonpath.registerFunction` 注册；函数随插件停用或查看器销毁自动撤销，内置函数不能被覆盖，异步返回值会报错。也可在 `createJsonTree({ jsonPathFunctions })` 中传入同样格式的映射，供查看器和插件共享。
+
+```js
+const prefixPlugin = {
+  id: 'jsonpath-prefix',
+  activate(core) {
+    core.jsonpath.registerFunction('startsWith', {
+      minArgs: 2,
+      maxArgs: 2,
+      description: { zh: '前缀匹配', en: 'Prefix match' },
+      example: 'startsWith(@.name, "A")',
+      fn([text, prefix]) {
+        return typeof text === 'string' && text.startsWith(prefix);
+      },
+    });
+  },
+};
+```
+
+`fn(args, context)` 的第一个参数是已求值的参数数组（缺失路径为 `undefined`），第二个参数为 `{ root, current }`；返回 `undefined` 表示结果缺失。`core.jsonpath` 还提供 `evaluate`、`parse`、`listFunctions`、`getRevision` 与 `subscribe`（注册变化时刷新自定义界面）。
+
 ### `core` API
 
-| 分类        | 成员                                                                                                                                                                                                            | 说明                                                   |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| 身份        | `apiVersion`、`version`、`owner`、`storagePrefix`、`prefix`、`classOf(name)`、`React`、`h`                                                                                                                      | `h` 即 `React.createElement`                           |
-| 数据        | `getText()`、`getTree()`、`getSelectedNode()`、`getSelectedPath()`、`getVisibleNodeIds()`、`isNodeOpen(id)`                                                                                                     | `getTree()` 返回 `{ nodes, rootId }`                   |
-| 选择 / 视图 | `selectNode(id, focus?)`、`selectPath(path)`、`toggleNode(id)`、`enterView(viewId, targetNodeId?)`、`setFindMode('search' \| 'query')`、`refreshTree()`、`expandAll()`、`collapseAll()`、`expandToLevel(level)` | 切换选中、展开和视图；`setFindMode` 切换共享查找栏模式 |
-| 交互        | `copy(value)`、`scrollToTop()`、`canLocateSource()`、`locateSource()`、`onSelection(handler)`、`translate(key)`、`reportError(error)`                                                                           | `copy` 返回是否成功；`onSelection` 返回取消订阅函数    |
-| 状态        | `getStorageKey()`、`getPluginStorageKey(name)`、`getSavedState()`、`patchState(patch)`                                                                                                                          | 按文件的内存状态；`getStorageKey` 为展开状态键         |
-| 结果区      | `results.add(entry)`、`activate(id)`、`collapse()`、`expand()`、`toggle()`、`setHeight(px \| null)`、`reconcile(ids?)`、`getState()`、`subscribe(fn)`、`getEntries()`                                           | `activate` 激活并展开；高度限制 96–900px               |
+| 分类        | 成员                                                                                                                                                                                                            | 说明                                                                    |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 身份        | `apiVersion`、`version`、`owner`、`storagePrefix`、`prefix`、`classOf(name)`、`React`、`h`                                                                                                                      | `h` 即 `React.createElement`                                            |
+| 数据        | `getText()`、`getTree()`、`openJson(input, { label? })`、`getSelectedNode()`、`getSelectedPath()`、`getVisibleNodeIds()`、`isNodeOpen(id)`                                                                      | `getTree()` 返回 `{ nodes, rootId }`；`openJson` 只接受对象 / 数组 JSON |
+| JSONPath    | `jsonpath.evaluate(root, expr, options?)`、`jsonpath.parse(expr)`、`jsonpath.registerFunction(name, definition)`、`jsonpath.listFunctions()`、`jsonpath.getRevision()`、`jsonpath.subscribe(fn)`                | 注册的函数与订阅随插件停用撤销                                          |
+| 选择 / 视图 | `selectNode(id, focus?)`、`selectPath(path)`、`toggleNode(id)`、`enterView(viewId, targetNodeId?)`、`setFindMode('search' \| 'query')`、`refreshTree()`、`expandAll()`、`collapseAll()`、`expandToLevel(level)` | 切换选中、展开和视图；`setFindMode` 切换共享查找栏模式                  |
+| 交互        | `copy(value)`、`scrollToTop()`、`canLocateSource()`、`locateSource()`、`onSelection(handler)`、`translate(key)`、`reportError(error)`                                                                           | `copy` 返回是否成功；`onSelection` 返回取消订阅函数                     |
+| 状态        | `getStorageKey()`、`getPluginStorageKey(name)`、`getSavedState()`、`patchState(patch)`                                                                                                                          | 按文件的内存状态；`getStorageKey` 为展开状态键                          |
+| 结果区      | `results.add(entry)`、`activate(id)`、`collapse()`、`expand()`、`toggle()`、`setHeight(px \| null)`、`reconcile(ids?)`、`getState()`、`subscribe(fn)`、`getEntries()`                                           | `activate` 激活并展开；高度限制 96–900px                                |
 
 **扩展点**：通过 `core.<扩展点>.add(item)` 注册，均返回取消函数。完整字段见 [`types/api.d.ts`](types/api.d.ts)。
 
@@ -296,7 +335,7 @@ const app = createJsonTree({ extraPlugins: [countPlugin] });
 
 ## 持久化
 
-保存在 `localStorage`（键以 `storageKeyPrefix` 开头）：展开状态、内置插件开关、本地插件脚本、key-summary 配置与模板，以及用户勾选“记住列布局”后的表格列顺序、固定列和列宽。
+保存在 `localStorage`（键以 `storageKeyPrefix` 开头）：展开状态、内置插件开关、本地插件脚本、key-summary 配置与模板，以及用户勾选“记住列布局”后的表格列顺序、固定列、列宽、隐藏列和对象列展开状态。
 
 仅保存在内存、刷新丢失：选中节点、滚动位置、当前查看模式、搜索词与选项、JSONPath 查询、diff 内容与选项、Schema 文本、主题和手动语言设置。文档源码不会自动保存，宿主应在 `onChange` 中处理持久化。
 
@@ -306,23 +345,25 @@ const app = createJsonTree({ extraPlugins: [countPlugin] });
 
 ## 限制
 
-- 格式由 `path` 扩展名决定：`.jsonc` / `.json5` 容错，其余按严格 JSON；粘贴时选择的格式会作为临时扩展名。`bytes` 仅支持 UTF-8。
+- 格式由 `path` 扩展名决定：`.jsonc` / `.json5` 容错，`.jsonl` / `.ndjson` 按行解析，`.yaml` / `.yml` 按安全 YAML → JSON 子集解析，其余按严格 JSON（包括 `.json` 与 `.jsonc` / `.json5` 的严格 / 容错区别，以及 `.jsonl` / `.ndjson` 的按行解析）；粘贴时选择的格式会作为临时扩展名。`bytes` 仅支持 UTF-8。
+- YAML 导入不是完整 YAML 1.1 / 1.2 实现：为保证转换结果可无损表示为 JSON，拒绝别名、锚点、合并键、显式或隐式非 JSON 标签、时间戳、二进制、非有限数、重复键、非字符串键和多文档；不保留注释、样式或格式。普通未加引号的标量按 YAML 核心模式解析（如 `yes` 为字符串、`0x10` 为数字），超出安全整数范围的数字沿用 JavaScript `Number` 精度。YAML 导出是独立的简化输出实现，不会输出这些被导入接受的全部结构。
 - 解析、建树和表格排序 / 筛选在内存中完成，不流式处理；虚拟滚动只优化渲染，超大或极深的文档仍可能慢或占用大量内存。
 - 界面只内置中英文；其他语言标签回退英文。
 - 内置源码编辑器是无语法高亮的 textarea；保存到磁盘由宿主处理。
-- JSONPath 支持 `$`、`.key`、`['key']`、`*`、数组下标与切片、联合、`..` 递归下降，以及过滤表达式里的比较（`==`、`!=`、`<`、`<=`、`>`、`>=`、`=~`、`!~`）、逻辑运算（`&&`、`||`、`!`）、括号和字面量：
+- JSONPath 支持 `$`、`.key`、`['key']`、`*`、数组下标与切片、联合、`..` 递归下降，以及过滤表达式里的比较（`==`、`!=`、`<`、`<=`、`>`、`>=`、`=~`、`!~`）、逻辑运算（`&&`、`||`、`!`）、括号和字面量（另支持扩展运算符 `in` 等，见下）：
   - **正则运算符**：`=~` 匹配、`!~` 不匹配，右侧写 `/pattern/flags` 或字符串；flags 只支持 `i`、`m`、`s`、`u`，`g` / `y` 会报错；只匹配字符串值，`match` 整串匹配，`search` 子串匹配。例如 `$..book[?(@.title =~ /^A/)]`。
-  - **函数**：`length`、`size`、`count` 都返回字符串（按 Unicode 字符计）、数组或普通对象的长度 / 成员数；`match(@.name, /^A.*/)` 整串匹配、`search(@.name, /Ada/)` 子串匹配，也支持方法写法 `@.name.match(...)`、`@.tags.length()`。未知函数、参数个数不对或正则非法会直接报错。
+  - **集合成员判断（扩展）**：`@.name in ["alpha","beta"]`、`@.name in $.allowed`、`@.id in @.tags`。左侧缺失时不匹配；右侧必须是数组：字面量数组只接受字符串、数字、布尔和 `null` 元素（不允许对象、数组或表达式），引用右侧在过滤时求值，缺失或非数组直接报错。匹配按值与类型严格比较（不把 `1` 与 `"1"` 视为相等）；数组和对象元素按内容递归比较，可判断 `@.tags in $.sets`。用 `!(@.name in [...])` 表示不在集合中。
+  - **函数**：`length`、`size`、`count` 都返回字符串（按 Unicode 字符计）、数组或普通对象的长度 / 成员数；`match(@.name, /^A.*/)` 整串匹配、`search(@.name, /Ada/)` 子串匹配，也支持方法写法 `@.name.match(...)`、`@.tags.length()`。`value(x)` 原样返回参数，缺失路径仍视为缺失；对数组和对象使用 `==` / `!=` 会按内容比较。`sum` / `min` / `max` / `avg` 接受数字、数字数组（含嵌套数组）或多个数字参数；`sum` 对空数组返回 0，其余聚合在空数组或任何非数字输入时结果为缺失。自定义函数见[插件开发](#插件开发) 与 `jsonPathFunctions`。未知函数、参数个数不对、异步返回值或非法正则都会直接报错。
   - **过滤器里用 `$` 引用根**：`$..book[?(@.price < $.maxPrice)]`，支持 `.key`、`['key']`、`[0]` 等路径写法，可用于比较、逻辑和函数参数中。
   - **递归下降后直接接过滤 / 切片 / 下标 / 联合**：`$..[?(@.price < 10)]`、`$..[0]`、`$..[0:2]`、`$..[0,2]`、`$..['a','b']`。递归先对当前节点自身应用选择器，再按树的前序顺序应用到每个后代节点，因此可能同时返回数组 / 对象本身和它们的子元素（如 `$..[0]` 会返回根数组的首项以及每个嵌套数组的首项）。
-  - 不支持三等于 `===`、算术运算和自定义函数；过滤表达式只支持上述运算符与函数。
-  - 上限为 2000 条结果 / 50000 次访问；结果列表最多显示 200 条。
+  - 不支持三等于 `===`、算术运算、日期等额外内置函数，也不执行任意脚本表达式；自定义函数只能通过 `jsonPathFunctions` 或插件 `core.jsonpath` 注册。
+  - 上限为 2000 条结果 / 50000 次访问；结果列表最多显示 200 条。查询表格同样只显示前 200 行并提示，但不限制列数（宽表可通过列管理显隐，列表按需加载）。
 - JSON 对比的文本模式是行级差异；任一侧超过 1500 行时“完整范围”退化为只看差异，补丁超过 3000 行时不渲染详情。树级模式最多列出 1000 条变更，超大数组回退为按下标配对。
 - Schema 校验是内置简化实现，支持布尔 Schema、类型 / 枚举、数值 / 字符串 / 数组 / 对象常见约束、组合与条件关键字和本地 `$ref`；以下是已知的边界与替代方式：
   - **远程 `$ref`**：如 `{"$ref": "https://example.com/user.json"}` 或 `{"$ref": "common.json#/definitions/address"}`，需要联网或读取另一份文件，校验会报 `cannot resolve reference`。把定义复制进同一份 Schema 的 `$defs`（或 `definitions`），改用本地引用 `#/$defs/name`。
   - **`unevaluatedProperties` / `unevaluatedItems`**：会被当作未知关键字给出警告并忽略。它们与 `additionalProperties` 不同，会把 `allOf` / `if` / `$ref` 等组合里已经校验过的字段也算进去：例如 `{"allOf": [{"properties": {"name": {"type": "string"}}}], "unevaluatedProperties": false}` 本应只允许 `name`，当前实现不会拦下多余字段。把规则合并到同一层对象 Schema，用 `properties` + `additionalProperties: false` 表达“禁止多余字段”（数组用 `prefixItems` + `items: false`）。`additionalProperties` 只看同一层声明的字段，其他 `allOf` 分支定义的字段会被它当成多余字段，所以不要只把它放进某个分支。
   - 只接受 JSON Schema；不支持 YAML Schema。
-- 校验错误最多 200 条，未知关键字警告最多 50 条。CSV / TSV、YAML 导出和类型生成也是内置简化实现。
+- 校验错误最多 200 条，未知关键字警告最多 50 条。CSV / TSV、YAML 导出和类型生成也是内置简化实现；YAML 导入使用 `yaml` 包但只接受这里的 JSON 兼容子集。
 - 本地插件脚本和 `extraPlugins` 以页面权限执行，只加载可信代码。
 - ESM / CJS 的 React 需要宿主提供 React 19；只有 IIFE 是零依赖单文件。
 
@@ -331,7 +372,7 @@ const app = createJsonTree({ extraPlugins: [countPlugin] });
 ```bash
 pnpm install
 pnpm run build        # 重建 dist 下的未压缩/压缩产物与 sourcemap
-pnpm test             # Node 单元 / 组件 / 契约测试（222 项）
+pnpm test             # Node 单元 / 组件 / 契约测试（265 项）
 pnpm run test:browser # Playwright 真实浏览器冒烟与 axe 可访问性检查（2 项）
 pnpm run test:coverage # 覆盖率门槛：行 85 / 分支 75 / 函数 80
 pnpm run lint         # ESLint
@@ -341,4 +382,4 @@ pnpm run verify       # 构建、许可、文档一致性、lint、格式、覆�
 pnpm run licenses     # 依赖变化后重新生成 THIRD-PARTY-LICENSES.md
 ```
 
-修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 224 项（Node 测试 222 项，真实浏览器冒烟 2 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。
+修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 267 项（Node 测试 265 项，真实浏览器冒烟 2 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。

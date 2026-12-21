@@ -28,6 +28,7 @@ const MESSAGES = {
     srmCopied: 'Copied',
     srmCopyJson: 'Copy JSON',
     srmSortByChar: 'Sort keys',
+    srmOpenInTree: 'Open in main tree',
   },
   zh: {
     srmTitle: '选中值解析',
@@ -53,6 +54,7 @@ const MESSAGES = {
     srmCopied: '已复制',
     srmCopyJson: '复制完整 JSON',
     srmSortByChar: '按字符排序',
+    srmOpenInTree: '在主树打开',
   },
 };
 
@@ -353,6 +355,7 @@ export default {
       };
       walk(displayTree.rootId, true);
       const fullText = JSON.stringify(value, null, 2);
+      const canOpenInTree = typeof core.openJson === 'function' && value !== null && typeof value === 'object';
       return h(
         'div',
         { className: C + '-strjson', 'data-json-embedded-tree': 'true' },
@@ -381,6 +384,18 @@ export default {
             },
             copied === 'all' ? '✓ ' + core.translate('srmCopied') : core.translate('srmCopyJson'),
           ),
+          canOpenInTree
+            ? h(
+                'button',
+                {
+                  type: 'button',
+                  className: C + '-strjsonbtn',
+                  'data-str-json-open-main': 'true',
+                  onClick: () => core.openJson(JSON.stringify(value), { label: core.translate('srmJson') }),
+                },
+                core.translate('srmOpenInTree'),
+              )
+            : null,
         ),
         h('div', { className: C + '-strjsonbody', role: 'tree' }, rows),
       );

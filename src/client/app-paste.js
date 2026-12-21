@@ -2,19 +2,24 @@
 import React from 'react';
 import { C } from './constants.js';
 import { parseDocument, parseJsonl, isValidJsonc } from '../models/tree-model.js';
+import { isStructuredYaml, parseYaml } from '../models/yaml-model.js';
 
 const h = React.createElement;
 
-export const PASTE_FORMATS = ['json', 'jsonc', 'json5', 'jsonl'];
+export const PASTE_FORMATS = ['json', 'jsonc', 'json5', 'jsonl', 'yaml'];
 
 /* When the currently selected format cannot parse the text, try the other
    formats in this order and return the first one that parses. A selected
    format that already parses is kept, so manual choices are not overridden. */
-const PASTE_FORMAT_ORDER = ['json', 'jsonl', 'jsonc', 'json5'];
+const PASTE_FORMAT_ORDER = ['json', 'jsonl', 'jsonc', 'json5', 'yaml'];
 
 function parsesAsFormat(text, format) {
   if (format === 'jsonl') return !!parseJsonl(text, false).ok;
   if (format === 'jsonc') return isValidJsonc(text);
+  /* Plain text is also a valid YAML scalar. Only treat YAML as an
+     auto-detected structured document; choosing YAML manually still allows
+     scalar documents. */
+  if (format === 'yaml') return isStructuredYaml(text);
   const checked = parseDocument(text, format === 'json5');
   return !!(checked && checked.ok);
 }
@@ -38,7 +43,11 @@ export function createPastedEntry(text, format) {
   if (typeof text !== 'string' || !text.trim()) return { ok: false, message: '' };
   const selected = PASTE_FORMATS.includes(format) ? format : 'json';
   const checked =
-    selected === 'jsonl' ? parseJsonl(text, false) : parseDocument(text, selected === 'jsonc' || selected === 'json5');
+    selected === 'jsonl'
+      ? parseJsonl(text, false)
+      : selected === 'yaml'
+        ? parseYaml(text)
+        : parseDocument(text, selected === 'jsonc' || selected === 'json5');
   if (!checked || !checked.ok) {
     return { ok: false, message: checked && checked.message ? checked.message : '' };
   }
@@ -121,6 +130,7 @@ export function renderPasteDialog(t, opts) {
             h('option', { key: 'jsonc', value: 'jsonc' }, 'JSONC'),
             h('option', { key: 'json5', value: 'json5' }, 'JSON5'),
             h('option', { key: 'jsonl', value: 'jsonl' }, 'JSONL / NDJSON'),
+            h('option', { key: 'yaml', value: 'yaml' }, 'YAML'),
           ],
         ),
       ),

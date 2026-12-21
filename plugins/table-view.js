@@ -9,6 +9,7 @@ import {
   nodePath,
   normalizeTableLayout,
   reconcileColumnOrder,
+  resolveVisibleColumns,
   serializeTableRows,
   sortTableRows,
   toggleColumnPinned,
@@ -79,9 +80,17 @@ export default {
       const [customWidths, setCustomWidths] = useState(() =>
         initialLayout ? Object.assign({}, initialLayout.widths) : {},
       );
+      const [hidden, setHidden] = useState(() => new Set(initialLayout ? initialLayout.hidden : []));
+      const [expanded, setExpanded] = useState(() => new Set(initialLayout ? initialLayout.expanded : []));
+      const [managerOpen, setManagerOpen] = useState(false);
+      const [managerQuery, setManagerQuery] = useState('');
+      const [managerLimit, setManagerLimit] = useState(200);
+      const [copiedColumn, setCopiedColumn] = useState(null);
       const [resizingId, setResizingId] = useState(null);
       const headRefs = useRef(new Map());
       const filterInputRef = useRef(null);
+      const managerRef = useRef(null);
+      const managerInputRef = useRef(null);
       const dragRef = useRef(null);
       const resizeRef = useRef(null);
       const tableWrapRef = useRef(null);
@@ -89,14 +98,42 @@ export default {
       const pinnedRef = useRef(pinned);
       const lastNodeIdRef = useRef(node.id);
       const effectiveOrder = useMemo(() => reconcileColumnOrder(info.columns, order), [info, order]);
-      const displayColumns = useMemo(() => {
-        const out = [];
-        for (let i = 0; i < effectiveOrder.length; i++) {
-          const column = columnById.get(effectiveOrder[i]);
-          if (column) out.push(column);
+      const visibilityLayout = useMemo(
+        () => ({ order: effectiveOrder, hidden, expanded }),
+        [effectiveOrder, hidden, expanded],
+      );
+      const visibleResult = useMemo(
+        () => resolveVisibleColumns(info.columns, visibilityLayout),
+        [info, visibilityLayout],
+      );
+      const displayColumns = visibleResult.visible;
+      const reachableIds = useMemo(() => new Set(visibleResult.reachable.map((column) => column.id)), [visibleResult]);
+      const managerMatches = useMemo(() => {
+        const query = managerQuery.trim().toLowerCase();
+        if (query) {
+          const included = new Set();
+          for (const column of info.columns) {
+            if (!column.label.toLowerCase().includes(query)) continue;
+            included.add(column.id);
+            let parentId = column.parentId;
+            while (parentId != null) {
+              included.add(parentId);
+              const parent = columnById.get(parentId);
+              parentId = parent ? parent.parentId : null;
+            }
+          }
+          return info.columns.filter((column) => included.has(column.id));
         }
-        return out;
-      }, [effectiveOrder, columnById]);
+        return info.columns.filter((column) => {
+          let parentId = column.parentId;
+          while (parentId != null) {
+            if (!expanded.has(parentId)) return false;
+            const parent = columnById.get(parentId);
+            parentId = parent ? parent.parentId : null;
+          }
+          return true;
+        });
+      }, [info, columnById, managerQuery, expanded]);
       orderRef.current = effectiveOrder;
       pinnedRef.current = pinned;
 
@@ -109,6 +146,7 @@ export default {
         if (trigger && typeof trigger.focus === 'function') trigger.focus();
       };
       const toggleFilterPopover = (id) => {
+        setManagerOpen(false);
         setFilterOpenId((previous) => (previous === id ? null : id));
       };
 
@@ -129,6 +167,12 @@ export default {
         setDragId(null);
         setDropHint(null);
         setCustomWidths({});
+        setHidden(new Set());
+        setExpanded(new Set());
+        setManagerOpen(false);
+        setManagerQuery('');
+        setManagerLimit(200);
+        setCopiedColumn(null);
         setResizingId(null);
         dragRef.current = null;
         resizeRef.current = null;
@@ -157,6 +201,25 @@ export default {
           return changed ? next : previous;
         });
         setFilterOpenId((previous) => (previous && !columnById.has(previous) ? null : previous));
+        setHidden((previous) => {
+          let changed = false;
+          const next = new Set();
+          for (const id of previous) {
+            if (columnById.has(id)) next.add(id);
+            else changed = true;
+          }
+          return changed ? next : previous;
+        });
+        setExpanded((previous) => {
+          let changed = false;
+          const next = new Set();
+          for (const id of previous) {
+            const column = columnById.get(id);
+            if (column && column.hasChildren) next.add(id);
+            else changed = true;
+          }
+          return changed ? next : previous;
+        });
       }, [info, columnById]);
 
       useEffect(() => {
@@ -189,10 +252,39 @@ export default {
         };
       }, [filterOpenId]);
       useEffect(() => {
+        if (!managerOpen) return undefined;
+        const doc =
+          (tableWrapRef.current && tableWrapRef.current.ownerDocument) ||
+          (typeof document !== 'undefined' ? document : null);
+        if (!doc || typeof doc.addEventListener !== 'function') return undefined;
+        const wrap = managerRef.current;
+        const onOutside = (event) => {
+          const target = event && event.target;
+          if (wrap && target && typeof wrap.contains === 'function' && wrap.contains(target)) return;
+          setManagerOpen(false);
+        };
+        const onKeyDown = (event) => {
+          if (event && event.key === 'Escape') setManagerOpen(false);
+        };
+        doc.addEventListener('mousedown', onOutside);
+        doc.addEventListener('click', onOutside);
+        doc.addEventListener('keydown', onKeyDown);
+        return () => {
+          doc.removeEventListener('mousedown', onOutside);
+          doc.removeEventListener('click', onOutside);
+          doc.removeEventListener('keydown', onKeyDown);
+        };
+      }, [managerOpen]);
+      useEffect(() => {
         if (!filterOpenId) return;
         const input = filterInputRef.current;
         if (input && typeof input.focus === 'function') input.focus();
       }, [filterOpenId]);
+      useEffect(() => {
+        if (!managerOpen) return;
+        const input = managerInputRef.current;
+        if (input && typeof input.focus === 'function') input.focus();
+      }, [managerOpen]);
 
       useEffect(() => {
         if (!detail) return undefined;
@@ -215,6 +307,11 @@ export default {
         const timer = setTimeout(() => setCopiedDetail(false), 1400);
         return () => clearTimeout(timer);
       }, [copiedDetail]);
+      useEffect(() => {
+        if (!copiedColumn) return undefined;
+        const timer = setTimeout(() => setCopiedColumn(null), 1200);
+        return () => clearTimeout(timer);
+      }, [copiedColumn]);
 
       const toggleSort = (key) => {
         setExportStatus(null);
@@ -228,6 +325,73 @@ export default {
         const next = toggleColumnPinned(effectiveOrder, pinned, id);
         setOrder(next.order);
         setPinned(next.pinned);
+      };
+      const toggleExpanded = (id) => {
+        const column = columnById.get(id);
+        if (!column || !column.hasChildren) return;
+        setExpanded((previous) => {
+          const next = new Set(previous);
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+          return next;
+        });
+        setFilterOpenId((previous) => (previous === id ? null : previous));
+      };
+      const copyColumnName = (id) => {
+        const column = columnById.get(id);
+        if (!column) return;
+        if (core.copy(column.label)) setCopiedColumn(id);
+      };
+      /* Showing a child makes its whole ancestor chain visible and expanded,
+         so a checkbox never turns on a column that is still unreachable. */
+      const setColumnVisible = (id, visible) => {
+        const column = columnById.get(id);
+        if (!column) return;
+        if (visible) {
+          setHidden((previous) => {
+            const next = new Set(previous);
+            let changed = false;
+            let current = column;
+            while (current) {
+              if (next.delete(current.id)) changed = true;
+              current = current.parentId != null ? columnById.get(current.parentId) : null;
+            }
+            return changed ? next : previous;
+          });
+          setExpanded((previous) => {
+            const next = new Set(previous);
+            let changed = false;
+            let parentId = column.parentId;
+            while (parentId != null) {
+              const parent = columnById.get(parentId);
+              if (!parent) break;
+              if (!next.has(parentId)) {
+                next.add(parentId);
+                changed = true;
+              }
+              parentId = parent.parentId;
+            }
+            return changed ? next : previous;
+          });
+          return;
+        }
+        setHidden((previous) => {
+          if (previous.has(id)) return previous;
+          const next = new Set(previous);
+          next.add(id);
+          return next;
+        });
+        setFilterOpenId((previous) => (previous === id ? null : previous));
+      };
+      const toggleManager = () => {
+        if (managerOpen) {
+          setManagerOpen(false);
+          return;
+        }
+        setManagerQuery('');
+        setManagerLimit(200);
+        setFilterOpenId(null);
+        setManagerOpen(true);
       };
       const resizeColumnStart = (event, id) => {
         if (event && event.button != null && event.button !== 0) return;
@@ -350,18 +514,17 @@ export default {
         setFilterOpenId(null);
         setExportStatus(null);
       };
+      const layoutSnapshot = () => ({
+        order: effectiveOrder,
+        pinned: Array.from(pinned),
+        widths: customWidths,
+        hidden: effectiveOrder.filter((id) => hidden.has(id)),
+        expanded: effectiveOrder.filter((id) => expanded.has(id)),
+      });
       const toggleLayoutPersistence = (event) => {
         const next = !!(event && event.target && event.target.checked);
         if (next) {
-          const saved = saveTableLayout(
-            layoutId,
-            {
-              order: effectiveOrder,
-              pinned: Array.from(pinned),
-              widths: customWidths,
-            },
-            info.columns,
-          );
+          const saved = saveTableLayout(layoutId, layoutSnapshot(), info.columns);
           if (!saved) {
             setLayoutError(true);
             return;
@@ -414,17 +577,9 @@ export default {
 
       useEffect(() => {
         if (!persistLayout || resizingId || dragId) return;
-        const saved = saveTableLayout(
-          layoutId,
-          {
-            order: effectiveOrder,
-            pinned: Array.from(pinned),
-            widths: customWidths,
-          },
-          info.columns,
-        );
+        const saved = saveTableLayout(layoutId, layoutSnapshot(), info.columns);
         setLayoutError(!saved);
-      }, [persistLayout, layoutId, effectiveOrder, pinned, customWidths, resizingId, dragId, info]);
+      }, [persistLayout, layoutId, effectiveOrder, pinned, customWidths, hidden, expanded, resizingId, dragId, info]);
 
       useEffect(() => {
         if (!resizingId) return undefined;
@@ -530,8 +685,8 @@ export default {
             if (width > 0) next.index = width;
           }
           let measured = customWidths['#'] != null ? 1 : 0;
-          for (let i = 0; i < effectiveOrder.length; i++) {
-            const id = effectiveOrder[i];
+          for (let i = 0; i < displayColumns.length; i++) {
+            const id = displayColumns[i].id;
             if (typeof customWidths[id] === 'number') {
               next.columns[id] = customWidths[id];
               measured++;
@@ -562,11 +717,11 @@ export default {
             window.removeEventListener('resize', measure);
           }
         };
-      }, [info, effectiveOrder, pinned, customWidths]);
+      }, [displayColumns, pinned, customWidths]);
 
       const pinnedIds = [];
-      for (let i = 0; i < effectiveOrder.length; i++) {
-        if (pinned.has(effectiveOrder[i])) pinnedIds.push(effectiveOrder[i]);
+      for (let i = 0; i < displayColumns.length; i++) {
+        if (pinned.has(displayColumns[i].id)) pinnedIds.push(displayColumns[i].id);
       }
       const offsets = new Map();
       let stickyLeft = widths.index || 44;
@@ -580,6 +735,8 @@ export default {
         setRef: setHeadRef,
         toggleSort,
         togglePin,
+        toggleExpand: toggleExpanded,
+        copyColumn: copyColumnName,
         dragStart: startColumnDrag,
         moveKey: moveColumnByKey,
         resizeStart: resizeColumnStart,
@@ -611,12 +768,155 @@ export default {
         h(
           'span',
           { className: C + '-table-meta' },
-          info.rows.length + ' ' + t('tableRows') + ' · ' + info.columns.length + ' ' + t('tableCols'),
+          info.rows.length +
+            ' ' +
+            t('tableRows') +
+            ' · ' +
+            displayColumns.length +
+            '/' +
+            info.columns.length +
+            ' ' +
+            t('tableCols'),
         ),
       );
+      const managerPanel = managerOpen
+        ? h(
+            'div',
+            {
+              className: C + '-colmanager',
+              role: 'dialog',
+              'aria-label': t('tableManageColumns'),
+              'data-table-column-manager-popover': 'true',
+            },
+            [
+              h('input', {
+                key: 'search',
+                ref: managerInputRef,
+                type: 'search',
+                className: C + '-colmanager-search',
+                value: managerQuery,
+                placeholder: t('tableSearchColumns'),
+                'aria-label': t('tableSearchColumns'),
+                'data-table-column-search': 'true',
+                spellCheck: false,
+                autoComplete: 'off',
+                onChange: (event) => {
+                  setManagerQuery(event && event.target ? String(event.target.value) : '');
+                  setManagerLimit(200);
+                },
+              }),
+              managerMatches.length === 0
+                ? h('div', { key: 'empty', className: C + '-colmanager-empty' }, t('noMatch'))
+                : h(
+                    'div',
+                    { key: 'list', className: C + '-colmanager-list' },
+                    managerMatches.slice(0, managerLimit).map((column) => {
+                      const isHidden = hidden.has(column.id);
+                      const isReachable = reachableIds.has(column.id);
+                      const isExpanded = expanded.has(column.id);
+                      const isShown = isReachable && !isHidden;
+                      const toggleTitle = isExpanded ? t('tableCollapseColumn') : t('tableExpandColumn');
+                      return h(
+                        'div',
+                        {
+                          key: column.id,
+                          className: C + '-colmanager-item',
+                          'data-col-manager-id': column.id,
+                          'data-hidden': isHidden ? 'true' : 'false',
+                          'data-reachable': isReachable ? 'true' : 'false',
+                          style: { paddingLeft: Math.min(column.depth - 1, 10) * 12 + 'px' },
+                        },
+                        [
+                          column.hasChildren
+                            ? h(
+                                'button',
+                                {
+                                  key: 'toggle',
+                                  type: 'button',
+                                  className: C + '-colmanager-toggle',
+                                  'data-col-manager-toggle': column.id,
+                                  'aria-expanded': isExpanded ? 'true' : 'false',
+                                  'aria-label': toggleTitle + ': ' + column.label,
+                                  title: toggleTitle + ': ' + column.label,
+                                  onClick: () => toggleExpanded(column.id),
+                                },
+                                isExpanded ? '▾' : '▸',
+                              )
+                            : h('span', { key: 'toggle', className: C + '-colmanager-spacer', 'aria-hidden': true }),
+                          h('input', {
+                            key: 'check',
+                            type: 'checkbox',
+                            className: C + '-colmanager-check',
+                            checked: isShown,
+                            'data-col-manager-visible': column.id,
+                            'aria-label': (isShown ? t('tableHideColumn') : t('tableShowColumn')) + ': ' + column.label,
+                            onChange: (event) =>
+                              setColumnVisible(column.id, !!(event && event.target && event.target.checked)),
+                          }),
+                          h(
+                            'span',
+                            {
+                              key: 'label',
+                              className: C + '-colmanager-label',
+                              'data-col-manager-label': column.label,
+                              title: isReachable ? column.label : column.label + ' — ' + t('tableColumnUnreachable'),
+                            },
+                            column.label,
+                          ),
+                          h(
+                            'button',
+                            {
+                              key: 'copy',
+                              type: 'button',
+                              className: C + '-colmanager-copy',
+                              'data-col-manager-copy': column.id,
+                              title: t('tableCopyColumn') + ': ' + column.label,
+                              'aria-label': t('tableCopyColumn') + ': ' + column.label,
+                              onClick: () => copyColumnName(column.id),
+                            },
+                            copiedColumn === column.id ? '✓' : '⧉',
+                          ),
+                        ],
+                      );
+                    }),
+                  ),
+              managerMatches.length > managerLimit
+                ? h(
+                    'button',
+                    {
+                      key: 'more',
+                      type: 'button',
+                      className: C + '-btn',
+                      'data-table-column-more': 'true',
+                      onClick: () => setManagerLimit((value) => value + 200),
+                    },
+                    t('tableMore'),
+                  )
+                : null,
+            ],
+          )
+        : null;
       const controls = h(
         'div',
         { className: C + '-table-controls', 'data-table-controls': 'true' },
+        h(
+          'div',
+          { className: C + '-table-colmanager-wrap', ref: managerRef },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-btn',
+              'data-table-column-manager': 'true',
+              'aria-haspopup': 'dialog',
+              'aria-expanded': managerOpen ? 'true' : 'false',
+              title: t('tableManageColumns'),
+              onClick: toggleManager,
+            },
+            t('tableManageColumns') + ' (' + displayColumns.length + '/' + info.columns.length + ')',
+          ),
+          managerPanel,
+        ),
         h(
           'label',
           { className: C + '-table-persist', title: t('tablePersistHint') },
@@ -707,6 +1007,41 @@ export default {
             )
           : null,
       );
+      const expandedColumns = expanded.size
+        ? effectiveOrder
+            .map((id) => columnById.get(id))
+            .filter((column) => column && expanded.has(column.id) && reachableIds.has(column.id))
+        : [];
+      const expandedBar = expandedColumns.length
+        ? h(
+            'div',
+            {
+              className: C + '-table-expanded',
+              'data-table-expanded': 'true',
+              role: 'group',
+              'aria-label': t('tableExpandedColumns'),
+            },
+            [
+              h('span', { key: 'label', className: C + '-table-expanded-label' }, t('tableExpandedColumns')),
+              ...expandedColumns.map((column) =>
+                h(
+                  'button',
+                  {
+                    key: column.id,
+                    type: 'button',
+                    className: C + '-table-expanded-chip',
+                    'data-collapse-column': column.id,
+                    title: t('tableCollapseColumn') + ': ' + column.label,
+                    'aria-label': t('tableCollapseColumn') + ': ' + column.label,
+                    onClick: () => toggleExpanded(column.id),
+                  },
+                  column.label,
+                  h('span', { className: C + '-table-expanded-x', 'aria-hidden': true }, '×'),
+                ),
+              ),
+            ],
+          )
+        : null;
       const headRow = h('tr', null, [
         h(
           'th',
@@ -757,6 +1092,8 @@ export default {
               filterActive: typeof columnFilters[column.id] === 'string' && columnFilters[column.id].trim().length > 0,
               filterOpen: filterOpenId === column.id,
               filterEnd: index === displayColumns.length - 1,
+              expanded: expanded.has(column.id),
+              copied: copiedColumn === column.id,
             },
             t,
             handlers,
@@ -917,13 +1254,6 @@ export default {
         'div',
         { className: C + '-table-foot' },
         h('span', null, rowCounts.join(' / ') + ' ' + t('tableRows')),
-        info.truncated
-          ? h(
-              'span',
-              { className: C + '-table-truncated', title: t('tableColumnsTruncated') },
-              t('tableColumnsTruncated'),
-            )
-          : null,
         sortedRows.length > visible.length
           ? h(
               'button',
@@ -1017,7 +1347,16 @@ export default {
             ),
           )
         : null;
-      return h('div', { className: C + '-table-panel', 'data-table': 'true' }, head, controls, table, foot, detailView);
+      return h(
+        'div',
+        { className: C + '-table-panel', 'data-table': 'true' },
+        head,
+        controls,
+        expandedBar,
+        table,
+        foot,
+        detailView,
+      );
     }
 
     function pluginTableCandidate(core) {
@@ -1126,6 +1465,27 @@ export default {
 .${C}-table-controls .${C}-btn{height:22px;padding:0 8px;font-size:11px}
 .${C}-table-controls .${C}-btn:disabled{opacity:.45;cursor:default}
 .${C}-table-controls .${C}-table-clear-filters{flex:none}
+.${C}-table-colmanager-wrap{position:relative;display:inline-flex;flex:none}
+.${C}-colmanager{position:absolute;top:calc(100% + 4px);left:0;z-index:12;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:min(360px,80vw);max-height:min(420px,60vh);padding:8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);box-shadow:0 6px 18px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;white-space:normal}
+.${C}-colmanager-search{flex:none;box-sizing:border-box;width:100%;height:24px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;padding:2px 6px}
+.${C}-colmanager-search:focus{outline:2px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-colmanager-list{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.${C}-colmanager-empty{padding:8px 4px;color:var(--jt-label-tertiary)}
+.${C}-colmanager-item{display:flex;align-items:center;gap:4px;min-width:0;padding:2px 4px;border-radius:4px}
+.${C}-colmanager-item:hover{background:var(--jt-bg-layer-2)}
+.${C}-colmanager-item[data-reachable="false"] .${C}-colmanager-label{color:var(--jt-label-tertiary)}
+.${C}-colmanager-toggle,.${C}-colmanager-copy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:10px;line-height:1;cursor:pointer}
+.${C}-colmanager-toggle:hover,.${C}-colmanager-copy:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C}-colmanager-toggle:focus-visible,.${C}-colmanager-copy:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-colmanager-spacer{flex:none;display:inline-block;width:20px;height:20px}
+.${C}-colmanager-check{flex:none;margin:0;accent-color:var(--jt-brand-primary)}
+.${C}-colmanager-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;text-align:left}
+.${C}-table-expanded{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:4px 10px;border-bottom:1px solid var(--jt-border-l1);font-size:10.5px;color:var(--jt-label-tertiary)}
+.${C}-table-expanded-label{flex:none;margin-right:2px}
+.${C}-table-expanded-chip{display:inline-flex;align-items:center;gap:3px;max-width:240px;padding:1px 6px;border:1px solid var(--jt-border-l1);border-radius:10px;background:var(--jt-bg-layer-2);color:var(--jt-label-secondary);font:inherit;font-size:10px;line-height:16px;cursor:pointer;white-space:nowrap}
+.${C}-table-expanded-chip:hover{color:var(--jt-label-primary);border-color:var(--jt-brand-primary)}
+.${C}-table-expanded-chip:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:1px}
+.${C}-table-expanded-x{font-size:11px;line-height:1;color:var(--jt-label-tertiary)}
 .${C}-table-persist{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer;user-select:none}
 .${C}-table-persist input{margin:0;accent-color:var(--jt-brand-primary)}
 .${C}-table-export{display:inline-flex;align-items:center;gap:4px}
@@ -1138,10 +1498,13 @@ export default {
 .${C}-th-pin{position:sticky;z-index:4}
 .${C}-th-idx{position:sticky;left:0;z-index:3;width:44px;min-width:44px;color:var(--jt-label-tertiary);font-size:10px;font-weight:500;text-align:center;padding:6px 4px}
 .${C}-th-inner{display:flex;align-items:center;min-width:0}
-.${C}-th-btn{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;border:0;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:11px;font-weight:600;padding:6px 4px 6px 10px;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.${C}-th-btn{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;border:0;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:11px;font-weight:600;padding:6px 4px 6px 6px;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .${C}-th-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 .${C}-th-btn:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
-.${C}-sort{color:var(--jt-brand-primary);font-size:9px}
+.${C}-th-sort-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:11px;line-height:1;cursor:pointer}
+.${C}-th-sort-btn:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C}-th-sort-btn:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-th-sort-btn[aria-pressed="true"]{color:var(--jt-brand-primary);font-weight:700}
 .${C}-th-tools{flex:none;display:flex;align-items:center;padding-right:4px;opacity:.55}
 .${C}-th-tools-active{opacity:1}
 .${C}-th:hover .${C}-th-tools,.${C}-th:focus-within .${C}-th-tools{opacity:1}
@@ -1151,8 +1514,13 @@ export default {
 .${C}-th-filter-btn[data-active="true"]{color:var(--jt-brand-primary)}
 .${C}-th-filter-btn[data-active="true"]::after{content:'';position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:var(--jt-brand-primary)}
 .${C}-th-pin-btn,.${C}-th-grip{display:inline-flex;align-items:center;justify-content:center;width:20px;height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:10px;line-height:1;cursor:pointer}
-.${C}-th-pin-btn:hover,.${C}-th-grip:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
-.${C}-th-pin-btn:focus-visible,.${C}-th-grip:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-th-expand-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-left:2px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:13px;line-height:1;cursor:pointer}
+.${C}-th-expand-btn:hover{color:var(--jt-brand-primary);background:var(--jt-bg-layer-2)}
+.${C}-th-expand-btn:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-th-copy-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:11px;line-height:1;cursor:pointer}
+.${C}-th-copy-btn:hover,.${C}-th-pin-btn:hover,.${C}-th-grip:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C}-th-copy-btn:focus-visible,.${C}-th-pin-btn:focus-visible,.${C}-th-grip:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-th-expand-btn[aria-expanded="true"]{color:var(--jt-brand-primary)}
 .${C}-th-pin .${C}-th-pin-btn{color:var(--jt-brand-primary);opacity:1}
 .${C}-th-grip{cursor:grab;touch-action:none;letter-spacing:-1px}
 .${C}-th-grip:active{cursor:grabbing}
@@ -1204,7 +1572,6 @@ export default {
 .${C}-detail-json{flex:1 1 auto;min-height:0;margin:0;padding:12px 14px;overflow:auto;font-family:inherit;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
 .${C}-table-empty{color:var(--jt-label-tertiary)}
 .${C}-table-foot{flex:none;display:flex;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);font-size:11px;color:var(--jt-label-secondary)}
-.${C}-table-truncated{color:var(--jt-label-tertiary);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 `;
     }
 

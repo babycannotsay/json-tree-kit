@@ -26,6 +26,7 @@ import {
   revealExpansion,
   resetFilterOverrides,
 } from '../models/expansion-state.js';
+import { parseYaml } from '../models/yaml-model.js';
 import { BUNDLED_PLUGINS } from './bundled-plugins.js';
 import { PLUGIN_NAMES, createPluginStore, createViewSession } from './plugin-kernel.js';
 import { ResultDock } from './result-kit.js';
@@ -36,6 +37,7 @@ import { createRowComponents } from './app-row.js';
 import { toolbarGlyph, useToolbarLayout, MoreToolsMenu } from './app-chrome.js';
 import { pastePath, createPastedEntry, renderPasteDialog } from './app-paste.js';
 import { createPasteTab } from './app-paste-tab.js';
+import { validateJsonPathFunctions } from './query-model.js';
 
 /* Above this many matches, auto-expanding every ancestor and rebuilding the
    visible rows costs a long task while showing almost the whole document.
@@ -73,6 +75,7 @@ export function createJsonTree(options = {}) {
     Array.isArray(options.excludePlugins) ? options.excludePlugins.filter((id) => typeof id === 'string') : [],
   );
   if (options.locale) setLocale(options.locale);
+  if (options.jsonPathFunctions != null) validateJsonPathFunctions(options.jsonPathFunctions);
 
   const pluginStore = createPluginStore({
     bundledPlugins: BUNDLED_PLUGINS.filter((plugin) => !excludePlugins.has(plugin.id)).concat(extraPlugins),
@@ -124,6 +127,7 @@ export function createJsonTree(options = {}) {
         version: VERSION,
         apiVersion: API_VERSION,
         storagePrefix,
+        jsonPathFunctions: options.jsonPathFunctions,
       });
     }
     const session = sessionRef.current;
@@ -230,7 +234,12 @@ export function createJsonTree(options = {}) {
       () => (typeof direct === 'string' ? direct : decodeContent(props.content)),
       [direct, props.content],
     );
-    const text = sourceText;
+    const [openedJson, setOpenedJson] = useState(null);
+    const activeOpened = openedJson && openedJson.sourceText === sourceText ? openedJson : null;
+    const text = activeOpened ? activeOpened.text : sourceText;
+    useEffect(() => {
+      setOpenedJson(null);
+    }, [sourceText]);
     const size =
       props.content && props.content.kind === 'bytes'
         ? props.content.data.byteLength
@@ -239,10 +248,13 @@ export function createJsonTree(options = {}) {
           : null;
     const tolerant = /\.(jsonc|json5)$/i.test(typeof props.path === 'string' ? props.path : '');
     const isJsonl = /\.(jsonl|ndjson)$/i.test(typeof props.path === 'string' ? props.path : '');
-    const parsed = useMemo(
-      () => (text == null ? null : isJsonl ? parseJsonl(text, tolerant) : parseDocument(text, tolerant)),
-      [text, tolerant, isJsonl],
-    );
+    const isYaml = /\.(ya?ml)$/i.test(typeof props.path === 'string' ? props.path : '');
+    const parsed = useMemo(() => {
+      if (activeOpened) return { ok: true, value: activeOpened.value };
+      if (text == null) return null;
+      if (isYaml) return parseYaml(text);
+      return isJsonl ? parseJsonl(text, tolerant) : parseDocument(text, tolerant);
+    }, [activeOpened, text, tolerant, isJsonl, isYaml]);
     const baseTree = useMemo(() => (parsed && parsed.ok ? buildTree(parsed.value) : null), [parsed]);
     const [treeVersion, setTreeVersion] = useState(0);
     const treeTransformsRef = useRef([]);
@@ -673,7 +685,9 @@ export function createJsonTree(options = {}) {
     }, [tree, chosen]);
 
     const locateChosenSource = useCallback(() => {
-      if (!tree || !chosen || text == null || typeof props.onLocateSource !== 'function') return false;
+      if (activeOpened || isYaml || !tree || !chosen || text == null || typeof props.onLocateSource !== 'function') {
+        return false;
+      }
       let cache = sourceMapRef.current;
       if (cache.text !== text || cache.jsonl !== isJsonl) {
         cache = { text, jsonl: isJsonl, offsets: new Map(), map: null };
@@ -700,7 +714,7 @@ export function createJsonTree(options = {}) {
         reportHostError('locate-source callback failed', error);
         return false;
       }
-    }, [tree, chosen, chosenPath, text, isJsonl, props.onLocateSource]);
+    }, [activeOpened, isYaml, tree, chosen, chosenPath, text, isJsonl, props.onLocateSource]);
 
     const applyPluginFilter = useCallback((filter) => {
       if (!filter || !filter.matches) {
@@ -732,6 +746,22 @@ export function createJsonTree(options = {}) {
       el.scrollTop = 0;
       computeRange();
     }, [computeRange]);
+    const openJson = useCallback(
+      (input, options) => {
+        if (typeof input !== 'string') return false;
+        const checked = parseDocument(input, false);
+        if (!checked.ok) return false;
+        const value = checked.value;
+        if (value === null || typeof value !== 'object') return false;
+        const label = options && typeof options.label === 'string' ? options.label.trim().slice(0, 120) : '';
+        setOpenedJson({ sourceText, text: input, value, label });
+        setActiveViewId(null);
+        setPluginFilter(null);
+        setExpansion((previous) => resetFilterOverrides(previous));
+        return true;
+      },
+      [sourceText],
+    );
     const liveObject = {
       _token: bodyTokenRef.current,
       t,
@@ -745,10 +775,12 @@ export function createJsonTree(options = {}) {
       selectPath(path) {
         const live = pluginLiveRef.current;
         if (!live || !live.tree || typeof path !== 'string') return false;
+        const leaveView = activeViewId != null;
         let normalized = path;
         if (normalized === '$') {
           const id = live.tree.rootId;
           live.revealNode(id, true, true);
+          if (leaveView) setActiveViewId(null);
           return true;
         }
         if (normalized.startsWith('$.')) normalized = normalized.slice(2);
@@ -756,9 +788,13 @@ export function createJsonTree(options = {}) {
         const id = findNodeByPath(live.tree, normalized);
         if (id < 0) return false;
         live.revealNode(id, true, true);
+        /* A view plugin (table, diff, ...) owns the panel while active. Locating
+           a path always lands in the tree, where the revealed row is visible. */
+        if (leaveView) setActiveViewId(null);
         return true;
       },
       scrollToTop,
+      openJson,
       setFilter: applyPluginFilter,
       resetFilterOpen,
       expandAll,
@@ -814,7 +850,8 @@ export function createJsonTree(options = {}) {
         setFindModeState(next);
         return true;
       },
-      canLocateSource: () => !!(tree && chosen && text != null && typeof props.onLocateSource === 'function'),
+      canLocateSource: () =>
+        !!(!activeOpened && !isYaml && tree && chosen && text != null && typeof props.onLocateSource === 'function'),
       locateSource: locateChosenSource,
     };
     if (pluginLiveRef) pluginLiveRef.current = liveObject;
@@ -871,13 +908,17 @@ export function createJsonTree(options = {}) {
           : pluginUi.panels
     ).map((item) => renderPluginPanel(item, itemContext));
     const resultDock =
-      treeVisible && pluginHost && pluginHost.results && pluginUi.results && pluginUi.results.length > 0
+      !hostSourceActive && pluginHost && pluginHost.results && pluginUi.results && pluginUi.results.length > 0
         ? h(ResultDock, {
             controller: pluginHost.results,
             entries: pluginUi.results,
             context: itemContext,
             t,
             classNamePrefix: C,
+            /* Inside a view mode the dock only shows once a pane was explicitly
+               activated (e.g. typing a JSONPath query), so the default pane
+               never shrinks table/diff views on its own. */
+            explicitOnly: viewActive,
           })
         : null;
     const crumbs = !treeVisible
@@ -1243,6 +1284,31 @@ export function createJsonTree(options = {}) {
       },
       onSubmit: submitPaste,
     });
+    const openedBanner = activeOpened
+      ? h(
+          'div',
+          {
+            className: C + '-pastebar ' + C + '-openedbar',
+            'data-opened-json': 'true',
+            role: 'status',
+          },
+          h(
+            'span',
+            { className: C + '-pastehead', style: { flex: '1 1 auto', justifyContent: 'flex-start' } },
+            t('openedInTree') + (activeOpened.label ? ' · ' + activeOpened.label : ''),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-btn',
+              'data-opened-back': 'true',
+              onClick: () => setOpenedJson(null),
+            },
+            t('pasteBackFile'),
+          ),
+        )
+      : null;
 
     let panel;
     if (hostSourceActive) {
@@ -1431,6 +1497,7 @@ export function createJsonTree(options = {}) {
         : h('style', null, pluginHost && pluginHost.styleText ? pluginHost.styleText : CSS),
       pluginPanel,
       toolbar,
+      openedBanner,
       pasteModal,
       pluginPanels,
       panel,

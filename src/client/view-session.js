@@ -3,6 +3,7 @@
 import { EN, addLocaleMessages as defaultAddLocaleMessages } from './i18n.js';
 import { intersectSets } from '../models/tree-model.js';
 import { DEFAULT_VERSION, DEFAULT_API_VERSION, PLUGIN_NAMES, errorMessage, warnHost } from './plugin-common.js';
+import { createJsonPathFunctionRegistry } from './query-model.js';
 
 export function createViewSession({
   store,
@@ -21,9 +22,11 @@ export function createViewSession({
   version = DEFAULT_VERSION,
   apiVersion = DEFAULT_API_VERSION,
   storagePrefix = 'json-tree-kit:',
+  jsonPathFunctions = null,
 }) {
   const session = { active: new Map(), lists: {}, seq: 0, filters: [] };
   for (const name of PLUGIN_NAMES) session.lists[name] = [];
+  const jsonPath = createJsonPathFunctionRegistry(jsonPathFunctions);
   const errors = {};
   let flushScheduled = false;
   let selectionHandlers = [];
@@ -34,7 +37,7 @@ export function createViewSession({
      explicit activation (for example typing a JSONPath query) while the
      view simply subscribes to it. */
   const resultSubscribers = new Set();
-  const resultState = { activeId: null, collapsed: false, height: null };
+  const resultState = { activeId: null, collapsed: false, height: null, pinned: false };
   let resultSnapshot = Object.assign({}, resultState);
   let resultPinned = false;
   const getResultEntries = () =>
@@ -78,7 +81,7 @@ export function createViewSession({
     activate(id) {
       if (typeof id !== 'string' || !session.lists.results.some((entry) => entry.id === id)) return false;
       resultPinned = true;
-      patchResultState({ activeId: id, collapsed: false });
+      patchResultState({ activeId: id, collapsed: false, pinned: true });
       return true;
     },
     collapse() {
@@ -115,7 +118,7 @@ export function createViewSession({
         activeId = preferred ? preferred.id : null;
         resultPinned = false;
       }
-      return patchResultState({ activeId });
+      return patchResultState({ activeId, pinned: resultPinned });
     },
     getEntries: getResultEntries,
   };
@@ -336,6 +339,22 @@ export function createViewSession({
       h,
       prefix: classPrefix,
       classOf: (name) => classPrefix + '-' + String(name == null ? '' : name),
+      jsonpath: {
+        evaluate: (root, expression, options) => jsonPath.evaluate(root, expression, options),
+        parse: (expression) => jsonPath.parse(expression),
+        registerFunction: (name, definition) => {
+          const remove = jsonPath.registerFunction(name, definition);
+          activation.removers.push(remove);
+          return remove;
+        },
+        listFunctions: () => jsonPath.listFunctions(),
+        getRevision: () => jsonPath.getRevision(),
+        subscribe: (listener) => {
+          const remove = jsonPath.subscribe(listener);
+          activation.removers.push(remove);
+          return remove;
+        },
+      },
       translate: (key) => {
         const current = live();
         return current && typeof current.t === 'function' ? current.t(key) : EN[key] || key;
@@ -347,6 +366,10 @@ export function createViewSession({
       getTree: () => {
         const current = live();
         return current ? current.tree : null;
+      },
+      openJson: (input, options) => {
+        const current = live();
+        return !!(current && typeof current.openJson === 'function' && current.openJson(input, options));
       },
       getSelectedNode: () => {
         const current = live();
@@ -617,9 +640,11 @@ export function createViewSession({
     resultState.activeId = null;
     resultState.collapsed = false;
     resultState.height = null;
+    resultState.pinned = false;
     resultSnapshot = Object.assign({}, resultState);
     resultPinned = false;
     selectionHandlers = [];
+    jsonPath.dispose();
   };
 
   const dispatchSelection = (snapshot) => {
