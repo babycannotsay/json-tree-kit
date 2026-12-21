@@ -1,5 +1,5 @@
 /**
- * Public type declarations for json-tree-kit 0.1.4.
+ * Public type declarations for json-tree-kit 0.1.5.
  *
  * The package ships framework-neutral declarations: no dependency on
  * `@types/react` is required. Components are typed as callable components
@@ -193,6 +193,8 @@ export interface JsonTreeResultState {
   collapsed: boolean;
   /** Explicit user height in pixels (96–900), or null for the default height. */
   height: number | null;
+  /** True once activate() chose the active pane explicitly; reset by fallback/default selection. */
+  pinned: boolean;
 }
 
 export interface JsonTreeResultController extends JsonTreeResultRegistry {
@@ -211,6 +213,94 @@ export interface JsonTreeResultController extends JsonTreeResultRegistry {
 
 export type JsonTreeTreeTransform = (tree: JsonTreeModel) => JsonTreeModel;
 
+export type JsonTreeJsonPathFunctionDescription =
+  | string
+  | {
+      readonly en?: string;
+      readonly zh?: string;
+    };
+
+export interface JsonTreeJsonPathFunctionContext {
+  /** The document root. */
+  readonly root: unknown;
+  /** The node currently being tested by a filter. */
+  readonly current: unknown;
+}
+
+export type JsonTreeJsonPathFunction = (args: readonly unknown[], context: JsonTreeJsonPathFunctionContext) => unknown;
+
+export interface JsonTreeJsonPathFunctionDefinition {
+  fn: JsonTreeJsonPathFunction;
+  /** Minimum argument count; defaults to 0. */
+  minArgs?: number;
+  /** Maximum argument count; defaults to unlimited. `null` also means unlimited. */
+  maxArgs?: number | null;
+  /** Help text; a string applies to both UI languages. */
+  description?: JsonTreeJsonPathFunctionDescription;
+  /** Optional usage example shown in the query help panel. */
+  example?: string;
+}
+
+export type JsonTreeJsonPathFunctionSource = JsonTreeJsonPathFunction | JsonTreeJsonPathFunctionDefinition;
+export type JsonTreeJsonPathFunctionMap = Readonly<Record<string, JsonTreeJsonPathFunctionSource>>;
+
+export interface JsonTreeJsonPathFunctionInfo {
+  name: string;
+  builtin: boolean;
+  minArgs: number;
+  /** `null` means unlimited. */
+  maxArgs: number | null;
+  description: { readonly en?: string; readonly zh?: string };
+  example?: string;
+}
+
+export interface JsonTreeJsonPathMatch {
+  value: unknown;
+  path: string;
+}
+
+export type JsonTreeJsonPathResult =
+  { ok: true; matches: JsonTreeJsonPathMatch[]; truncated: boolean } | { ok: false; error: string };
+
+export interface JsonTreeJsonPathEvaluateOptions {
+  /** Maximum number of results to collect; defaults to 2000. */
+  limit?: number;
+}
+
+export interface JsonTreeJsonPathFunctionOptions {
+  functions?: JsonTreeJsonPathFunctionMap | JsonTreeJsonPathFunctionRegistry;
+}
+
+export interface JsonTreeJsonPathPluginApi {
+  evaluate(root: unknown, expression: string, options?: JsonTreeJsonPathEvaluateOptions): JsonTreeJsonPathResult;
+  parse(expression: string): { ok: true; segments: unknown[] } | { ok: false; error: string };
+  /** Registers a custom function for this plugin's lifetime; returns an idempotent remover. */
+  registerFunction(name: string, definition: JsonTreeJsonPathFunctionSource): () => void;
+  /** Built-ins first, then custom functions in registration order. */
+  listFunctions(): JsonTreeJsonPathFunctionInfo[];
+  getRevision(): number;
+  /** Called after functions are registered, removed, or disposed. */
+  subscribe(listener: () => void): () => void;
+}
+
+export interface JsonTreeJsonPathFunctionRegistry extends JsonTreeJsonPathPluginApi {
+  evaluate(root: unknown, expression: string, options?: JsonTreeJsonPathEvaluateOptions): JsonTreeJsonPathResult;
+  dispose(): void;
+}
+
+export function createJsonPathFunctionRegistry(
+  initialFunctions?: JsonTreeJsonPathFunctionMap | null,
+): JsonTreeJsonPathFunctionRegistry;
+export function evaluateJsonPath(
+  root: unknown,
+  expression: string,
+  options?: JsonTreeJsonPathEvaluateOptions & JsonTreeJsonPathFunctionOptions,
+): JsonTreeJsonPathResult;
+export function parseQueryAst(
+  expression: string,
+  options?: JsonTreeJsonPathFunctionOptions,
+): { ok: true; segments: unknown[] } | { ok: false; error: string };
+
 export interface JsonTreePluginCore {
   readonly apiVersion: number;
   readonly version: string;
@@ -224,6 +314,8 @@ export interface JsonTreePluginCore {
   translate(key: string): string;
   getText(): string | null;
   getTree(): JsonTreeModel | null;
+  /** Show parsed JSON object / array text as the main tree for this document; false when input is invalid or not an object / array. */
+  openJson(input: string, options?: { label?: string }): boolean;
   getSelectedNode(): JsonTreeNode | null;
   getSelectedPath(): string;
   selectPath(path: string): boolean;
@@ -242,6 +334,8 @@ export interface JsonTreePluginCore {
   enterView(viewId: string, targetNodeId?: number): boolean;
   /** Selects the shared Find bar's Search / JSONPath mode and reveals it. */
   setFindMode(mode: 'search' | 'filter' | 'query'): boolean;
+  /** Shared JSONPath evaluator; functions registered here are removed with this plugin. */
+  jsonpath: JsonTreeJsonPathPluginApi;
   expandAll(): void;
   collapseAll(): void;
   expandToLevel(level: number): void;
@@ -426,6 +520,7 @@ export interface JsonTreeViewSessionOptions {
   version?: string;
   apiVersion?: number;
   storagePrefix?: string;
+  jsonPathFunctions?: JsonTreeJsonPathFunctionMap | null;
 }
 
 export interface JsonTreeViewSession {
@@ -453,6 +548,8 @@ export interface JsonTreeOptions {
   excludePlugins?: readonly string[];
   /** Extra plugin definitions activated with the viewer. */
   extraPlugins?: readonly JsonTreePlugin[];
+  /** Custom JSONPath functions shared with every plugin and query in this viewer. */
+  jsonPathFunctions?: JsonTreeJsonPathFunctionMap;
   /** Console log prefix; defaults to `[json-tree-kit]`. */
   logPrefix?: string;
 }
@@ -541,6 +638,23 @@ export function mergeTypes(
 export function generateTypeScript(value: unknown, options?: JsonTreeTypegenOptions): string;
 /** Generate a JSON Schema (draft 2020-12) with `$defs`, `required` and nullable unions. */
 export function generateJsonSchema(value: unknown, options?: JsonTreeTypegenOptions): string;
+
+export type JsonTreeYamlParseResult<T = unknown> =
+  { ok: true; value: T } | { ok: false; message: string; at?: JsonTreeLocation };
+
+export interface JsonTreeEscapeOptions {
+  /** Include (for escaping) or expect (for unescaping) the surrounding double quotes. Defaults to `true`. */
+  quotes?: boolean;
+}
+
+/** Escape a string as a JSON string literal, or as only its content when `quotes: false`. */
+export function escapeJsonString(value: string, options?: JsonTreeEscapeOptions): string;
+/** Unescape exactly one JSON string layer; strict JSON syntax errors throw a SyntaxError with a stable `code`. */
+export function unescapeJsonString(value: string, options?: JsonTreeEscapeOptions): string;
+/** Parse a JSON-compatible YAML value; rejects anchors, aliases, non-JSON tags and other ambiguous YAML features. */
+export function parseYaml<T = unknown>(text: string): JsonTreeYamlParseResult<T>;
+/** True when `text` is valid safe YAML whose root value is an object or array. */
+export function isStructuredYaml(text: string): boolean;
 
 export function buildTree(rootValue: unknown): JsonTreeModel;
 export function computeRows(

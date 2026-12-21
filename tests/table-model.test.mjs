@@ -9,6 +9,7 @@ import {
   moveColumnWithinGroup,
   normalizeTableLayout,
   reconcileColumnOrder,
+  resolveVisibleColumns,
   serializeTableRows,
   sortTableRows,
   toggleColumnPinned,
@@ -27,7 +28,7 @@ function valueOf(model, rowIndex, label) {
   return node ? node.value : undefined;
 }
 
-test('table model expands pure object columns and keeps mixed parents', () => {
+test('table model builds a column tree with collapsed pure objects and mixed parents', () => {
   const { model } = modelFor([
     {
       id: 1,
@@ -47,9 +48,62 @@ test('table model expands pure object columns and keeps mixed parents', () => {
 
   assert.deepEqual(
     model.columns.map((column) => column.label),
-    ['id', 'profile.name', 'profile.address.city', 'profile.address.zip', 'tags', 'items', 'mixed', 'mixed.v', 'extra'],
+    [
+      'id',
+      'profile',
+      'profile.name',
+      'profile.address',
+      'profile.address.city',
+      'profile.address.zip',
+      'tags',
+      'items',
+      'mixed',
+      'mixed.v',
+      'extra',
+    ],
   );
   assert.equal(model.truncated, false);
+  const id = (label) => model.columns.find((column) => column.label === label).id;
+  const visibleLabels = (layout) => resolveVisibleColumns(model.columns, layout).visible.map((column) => column.label);
+  assert.deepEqual(visibleLabels(), ['id', 'profile', 'tags', 'items', 'mixed', 'extra']);
+  assert.deepEqual(visibleLabels({ expanded: new Set([id('profile')]) }), [
+    'id',
+    'profile.name',
+    'profile.address',
+    'tags',
+    'items',
+    'mixed',
+    'extra',
+  ]);
+  assert.deepEqual(visibleLabels({ expanded: new Set([id('profile'), id('profile.address')]) }), [
+    'id',
+    'profile.name',
+    'profile.address.city',
+    'profile.address.zip',
+    'tags',
+    'items',
+    'mixed',
+    'extra',
+  ]);
+  assert.deepEqual(visibleLabels({ expanded: new Set([id('profile'), id('mixed')]) }), [
+    'id',
+    'profile.name',
+    'profile.address',
+    'tags',
+    'items',
+    'mixed',
+    'mixed.v',
+    'extra',
+  ]);
+  assert.deepEqual(visibleLabels({ expanded: new Set([id('profile')]), hidden: new Set([id('profile')]) }), [
+    'id',
+    'tags',
+    'items',
+    'mixed',
+    'extra',
+  ]);
+  assert.equal(model.columns.find((column) => column.label === 'profile').pureObject, true);
+  assert.equal(model.columns.find((column) => column.label === 'mixed').pureObject, false);
   assert.equal(valueOf(model, 0, 'profile.name'), 'Ann');
   assert.equal(valueOf(model, 1, 'profile.name'), 'Bob');
   assert.equal(valueOf(model, 2, 'profile.name'), undefined);
@@ -59,28 +113,39 @@ test('table model expands pure object columns and keeps mixed parents', () => {
   assert.equal(valueOf(model, 0, 'items').length, 1);
 });
 
-test('table model respects depth and column limits', () => {
+test('table model keeps deep and wide column trees without depth or column caps', () => {
   const data = [{ profile: { address: { city: 'Paris' } } }];
   const shallow = modelFor(data, { maxDepth: 2 }).model;
   assert.deepEqual(
     shallow.columns.map((column) => column.label),
-    ['profile.address'],
+    ['profile', 'profile.address', 'profile.address.city'],
   );
   assert.equal(shallow.truncated, false);
 
   const limited = modelFor(data, { maxDepth: 4, maxColumns: 1 }).model;
   assert.deepEqual(
     limited.columns.map((column) => column.label),
-    ['profile.address.city'],
+    ['profile', 'profile.address', 'profile.address.city'],
   );
   assert.equal(limited.truncated, false);
 
   const narrow = modelFor([{ a: 1, b: 2 }], { maxColumns: 1 }).model;
   assert.deepEqual(
     narrow.columns.map((column) => column.label),
-    ['a'],
+    ['a', 'b'],
   );
-  assert.equal(narrow.truncated, true);
+  assert.equal(narrow.truncated, false);
+
+  let deepValue = 1;
+  for (let i = 0; i < 120; i++) deepValue = { ['level' + i]: deepValue };
+  const deep = modelFor([deepValue]).model;
+  assert.equal(deep.columns.length, 120);
+  assert.equal(deep.truncated, false);
+  const wide = {};
+  for (let i = 0; i < 450; i++) wide['k' + i] = i;
+  const wideModel = modelFor([wide], { maxColumns: 10 }).model;
+  assert.equal(wideModel.columns.length, 450);
+  assert.equal(wideModel.truncated, false);
 });
 
 test('table model detects object arrays and stable column ids', () => {
@@ -163,24 +228,33 @@ test('table export serializes current column order as CSV or TSV with proper quo
 });
 
 test('stored table layouts drop unknown columns, group pinned columns and clamp widths', () => {
-  const columns = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const columns = [{ id: 'a', hasChildren: true }, { id: 'b' }, { id: 'c' }];
   const layout = normalizeTableLayout(
     {
       order: ['c', 'unknown', 'a', 'c'],
       pinned: ['c', 'unknown', 'a'],
       widths: { a: 20, b: 2000, c: 120.4, unknown: 100, '#': 80, bad: 'wide' },
+      hidden: ['c', 'unknown', 'c'],
+      expanded: ['a', 'unknown', 'c', 'a'],
     },
     columns,
   );
   assert.deepEqual(layout.order, ['c', 'a', 'b']);
   assert.deepEqual(layout.pinned, ['c', 'a']);
   assert.deepEqual(layout.widths, { a: 56, b: 900, c: 120, '#': 80 });
+  assert.deepEqual(layout.hidden, ['c']);
+  assert.deepEqual(layout.expanded, ['a']);
   assert.equal(normalizeTableLayout(null, columns), null);
-  assert.deepEqual(normalizeTableLayout({ order: 'bad', pinned: {}, widths: [] }, columns), {
-    order: ['a', 'b', 'c'],
-    pinned: [],
-    widths: {},
-  });
+  assert.deepEqual(
+    normalizeTableLayout({ order: 'bad', pinned: {}, widths: [], hidden: 'bad', expanded: {} }, columns),
+    {
+      order: ['a', 'b', 'c'],
+      pinned: [],
+      widths: {},
+      hidden: [],
+      expanded: [],
+    },
+  );
 });
 
 test('column order reconciliation, pinning and movement', () => {

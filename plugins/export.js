@@ -1,9 +1,10 @@
 /* export — bundled plugin: copy or download the document, selection, JSONPath
    results or current table rows in JSON, JSONL/NDJSON, CSV/TSV or YAML form. */
 import { serializeForExport } from '../src/client/export-model.js';
-import { evaluateJsonPath } from '../src/client/query-model.js';
+import { absoluteQueryPath, evaluateJsonPath, rebaseQueryPath } from '../src/client/query-model.js';
 import { readViewData } from '../src/client/view-bridge.js';
 import { serializeTableRows } from '../src/models/table-model.js';
+import { nodePath } from '../src/models/tree-model.js';
 
 const MESSAGES = {
   en: {
@@ -185,6 +186,11 @@ export default {
         ? core.translate('expFormat')
         : core.translate('expFormat') + ' — ' + core.translate('expCsvScopeHint');
       const resolveValue = () => {
+        const tableData = readViewData(tree, 'table');
+        const tableNode =
+          tableData && typeof tableData.nodeId === 'number' && tree.nodes[tableData.nodeId]
+            ? tree.nodes[tableData.nodeId]
+            : null;
         if (scope === 'selection') {
           if (!selectedNode) return { ok: false, error: core.translate('expNoSelection') };
           return { ok: true, value: selectedNode.value };
@@ -193,7 +199,12 @@ export default {
           const saved = core.getSavedState();
           const expression = saved && typeof saved.query === 'string' ? saved.query.trim() : '';
           if (!expression) return { ok: false, error: core.translate('expQueryEmpty') };
-          const result = evaluateJsonPath(rootValue, expression);
+          /* Match the query panel: in a table view `$` is the table node
+             currently shown (the drilled subtable when nested), otherwise
+             the document root. Result paths stay document-root based. */
+          const queryRoot = tableNode || (tree.nodes ? tree.nodes[tree.rootId] : null);
+          const queryScopePath = tableNode ? absoluteQueryPath(nodePath(tree, tableNode)) : '$';
+          const result = evaluateJsonPath(queryRoot ? queryRoot.value : undefined, expression);
           if (!result || !result.ok) {
             return {
               ok: false,
@@ -205,11 +216,14 @@ export default {
           }
           return {
             ok: true,
-            value: result.matches.map((match) => ({ path: match.path, value: match.value })),
+            value: result.matches.map((match) => ({
+              path: rebaseQueryPath(queryScopePath, match.path),
+              value: match.value,
+            })),
           };
         }
         if (scope === 'table') {
-          const data = readViewData(tree, 'table');
+          const data = tableData;
           if (!data || !Array.isArray(data.rows)) return { ok: false, error: core.translate('expNoTable') };
           if ((format === 'csv' || format === 'tsv') && Array.isArray(data.tableRows)) {
             const delimiterFormat = format === 'tsv' ? 'tsv' : 'csv';

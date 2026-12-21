@@ -32,7 +32,16 @@ test('EN and ZH locale dictionaries expose the same keys', async () => {
     'tablePin',
     'tableUnpin',
     'tableMoveColumn',
-    'tableColumnsTruncated',
+    'tableManageColumns',
+    'tableSearchColumns',
+    'tableShowColumn',
+    'tableHideColumn',
+    'tableCopyColumn',
+    'tableSortColumn',
+    'tableExpandColumn',
+    'tableCollapseColumn',
+    'tableExpandedColumns',
+    'tableColumnUnreachable',
   ]) {
     assert.equal(typeof en[key], 'string');
     assert.equal(typeof zh[key], 'string');

@@ -1919,7 +1919,7 @@ var JsonTreeKit = (() => {
           valueField
         );
         if (!node.hasOwnProperty(valueField) && "undefined" !== typeof descriptor && "function" === typeof descriptor.get && "function" === typeof descriptor.set) {
-          var get = descriptor.get, set = descriptor.set;
+          var get = descriptor.get, set2 = descriptor.set;
           Object.defineProperty(node, valueField, {
             configurable: true,
             get: function() {
@@ -1927,7 +1927,7 @@ var JsonTreeKit = (() => {
             },
             set: function(value) {
               currentValue = "" + value;
-              set.call(this, value);
+              set2.call(this, value);
             }
           });
           Object.defineProperty(node, valueField, {
@@ -3452,15 +3452,15 @@ var JsonTreeKit = (() => {
         return value;
       }
       var AbortControllerLocal = "undefined" !== typeof AbortController ? AbortController : function() {
-        var listeners = [], signal = this.signal = {
+        var listeners2 = [], signal = this.signal = {
           aborted: false,
           addEventListener: function(type, listener) {
-            listeners.push(listener);
+            listeners2.push(listener);
           }
         };
         this.abort = function() {
           signal.aborted = true;
-          listeners.forEach(function(listener) {
+          listeners2.forEach(function(listener) {
             return listener();
           });
         };
@@ -3528,33 +3528,33 @@ var JsonTreeKit = (() => {
       function pingEngtangledActionScope() {
         if (0 === --currentEntangledPendingCount && (entangledTransitionTypes = null, null !== currentEntangledListeners)) {
           null !== currentEntangledActionThenable && (currentEntangledActionThenable.status = "fulfilled");
-          var listeners = currentEntangledListeners;
+          var listeners2 = currentEntangledListeners;
           currentEntangledListeners = null;
           currentEntangledLane = 0;
           currentEntangledActionThenable = null;
-          for (var i = 0; i < listeners.length; i++) (0, listeners[i])();
+          for (var i = 0; i < listeners2.length; i++) (0, listeners2[i])();
         }
       }
       function chainThenableValue(thenable, result) {
-        var listeners = [], thenableWithOverride = {
+        var listeners2 = [], thenableWithOverride = {
           status: "pending",
           value: null,
           reason: null,
           then: function(resolve) {
-            listeners.push(resolve);
+            listeners2.push(resolve);
           }
         };
         thenable.then(
           function() {
             thenableWithOverride.status = "fulfilled";
             thenableWithOverride.value = result;
-            for (var i = 0; i < listeners.length; i++) (0, listeners[i])(result);
+            for (var i = 0; i < listeners2.length; i++) (0, listeners2[i])(result);
           },
           function(error) {
             thenableWithOverride.status = "rejected";
             thenableWithOverride.reason = error;
-            for (error = 0; error < listeners.length; error++)
-              (0, listeners[error])(void 0);
+            for (error = 0; error < listeners2.length; error++)
+              (0, listeners2[error])(void 0);
           }
         );
         return thenableWithOverride;
@@ -7867,14 +7867,14 @@ var JsonTreeKit = (() => {
       }
       function commitDeletedPairViewTransitions(deletion) {
         if (null !== appearingViewTransitions && 0 !== appearingViewTransitions.size) {
-          var pairs = appearingViewTransitions;
+          var pairs2 = appearingViewTransitions;
           if (0 !== (deletion.subtreeFlags & 18874368))
             for (deletion = deletion.child; null !== deletion; ) {
               if (22 !== deletion.tag || null === deletion.memoizedState) {
                 if (30 === deletion.tag && 0 !== (deletion.flags & 18874368)) {
                   var props = deletion.memoizedProps, name = props.name;
                   if (null != name && "auto" !== name) {
-                    var pair = pairs.get(name);
+                    var pair = pairs2.get(name);
                     if (void 0 !== pair) {
                       var className = getViewTransitionClassName(
                         props.default,
@@ -7887,8 +7887,8 @@ var JsonTreeKit = (() => {
                         null,
                         false
                       ) ? (className = deletion.stateNode, pair.paired = className, className.paired = pair, scheduleViewTransitionEvent(deletion, props.onShare)) : restoreViewTransitionOnHostInstances(deletion.child, false));
-                      pairs.delete(name);
-                      if (0 === pairs.size) break;
+                      pairs2.delete(name);
+                      if (0 === pairs2.size) break;
                     }
                   }
                 }
@@ -11389,15 +11389,15 @@ var JsonTreeKit = (() => {
         };
       }
       function accumulateTwoPhaseListeners(targetFiber, reactName) {
-        for (var captureName = reactName + "Capture", listeners = []; null !== targetFiber; ) {
+        for (var captureName = reactName + "Capture", listeners2 = []; null !== targetFiber; ) {
           var _instance2 = targetFiber, stateNode = _instance2.stateNode;
           _instance2 = _instance2.tag;
-          5 !== _instance2 && 26 !== _instance2 && 27 !== _instance2 || null === stateNode || (_instance2 = getListener(targetFiber, captureName), null != _instance2 && listeners.unshift(
+          5 !== _instance2 && 26 !== _instance2 && 27 !== _instance2 || null === stateNode || (_instance2 = getListener(targetFiber, captureName), null != _instance2 && listeners2.unshift(
             createDispatchListener(targetFiber, _instance2, stateNode)
-          ), _instance2 = getListener(targetFiber, reactName), null != _instance2 && listeners.push(
+          ), _instance2 = getListener(targetFiber, reactName), null != _instance2 && listeners2.push(
             createDispatchListener(targetFiber, _instance2, stateNode)
           ));
-          if (3 === targetFiber.tag) return listeners;
+          if (3 === targetFiber.tag) return listeners2;
           targetFiber = targetFiber.return;
         }
         return [];
@@ -11410,18 +11410,18 @@ var JsonTreeKit = (() => {
         return inst ? inst : null;
       }
       function accumulateEnterLeaveListenersForEvent(dispatchQueue, event, target, common, inCapturePhase) {
-        for (var registrationName = event._reactName, listeners = []; null !== target && target !== common; ) {
+        for (var registrationName = event._reactName, listeners2 = []; null !== target && target !== common; ) {
           var _instance3 = target, alternate = _instance3.alternate, stateNode = _instance3.stateNode;
           _instance3 = _instance3.tag;
           if (null !== alternate && alternate === common) break;
-          5 !== _instance3 && 26 !== _instance3 && 27 !== _instance3 || null === stateNode || (alternate = stateNode, inCapturePhase ? (stateNode = getListener(target, registrationName), null != stateNode && listeners.unshift(
+          5 !== _instance3 && 26 !== _instance3 && 27 !== _instance3 || null === stateNode || (alternate = stateNode, inCapturePhase ? (stateNode = getListener(target, registrationName), null != stateNode && listeners2.unshift(
             createDispatchListener(target, stateNode, alternate)
-          )) : inCapturePhase || (stateNode = getListener(target, registrationName), null != stateNode && listeners.push(
+          )) : inCapturePhase || (stateNode = getListener(target, registrationName), null != stateNode && listeners2.push(
             createDispatchListener(target, stateNode, alternate)
           )));
           target = target.return;
         }
-        0 !== listeners.length && dispatchQueue.push({ event, listeners });
+        0 !== listeners2.length && dispatchQueue.push({ event, listeners: listeners2 });
       }
       var NORMALIZE_NEWLINES_REGEX = /\r\n?/g;
       var NORMALIZE_NULL_AND_REPLACEMENT_REGEX = /\u0000|\uFFFD/g;
@@ -12570,8 +12570,8 @@ var JsonTreeKit = (() => {
         if (null != optionsOrUseCapture && "boolean" !== typeof optionsOrUseCapture && (signal = optionsOrUseCapture.signal || null, null !== signal && signal.aborted))
           return;
         null === this._eventListeners && (this._eventListeners = []);
-        var listeners = this._eventListeners;
-        if (-1 === indexOfEventListener(listeners, type, listener, optionsOrUseCapture)) {
+        var listeners2 = this._eventListeners;
+        if (-1 === indexOfEventListener(listeners2, type, listener, optionsOrUseCapture)) {
           var fragmentInstance = this, attachedListener = listener;
           null != optionsOrUseCapture && "boolean" !== typeof optionsOrUseCapture && true === optionsOrUseCapture.once && (attachedListener = function(event) {
             fragmentInstance.removeEventListener(
@@ -12588,7 +12588,7 @@ var JsonTreeKit = (() => {
             optionsOrUseCapture
           ), signal.addEventListener("abort", cleanup, { once: true }), cleanup = signal.removeEventListener.bind(signal, "abort", cleanup));
           signal = getAttachOptions(optionsOrUseCapture);
-          listeners.push({
+          listeners2.push({
             type,
             listener,
             optionsOrUseCapture,
@@ -12604,7 +12604,7 @@ var JsonTreeKit = (() => {
             signal
           );
         }
-        this._eventListeners = listeners;
+        this._eventListeners = listeners2;
       };
       function addEventListenerToChild(child, type, listener, optionsOrUseCapture) {
         getInstanceFromHostFiber(child).addEventListener(
@@ -12615,14 +12615,14 @@ var JsonTreeKit = (() => {
         return false;
       }
       FragmentInstance.prototype.removeEventListener = function(type, listener, optionsOrUseCapture) {
-        var listeners = this._eventListeners;
-        if (null !== listeners && (listener = indexOfEventListener(
-          listeners,
+        var listeners2 = this._eventListeners;
+        if (null !== listeners2 && (listener = indexOfEventListener(
+          listeners2,
           type,
           listener,
           optionsOrUseCapture
         ), -1 !== listener)) {
-          var _listeners$index = listeners[listener];
+          var _listeners$index = listeners2[listener];
           optionsOrUseCapture = _listeners$index.attachedListener;
           var cleanup = _listeners$index.cleanup;
           _listeners$index = getAttachOptions(_listeners$index.optionsOrUseCapture);
@@ -12634,7 +12634,7 @@ var JsonTreeKit = (() => {
             optionsOrUseCapture,
             _listeners$index
           );
-          listeners.splice(listener, 1);
+          listeners2.splice(listener, 1);
           null !== cleanup && cleanup();
         }
       };
@@ -14259,8 +14259,8 @@ var JsonTreeKit = (() => {
         }
         return true;
       }
-      function attemptReplayContinuousQueuedEventInMap(queuedEvent, key2, map) {
-        attemptReplayContinuousQueuedEvent(queuedEvent) && map.delete(key2);
+      function attemptReplayContinuousQueuedEventInMap(queuedEvent, key2, map2) {
+        attemptReplayContinuousQueuedEvent(queuedEvent) && map2.delete(key2);
       }
       function replayUnblockedEvents() {
         hasScheduledReplayAttempt = false;
@@ -14859,7 +14859,7 @@ var JsonTreeKit = (() => {
         var token;
         var key2;
         var root;
-        var parse4 = function parse5(text2, reviver) {
+        var parse5 = function parse6(text2, reviver) {
           source = String(text2);
           parseState = "start";
           stack = [];
@@ -15307,7 +15307,7 @@ var JsonTreeKit = (() => {
             }
             return newToken("numeric", sign * Number(buffer));
           },
-          string: function string() {
+          string: function string2() {
             switch (c) {
               case "\\":
                 read();
@@ -15691,7 +15691,7 @@ var JsonTreeKit = (() => {
           err.columnNumber = column;
           return err;
         }
-        var stringify = function stringify2(value, replacer, space) {
+        var stringify4 = function stringify5(value, replacer, space) {
           var stack2 = [];
           var indent = "";
           var propertyList;
@@ -15908,8 +15908,8 @@ var JsonTreeKit = (() => {
           }
         };
         var JSON53 = {
-          parse: parse4,
-          stringify
+          parse: parse5,
+          stringify: stringify4
         };
         var lib = JSON53;
         var es5 = lib;
@@ -16532,21 +16532,28 @@ var JsonTreeKit = (() => {
     ZH: () => ZH,
     buildTree: () => buildTree,
     computeRows: () => computeRows,
+    createJsonPathFunctionRegistry: () => createJsonPathFunctionRegistry,
     createJsonTree: () => createJsonTree,
     createPluginStore: () => createPluginStore,
     createViewSession: () => createViewSession,
     default: () => createJsonTree,
     defaultExpanded: () => defaultExpanded,
+    escapeJsonString: () => escapeJsonString,
+    evaluateJsonPath: () => evaluateJsonPath,
     findNodeByPath: () => findNodeByPath,
     generateJsonSchema: () => generateJsonSchema,
     generateTypeScript: () => generateTypeScript,
     inferType: () => inferType,
+    isStructuredYaml: () => isStructuredYaml,
     mergeTypes: () => mergeTypes,
     nodePath: () => nodePath,
     parseDocument: () => parseDocument,
     parseJsonl: () => parseJsonl,
+    parseQueryAst: () => parseQueryAst,
+    parseYaml: () => parseYaml,
     resolveText: () => resolveText,
-    setLocaleService: () => setLocaleService
+    setLocaleService: () => setLocaleService,
+    unescapeJsonString: () => unescapeJsonString
   });
 
   // src/client/app.js
@@ -16561,7 +16568,7 @@ var JsonTreeKit = (() => {
   var OVERSCAN = 30;
   var FALLBACK_ROWS = 60;
   var EXTENSIONS = ["json", "jsonc", "json5", "jsonl", "ndjson"];
-  var VERSION = "0.1.4";
+  var VERSION = "0.1.5";
   var API_VERSION = 3;
 
   // src/client/style.js
@@ -16821,8 +16828,18 @@ var JsonTreeKit = (() => {
     tableClearFilter: "Clear filter",
     tableClearFilters: "Clear filters",
     tablePersistLayout: "Remember layout",
-    tablePersistHint: "Save column widths, pinned columns and column order for this table in this browser",
+    tablePersistHint: "Save column widths, pinned columns, column order, hidden columns and expanded objects for this table in this browser",
     tableStorageError: "Could not save the table layout",
+    tableManageColumns: "Columns",
+    tableSearchColumns: "Search columns…",
+    tableShowColumn: "Show column",
+    tableHideColumn: "Hide column",
+    tableCopyColumn: "Copy column name",
+    tableSortColumn: "Sort column",
+    tableExpandColumn: "Expand object column",
+    tableCollapseColumn: "Collapse object column",
+    tableExpandedColumns: "Expanded",
+    tableColumnUnreachable: "Hidden or inside a collapsed parent",
     tableExportFormat: "Export format",
     tableExportCopy: "Copy",
     tableExportDownload: "Download",
@@ -16838,13 +16855,13 @@ var JsonTreeKit = (() => {
     pasteBack: "Back",
     pasteEdit: "Edit text",
     pasteBackFile: "Back to document",
+    openedInTree: "Opened in main tree",
     pasteNew: "Paste new JSON",
     pasteTabTitle: "Paste JSON",
     pasteTabDesc: "View JSON from the clipboard without opening a file",
     pasteTabEmpty: "Paste JSON text to view it here without opening a file.",
     pasteInvalid: "Invalid JSON",
     pasteFormat: "Format",
-    tableColumnsTruncated: "Column limit reached; more fields hidden",
     copyRow: "Copy row",
     tableFields: "fields",
     tableItems: "items",
@@ -16940,8 +16957,18 @@ var JsonTreeKit = (() => {
     tableClearFilter: "清除筛选",
     tableClearFilters: "清除列筛选",
     tablePersistLayout: "记住列布局",
-    tablePersistHint: "在此浏览器中保存此表的列宽、固定列和列顺序",
+    tablePersistHint: "在此浏览器中保存此表的列宽、固定列、列顺序、隐藏列和对象列展开状态",
     tableStorageError: "无法保存列布局",
+    tableManageColumns: "列管理",
+    tableSearchColumns: "搜索列…",
+    tableShowColumn: "显示此列",
+    tableHideColumn: "隐藏此列",
+    tableCopyColumn: "复制列名",
+    tableSortColumn: "排序此列",
+    tableExpandColumn: "展开对象列",
+    tableCollapseColumn: "折叠对象列",
+    tableExpandedColumns: "已展开列",
+    tableColumnUnreachable: "已隐藏或位于折叠的父列中",
     tableExportFormat: "导出格式",
     tableExportCopy: "复制",
     tableExportDownload: "下载",
@@ -16957,13 +16984,13 @@ var JsonTreeKit = (() => {
     pasteBack: "返回原文档",
     pasteEdit: "修改文本",
     pasteBackFile: "返回原文档",
+    openedInTree: "已在主树打开",
     pasteNew: "粘贴新 JSON",
     pasteTabTitle: "粘贴 JSON 查看",
     pasteTabDesc: "无需打开文件，直接粘贴 JSON 查看",
     pasteTabEmpty: "粘贴一段 JSON 文本，即可直接查看，无需先打开文件。",
     pasteInvalid: "JSON 格式无效",
     pasteFormat: "格式",
-    tableColumnsTruncated: "已达到列数上限，更多字段已隐藏",
     copyRow: "复制此行",
     tableFields: "个字段",
     tableItems: "项",
@@ -18157,11 +18184,11 @@ var JsonTreeKit = (() => {
     return SAFE_KEY.test(keyText) ? path ? path + "." + keyText : keyText : path + "[" + JSON.stringify(keyText) + "]";
   }
   function buildSourceMapFromTree(root) {
-    const map = /* @__PURE__ */ new Map();
-    if (!root) return map;
-    const visit2 = (node, path, at) => {
+    const map2 = /* @__PURE__ */ new Map();
+    if (!root) return map2;
+    const visit4 = (node, path, at) => {
       if (!node) return;
-      map.set(path === "" ? "$" : path, at == null ? node.offset : at);
+      map2.set(path === "" ? "$" : path, at == null ? node.offset : at);
       if (node.type === "object" && Array.isArray(node.children)) {
         for (let i = 0; i < node.children.length; i++) {
           const prop = node.children[i];
@@ -18169,16 +18196,16 @@ var JsonTreeKit = (() => {
           if (!pair || pair.length < 2) continue;
           const keyNode = pair[0];
           const key2 = keyNode && typeof keyNode.value === "string" ? keyNode.value : "";
-          visit2(pair[1], sourcePathForKey(path, key2), prop.offset);
+          visit4(pair[1], sourcePathForKey(path, key2), prop.offset);
         }
       } else if (node.type === "array" && Array.isArray(node.children)) {
         for (let i = 0; i < node.children.length; i++) {
-          visit2(node.children[i], path + "[" + i + "]");
+          visit4(node.children[i], path + "[" + i + "]");
         }
       }
     };
-    visit2(root, "");
-    return map;
+    visit4(root, "");
+    return map2;
   }
   function skipSourceSpace(text2, start) {
     let i = start;
@@ -18334,10 +18361,10 @@ var JsonTreeKit = (() => {
     }
     return i > start ? i : Math.min(text2.length, start + 1);
   }
-  function scanSourceValue(text2, start, map, path, anchor, base) {
+  function scanSourceValue(text2, start, map2, path, anchor, base) {
     const at = skipSourceSpace(text2, start);
     const ch = text2[at];
-    if (anchor == null) map.set(path === "" ? "$" : path, base + at);
+    if (anchor == null) map2.set(path === "" ? "$" : path, base + at);
     if (ch === "{") {
       let i = at + 1;
       while (i < text2.length) {
@@ -18354,8 +18381,8 @@ var JsonTreeKit = (() => {
         if (text2[i] === ":") i++;
         i = skipSourceSpace(text2, i);
         const childPath = sourcePathForKey(path, key2.value);
-        map.set(childPath, base + keyStart);
-        i = scanSourceValue(text2, i, map, childPath, keyStart, base);
+        map2.set(childPath, base + keyStart);
+        i = scanSourceValue(text2, i, map2, childPath, keyStart, base);
         i = skipSourceSpace(text2, i);
         if (text2[i] === ",") {
           i++;
@@ -18375,8 +18402,8 @@ var JsonTreeKit = (() => {
         if (i >= text2.length) return i;
         if (text2[i] === "]") return i + 1;
         const childPath = path + "[" + index + "]";
-        map.set(childPath, base + i);
-        i = scanSourceValue(text2, i, map, childPath, i, base);
+        map2.set(childPath, base + i);
+        i = scanSourceValue(text2, i, map2, childPath, i, base);
         index++;
         i = skipSourceSpace(text2, i);
         if (text2[i] === ",") {
@@ -18394,15 +18421,15 @@ var JsonTreeKit = (() => {
     return skipSourceToken(text2, at);
   }
   function scanSourceMap(text2) {
-    const map = /* @__PURE__ */ new Map();
+    const map2 = /* @__PURE__ */ new Map();
     const at = skipSourceSpace(text2, 0);
-    map.set("$", at);
-    scanSourceValue(text2, at, map, "", null, 0);
-    return map;
+    map2.set("$", at);
+    scanSourceValue(text2, at, map2, "", null, 0);
+    return map2;
   }
   function scanJsonlSourceMap(text2) {
-    const map = /* @__PURE__ */ new Map();
-    map.set("$", 0);
+    const map2 = /* @__PURE__ */ new Map();
+    map2.set("$", 0);
     let index = 0;
     let record = 0;
     while (index <= text2.length) {
@@ -18414,14 +18441,14 @@ var JsonTreeKit = (() => {
       if (lineText.trim()) {
         const recordPath = "[" + record + "]";
         const at = skipSourceSpace(lineText, 0);
-        map.set(recordPath, index + at);
-        scanSourceValue(lineText, at, map, recordPath, at, index);
+        map2.set(recordPath, index + at);
+        scanSourceValue(lineText, at, map2, recordPath, at, index);
         record++;
       }
       if (end >= text2.length) break;
       index = end + 1;
     }
-    return map;
+    return map2;
   }
   function fastSkipSpaces(text2, start, end) {
     let i = start;
@@ -18549,10 +18576,10 @@ var JsonTreeKit = (() => {
   }
   function scanFastJsonMap(text2, start, end, rootKey, rootPrefix, targetPath) {
     const onlyTarget = typeof targetPath === "string";
-    const map = onlyTarget ? null : /* @__PURE__ */ new Map();
+    const map2 = onlyTarget ? null : /* @__PURE__ */ new Map();
     const emit = (path, offset) => {
       if (!onlyTarget) {
-        map.set(path, offset);
+        map2.set(path, offset);
         return false;
       }
       return path === targetPath;
@@ -18564,7 +18591,7 @@ var JsonTreeKit = (() => {
       if (frame.type === "root" && frame.state === "done") {
         i = fastSkipSpaces(text2, i, end);
         if (i < 0 || i !== end) return null;
-        return onlyTarget ? -1 : map;
+        return onlyTarget ? -1 : map2;
       }
       i = fastSkipSpaces(text2, i, end);
       if (i < 0 || i >= end) return null;
@@ -18680,8 +18707,8 @@ var JsonTreeKit = (() => {
   }
   function buildFastJsonlSourceMap(text2) {
     try {
-      const map = /* @__PURE__ */ new Map();
-      map.set("$", 0);
+      const map2 = /* @__PURE__ */ new Map();
+      map2.set("$", 0);
       const length = text2.length;
       let index = 0;
       let record = 0;
@@ -18700,13 +18727,13 @@ var JsonTreeKit = (() => {
           const recordPath = "[" + record + "]";
           const lineMap = scanFastJsonMap(text2, index, contentEnd2, recordPath, recordPath, void 0);
           if (!lineMap) return null;
-          for (const [key2, value] of lineMap) map.set(key2, value);
+          for (const [key2, value] of lineMap) map2.set(key2, value);
           record++;
         }
         if (end >= length) break;
         index = end + 1;
       }
-      return map;
+      return map2;
     } catch (error) {
       return null;
     }
@@ -18866,7 +18893,7 @@ var JsonTreeKit = (() => {
   }
   function buildTree(rootValue) {
     const nodes = [];
-    const visit2 = (key2, value, depth, parentId, inArray) => {
+    const visit4 = (key2, value, depth, parentId, inArray) => {
       const id = nodes.length;
       const kind = value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
       const node = {
@@ -18885,11 +18912,11 @@ var JsonTreeKit = (() => {
       if (kind === "array" || kind === "object") {
         const childIds = [];
         if (kind === "array") {
-          for (let i = 0; i < value.length; i++) childIds.push(visit2(i, value[i], depth + 1, id, true));
+          for (let i = 0; i < value.length; i++) childIds.push(visit4(i, value[i], depth + 1, id, true));
         } else {
           const keys = Object.keys(value);
           for (let i = 0; i < keys.length; i++) {
-            childIds.push(visit2(keys[i], value[keys[i]], depth + 1, id, false));
+            childIds.push(visit4(keys[i], value[keys[i]], depth + 1, id, false));
           }
         }
         node.childIds = childIds;
@@ -18898,7 +18925,7 @@ var JsonTreeKit = (() => {
       }
       return id;
     };
-    const rootId = visit2("", rootValue, 0, -1, false);
+    const rootId = visit4("", rootValue, 0, -1, false);
     return { nodes, rootId };
   }
   function computeRows(tree, expanded, openSet) {
@@ -19008,7 +19035,7 @@ var JsonTreeKit = (() => {
     return null;
   }
   function intersectSets(sets) {
-    const list = Array.isArray(sets) ? sets.filter((set) => set && typeof set.has === "function") : [];
+    const list = Array.isArray(sets) ? sets.filter((set2) => set2 && typeof set2.has === "function") : [];
     if (list.length === 0) return null;
     const result = new Set(list[0]);
     for (let i = 1; i < list.length && result.size > 0; i++) {
@@ -19117,9 +19144,6401 @@ var JsonTreeKit = (() => {
     return { userExpanded: state.userExpanded, filterAdded: added, filterClosed: closed };
   }
 
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/identity.js
+  var ALIAS = /* @__PURE__ */ Symbol.for("yaml.alias");
+  var DOC = /* @__PURE__ */ Symbol.for("yaml.document");
+  var MAP = /* @__PURE__ */ Symbol.for("yaml.map");
+  var PAIR = /* @__PURE__ */ Symbol.for("yaml.pair");
+  var SCALAR = /* @__PURE__ */ Symbol.for("yaml.scalar");
+  var SEQ = /* @__PURE__ */ Symbol.for("yaml.seq");
+  var NODE_TYPE = /* @__PURE__ */ Symbol.for("yaml.node.type");
+  var isAlias = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === ALIAS;
+  var isDocument = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === DOC;
+  var isMap = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
+  var isPair = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
+  var isScalar = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
+  var isSeq = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
+  function isCollection(node) {
+    if (node && typeof node === "object")
+      switch (node[NODE_TYPE]) {
+        case MAP:
+        case SEQ:
+          return true;
+      }
+    return false;
+  }
+  function isNode(node) {
+    if (node && typeof node === "object")
+      switch (node[NODE_TYPE]) {
+        case ALIAS:
+        case MAP:
+        case SCALAR:
+        case SEQ:
+          return true;
+      }
+    return false;
+  }
+  var hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/visit.js
+  var BREAK = /* @__PURE__ */ Symbol("break visit");
+  var SKIP = /* @__PURE__ */ Symbol("skip children");
+  var REMOVE = /* @__PURE__ */ Symbol("remove node");
+  function visit2(node, visitor) {
+    const visitor_ = initVisitor(visitor);
+    if (isDocument(node)) {
+      const cd = visit_(null, node.contents, visitor_, Object.freeze([node]));
+      if (cd === REMOVE)
+        node.contents = null;
+    } else
+      visit_(null, node, visitor_, Object.freeze([]));
+  }
+  visit2.BREAK = BREAK;
+  visit2.SKIP = SKIP;
+  visit2.REMOVE = REMOVE;
+  function visit_(key2, node, visitor, path) {
+    const ctrl = callVisitor(key2, node, visitor, path);
+    if (isNode(ctrl) || isPair(ctrl)) {
+      replaceNode(key2, path, ctrl);
+      return visit_(key2, ctrl, visitor, path);
+    }
+    if (typeof ctrl !== "symbol") {
+      if (isCollection(node)) {
+        path = Object.freeze(path.concat(node));
+        for (let i = 0; i < node.items.length; ++i) {
+          const ci = visit_(i, node.items[i], visitor, path);
+          if (typeof ci === "number")
+            i = ci - 1;
+          else if (ci === BREAK)
+            return BREAK;
+          else if (ci === REMOVE) {
+            node.items.splice(i, 1);
+            i -= 1;
+          }
+        }
+      } else if (isPair(node)) {
+        path = Object.freeze(path.concat(node));
+        const ck = visit_("key", node.key, visitor, path);
+        if (ck === BREAK)
+          return BREAK;
+        else if (ck === REMOVE)
+          node.key = null;
+        const cv = visit_("value", node.value, visitor, path);
+        if (cv === BREAK)
+          return BREAK;
+        else if (cv === REMOVE)
+          node.value = null;
+      }
+    }
+    return ctrl;
+  }
+  async function visitAsync(node, visitor) {
+    const visitor_ = initVisitor(visitor);
+    if (isDocument(node)) {
+      const cd = await visitAsync_(null, node.contents, visitor_, Object.freeze([node]));
+      if (cd === REMOVE)
+        node.contents = null;
+    } else
+      await visitAsync_(null, node, visitor_, Object.freeze([]));
+  }
+  visitAsync.BREAK = BREAK;
+  visitAsync.SKIP = SKIP;
+  visitAsync.REMOVE = REMOVE;
+  async function visitAsync_(key2, node, visitor, path) {
+    const ctrl = await callVisitor(key2, node, visitor, path);
+    if (isNode(ctrl) || isPair(ctrl)) {
+      replaceNode(key2, path, ctrl);
+      return visitAsync_(key2, ctrl, visitor, path);
+    }
+    if (typeof ctrl !== "symbol") {
+      if (isCollection(node)) {
+        path = Object.freeze(path.concat(node));
+        for (let i = 0; i < node.items.length; ++i) {
+          const ci = await visitAsync_(i, node.items[i], visitor, path);
+          if (typeof ci === "number")
+            i = ci - 1;
+          else if (ci === BREAK)
+            return BREAK;
+          else if (ci === REMOVE) {
+            node.items.splice(i, 1);
+            i -= 1;
+          }
+        }
+      } else if (isPair(node)) {
+        path = Object.freeze(path.concat(node));
+        const ck = await visitAsync_("key", node.key, visitor, path);
+        if (ck === BREAK)
+          return BREAK;
+        else if (ck === REMOVE)
+          node.key = null;
+        const cv = await visitAsync_("value", node.value, visitor, path);
+        if (cv === BREAK)
+          return BREAK;
+        else if (cv === REMOVE)
+          node.value = null;
+      }
+    }
+    return ctrl;
+  }
+  function initVisitor(visitor) {
+    if (typeof visitor === "object" && (visitor.Collection || visitor.Node || visitor.Value)) {
+      return Object.assign({
+        Alias: visitor.Node,
+        Map: visitor.Node,
+        Scalar: visitor.Node,
+        Seq: visitor.Node
+      }, visitor.Value && {
+        Map: visitor.Value,
+        Scalar: visitor.Value,
+        Seq: visitor.Value
+      }, visitor.Collection && {
+        Map: visitor.Collection,
+        Seq: visitor.Collection
+      }, visitor);
+    }
+    return visitor;
+  }
+  function callVisitor(key2, node, visitor, path) {
+    if (typeof visitor === "function")
+      return visitor(key2, node, path);
+    if (isMap(node))
+      return visitor.Map?.(key2, node, path);
+    if (isSeq(node))
+      return visitor.Seq?.(key2, node, path);
+    if (isPair(node))
+      return visitor.Pair?.(key2, node, path);
+    if (isScalar(node))
+      return visitor.Scalar?.(key2, node, path);
+    if (isAlias(node))
+      return visitor.Alias?.(key2, node, path);
+    return void 0;
+  }
+  function replaceNode(key2, path, node) {
+    const parent = path[path.length - 1];
+    if (isCollection(parent)) {
+      parent.items[key2] = node;
+    } else if (isPair(parent)) {
+      if (key2 === "key")
+        parent.key = node;
+      else
+        parent.value = node;
+    } else if (isDocument(parent)) {
+      parent.contents = node;
+    } else {
+      const pt = isAlias(parent) ? "alias" : "scalar";
+      throw new Error(`Cannot replace node with ${pt} parent`);
+    }
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/directives.js
+  var escapeChars = {
+    "!": "%21",
+    ",": "%2C",
+    "[": "%5B",
+    "]": "%5D",
+    "{": "%7B",
+    "}": "%7D"
+  };
+  var escapeTagName = (tn) => tn.replace(/[!,[\]{}]/g, (ch) => escapeChars[ch]);
+  var Directives = class _Directives {
+    constructor(yaml, tags) {
+      this.docStart = null;
+      this.docEnd = false;
+      this.yaml = Object.assign({}, _Directives.defaultYaml, yaml);
+      this.tags = Object.assign({}, _Directives.defaultTags, tags);
+    }
+    clone() {
+      const copy = new _Directives(this.yaml, this.tags);
+      copy.docStart = this.docStart;
+      return copy;
+    }
+    /**
+     * During parsing, get a Directives instance for the current document and
+     * update the stream state according to the current version's spec.
+     */
+    atDocument() {
+      const res = new _Directives(this.yaml, this.tags);
+      switch (this.yaml.version) {
+        case "1.1":
+          this.atNextDocument = true;
+          break;
+        case "1.2":
+          this.atNextDocument = false;
+          this.yaml = {
+            explicit: _Directives.defaultYaml.explicit,
+            version: "1.2"
+          };
+          this.tags = Object.assign({}, _Directives.defaultTags);
+          break;
+      }
+      return res;
+    }
+    /**
+     * @param onError - May be called even if the action was successful
+     * @returns `true` on success
+     */
+    add(line, onError) {
+      if (this.atNextDocument) {
+        this.yaml = { explicit: _Directives.defaultYaml.explicit, version: "1.1" };
+        this.tags = Object.assign({}, _Directives.defaultTags);
+        this.atNextDocument = false;
+      }
+      const parts = line.trim().split(/[ \t]+/);
+      const name = parts.shift();
+      switch (name) {
+        case "%TAG": {
+          if (parts.length !== 2) {
+            onError(0, "%TAG directive should contain exactly two parts");
+            if (parts.length < 2)
+              return false;
+          }
+          const [handle, prefix] = parts;
+          this.tags[handle] = prefix;
+          return true;
+        }
+        case "%YAML": {
+          this.yaml.explicit = true;
+          if (parts.length !== 1) {
+            onError(0, "%YAML directive should contain exactly one part");
+            return false;
+          }
+          const [version] = parts;
+          if (version === "1.1" || version === "1.2") {
+            this.yaml.version = version;
+            return true;
+          } else {
+            const isValid = /^\d+\.\d+$/.test(version);
+            onError(6, `Unsupported YAML version ${version}`, isValid);
+            return false;
+          }
+        }
+        default:
+          onError(0, `Unknown directive ${name}`, true);
+          return false;
+      }
+    }
+    /**
+     * Resolves a tag, matching handles to those defined in %TAG directives.
+     *
+     * @returns Resolved tag, which may also be the non-specific tag `'!'` or a
+     *   `'!local'` tag, or `null` if unresolvable.
+     */
+    tagName(source, onError) {
+      if (source === "!")
+        return "!";
+      if (source[0] !== "!") {
+        onError(`Not a valid tag: ${source}`);
+        return null;
+      }
+      if (source[1] === "<") {
+        const verbatim = source.slice(2, -1);
+        if (verbatim === "!" || verbatim === "!!") {
+          onError(`Verbatim tags aren't resolved, so ${source} is invalid.`);
+          return null;
+        }
+        if (source[source.length - 1] !== ">")
+          onError("Verbatim tags must end with a >");
+        return verbatim;
+      }
+      const [, handle, suffix] = source.match(/^(.*!)([^!]*)$/s);
+      if (!suffix)
+        onError(`The ${source} tag has no suffix`);
+      const prefix = this.tags[handle];
+      if (prefix) {
+        try {
+          return prefix + decodeURIComponent(suffix);
+        } catch (error) {
+          onError(String(error));
+          return null;
+        }
+      }
+      if (handle === "!")
+        return source;
+      onError(`Could not resolve tag: ${source}`);
+      return null;
+    }
+    /**
+     * Given a fully resolved tag, returns its printable string form,
+     * taking into account current tag prefixes and defaults.
+     */
+    tagString(tag) {
+      for (const [handle, prefix] of Object.entries(this.tags)) {
+        if (tag.startsWith(prefix))
+          return handle + escapeTagName(tag.substring(prefix.length));
+      }
+      return tag[0] === "!" ? tag : `!<${tag}>`;
+    }
+    toString(doc) {
+      const lines = this.yaml.explicit ? [`%YAML ${this.yaml.version || "1.2"}`] : [];
+      const tagEntries = Object.entries(this.tags);
+      let tagNames;
+      if (doc && tagEntries.length > 0 && isNode(doc.contents)) {
+        const tags = {};
+        visit2(doc.contents, (_key, node) => {
+          if (isNode(node) && node.tag)
+            tags[node.tag] = true;
+        });
+        tagNames = Object.keys(tags);
+      } else
+        tagNames = [];
+      for (const [handle, prefix] of tagEntries) {
+        if (handle === "!!" && prefix === "tag:yaml.org,2002:")
+          continue;
+        if (!doc || tagNames.some((tn) => tn.startsWith(prefix)))
+          lines.push(`%TAG ${handle} ${prefix}`);
+      }
+      return lines.join("\n");
+    }
+  };
+  Directives.defaultYaml = { explicit: false, version: "1.2" };
+  Directives.defaultTags = { "!!": "tag:yaml.org,2002:" };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/anchors.js
+  function anchorIsValid(anchor) {
+    if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
+      const sa = JSON.stringify(anchor);
+      const msg = `Anchor must not contain whitespace or control characters: ${sa}`;
+      throw new Error(msg);
+    }
+    return true;
+  }
+  function anchorNames(root) {
+    const anchors = /* @__PURE__ */ new Set();
+    visit2(root, {
+      Value(_key, node) {
+        if (node.anchor)
+          anchors.add(node.anchor);
+      }
+    });
+    return anchors;
+  }
+  function findNewAnchor(prefix, exclude) {
+    for (let i = 1; true; ++i) {
+      const name = `${prefix}${i}`;
+      if (!exclude.has(name))
+        return name;
+    }
+  }
+  function createNodeAnchors(doc, prefix) {
+    const aliasObjects = [];
+    const sourceObjects = /* @__PURE__ */ new Map();
+    let prevAnchors = null;
+    return {
+      onAnchor: (source) => {
+        aliasObjects.push(source);
+        prevAnchors ?? (prevAnchors = anchorNames(doc));
+        const anchor = findNewAnchor(prefix, prevAnchors);
+        prevAnchors.add(anchor);
+        return anchor;
+      },
+      /**
+       * With circular references, the source node is only resolved after all
+       * of its child nodes are. This is why anchors are set only after all of
+       * the nodes have been created.
+       */
+      setAnchors: () => {
+        for (const source of aliasObjects) {
+          const ref = sourceObjects.get(source);
+          if (typeof ref === "object" && ref.anchor && (isScalar(ref.node) || isCollection(ref.node))) {
+            ref.node.anchor = ref.anchor;
+          } else {
+            const error = new Error("Failed to resolve repeated object (this should not happen)");
+            error.source = source;
+            throw error;
+          }
+        }
+      },
+      sourceObjects
+    };
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/applyReviver.js
+  function applyReviver(reviver, obj, key2, val) {
+    if (val && typeof val === "object") {
+      if (Array.isArray(val)) {
+        for (let i = 0, len = val.length; i < len; ++i) {
+          const v0 = val[i];
+          const v1 = applyReviver(reviver, val, String(i), v0);
+          if (v1 === void 0)
+            delete val[i];
+          else if (v1 !== v0)
+            val[i] = v1;
+        }
+      } else if (val instanceof Map) {
+        for (const k of Array.from(val.keys())) {
+          const v0 = val.get(k);
+          const v1 = applyReviver(reviver, val, k, v0);
+          if (v1 === void 0)
+            val.delete(k);
+          else if (v1 !== v0)
+            val.set(k, v1);
+        }
+      } else if (val instanceof Set) {
+        for (const v0 of Array.from(val)) {
+          const v1 = applyReviver(reviver, val, v0, v0);
+          if (v1 === void 0)
+            val.delete(v0);
+          else if (v1 !== v0) {
+            val.delete(v0);
+            val.add(v1);
+          }
+        }
+      } else {
+        for (const [k, v0] of Object.entries(val)) {
+          const v1 = applyReviver(reviver, val, k, v0);
+          if (v1 === void 0)
+            delete val[k];
+          else if (v1 !== v0)
+            val[k] = v1;
+        }
+      }
+    }
+    return reviver.call(obj, key2, val);
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/toJS.js
+  function toJS(value, arg, ctx) {
+    if (Array.isArray(value))
+      return value.map((v, i) => toJS(v, String(i), ctx));
+    if (value && typeof value.toJSON === "function") {
+      if (!ctx || !hasAnchor(value))
+        return value.toJSON(arg, ctx);
+      const data = { aliasCount: 0, count: 1, res: void 0 };
+      ctx.anchors.set(value, data);
+      ctx.onCreate = (res2) => {
+        data.res = res2;
+        delete ctx.onCreate;
+      };
+      const res = value.toJSON(arg, ctx);
+      if (ctx.onCreate)
+        ctx.onCreate(res);
+      return res;
+    }
+    if (typeof value === "bigint" && !ctx?.keep)
+      return Number(value);
+    return value;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Node.js
+  var NodeBase = class {
+    constructor(type) {
+      Object.defineProperty(this, NODE_TYPE, { value: type });
+    }
+    /** Create a copy of this node.  */
+    clone() {
+      const copy = Object.create(Object.getPrototypeOf(this), Object.getOwnPropertyDescriptors(this));
+      if (this.range)
+        copy.range = this.range.slice();
+      return copy;
+    }
+    /** A plain JavaScript representation of this node. */
+    toJS(doc, { mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
+      if (!isDocument(doc))
+        throw new TypeError("A document argument is required");
+      const ctx = {
+        anchors: /* @__PURE__ */ new Map(),
+        doc,
+        keep: true,
+        mapAsMap: mapAsMap === true,
+        mapKeyWarned: false,
+        maxAliasCount: typeof maxAliasCount === "number" ? maxAliasCount : 100
+      };
+      const res = toJS(this, "", ctx);
+      if (typeof onAnchor === "function")
+        for (const { count, res: res2 } of ctx.anchors.values())
+          onAnchor(res2, count);
+      return typeof reviver === "function" ? applyReviver(reviver, { "": res }, "", res) : res;
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Alias.js
+  var Alias = class extends NodeBase {
+    constructor(source) {
+      super(ALIAS);
+      this.source = source;
+      Object.defineProperty(this, "tag", {
+        set() {
+          throw new Error("Alias nodes cannot have tags");
+        }
+      });
+    }
+    /**
+     * Resolve the value of this alias within `doc`, finding the last
+     * instance of the `source` anchor before this node.
+     */
+    resolve(doc, ctx) {
+      if (ctx?.maxAliasCount === 0)
+        throw new ReferenceError("Alias resolution is disabled");
+      let nodes;
+      if (ctx?.aliasResolveCache) {
+        nodes = ctx.aliasResolveCache;
+      } else {
+        nodes = [];
+        visit2(doc, {
+          Node: (_key, node) => {
+            if (isAlias(node) || hasAnchor(node))
+              nodes.push(node);
+          }
+        });
+        if (ctx)
+          ctx.aliasResolveCache = nodes;
+      }
+      let found = void 0;
+      for (const node of nodes) {
+        if (node === this)
+          break;
+        if (node.anchor === this.source)
+          found = node;
+      }
+      if (found && ctx) {
+        const { anchors, doc: doc2, maxAliasCount } = ctx;
+        let data = anchors.get(found);
+        if (!data) {
+          toJS(found, null, ctx);
+          data = anchors.get(found);
+        }
+        if (data?.res === void 0) {
+          const msg = "This should not happen: Alias anchor was not resolved?";
+          throw new ReferenceError(msg);
+        }
+        if (maxAliasCount >= 0) {
+          data.count += 1;
+          if (data.aliasCount === 0)
+            data.aliasCount = getAliasCount(doc2, found, anchors);
+          if (data.count * data.aliasCount > maxAliasCount) {
+            const msg = "Excessive alias count indicates a resource exhaustion attack";
+            throw new ReferenceError(msg);
+          }
+        }
+      }
+      return found;
+    }
+    toJSON(_arg, ctx) {
+      if (!ctx)
+        return { source: this.source };
+      const source = this.resolve(ctx.doc, ctx);
+      if (!source) {
+        const msg = `Unresolved alias (the anchor must be set before the alias): ${this.source}`;
+        throw new ReferenceError(msg);
+      }
+      return ctx.anchors.get(source).res;
+    }
+    toString(ctx, _onComment, _onChompKeep) {
+      const src = `*${this.source}`;
+      if (ctx) {
+        anchorIsValid(this.source);
+        if (ctx.options.verifyAliasOrder && !ctx.anchors.has(this.source)) {
+          const msg = `Unresolved alias (the anchor must be set before the alias): ${this.source}`;
+          throw new Error(msg);
+        }
+        if (ctx.implicitKey)
+          return `${src} `;
+      }
+      return src;
+    }
+  };
+  function getAliasCount(doc, node, anchors) {
+    if (isAlias(node)) {
+      const source = node.resolve(doc);
+      const anchor = anchors && source && anchors.get(source);
+      return anchor ? anchor.count * anchor.aliasCount : 0;
+    } else if (isCollection(node)) {
+      let count = 0;
+      for (const item of node.items) {
+        const c = getAliasCount(doc, item, anchors);
+        if (c > count)
+          count = c;
+      }
+      return count;
+    } else if (isPair(node)) {
+      const kc = getAliasCount(doc, node.key, anchors);
+      const vc = getAliasCount(doc, node.value, anchors);
+      return Math.max(kc, vc);
+    }
+    return 1;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Scalar.js
+  var isScalarValue = (value) => !value || typeof value !== "function" && typeof value !== "object";
+  var Scalar = class extends NodeBase {
+    constructor(value) {
+      super(SCALAR);
+      this.value = value;
+    }
+    toJSON(arg, ctx) {
+      return ctx?.keep ? this.value : toJS(this.value, arg, ctx);
+    }
+    toString() {
+      return String(this.value);
+    }
+  };
+  Scalar.BLOCK_FOLDED = "BLOCK_FOLDED";
+  Scalar.BLOCK_LITERAL = "BLOCK_LITERAL";
+  Scalar.PLAIN = "PLAIN";
+  Scalar.QUOTE_DOUBLE = "QUOTE_DOUBLE";
+  Scalar.QUOTE_SINGLE = "QUOTE_SINGLE";
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/createNode.js
+  var defaultTagPrefix = "tag:yaml.org,2002:";
+  function findTagObject(value, tagName, tags) {
+    if (tagName) {
+      const match = tags.filter((t) => t.tag === tagName);
+      const tagObj = match.find((t) => !t.format) ?? match[0];
+      if (!tagObj)
+        throw new Error(`Tag ${tagName} not found`);
+      return tagObj;
+    }
+    return tags.find((t) => t.identify?.(value) && !t.format);
+  }
+  function createNode(value, tagName, ctx) {
+    if (isDocument(value))
+      value = value.contents;
+    if (isNode(value))
+      return value;
+    if (isPair(value)) {
+      const map2 = ctx.schema[MAP].createNode?.(ctx.schema, null, ctx);
+      map2.items.push(value);
+      return map2;
+    }
+    if (value instanceof String || value instanceof Number || value instanceof Boolean || typeof BigInt !== "undefined" && value instanceof BigInt) {
+      value = value.valueOf();
+    }
+    const { aliasDuplicateObjects, onAnchor, onTagObj, schema: schema4, sourceObjects } = ctx;
+    let ref = void 0;
+    if (aliasDuplicateObjects && value && typeof value === "object") {
+      ref = sourceObjects.get(value);
+      if (ref) {
+        ref.anchor ?? (ref.anchor = onAnchor(value));
+        return new Alias(ref.anchor);
+      } else {
+        ref = { anchor: null, node: null };
+        sourceObjects.set(value, ref);
+      }
+    }
+    if (tagName?.startsWith("!!"))
+      tagName = defaultTagPrefix + tagName.slice(2);
+    let tagObj = findTagObject(value, tagName, schema4.tags);
+    if (!tagObj) {
+      if (value && typeof value.toJSON === "function") {
+        value = value.toJSON();
+      }
+      if (!value || typeof value !== "object") {
+        const node2 = new Scalar(value);
+        if (ref)
+          ref.node = node2;
+        return node2;
+      }
+      tagObj = value instanceof Map ? schema4[MAP] : Symbol.iterator in Object(value) ? schema4[SEQ] : schema4[MAP];
+    }
+    if (onTagObj) {
+      onTagObj(tagObj);
+      delete ctx.onTagObj;
+    }
+    const node = tagObj?.createNode ? tagObj.createNode(ctx.schema, value, ctx) : typeof tagObj?.nodeClass?.from === "function" ? tagObj.nodeClass.from(ctx.schema, value, ctx) : new Scalar(value);
+    if (tagName)
+      node.tag = tagName;
+    else if (!tagObj.default)
+      node.tag = tagObj.tag;
+    if (ref)
+      ref.node = node;
+    return node;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Collection.js
+  function collectionFromPath(schema4, path, value) {
+    let v = value;
+    for (let i = path.length - 1; i >= 0; --i) {
+      const k = path[i];
+      if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
+        const a = [];
+        a[k] = v;
+        v = a;
+      } else {
+        v = /* @__PURE__ */ new Map([[k, v]]);
+      }
+    }
+    return createNode(v, void 0, {
+      aliasDuplicateObjects: false,
+      keepUndefined: false,
+      onAnchor: () => {
+        throw new Error("This should not happen, please report a bug.");
+      },
+      schema: schema4,
+      sourceObjects: /* @__PURE__ */ new Map()
+    });
+  }
+  var isEmptyPath = (path) => path == null || typeof path === "object" && !!path[Symbol.iterator]().next().done;
+  var Collection = class extends NodeBase {
+    constructor(type, schema4) {
+      super(type);
+      Object.defineProperty(this, "schema", {
+        value: schema4,
+        configurable: true,
+        enumerable: false,
+        writable: true
+      });
+    }
+    /**
+     * Create a copy of this collection.
+     *
+     * @param schema - If defined, overwrites the original's schema
+     */
+    clone(schema4) {
+      const copy = Object.create(Object.getPrototypeOf(this), Object.getOwnPropertyDescriptors(this));
+      if (schema4)
+        copy.schema = schema4;
+      copy.items = copy.items.map((it) => isNode(it) || isPair(it) ? it.clone(schema4) : it);
+      if (this.range)
+        copy.range = this.range.slice();
+      return copy;
+    }
+    /**
+     * Adds a value to the collection. For `!!map` and `!!omap` the value must
+     * be a Pair instance or a `{ key, value }` object, which may not have a key
+     * that already exists in the map.
+     */
+    addIn(path, value) {
+      if (isEmptyPath(path))
+        this.add(value);
+      else {
+        const [key2, ...rest] = path;
+        const node = this.get(key2, true);
+        if (isCollection(node))
+          node.addIn(rest, value);
+        else if (node === void 0 && this.schema)
+          this.set(key2, collectionFromPath(this.schema, rest, value));
+        else
+          throw new Error(`Expected YAML collection at ${key2}. Remaining path: ${rest}`);
+      }
+    }
+    /**
+     * Removes a value from the collection.
+     * @returns `true` if the item was found and removed.
+     */
+    deleteIn(path) {
+      const [key2, ...rest] = path;
+      if (rest.length === 0)
+        return this.delete(key2);
+      const node = this.get(key2, true);
+      if (isCollection(node))
+        return node.deleteIn(rest);
+      else
+        throw new Error(`Expected YAML collection at ${key2}. Remaining path: ${rest}`);
+    }
+    /**
+     * Returns item at `key`, or `undefined` if not found. By default unwraps
+     * scalar values from their surrounding node; to disable set `keepScalar` to
+     * `true` (collections are always returned intact).
+     */
+    getIn(path, keepScalar) {
+      const [key2, ...rest] = path;
+      const node = this.get(key2, true);
+      if (rest.length === 0)
+        return !keepScalar && isScalar(node) ? node.value : node;
+      else
+        return isCollection(node) ? node.getIn(rest, keepScalar) : void 0;
+    }
+    hasAllNullValues(allowScalar) {
+      return this.items.every((node) => {
+        if (!isPair(node))
+          return false;
+        const n = node.value;
+        return n == null || allowScalar && isScalar(n) && n.value == null && !n.commentBefore && !n.comment && !n.tag;
+      });
+    }
+    /**
+     * Checks if the collection includes a value with the key `key`.
+     */
+    hasIn(path) {
+      const [key2, ...rest] = path;
+      if (rest.length === 0)
+        return this.has(key2);
+      const node = this.get(key2, true);
+      return isCollection(node) ? node.hasIn(rest) : false;
+    }
+    /**
+     * Sets a value in this collection. For `!!set`, `value` needs to be a
+     * boolean to add/remove the item from the set.
+     */
+    setIn(path, value) {
+      const [key2, ...rest] = path;
+      if (rest.length === 0) {
+        this.set(key2, value);
+      } else {
+        const node = this.get(key2, true);
+        if (isCollection(node))
+          node.setIn(rest, value);
+        else if (node === void 0 && this.schema)
+          this.set(key2, collectionFromPath(this.schema, rest, value));
+        else
+          throw new Error(`Expected YAML collection at ${key2}. Remaining path: ${rest}`);
+      }
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyComment.js
+  var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
+  function indentComment(comment, indent) {
+    if (/^\n+$/.test(comment))
+      return comment.substring(1);
+    return indent ? comment.replace(/^(?! *$)/gm, indent) : comment;
+  }
+  var lineComment = (str, indent, comment) => str.endsWith("\n") ? indentComment(comment, indent) : comment.includes("\n") ? "\n" + indentComment(comment, indent) : (str.endsWith(" ") ? "" : " ") + comment;
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/foldFlowLines.js
+  var FOLD_FLOW = "flow";
+  var FOLD_BLOCK = "block";
+  var FOLD_QUOTED = "quoted";
+  function foldFlowLines(text2, indent, mode = "flow", { indentAtStart, lineWidth = 80, minContentWidth = 20, onFold, onOverflow } = {}) {
+    if (!lineWidth || lineWidth < 0)
+      return text2;
+    if (lineWidth < minContentWidth)
+      minContentWidth = 0;
+    const endStep = Math.max(1 + minContentWidth, 1 + lineWidth - indent.length);
+    if (text2.length <= endStep)
+      return text2;
+    const folds = [];
+    const escapedFolds = {};
+    let end = lineWidth - indent.length;
+    if (typeof indentAtStart === "number") {
+      if (indentAtStart > lineWidth - Math.max(2, minContentWidth))
+        folds.push(0);
+      else
+        end = lineWidth - indentAtStart;
+    }
+    let split = void 0;
+    let prev = void 0;
+    let overflow = false;
+    let i = -1;
+    let escStart = -1;
+    let escEnd = -1;
+    if (mode === FOLD_BLOCK) {
+      i = consumeMoreIndentedLines(text2, i, indent.length);
+      if (i !== -1)
+        end = i + endStep;
+    }
+    for (let ch; ch = text2[i += 1]; ) {
+      if (mode === FOLD_QUOTED && ch === "\\") {
+        escStart = i;
+        switch (text2[i + 1]) {
+          case "x":
+            i += 3;
+            break;
+          case "u":
+            i += 5;
+            break;
+          case "U":
+            i += 9;
+            break;
+          default:
+            i += 1;
+        }
+        escEnd = i;
+      }
+      if (ch === "\n") {
+        if (mode === FOLD_BLOCK)
+          i = consumeMoreIndentedLines(text2, i, indent.length);
+        end = i + indent.length + endStep;
+        split = void 0;
+      } else {
+        if (ch === " " && prev && prev !== " " && prev !== "\n" && prev !== "	") {
+          const next = text2[i + 1];
+          if (next && next !== " " && next !== "\n" && next !== "	")
+            split = i;
+        }
+        if (i >= end) {
+          if (split) {
+            folds.push(split);
+            end = split + endStep;
+            split = void 0;
+          } else if (mode === FOLD_QUOTED) {
+            while (prev === " " || prev === "	") {
+              prev = ch;
+              ch = text2[i += 1];
+              overflow = true;
+            }
+            const j = i > escEnd + 1 ? i - 2 : escStart - 1;
+            if (escapedFolds[j])
+              return text2;
+            folds.push(j);
+            escapedFolds[j] = true;
+            end = j + endStep;
+            split = void 0;
+          } else {
+            overflow = true;
+          }
+        }
+      }
+      prev = ch;
+    }
+    if (overflow && onOverflow)
+      onOverflow();
+    if (folds.length === 0)
+      return text2;
+    if (onFold)
+      onFold();
+    let res = text2.slice(0, folds[0]);
+    for (let i2 = 0; i2 < folds.length; ++i2) {
+      const fold = folds[i2];
+      const end2 = folds[i2 + 1] || text2.length;
+      if (fold === 0)
+        res = `
+${indent}${text2.slice(0, end2)}`;
+      else {
+        if (mode === FOLD_QUOTED && escapedFolds[fold])
+          res += `${text2[fold]}\\`;
+        res += `
+${indent}${text2.slice(fold + 1, end2)}`;
+      }
+    }
+    return res;
+  }
+  function consumeMoreIndentedLines(text2, i, indent) {
+    let end = i;
+    let start = i + 1;
+    let ch = text2[start];
+    while (ch === " " || ch === "	") {
+      if (i < start + indent) {
+        ch = text2[++i];
+      } else {
+        do {
+          ch = text2[++i];
+        } while (ch && ch !== "\n");
+        end = i;
+        start = i + 1;
+        ch = text2[start];
+      }
+    }
+    return end;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyString.js
+  var getFoldOptions = (ctx, isBlock2) => ({
+    indentAtStart: isBlock2 ? ctx.indent.length : ctx.indentAtStart,
+    lineWidth: ctx.options.lineWidth,
+    minContentWidth: ctx.options.minContentWidth
+  });
+  var containsDocumentMarker = (str) => /^(%|---|\.\.\.)/m.test(str);
+  function lineLengthOverLimit(str, lineWidth, indentLength) {
+    if (!lineWidth || lineWidth < 0)
+      return false;
+    const limit = lineWidth - indentLength;
+    const strLen = str.length;
+    if (strLen <= limit)
+      return false;
+    for (let i = 0, start = 0; i < strLen; ++i) {
+      if (str[i] === "\n") {
+        if (i - start > limit)
+          return true;
+        start = i + 1;
+        if (strLen - start <= limit)
+          return false;
+      }
+    }
+    return true;
+  }
+  function doubleQuotedString(value, ctx) {
+    const json = JSON.stringify(value);
+    if (ctx.options.doubleQuotedAsJSON)
+      return json;
+    const { implicitKey } = ctx;
+    const minMultiLineLength = ctx.options.doubleQuotedMinMultiLineLength;
+    const indent = ctx.indent || (containsDocumentMarker(value) ? "  " : "");
+    let str = "";
+    let start = 0;
+    for (let i = 0, ch = json[i]; ch; ch = json[++i]) {
+      if (ch === " " && json[i + 1] === "\\" && json[i + 2] === "n") {
+        str += json.slice(start, i) + "\\ ";
+        i += 1;
+        start = i;
+        ch = "\\";
+      }
+      if (ch === "\\")
+        switch (json[i + 1]) {
+          case "u":
+            {
+              str += json.slice(start, i);
+              const code = json.substr(i + 2, 4);
+              switch (code) {
+                case "0000":
+                  str += "\\0";
+                  break;
+                case "0007":
+                  str += "\\a";
+                  break;
+                case "000b":
+                  str += "\\v";
+                  break;
+                case "001b":
+                  str += "\\e";
+                  break;
+                case "0085":
+                  str += "\\N";
+                  break;
+                case "00a0":
+                  str += "\\_";
+                  break;
+                case "2028":
+                  str += "\\L";
+                  break;
+                case "2029":
+                  str += "\\P";
+                  break;
+                default:
+                  if (code.substr(0, 2) === "00")
+                    str += "\\x" + code.substr(2);
+                  else
+                    str += json.substr(i, 6);
+              }
+              i += 5;
+              start = i + 1;
+            }
+            break;
+          case "n":
+            if (implicitKey || json[i + 2] === '"' || json.length < minMultiLineLength) {
+              i += 1;
+            } else {
+              str += json.slice(start, i) + "\n\n";
+              while (json[i + 2] === "\\" && json[i + 3] === "n" && json[i + 4] !== '"') {
+                str += "\n";
+                i += 2;
+              }
+              str += indent;
+              if (json[i + 2] === " ")
+                str += "\\";
+              i += 1;
+              start = i + 1;
+            }
+            break;
+          default:
+            i += 1;
+        }
+    }
+    str = start ? str + json.slice(start) : json;
+    return implicitKey ? str : foldFlowLines(str, indent, FOLD_QUOTED, getFoldOptions(ctx, false));
+  }
+  function singleQuotedString(value, ctx) {
+    if (ctx.options.singleQuote === false || ctx.implicitKey && value.includes("\n") || /[ \t]\n|\n[ \t]/.test(value))
+      return doubleQuotedString(value, ctx);
+    const indent = ctx.indent || (containsDocumentMarker(value) ? "  " : "");
+    const res = "'" + value.replace(/'/g, "''").replace(/\n+/g, `$&
+${indent}`) + "'";
+    return ctx.implicitKey ? res : foldFlowLines(res, indent, FOLD_FLOW, getFoldOptions(ctx, false));
+  }
+  function quotedString(value, ctx) {
+    const { singleQuote } = ctx.options;
+    let qs;
+    if (singleQuote === false)
+      qs = doubleQuotedString;
+    else {
+      const hasDouble = value.includes('"');
+      const hasSingle = value.includes("'");
+      if (hasDouble && !hasSingle)
+        qs = singleQuotedString;
+      else if (hasSingle && !hasDouble)
+        qs = doubleQuotedString;
+      else
+        qs = singleQuote ? singleQuotedString : doubleQuotedString;
+    }
+    return qs(value, ctx);
+  }
+  var blockEndNewlines;
+  try {
+    blockEndNewlines = new RegExp("(^|(?<!\n))\n+(?!\n|$)", "g");
+  } catch {
+    blockEndNewlines = /\n+(?!\n|$)/g;
+  }
+  function blockString({ comment, type, value }, ctx, onComment, onChompKeep) {
+    const { blockQuote, commentString, lineWidth } = ctx.options;
+    if (!blockQuote || /\n[\t ]+$/.test(value)) {
+      return quotedString(value, ctx);
+    }
+    const indent = ctx.indent || (ctx.forceBlockIndent || containsDocumentMarker(value) ? "  " : "");
+    const literal = blockQuote === "literal" ? true : blockQuote === "folded" || type === Scalar.BLOCK_FOLDED ? false : type === Scalar.BLOCK_LITERAL ? true : !lineLengthOverLimit(value, lineWidth, indent.length);
+    if (!value)
+      return literal ? "|\n" : ">\n";
+    let chomp;
+    let endStart;
+    for (endStart = value.length; endStart > 0; --endStart) {
+      const ch = value[endStart - 1];
+      if (ch !== "\n" && ch !== "	" && ch !== " ")
+        break;
+    }
+    let end = value.substring(endStart);
+    const endNlPos = end.indexOf("\n");
+    if (endNlPos === -1) {
+      chomp = "-";
+    } else if (value === end || endNlPos !== end.length - 1) {
+      chomp = "+";
+      if (onChompKeep)
+        onChompKeep();
+    } else {
+      chomp = "";
+    }
+    if (end) {
+      value = value.slice(0, -end.length);
+      if (end[end.length - 1] === "\n")
+        end = end.slice(0, -1);
+      end = end.replace(blockEndNewlines, `$&${indent}`);
+    }
+    let startWithSpace = false;
+    let startEnd;
+    let startNlPos = -1;
+    for (startEnd = 0; startEnd < value.length; ++startEnd) {
+      const ch = value[startEnd];
+      if (ch === " ")
+        startWithSpace = true;
+      else if (ch === "\n")
+        startNlPos = startEnd;
+      else
+        break;
+    }
+    let start = value.substring(0, startNlPos < startEnd ? startNlPos + 1 : startEnd);
+    if (start) {
+      value = value.substring(start.length);
+      start = start.replace(/\n+/g, `$&${indent}`);
+    }
+    const indentSize = indent ? "2" : "1";
+    let header = (startWithSpace ? indentSize : "") + chomp;
+    if (comment) {
+      header += " " + commentString(comment.replace(/ ?[\r\n]+/g, " "));
+      if (onComment)
+        onComment();
+    }
+    if (!literal) {
+      const foldedValue = value.replace(/\n+/g, "\n$&").replace(/(?:^|\n)([\t ].*)(?:([\n\t ]*)\n(?![\n\t ]))?/g, "$1$2").replace(/\n+/g, `$&${indent}`);
+      let literalFallback = false;
+      const foldOptions = getFoldOptions(ctx, true);
+      if (blockQuote !== "folded" && type !== Scalar.BLOCK_FOLDED) {
+        foldOptions.onOverflow = () => {
+          literalFallback = true;
+        };
+      }
+      const body = foldFlowLines(`${start}${foldedValue}${end}`, indent, FOLD_BLOCK, foldOptions);
+      if (!literalFallback)
+        return `>${header}
+${indent}${body}`;
+    }
+    value = value.replace(/\n+/g, `$&${indent}`);
+    return `|${header}
+${indent}${start}${value}${end}`;
+  }
+  function plainString(item, ctx, onComment, onChompKeep) {
+    const { type, value } = item;
+    const { actualString, implicitKey, indent, indentStep, inFlow } = ctx;
+    if (implicitKey && value.includes("\n") || inFlow && /[[\]{},]/.test(value)) {
+      return quotedString(value, ctx);
+    }
+    if (/^[\n\t ,[\]{}#&*!|>'"%@`]|^[?-]$|^[?-][ \t]|[\n:][ \t]|[ \t]\n|[\n\t ]#|[\n\t :]$/.test(value)) {
+      return implicitKey || inFlow || !value.includes("\n") ? quotedString(value, ctx) : blockString(item, ctx, onComment, onChompKeep);
+    }
+    if (!implicitKey && !inFlow && type !== Scalar.PLAIN && value.includes("\n")) {
+      return blockString(item, ctx, onComment, onChompKeep);
+    }
+    if (containsDocumentMarker(value)) {
+      if (indent === "") {
+        ctx.forceBlockIndent = true;
+        return blockString(item, ctx, onComment, onChompKeep);
+      } else if (implicitKey && indent === indentStep) {
+        return quotedString(value, ctx);
+      }
+    }
+    const str = value.replace(/\n+/g, `$&
+${indent}`);
+    if (actualString) {
+      const test = (tag) => tag.default && tag.tag !== "tag:yaml.org,2002:str" && tag.test?.test(str);
+      const { compat, tags } = ctx.doc.schema;
+      if (tags.some(test) || compat?.some(test))
+        return quotedString(value, ctx);
+    }
+    return implicitKey ? str : foldFlowLines(str, indent, FOLD_FLOW, getFoldOptions(ctx, false));
+  }
+  function stringifyString(item, ctx, onComment, onChompKeep) {
+    const { implicitKey, inFlow } = ctx;
+    const ss = typeof item.value === "string" ? item : Object.assign({}, item, { value: String(item.value) });
+    let { type } = item;
+    if (type !== Scalar.QUOTE_DOUBLE) {
+      if (/[\x00-\x08\x0b-\x1f\x7f-\x9f\u{D800}-\u{DFFF}]/u.test(ss.value))
+        type = Scalar.QUOTE_DOUBLE;
+    }
+    const _stringify = (_type) => {
+      switch (_type) {
+        case Scalar.BLOCK_FOLDED:
+        case Scalar.BLOCK_LITERAL:
+          return implicitKey || inFlow ? quotedString(ss.value, ctx) : blockString(ss, ctx, onComment, onChompKeep);
+        case Scalar.QUOTE_DOUBLE:
+          return doubleQuotedString(ss.value, ctx);
+        case Scalar.QUOTE_SINGLE:
+          return singleQuotedString(ss.value, ctx);
+        case Scalar.PLAIN:
+          return plainString(ss, ctx, onComment, onChompKeep);
+        default:
+          return null;
+      }
+    };
+    let res = _stringify(type);
+    if (res === null) {
+      const { defaultKeyType, defaultStringType } = ctx.options;
+      const t = implicitKey && defaultKeyType || defaultStringType;
+      res = _stringify(t);
+      if (res === null)
+        throw new Error(`Unsupported default string type ${t}`);
+    }
+    return res;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringify.js
+  function createStringifyContext(doc, options) {
+    const opt = Object.assign({
+      blockQuote: true,
+      commentString: stringifyComment,
+      defaultKeyType: null,
+      defaultStringType: "PLAIN",
+      directives: null,
+      doubleQuotedAsJSON: false,
+      doubleQuotedMinMultiLineLength: 40,
+      falseStr: "false",
+      flowCollectionPadding: true,
+      indentSeq: true,
+      lineWidth: 80,
+      minContentWidth: 20,
+      nullStr: "null",
+      simpleKeys: false,
+      singleQuote: null,
+      trailingComma: false,
+      trueStr: "true",
+      verifyAliasOrder: true
+    }, doc.schema.toStringOptions, options);
+    let inFlow;
+    switch (opt.collectionStyle) {
+      case "block":
+        inFlow = false;
+        break;
+      case "flow":
+        inFlow = true;
+        break;
+      default:
+        inFlow = null;
+    }
+    return {
+      anchors: /* @__PURE__ */ new Set(),
+      doc,
+      flowCollectionPadding: opt.flowCollectionPadding ? " " : "",
+      indent: "",
+      indentStep: typeof opt.indent === "number" ? " ".repeat(opt.indent) : "  ",
+      inFlow,
+      options: opt
+    };
+  }
+  function getTagObject(tags, item) {
+    if (item.tag) {
+      const match = tags.filter((t) => t.tag === item.tag);
+      if (match.length > 0)
+        return match.find((t) => t.format === item.format) ?? match[0];
+    }
+    let tagObj = void 0;
+    let obj;
+    if (isScalar(item)) {
+      obj = item.value;
+      let match = tags.filter((t) => t.identify?.(obj));
+      if (match.length > 1) {
+        const testMatch = match.filter((t) => t.test);
+        if (testMatch.length > 0)
+          match = testMatch;
+      }
+      tagObj = match.find((t) => t.format === item.format) ?? match.find((t) => !t.format);
+    } else {
+      obj = item;
+      tagObj = tags.find((t) => t.nodeClass && obj instanceof t.nodeClass);
+    }
+    if (!tagObj) {
+      const name = obj?.constructor?.name ?? (obj === null ? "null" : typeof obj);
+      throw new Error(`Tag not resolved for ${name} value`);
+    }
+    return tagObj;
+  }
+  function stringifyProps(node, tagObj, { anchors, doc }) {
+    if (!doc.directives)
+      return "";
+    const props = [];
+    const anchor = (isScalar(node) || isCollection(node)) && node.anchor;
+    if (anchor && anchorIsValid(anchor)) {
+      anchors.add(anchor);
+      props.push(`&${anchor}`);
+    }
+    const tag = node.tag ?? (tagObj.default ? null : tagObj.tag);
+    if (tag)
+      props.push(doc.directives.tagString(tag));
+    return props.join(" ");
+  }
+  function stringify(item, ctx, onComment, onChompKeep) {
+    if (isPair(item))
+      return item.toString(ctx, onComment, onChompKeep);
+    if (isAlias(item)) {
+      if (ctx.doc.directives)
+        return item.toString(ctx);
+      if (ctx.resolvedAliases?.has(item)) {
+        throw new TypeError(`Cannot stringify circular structure without alias nodes`);
+      } else {
+        if (ctx.resolvedAliases)
+          ctx.resolvedAliases.add(item);
+        else
+          ctx.resolvedAliases = /* @__PURE__ */ new Set([item]);
+        item = item.resolve(ctx.doc);
+      }
+    }
+    let tagObj = void 0;
+    const node = isNode(item) ? item : ctx.doc.createNode(item, { onTagObj: (o) => tagObj = o });
+    tagObj ?? (tagObj = getTagObject(ctx.doc.schema.tags, node));
+    const props = stringifyProps(node, tagObj, ctx);
+    if (props.length > 0)
+      ctx.indentAtStart = (ctx.indentAtStart ?? 0) + props.length + 1;
+    const str = typeof tagObj.stringify === "function" ? tagObj.stringify(node, ctx, onComment, onChompKeep) : isScalar(node) ? stringifyString(node, ctx, onComment, onChompKeep) : node.toString(ctx, onComment, onChompKeep);
+    if (!props)
+      return str;
+    return isScalar(node) || str[0] === "{" || str[0] === "[" ? `${props} ${str}` : `${props}
+${ctx.indent}${str}`;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyPair.js
+  function stringifyPair({ key: key2, value }, ctx, onComment, onChompKeep) {
+    const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
+    let keyComment = isNode(key2) && key2.comment || null;
+    if (simpleKeys) {
+      if (keyComment) {
+        throw new Error("With simple keys, key nodes cannot have comments");
+      }
+      if (isCollection(key2) || !isNode(key2) && typeof key2 === "object") {
+        const msg = "With simple keys, collection cannot be used as a key value";
+        throw new Error(msg);
+      }
+    }
+    let explicitKey = !simpleKeys && (!key2 || keyComment && value == null && !ctx.inFlow || isCollection(key2) || (isScalar(key2) ? key2.type === Scalar.BLOCK_FOLDED || key2.type === Scalar.BLOCK_LITERAL : typeof key2 === "object"));
+    ctx = Object.assign({}, ctx, {
+      allNullValues: false,
+      implicitKey: !explicitKey && (simpleKeys || !allNullValues),
+      indent: indent + indentStep
+    });
+    let keyCommentDone = false;
+    let chompKeep = false;
+    let str = stringify(key2, ctx, () => keyCommentDone = true, () => chompKeep = true);
+    if (!explicitKey && !ctx.inFlow && str.length > 1024) {
+      if (simpleKeys)
+        throw new Error("With simple keys, single line scalar must not span more than 1024 characters");
+      explicitKey = true;
+    }
+    if (ctx.inFlow) {
+      if (allNullValues || value == null) {
+        if (keyCommentDone && onComment)
+          onComment();
+        return str === "" ? "?" : explicitKey ? `? ${str}` : str;
+      }
+    } else if (allNullValues && !simpleKeys || value == null && explicitKey) {
+      str = `? ${str}`;
+      if (keyComment && !keyCommentDone) {
+        str += lineComment(str, ctx.indent, commentString(keyComment));
+      } else if (chompKeep && onChompKeep)
+        onChompKeep();
+      return str;
+    }
+    if (keyCommentDone)
+      keyComment = null;
+    if (explicitKey) {
+      if (keyComment)
+        str += lineComment(str, ctx.indent, commentString(keyComment));
+      str = `? ${str}
+${indent}:`;
+    } else {
+      str = `${str}:`;
+      if (keyComment)
+        str += lineComment(str, ctx.indent, commentString(keyComment));
+    }
+    let vsb, vcb, valueComment;
+    if (isNode(value)) {
+      vsb = !!value.spaceBefore;
+      vcb = value.commentBefore;
+      valueComment = value.comment;
+    } else {
+      vsb = false;
+      vcb = null;
+      valueComment = null;
+      if (value && typeof value === "object")
+        value = doc.createNode(value);
+    }
+    ctx.implicitKey = false;
+    if (!explicitKey && !keyComment && isScalar(value))
+      ctx.indentAtStart = str.length + 1;
+    chompKeep = false;
+    if (!indentSeq && indentStep.length >= 2 && !ctx.inFlow && !explicitKey && isSeq(value) && !value.flow && !value.tag && !value.anchor) {
+      ctx.indent = ctx.indent.substring(2);
+    }
+    let valueCommentDone = false;
+    const valueStr = stringify(value, ctx, () => valueCommentDone = true, () => chompKeep = true);
+    let ws = " ";
+    if (keyComment || vsb || vcb) {
+      ws = vsb ? "\n" : "";
+      if (vcb) {
+        const cs = commentString(vcb);
+        ws += `
+${indentComment(cs, ctx.indent)}`;
+      }
+      if (valueStr === "" && !ctx.inFlow) {
+        if (ws === "\n" && valueComment)
+          ws = "\n\n";
+      } else {
+        ws += `
+${ctx.indent}`;
+      }
+    } else if (!explicitKey && isCollection(value)) {
+      const vs0 = valueStr[0];
+      const nl0 = valueStr.indexOf("\n");
+      const hasNewline = nl0 !== -1;
+      const flow = ctx.inFlow ?? value.flow ?? value.items.length === 0;
+      if (hasNewline || !flow) {
+        let hasPropsLine = false;
+        if (hasNewline && (vs0 === "&" || vs0 === "!")) {
+          let sp0 = valueStr.indexOf(" ");
+          if (vs0 === "&" && sp0 !== -1 && sp0 < nl0 && valueStr[sp0 + 1] === "!") {
+            sp0 = valueStr.indexOf(" ", sp0 + 1);
+          }
+          if (sp0 === -1 || nl0 < sp0)
+            hasPropsLine = true;
+        }
+        if (!hasPropsLine)
+          ws = `
+${ctx.indent}`;
+      }
+    } else if (valueStr === "" || valueStr[0] === "\n") {
+      ws = "";
+    }
+    str += ws + valueStr;
+    if (ctx.inFlow) {
+      if (valueCommentDone && onComment)
+        onComment();
+    } else if (valueComment && !valueCommentDone) {
+      str += lineComment(str, ctx.indent, commentString(valueComment));
+    } else if (chompKeep && onChompKeep) {
+      onChompKeep();
+    }
+    return str;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/log.js
+  function warn(logLevel, warning) {
+    if (logLevel === "debug" || logLevel === "warn") {
+      console.warn(warning);
+    }
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/merge.js
+  var MERGE_KEY = "<<";
+  var merge = {
+    identify: (value) => value === MERGE_KEY || typeof value === "symbol" && value.description === MERGE_KEY,
+    default: "key",
+    tag: "tag:yaml.org,2002:merge",
+    test: /^<<$/,
+    resolve: () => Object.assign(new Scalar(Symbol(MERGE_KEY)), {
+      addToJSMap: addMergeToJSMap
+    }),
+    stringify: () => MERGE_KEY
+  };
+  var isMergeKey = (ctx, key2) => (merge.identify(key2) || isScalar(key2) && (!key2.type || key2.type === Scalar.PLAIN) && merge.identify(key2.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default);
+  function addMergeToJSMap(ctx, map2, value) {
+    const source = resolveAliasValue(ctx, value);
+    if (isSeq(source))
+      for (const it of source.items)
+        mergeValue(ctx, map2, it);
+    else if (Array.isArray(source))
+      for (const it of source)
+        mergeValue(ctx, map2, it);
+    else
+      mergeValue(ctx, map2, source);
+  }
+  function mergeValue(ctx, map2, value) {
+    const source = resolveAliasValue(ctx, value);
+    if (!isMap(source))
+      throw new Error("Merge sources must be maps or map aliases");
+    const srcMap = source.toJSON(null, ctx, Map);
+    for (const [key2, value2] of srcMap) {
+      if (map2 instanceof Map) {
+        if (!map2.has(key2))
+          map2.set(key2, value2);
+      } else if (map2 instanceof Set) {
+        map2.add(key2);
+      } else if (!Object.prototype.hasOwnProperty.call(map2, key2)) {
+        Object.defineProperty(map2, key2, {
+          value: value2,
+          writable: true,
+          enumerable: true,
+          configurable: true
+        });
+      }
+    }
+    return map2;
+  }
+  function resolveAliasValue(ctx, value) {
+    return ctx && isAlias(value) ? value.resolve(ctx.doc, ctx) : value;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/addPairToJSMap.js
+  function addPairToJSMap(ctx, map2, { key: key2, value }) {
+    if (isNode(key2) && key2.addToJSMap)
+      key2.addToJSMap(ctx, map2, value);
+    else if (isMergeKey(ctx, key2))
+      addMergeToJSMap(ctx, map2, value);
+    else {
+      const jsKey = toJS(key2, "", ctx);
+      if (map2 instanceof Map) {
+        map2.set(jsKey, toJS(value, jsKey, ctx));
+      } else if (map2 instanceof Set) {
+        map2.add(jsKey);
+      } else {
+        const stringKey = stringifyKey(key2, jsKey, ctx);
+        const jsValue = toJS(value, stringKey, ctx);
+        if (stringKey in map2)
+          Object.defineProperty(map2, stringKey, {
+            value: jsValue,
+            writable: true,
+            enumerable: true,
+            configurable: true
+          });
+        else
+          map2[stringKey] = jsValue;
+      }
+    }
+    return map2;
+  }
+  function stringifyKey(key2, jsKey, ctx) {
+    if (jsKey === null)
+      return "";
+    if (typeof jsKey !== "object")
+      return String(jsKey);
+    if (isNode(key2) && ctx?.doc) {
+      const strCtx = createStringifyContext(ctx.doc, {});
+      strCtx.anchors = /* @__PURE__ */ new Set();
+      for (const node of ctx.anchors.keys())
+        strCtx.anchors.add(node.anchor);
+      strCtx.inFlow = true;
+      strCtx.inStringifyKey = true;
+      const strKey = key2.toString(strCtx);
+      if (!ctx.mapKeyWarned) {
+        let jsonStr = JSON.stringify(strKey);
+        if (jsonStr.length > 40)
+          jsonStr = jsonStr.substring(0, 36) + '..."';
+        warn(ctx.doc.options.logLevel, `Keys with collection values will be stringified due to JS Object restrictions: ${jsonStr}. Set mapAsMap: true to use object keys.`);
+        ctx.mapKeyWarned = true;
+      }
+      return strKey;
+    }
+    return JSON.stringify(jsKey);
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Pair.js
+  function createPair(key2, value, ctx) {
+    const k = createNode(key2, void 0, ctx);
+    const v = createNode(value, void 0, ctx);
+    return new Pair(k, v);
+  }
+  var Pair = class _Pair {
+    constructor(key2, value = null) {
+      Object.defineProperty(this, NODE_TYPE, { value: PAIR });
+      this.key = key2;
+      this.value = value;
+    }
+    clone(schema4) {
+      let { key: key2, value } = this;
+      if (isNode(key2))
+        key2 = key2.clone(schema4);
+      if (isNode(value))
+        value = value.clone(schema4);
+      return new _Pair(key2, value);
+    }
+    toJSON(_, ctx) {
+      const pair = ctx?.mapAsMap ? /* @__PURE__ */ new Map() : {};
+      return addPairToJSMap(ctx, pair, this);
+    }
+    toString(ctx, onComment, onChompKeep) {
+      return ctx?.doc ? stringifyPair(this, ctx, onComment, onChompKeep) : JSON.stringify(this);
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyCollection.js
+  function stringifyCollection(collection, ctx, options) {
+    const flow = ctx.inFlow ?? collection.flow;
+    const stringify4 = flow ? stringifyFlowCollection : stringifyBlockCollection;
+    return stringify4(collection, ctx, options);
+  }
+  function stringifyBlockCollection({ comment, items }, ctx, { blockItemPrefix, flowChars, itemIndent, onChompKeep, onComment }) {
+    const { indent, options: { commentString } } = ctx;
+    const itemCtx = Object.assign({}, ctx, { indent: itemIndent, type: null });
+    let chompKeep = false;
+    const lines = [];
+    for (let i = 0; i < items.length; ++i) {
+      const item = items[i];
+      let comment2 = null;
+      if (isNode(item)) {
+        if (!chompKeep && item.spaceBefore)
+          lines.push("");
+        addCommentBefore(ctx, lines, item.commentBefore, chompKeep);
+        if (item.comment)
+          comment2 = item.comment;
+      } else if (isPair(item)) {
+        const ik = isNode(item.key) ? item.key : null;
+        if (ik) {
+          if (!chompKeep && ik.spaceBefore)
+            lines.push("");
+          addCommentBefore(ctx, lines, ik.commentBefore, chompKeep);
+        }
+      }
+      chompKeep = false;
+      let str2 = stringify(item, itemCtx, () => comment2 = null, () => chompKeep = true);
+      if (comment2)
+        str2 += lineComment(str2, itemIndent, commentString(comment2));
+      if (chompKeep && comment2)
+        chompKeep = false;
+      lines.push(blockItemPrefix + str2);
+    }
+    let str;
+    if (lines.length === 0) {
+      str = flowChars.start + flowChars.end;
+    } else {
+      str = lines[0];
+      for (let i = 1; i < lines.length; ++i) {
+        const line = lines[i];
+        str += line ? `
+${indent}${line}` : "\n";
+      }
+    }
+    if (comment) {
+      str += "\n" + indentComment(commentString(comment), indent);
+      if (onComment)
+        onComment();
+    } else if (chompKeep && onChompKeep)
+      onChompKeep();
+    return str;
+  }
+  function stringifyFlowCollection({ items }, ctx, { flowChars, itemIndent }) {
+    const { indent, indentStep, flowCollectionPadding: fcPadding, options: { commentString } } = ctx;
+    itemIndent += indentStep;
+    const itemCtx = Object.assign({}, ctx, {
+      indent: itemIndent,
+      inFlow: true,
+      type: null
+    });
+    let reqNewline = false;
+    let linesAtValue = 0;
+    const lines = [];
+    for (let i = 0; i < items.length; ++i) {
+      const item = items[i];
+      let comment = null;
+      if (isNode(item)) {
+        if (item.spaceBefore)
+          lines.push("");
+        addCommentBefore(ctx, lines, item.commentBefore, false);
+        if (item.comment)
+          comment = item.comment;
+      } else if (isPair(item)) {
+        const ik = isNode(item.key) ? item.key : null;
+        if (ik) {
+          if (ik.spaceBefore)
+            lines.push("");
+          addCommentBefore(ctx, lines, ik.commentBefore, false);
+          if (ik.comment)
+            reqNewline = true;
+        }
+        const iv = isNode(item.value) ? item.value : null;
+        if (iv) {
+          if (iv.comment)
+            comment = iv.comment;
+          if (iv.commentBefore)
+            reqNewline = true;
+        } else if (item.value == null && ik?.comment) {
+          comment = ik.comment;
+        }
+      }
+      if (comment)
+        reqNewline = true;
+      let str = stringify(item, itemCtx, () => comment = null);
+      reqNewline || (reqNewline = lines.length > linesAtValue || str.includes("\n"));
+      if (i < items.length - 1) {
+        str += ",";
+      } else if (ctx.options.trailingComma) {
+        if (ctx.options.lineWidth > 0) {
+          reqNewline || (reqNewline = lines.reduce((sum, line) => sum + line.length + 2, 2) + (str.length + 2) > ctx.options.lineWidth);
+        }
+        if (reqNewline) {
+          str += ",";
+        }
+      }
+      if (comment)
+        str += lineComment(str, itemIndent, commentString(comment));
+      lines.push(str);
+      linesAtValue = lines.length;
+    }
+    const { start, end } = flowChars;
+    if (lines.length === 0) {
+      return start + end;
+    } else {
+      if (!reqNewline) {
+        const len = lines.reduce((sum, line) => sum + line.length + 2, 2);
+        reqNewline = ctx.options.lineWidth > 0 && len > ctx.options.lineWidth;
+      }
+      if (reqNewline) {
+        let str = start;
+        for (const line of lines)
+          str += line ? `
+${indentStep}${indent}${line}` : "\n";
+        return `${str}
+${indent}${end}`;
+      } else {
+        return `${start}${fcPadding}${lines.join(" ")}${fcPadding}${end}`;
+      }
+    }
+  }
+  function addCommentBefore({ indent, options: { commentString } }, lines, comment, chompKeep) {
+    if (comment && chompKeep)
+      comment = comment.replace(/^\n+/, "");
+    if (comment) {
+      const ic = indentComment(commentString(comment), indent);
+      lines.push(ic.trimStart());
+    }
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLMap.js
+  function findPair(items, key2) {
+    const k = isScalar(key2) ? key2.value : key2;
+    for (const it of items) {
+      if (isPair(it)) {
+        if (it.key === key2 || it.key === k)
+          return it;
+        if (isScalar(it.key) && it.key.value === k)
+          return it;
+      }
+    }
+    return void 0;
+  }
+  var YAMLMap = class extends Collection {
+    static get tagName() {
+      return "tag:yaml.org,2002:map";
+    }
+    constructor(schema4) {
+      super(MAP, schema4);
+      this.items = [];
+    }
+    /**
+     * A generic collection parsing method that can be extended
+     * to other node classes that inherit from YAMLMap
+     */
+    static from(schema4, obj, ctx) {
+      const { keepUndefined, replacer } = ctx;
+      const map2 = new this(schema4);
+      const add = (key2, value) => {
+        if (typeof replacer === "function")
+          value = replacer.call(obj, key2, value);
+        else if (Array.isArray(replacer) && !replacer.includes(key2))
+          return;
+        if (value !== void 0 || keepUndefined)
+          map2.items.push(createPair(key2, value, ctx));
+      };
+      if (obj instanceof Map) {
+        for (const [key2, value] of obj)
+          add(key2, value);
+      } else if (obj && typeof obj === "object") {
+        for (const key2 of Object.keys(obj))
+          add(key2, obj[key2]);
+      }
+      if (typeof schema4.sortMapEntries === "function") {
+        map2.items.sort(schema4.sortMapEntries);
+      }
+      return map2;
+    }
+    /**
+     * Adds a value to the collection.
+     *
+     * @param overwrite - If not set `true`, using a key that is already in the
+     *   collection will throw. Otherwise, overwrites the previous value.
+     */
+    add(pair, overwrite) {
+      let _pair;
+      if (isPair(pair))
+        _pair = pair;
+      else if (!pair || typeof pair !== "object" || !("key" in pair)) {
+        _pair = new Pair(pair, pair?.value);
+      } else
+        _pair = new Pair(pair.key, pair.value);
+      const prev = findPair(this.items, _pair.key);
+      const sortEntries = this.schema?.sortMapEntries;
+      if (prev) {
+        if (!overwrite)
+          throw new Error(`Key ${_pair.key} already set`);
+        if (isScalar(prev.value) && isScalarValue(_pair.value))
+          prev.value.value = _pair.value;
+        else
+          prev.value = _pair.value;
+      } else if (sortEntries) {
+        const i = this.items.findIndex((item) => sortEntries(_pair, item) < 0);
+        if (i === -1)
+          this.items.push(_pair);
+        else
+          this.items.splice(i, 0, _pair);
+      } else {
+        this.items.push(_pair);
+      }
+    }
+    delete(key2) {
+      const it = findPair(this.items, key2);
+      if (!it)
+        return false;
+      const del = this.items.splice(this.items.indexOf(it), 1);
+      return del.length > 0;
+    }
+    get(key2, keepScalar) {
+      const it = findPair(this.items, key2);
+      const node = it?.value;
+      return (!keepScalar && isScalar(node) ? node.value : node) ?? void 0;
+    }
+    has(key2) {
+      return !!findPair(this.items, key2);
+    }
+    set(key2, value) {
+      this.add(new Pair(key2, value), true);
+    }
+    /**
+     * @param ctx - Conversion context, originally set in Document#toJS()
+     * @param {Class} Type - If set, forces the returned collection type
+     * @returns Instance of Type, Map, or Object
+     */
+    toJSON(_, ctx, Type) {
+      const map2 = Type ? new Type() : ctx?.mapAsMap ? /* @__PURE__ */ new Map() : {};
+      if (ctx?.onCreate)
+        ctx.onCreate(map2);
+      for (const item of this.items)
+        addPairToJSMap(ctx, map2, item);
+      return map2;
+    }
+    toString(ctx, onComment, onChompKeep) {
+      if (!ctx)
+        return JSON.stringify(this);
+      for (const item of this.items) {
+        if (!isPair(item))
+          throw new Error(`Map items must all be pairs; found ${JSON.stringify(item)} instead`);
+      }
+      if (!ctx.allNullValues && this.hasAllNullValues(false))
+        ctx = Object.assign({}, ctx, { allNullValues: true });
+      return stringifyCollection(this, ctx, {
+        blockItemPrefix: "",
+        flowChars: { start: "{", end: "}" },
+        itemIndent: ctx.indent || "",
+        onChompKeep,
+        onComment
+      });
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/map.js
+  var map = {
+    collection: "map",
+    default: true,
+    nodeClass: YAMLMap,
+    tag: "tag:yaml.org,2002:map",
+    resolve(map2, onError) {
+      if (!isMap(map2))
+        onError("Expected a mapping for this tag");
+      return map2;
+    },
+    createNode: (schema4, obj, ctx) => YAMLMap.from(schema4, obj, ctx)
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLSeq.js
+  var YAMLSeq = class extends Collection {
+    static get tagName() {
+      return "tag:yaml.org,2002:seq";
+    }
+    constructor(schema4) {
+      super(SEQ, schema4);
+      this.items = [];
+    }
+    add(value) {
+      this.items.push(value);
+    }
+    /**
+     * Removes a value from the collection.
+     *
+     * `key` must contain a representation of an integer for this to succeed.
+     * It may be wrapped in a `Scalar`.
+     *
+     * @returns `true` if the item was found and removed.
+     */
+    delete(key2) {
+      const idx = asItemIndex(key2);
+      if (typeof idx !== "number")
+        return false;
+      const del = this.items.splice(idx, 1);
+      return del.length > 0;
+    }
+    get(key2, keepScalar) {
+      const idx = asItemIndex(key2);
+      if (typeof idx !== "number")
+        return void 0;
+      const it = this.items[idx];
+      return !keepScalar && isScalar(it) ? it.value : it;
+    }
+    /**
+     * Checks if the collection includes a value with the key `key`.
+     *
+     * `key` must contain a representation of an integer for this to succeed.
+     * It may be wrapped in a `Scalar`.
+     */
+    has(key2) {
+      const idx = asItemIndex(key2);
+      return typeof idx === "number" && idx < this.items.length;
+    }
+    /**
+     * Sets a value in this collection. For `!!set`, `value` needs to be a
+     * boolean to add/remove the item from the set.
+     *
+     * If `key` does not contain a representation of an integer, this will throw.
+     * It may be wrapped in a `Scalar`.
+     */
+    set(key2, value) {
+      const idx = asItemIndex(key2);
+      if (typeof idx !== "number")
+        throw new Error(`Expected a valid index, not ${key2}.`);
+      const prev = this.items[idx];
+      if (isScalar(prev) && isScalarValue(value))
+        prev.value = value;
+      else
+        this.items[idx] = value;
+    }
+    toJSON(_, ctx) {
+      const seq2 = [];
+      if (ctx?.onCreate)
+        ctx.onCreate(seq2);
+      let i = 0;
+      for (const item of this.items)
+        seq2.push(toJS(item, String(i++), ctx));
+      return seq2;
+    }
+    toString(ctx, onComment, onChompKeep) {
+      if (!ctx)
+        return JSON.stringify(this);
+      return stringifyCollection(this, ctx, {
+        blockItemPrefix: "- ",
+        flowChars: { start: "[", end: "]" },
+        itemIndent: (ctx.indent || "") + "  ",
+        onChompKeep,
+        onComment
+      });
+    }
+    static from(schema4, obj, ctx) {
+      const { replacer } = ctx;
+      const seq2 = new this(schema4);
+      if (obj && Symbol.iterator in Object(obj)) {
+        let i = 0;
+        for (let it of obj) {
+          if (typeof replacer === "function") {
+            const key2 = obj instanceof Set ? it : String(i++);
+            it = replacer.call(obj, key2, it);
+          }
+          seq2.items.push(createNode(it, void 0, ctx));
+        }
+      }
+      return seq2;
+    }
+  };
+  function asItemIndex(key2) {
+    let idx = isScalar(key2) ? key2.value : key2;
+    if (idx && typeof idx === "string")
+      idx = Number(idx);
+    return typeof idx === "number" && Number.isInteger(idx) && idx >= 0 ? idx : null;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/seq.js
+  var seq = {
+    collection: "seq",
+    default: true,
+    nodeClass: YAMLSeq,
+    tag: "tag:yaml.org,2002:seq",
+    resolve(seq2, onError) {
+      if (!isSeq(seq2))
+        onError("Expected a sequence for this tag");
+      return seq2;
+    },
+    createNode: (schema4, obj, ctx) => YAMLSeq.from(schema4, obj, ctx)
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/string.js
+  var string = {
+    identify: (value) => typeof value === "string",
+    default: true,
+    tag: "tag:yaml.org,2002:str",
+    resolve: (str) => str,
+    stringify(item, ctx, onComment, onChompKeep) {
+      ctx = Object.assign({ actualString: true }, ctx);
+      return stringifyString(item, ctx, onComment, onChompKeep);
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/null.js
+  var nullTag = {
+    identify: (value) => value == null,
+    createNode: () => new Scalar(null),
+    default: true,
+    tag: "tag:yaml.org,2002:null",
+    test: /^(?:~|[Nn]ull|NULL)?$/,
+    resolve: () => new Scalar(null),
+    stringify: ({ source }, ctx) => typeof source === "string" && nullTag.test.test(source) ? source : ctx.options.nullStr
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/bool.js
+  var boolTag = {
+    identify: (value) => typeof value === "boolean",
+    default: true,
+    tag: "tag:yaml.org,2002:bool",
+    test: /^(?:[Tt]rue|TRUE|[Ff]alse|FALSE)$/,
+    resolve: (str) => new Scalar(str[0] === "t" || str[0] === "T"),
+    stringify({ source, value }, ctx) {
+      if (source && boolTag.test.test(source)) {
+        const sv = source[0] === "t" || source[0] === "T";
+        if (value === sv)
+          return source;
+      }
+      return value ? ctx.options.trueStr : ctx.options.falseStr;
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyNumber.js
+  function stringifyNumber({ format: format2, minFractionDigits, tag, value }) {
+    if (typeof value === "bigint")
+      return String(value);
+    const num = typeof value === "number" ? value : Number(value);
+    if (!isFinite(num))
+      return isNaN(num) ? ".nan" : num < 0 ? "-.inf" : ".inf";
+    let n = Object.is(value, -0) ? "-0" : JSON.stringify(value);
+    if (!format2 && minFractionDigits && (!tag || tag === "tag:yaml.org,2002:float") && /^-?\d/.test(n) && !n.includes("e")) {
+      let i = n.indexOf(".");
+      if (i < 0) {
+        i = n.length;
+        n += ".";
+      }
+      let d = minFractionDigits - (n.length - i - 1);
+      while (d-- > 0)
+        n += "0";
+    }
+    return n;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/float.js
+  var floatNaN = {
+    identify: (value) => typeof value === "number",
+    default: true,
+    tag: "tag:yaml.org,2002:float",
+    test: /^(?:[-+]?\.(?:inf|Inf|INF)|\.nan|\.NaN|\.NAN)$/,
+    resolve: (str) => str.slice(-3).toLowerCase() === "nan" ? NaN : str[0] === "-" ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY,
+    stringify: stringifyNumber
+  };
+  var floatExp = {
+    identify: (value) => typeof value === "number",
+    default: true,
+    tag: "tag:yaml.org,2002:float",
+    format: "EXP",
+    test: /^[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)[eE][-+]?[0-9]+$/,
+    resolve: (str) => parseFloat(str),
+    stringify(node) {
+      const num = Number(node.value);
+      return isFinite(num) ? num.toExponential() : stringifyNumber(node);
+    }
+  };
+  var float = {
+    identify: (value) => typeof value === "number",
+    default: true,
+    tag: "tag:yaml.org,2002:float",
+    test: /^[-+]?(?:\.[0-9]+|[0-9]+\.[0-9]*)$/,
+    resolve(str) {
+      const node = new Scalar(parseFloat(str));
+      const dot = str.indexOf(".");
+      if (dot !== -1 && str[str.length - 1] === "0")
+        node.minFractionDigits = str.length - dot - 1;
+      return node;
+    },
+    stringify: stringifyNumber
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/int.js
+  var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
+  var intResolve = (str, offset, radix, { intAsBigInt }) => intAsBigInt ? BigInt(str) : parseInt(str.substring(offset), radix);
+  function intStringify(node, radix, prefix) {
+    const { value } = node;
+    if (intIdentify(value) && value >= 0)
+      return prefix + value.toString(radix);
+    return stringifyNumber(node);
+  }
+  var intOct = {
+    identify: (value) => intIdentify(value) && value >= 0,
+    default: true,
+    tag: "tag:yaml.org,2002:int",
+    format: "OCT",
+    test: /^0o[0-7]+$/,
+    resolve: (str, _onError, opt) => intResolve(str, 2, 8, opt),
+    stringify: (node) => intStringify(node, 8, "0o")
+  };
+  var int = {
+    identify: intIdentify,
+    default: true,
+    tag: "tag:yaml.org,2002:int",
+    test: /^[-+]?[0-9]+$/,
+    resolve: (str, _onError, opt) => intResolve(str, 0, 10, opt),
+    stringify: stringifyNumber
+  };
+  var intHex = {
+    identify: (value) => intIdentify(value) && value >= 0,
+    default: true,
+    tag: "tag:yaml.org,2002:int",
+    format: "HEX",
+    test: /^0x[0-9a-fA-F]+$/,
+    resolve: (str, _onError, opt) => intResolve(str, 2, 16, opt),
+    stringify: (node) => intStringify(node, 16, "0x")
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/schema.js
+  var schema = [
+    map,
+    seq,
+    string,
+    nullTag,
+    boolTag,
+    intOct,
+    int,
+    intHex,
+    floatNaN,
+    floatExp,
+    float
+  ];
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/json/schema.js
+  function intIdentify2(value) {
+    return typeof value === "bigint" || Number.isInteger(value);
+  }
+  var stringifyJSON = ({ value }) => JSON.stringify(value);
+  var jsonScalars = [
+    {
+      identify: (value) => typeof value === "string",
+      default: true,
+      tag: "tag:yaml.org,2002:str",
+      resolve: (str) => str,
+      stringify: stringifyJSON
+    },
+    {
+      identify: (value) => value == null,
+      createNode: () => new Scalar(null),
+      default: true,
+      tag: "tag:yaml.org,2002:null",
+      test: /^null$/,
+      resolve: () => null,
+      stringify: stringifyJSON
+    },
+    {
+      identify: (value) => typeof value === "boolean",
+      default: true,
+      tag: "tag:yaml.org,2002:bool",
+      test: /^true$|^false$/,
+      resolve: (str) => str === "true",
+      stringify: stringifyJSON
+    },
+    {
+      identify: intIdentify2,
+      default: true,
+      tag: "tag:yaml.org,2002:int",
+      test: /^-?(?:0|[1-9][0-9]*)$/,
+      resolve: (str, _onError, { intAsBigInt }) => intAsBigInt ? BigInt(str) : parseInt(str, 10),
+      stringify: ({ value }) => intIdentify2(value) ? value.toString() : JSON.stringify(value)
+    },
+    {
+      identify: (value) => typeof value === "number",
+      default: true,
+      tag: "tag:yaml.org,2002:float",
+      test: /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]*)?(?:[eE][-+]?[0-9]+)?$/,
+      resolve: (str) => parseFloat(str),
+      stringify: stringifyJSON
+    }
+  ];
+  var jsonError = {
+    default: true,
+    tag: "",
+    test: /^/,
+    resolve(str, onError) {
+      onError(`Unresolved plain scalar ${JSON.stringify(str)}`);
+      return str;
+    }
+  };
+  var schema2 = [map, seq].concat(jsonScalars, jsonError);
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/binary.js
+  var binary = {
+    identify: (value) => value instanceof Uint8Array,
+    // Buffer inherits from Uint8Array
+    default: false,
+    tag: "tag:yaml.org,2002:binary",
+    /**
+     * Returns a Buffer in node and an Uint8Array in browsers
+     *
+     * To use the resulting buffer as an image, you'll want to do something like:
+     *
+     *   const blob = new Blob([buffer], { type: 'image/jpeg' })
+     *   document.querySelector('#photo').src = URL.createObjectURL(blob)
+     */
+    resolve(src, onError) {
+      if (typeof atob === "function") {
+        const str = atob(src.replace(/[\n\r]/g, ""));
+        const buffer = new Uint8Array(str.length);
+        for (let i = 0; i < str.length; ++i)
+          buffer[i] = str.charCodeAt(i);
+        return buffer;
+      } else {
+        onError("This environment does not support reading binary tags; either Buffer or atob is required");
+        return src;
+      }
+    },
+    stringify({ comment, type, value }, ctx, onComment, onChompKeep) {
+      if (!value)
+        return "";
+      const buf = value;
+      let str;
+      if (typeof btoa === "function") {
+        let s = "";
+        for (let i = 0; i < buf.length; ++i)
+          s += String.fromCharCode(buf[i]);
+        str = btoa(s);
+      } else {
+        throw new Error("This environment does not support writing binary tags; either Buffer or btoa is required");
+      }
+      type ?? (type = Scalar.BLOCK_LITERAL);
+      if (type !== Scalar.QUOTE_DOUBLE) {
+        const lineWidth = Math.max(ctx.options.lineWidth - ctx.indent.length, ctx.options.minContentWidth);
+        const n = Math.ceil(str.length / lineWidth);
+        const lines = new Array(n);
+        for (let i = 0, o = 0; i < n; ++i, o += lineWidth) {
+          lines[i] = str.substr(o, lineWidth);
+        }
+        str = lines.join(type === Scalar.BLOCK_LITERAL ? "\n" : " ");
+      }
+      return stringifyString({ comment, type, value: str }, ctx, onComment, onChompKeep);
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/pairs.js
+  function resolvePairs(seq2, onError) {
+    if (isSeq(seq2)) {
+      for (let i = 0; i < seq2.items.length; ++i) {
+        let item = seq2.items[i];
+        if (isPair(item))
+          continue;
+        else if (isMap(item)) {
+          if (item.items.length > 1)
+            onError("Each pair must have its own sequence indicator");
+          const pair = item.items[0] || new Pair(new Scalar(null));
+          if (item.commentBefore)
+            pair.key.commentBefore = pair.key.commentBefore ? `${item.commentBefore}
+${pair.key.commentBefore}` : item.commentBefore;
+          if (item.comment) {
+            const cn = pair.value ?? pair.key;
+            cn.comment = cn.comment ? `${item.comment}
+${cn.comment}` : item.comment;
+          }
+          item = pair;
+        }
+        seq2.items[i] = isPair(item) ? item : new Pair(item);
+      }
+    } else
+      onError("Expected a sequence for this tag");
+    return seq2;
+  }
+  function createPairs(schema4, iterable, ctx) {
+    const { replacer } = ctx;
+    const pairs2 = new YAMLSeq(schema4);
+    pairs2.tag = "tag:yaml.org,2002:pairs";
+    let i = 0;
+    if (iterable && Symbol.iterator in Object(iterable))
+      for (let it of iterable) {
+        if (typeof replacer === "function")
+          it = replacer.call(iterable, String(i++), it);
+        let key2, value;
+        if (Array.isArray(it)) {
+          if (it.length === 2) {
+            key2 = it[0];
+            value = it[1];
+          } else
+            throw new TypeError(`Expected [key, value] tuple: ${it}`);
+        } else if (it && it instanceof Object) {
+          const keys = Object.keys(it);
+          if (keys.length === 1) {
+            key2 = keys[0];
+            value = it[key2];
+          } else {
+            throw new TypeError(`Expected tuple with one key, not ${keys.length} keys`);
+          }
+        } else {
+          key2 = it;
+        }
+        pairs2.items.push(createPair(key2, value, ctx));
+      }
+    return pairs2;
+  }
+  var pairs = {
+    collection: "seq",
+    default: false,
+    tag: "tag:yaml.org,2002:pairs",
+    resolve: resolvePairs,
+    createNode: createPairs
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/omap.js
+  var YAMLOMap = class _YAMLOMap extends YAMLSeq {
+    constructor() {
+      super();
+      this.add = YAMLMap.prototype.add.bind(this);
+      this.delete = YAMLMap.prototype.delete.bind(this);
+      this.get = YAMLMap.prototype.get.bind(this);
+      this.has = YAMLMap.prototype.has.bind(this);
+      this.set = YAMLMap.prototype.set.bind(this);
+      this.tag = _YAMLOMap.tag;
+    }
+    /**
+     * If `ctx` is given, the return type is actually `Map<unknown, unknown>`,
+     * but TypeScript won't allow widening the signature of a child method.
+     */
+    toJSON(_, ctx) {
+      if (!ctx)
+        return super.toJSON(_);
+      const map2 = /* @__PURE__ */ new Map();
+      if (ctx?.onCreate)
+        ctx.onCreate(map2);
+      for (const pair of this.items) {
+        let key2, value;
+        if (isPair(pair)) {
+          key2 = toJS(pair.key, "", ctx);
+          value = toJS(pair.value, key2, ctx);
+        } else {
+          key2 = toJS(pair, "", ctx);
+        }
+        if (map2.has(key2))
+          throw new Error("Ordered maps must not include duplicate keys");
+        map2.set(key2, value);
+      }
+      return map2;
+    }
+    static from(schema4, iterable, ctx) {
+      const pairs2 = createPairs(schema4, iterable, ctx);
+      const omap2 = new this();
+      omap2.items = pairs2.items;
+      return omap2;
+    }
+  };
+  YAMLOMap.tag = "tag:yaml.org,2002:omap";
+  var omap = {
+    collection: "seq",
+    identify: (value) => value instanceof Map,
+    nodeClass: YAMLOMap,
+    default: false,
+    tag: "tag:yaml.org,2002:omap",
+    resolve(seq2, onError) {
+      const pairs2 = resolvePairs(seq2, onError);
+      const seenKeys = [];
+      for (const { key: key2 } of pairs2.items) {
+        if (isScalar(key2)) {
+          if (seenKeys.includes(key2.value)) {
+            onError(`Ordered maps must not include duplicate keys: ${key2.value}`);
+          } else {
+            seenKeys.push(key2.value);
+          }
+        }
+      }
+      return Object.assign(new YAMLOMap(), pairs2);
+    },
+    createNode: (schema4, iterable, ctx) => YAMLOMap.from(schema4, iterable, ctx)
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
+  function boolStringify({ value, source }, ctx) {
+    const boolObj = value ? trueTag : falseTag;
+    if (source && boolObj.test.test(source))
+      return source;
+    return value ? ctx.options.trueStr : ctx.options.falseStr;
+  }
+  var trueTag = {
+    identify: (value) => value === true,
+    default: true,
+    tag: "tag:yaml.org,2002:bool",
+    test: /^(?:Y|y|[Yy]es|YES|[Tt]rue|TRUE|[Oo]n|ON)$/,
+    resolve: () => new Scalar(true),
+    stringify: boolStringify
+  };
+  var falseTag = {
+    identify: (value) => value === false,
+    default: true,
+    tag: "tag:yaml.org,2002:bool",
+    test: /^(?:N|n|[Nn]o|NO|[Ff]alse|FALSE|[Oo]ff|OFF)$/,
+    resolve: () => new Scalar(false),
+    stringify: boolStringify
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/float.js
+  var floatNaN2 = {
+    identify: (value) => typeof value === "number",
+    default: true,
+    tag: "tag:yaml.org,2002:float",
+    test: /^(?:[-+]?\.(?:inf|Inf|INF)|\.nan|\.NaN|\.NAN)$/,
+    resolve: (str) => str.slice(-3).toLowerCase() === "nan" ? NaN : str[0] === "-" ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY,
+    stringify: stringifyNumber
+  };
+  var floatExp2 = {
+    identify: (value) => typeof value === "number",
+    default: true,
+    tag: "tag:yaml.org,2002:float",
+    format: "EXP",
+    test: /^[-+]?(?:[0-9][0-9_]*)?(?:\.[0-9_]*)?[eE][-+]?[0-9]+$/,
+    resolve: (str) => parseFloat(str.replace(/_/g, "")),
+    stringify(node) {
+      const num = Number(node.value);
+      return isFinite(num) ? num.toExponential() : stringifyNumber(node);
+    }
+  };
+  var float2 = {
+    identify: (value) => typeof value === "number",
+    default: true,
+    tag: "tag:yaml.org,2002:float",
+    test: /^[-+]?(?:[0-9][0-9_]*)?\.[0-9_]*$/,
+    resolve(str) {
+      const node = new Scalar(parseFloat(str.replace(/_/g, "")));
+      const dot = str.indexOf(".");
+      if (dot !== -1) {
+        const f = str.substring(dot + 1).replace(/_/g, "");
+        if (f[f.length - 1] === "0")
+          node.minFractionDigits = f.length;
+      }
+      return node;
+    },
+    stringify: stringifyNumber
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/int.js
+  var intIdentify3 = (value) => typeof value === "bigint" || Number.isInteger(value);
+  function intResolve2(str, offset, radix, { intAsBigInt }) {
+    const sign = str[0];
+    if (sign === "-" || sign === "+")
+      offset += 1;
+    str = str.substring(offset).replace(/_/g, "");
+    if (intAsBigInt) {
+      switch (radix) {
+        case 2:
+          str = `0b${str}`;
+          break;
+        case 8:
+          str = `0o${str}`;
+          break;
+        case 16:
+          str = `0x${str}`;
+          break;
+      }
+      const n2 = BigInt(str);
+      return sign === "-" ? BigInt(-1) * n2 : n2;
+    }
+    const n = parseInt(str, radix);
+    return sign === "-" ? -1 * n : n;
+  }
+  function intStringify2(node, radix, prefix) {
+    const { value } = node;
+    if (intIdentify3(value)) {
+      const str = value.toString(radix);
+      return value < 0 ? "-" + prefix + str.substr(1) : prefix + str;
+    }
+    return stringifyNumber(node);
+  }
+  var intBin = {
+    identify: intIdentify3,
+    default: true,
+    tag: "tag:yaml.org,2002:int",
+    format: "BIN",
+    test: /^[-+]?0b[0-1_]+$/,
+    resolve: (str, _onError, opt) => intResolve2(str, 2, 2, opt),
+    stringify: (node) => intStringify2(node, 2, "0b")
+  };
+  var intOct2 = {
+    identify: intIdentify3,
+    default: true,
+    tag: "tag:yaml.org,2002:int",
+    format: "OCT",
+    test: /^[-+]?0[0-7_]+$/,
+    resolve: (str, _onError, opt) => intResolve2(str, 1, 8, opt),
+    stringify: (node) => intStringify2(node, 8, "0")
+  };
+  var int2 = {
+    identify: intIdentify3,
+    default: true,
+    tag: "tag:yaml.org,2002:int",
+    test: /^[-+]?[0-9][0-9_]*$/,
+    resolve: (str, _onError, opt) => intResolve2(str, 0, 10, opt),
+    stringify: stringifyNumber
+  };
+  var intHex2 = {
+    identify: intIdentify3,
+    default: true,
+    tag: "tag:yaml.org,2002:int",
+    format: "HEX",
+    test: /^[-+]?0x[0-9a-fA-F_]+$/,
+    resolve: (str, _onError, opt) => intResolve2(str, 2, 16, opt),
+    stringify: (node) => intStringify2(node, 16, "0x")
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/set.js
+  var YAMLSet = class _YAMLSet extends YAMLMap {
+    constructor(schema4) {
+      super(schema4);
+      this.tag = _YAMLSet.tag;
+    }
+    add(key2) {
+      let pair;
+      if (isPair(key2))
+        pair = key2;
+      else if (key2 && typeof key2 === "object" && "key" in key2 && "value" in key2 && key2.value === null)
+        pair = new Pair(key2.key, null);
+      else
+        pair = new Pair(key2, null);
+      const prev = findPair(this.items, pair.key);
+      if (!prev)
+        this.items.push(pair);
+    }
+    /**
+     * If `keepPair` is `true`, returns the Pair matching `key`.
+     * Otherwise, returns the value of that Pair's key.
+     */
+    get(key2, keepPair) {
+      const pair = findPair(this.items, key2);
+      return !keepPair && isPair(pair) ? isScalar(pair.key) ? pair.key.value : pair.key : pair;
+    }
+    set(key2, value) {
+      if (typeof value !== "boolean")
+        throw new Error(`Expected boolean value for set(key, value) in a YAML set, not ${typeof value}`);
+      const prev = findPair(this.items, key2);
+      if (prev && !value) {
+        this.items.splice(this.items.indexOf(prev), 1);
+      } else if (!prev && value) {
+        this.items.push(new Pair(key2));
+      }
+    }
+    toJSON(_, ctx) {
+      return super.toJSON(_, ctx, Set);
+    }
+    toString(ctx, onComment, onChompKeep) {
+      if (!ctx)
+        return JSON.stringify(this);
+      if (this.hasAllNullValues(true))
+        return super.toString(Object.assign({}, ctx, { allNullValues: true }), onComment, onChompKeep);
+      else
+        throw new Error("Set items must all have null values");
+    }
+    static from(schema4, iterable, ctx) {
+      const { replacer } = ctx;
+      const set2 = new this(schema4);
+      if (iterable && Symbol.iterator in Object(iterable))
+        for (let value of iterable) {
+          if (typeof replacer === "function")
+            value = replacer.call(iterable, value, value);
+          set2.items.push(createPair(value, null, ctx));
+        }
+      return set2;
+    }
+  };
+  YAMLSet.tag = "tag:yaml.org,2002:set";
+  var set = {
+    collection: "map",
+    identify: (value) => value instanceof Set,
+    nodeClass: YAMLSet,
+    default: false,
+    tag: "tag:yaml.org,2002:set",
+    createNode: (schema4, iterable, ctx) => YAMLSet.from(schema4, iterable, ctx),
+    resolve(map2, onError) {
+      if (isMap(map2)) {
+        if (map2.hasAllNullValues(true))
+          return Object.assign(new YAMLSet(), map2);
+        else
+          onError("Set items must all have null values");
+      } else
+        onError("Expected a mapping for this tag");
+      return map2;
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/timestamp.js
+  function parseSexagesimal(str, asBigInt) {
+    const sign = str[0];
+    const parts = sign === "-" || sign === "+" ? str.substring(1) : str;
+    const num = (n) => asBigInt ? BigInt(n) : Number(n);
+    const res = parts.replace(/_/g, "").split(":").reduce((res2, p) => res2 * num(60) + num(p), num(0));
+    return sign === "-" ? num(-1) * res : res;
+  }
+  function stringifySexagesimal(node) {
+    let { value } = node;
+    let num = (n) => n;
+    if (typeof value === "bigint")
+      num = (n) => BigInt(n);
+    else if (isNaN(value) || !isFinite(value))
+      return stringifyNumber(node);
+    let sign = "";
+    if (value < 0) {
+      sign = "-";
+      value *= num(-1);
+    }
+    const _60 = num(60);
+    const parts = [value % _60];
+    if (value < 60) {
+      parts.unshift(0);
+    } else {
+      value = (value - parts[0]) / _60;
+      parts.unshift(value % _60);
+      if (value >= 60) {
+        value = (value - parts[0]) / _60;
+        parts.unshift(value);
+      }
+    }
+    return sign + parts.map((n) => String(n).padStart(2, "0")).join(":").replace(/000000\d*$/, "");
+  }
+  var intTime = {
+    identify: (value) => typeof value === "bigint" || Number.isInteger(value),
+    default: true,
+    tag: "tag:yaml.org,2002:int",
+    format: "TIME",
+    test: /^[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+$/,
+    resolve: (str, _onError, { intAsBigInt }) => parseSexagesimal(str, intAsBigInt),
+    stringify: stringifySexagesimal
+  };
+  var floatTime = {
+    identify: (value) => typeof value === "number",
+    default: true,
+    tag: "tag:yaml.org,2002:float",
+    format: "TIME",
+    test: /^[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*$/,
+    resolve: (str) => parseSexagesimal(str, false),
+    stringify: stringifySexagesimal
+  };
+  var timestamp = {
+    identify: (value) => value instanceof Date,
+    default: true,
+    tag: "tag:yaml.org,2002:timestamp",
+    // If the time zone is omitted, the timestamp is assumed to be specified in UTC. The time part
+    // may be omitted altogether, resulting in a date format. In such a case, the time part is
+    // assumed to be 00:00:00Z (start of day, UTC).
+    test: RegExp("^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})(?:(?:t|T|[ \\t]+)([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}(\\.[0-9]+)?)(?:[ \\t]*(Z|[-+][012]?[0-9](?::[0-9]{2})?))?)?$"),
+    resolve(str) {
+      const match = str.match(timestamp.test);
+      if (!match)
+        throw new Error("!!timestamp expects a date, starting with yyyy-mm-dd");
+      const [, year, month, day, hour, minute, second] = match.map(Number);
+      const millisec = match[7] ? Number((match[7] + "00").substr(1, 3)) : 0;
+      let date = Date.UTC(year, month - 1, day, hour || 0, minute || 0, second || 0, millisec);
+      const tz = match[8];
+      if (tz && tz !== "Z") {
+        let d = parseSexagesimal(tz, false);
+        if (Math.abs(d) < 30)
+          d *= 60;
+        date -= 6e4 * d;
+      }
+      return new Date(date);
+    },
+    stringify: ({ value }) => value?.toISOString().replace(/(T00:00:00)?\.000Z$/, "") ?? ""
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/schema.js
+  var schema3 = [
+    map,
+    seq,
+    string,
+    nullTag,
+    trueTag,
+    falseTag,
+    intBin,
+    intOct2,
+    int2,
+    intHex2,
+    floatNaN2,
+    floatExp2,
+    float2,
+    binary,
+    merge,
+    omap,
+    pairs,
+    set,
+    intTime,
+    floatTime,
+    timestamp
+  ];
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/tags.js
+  var schemas = /* @__PURE__ */ new Map([
+    ["core", schema],
+    ["failsafe", [map, seq, string]],
+    ["json", schema2],
+    ["yaml11", schema3],
+    ["yaml-1.1", schema3]
+  ]);
+  var tagsByName = {
+    binary,
+    bool: boolTag,
+    float,
+    floatExp,
+    floatNaN,
+    floatTime,
+    int,
+    intHex,
+    intOct,
+    intTime,
+    map,
+    merge,
+    null: nullTag,
+    omap,
+    pairs,
+    seq,
+    set,
+    timestamp
+  };
+  var coreKnownTags = {
+    "tag:yaml.org,2002:binary": binary,
+    "tag:yaml.org,2002:merge": merge,
+    "tag:yaml.org,2002:omap": omap,
+    "tag:yaml.org,2002:pairs": pairs,
+    "tag:yaml.org,2002:set": set,
+    "tag:yaml.org,2002:timestamp": timestamp
+  };
+  function getTags(customTags, schemaName, addMergeTag) {
+    const schemaTags = schemas.get(schemaName);
+    if (schemaTags && !customTags) {
+      return addMergeTag && !schemaTags.includes(merge) ? schemaTags.concat(merge) : schemaTags.slice();
+    }
+    let tags = schemaTags;
+    if (!tags) {
+      if (Array.isArray(customTags))
+        tags = [];
+      else {
+        const keys = Array.from(schemas.keys()).filter((key2) => key2 !== "yaml11").map((key2) => JSON.stringify(key2)).join(", ");
+        throw new Error(`Unknown schema "${schemaName}"; use one of ${keys} or define customTags array`);
+      }
+    }
+    if (Array.isArray(customTags)) {
+      for (const tag of customTags)
+        tags = tags.concat(tag);
+    } else if (typeof customTags === "function") {
+      tags = customTags(tags.slice());
+    }
+    if (addMergeTag)
+      tags = tags.concat(merge);
+    return tags.reduce((tags2, tag) => {
+      const tagObj = typeof tag === "string" ? tagsByName[tag] : tag;
+      if (!tagObj) {
+        const tagName = JSON.stringify(tag);
+        const keys = Object.keys(tagsByName).map((key2) => JSON.stringify(key2)).join(", ");
+        throw new Error(`Unknown custom tag ${tagName}; use one of ${keys}`);
+      }
+      if (!tags2.includes(tagObj))
+        tags2.push(tagObj);
+      return tags2;
+    }, []);
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/Schema.js
+  var sortMapEntriesByKey = (a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+  var Schema = class _Schema {
+    constructor({ compat, customTags, merge: merge2, resolveKnownTags, schema: schema4, sortMapEntries, toStringDefaults }) {
+      this.compat = Array.isArray(compat) ? getTags(compat, "compat") : compat ? getTags(null, compat) : null;
+      this.name = typeof schema4 === "string" && schema4 || "core";
+      this.knownTags = resolveKnownTags ? coreKnownTags : {};
+      this.tags = getTags(customTags, this.name, merge2);
+      this.toStringOptions = toStringDefaults ?? null;
+      Object.defineProperty(this, MAP, { value: map });
+      Object.defineProperty(this, SCALAR, { value: string });
+      Object.defineProperty(this, SEQ, { value: seq });
+      this.sortMapEntries = typeof sortMapEntries === "function" ? sortMapEntries : sortMapEntries === true ? sortMapEntriesByKey : null;
+    }
+    clone() {
+      const copy = Object.create(_Schema.prototype, Object.getOwnPropertyDescriptors(this));
+      copy.tags = this.tags.slice();
+      return copy;
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyDocument.js
+  function stringifyDocument(doc, options) {
+    const lines = [];
+    let hasDirectives = options.directives === true;
+    if (options.directives !== false && doc.directives) {
+      const dir = doc.directives.toString(doc);
+      if (dir) {
+        lines.push(dir);
+        hasDirectives = true;
+      } else if (doc.directives.docStart)
+        hasDirectives = true;
+    }
+    if (hasDirectives)
+      lines.push("---");
+    const ctx = createStringifyContext(doc, options);
+    const { commentString } = ctx.options;
+    if (doc.commentBefore) {
+      if (lines.length !== 1)
+        lines.unshift("");
+      const cs = commentString(doc.commentBefore);
+      lines.unshift(indentComment(cs, ""));
+    }
+    let chompKeep = false;
+    let contentComment = null;
+    if (doc.contents) {
+      if (isNode(doc.contents)) {
+        if (doc.contents.spaceBefore && hasDirectives)
+          lines.push("");
+        if (doc.contents.commentBefore) {
+          const cs = commentString(doc.contents.commentBefore);
+          lines.push(indentComment(cs, ""));
+        }
+        ctx.forceBlockIndent = !!doc.comment;
+        contentComment = doc.contents.comment;
+      }
+      const onChompKeep = contentComment ? void 0 : () => chompKeep = true;
+      let body = stringify(doc.contents, ctx, () => contentComment = null, onChompKeep);
+      if (contentComment)
+        body += lineComment(body, "", commentString(contentComment));
+      if ((body[0] === "|" || body[0] === ">") && lines[lines.length - 1] === "---") {
+        lines[lines.length - 1] = `--- ${body}`;
+      } else
+        lines.push(body);
+    } else {
+      lines.push(stringify(doc.contents, ctx));
+    }
+    if (doc.directives?.docEnd) {
+      if (doc.comment) {
+        const cs = commentString(doc.comment);
+        if (cs.includes("\n")) {
+          lines.push("...");
+          lines.push(indentComment(cs, ""));
+        } else {
+          lines.push(`... ${cs}`);
+        }
+      } else {
+        lines.push("...");
+      }
+    } else {
+      let dc = doc.comment;
+      if (dc && chompKeep)
+        dc = dc.replace(/^\n+/, "");
+      if (dc) {
+        if ((!chompKeep || contentComment) && lines[lines.length - 1] !== "")
+          lines.push("");
+        lines.push(indentComment(commentString(dc), ""));
+      }
+    }
+    return lines.join("\n") + "\n";
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/Document.js
+  var Document = class _Document {
+    constructor(value, replacer, options) {
+      this.commentBefore = null;
+      this.comment = null;
+      this.errors = [];
+      this.warnings = [];
+      Object.defineProperty(this, NODE_TYPE, { value: DOC });
+      let _replacer = null;
+      if (typeof replacer === "function" || Array.isArray(replacer)) {
+        _replacer = replacer;
+      } else if (options === void 0 && replacer) {
+        options = replacer;
+        replacer = void 0;
+      }
+      const opt = Object.assign({
+        intAsBigInt: false,
+        keepSourceTokens: false,
+        logLevel: "warn",
+        prettyErrors: true,
+        strict: true,
+        stringKeys: false,
+        uniqueKeys: true,
+        version: "1.2"
+      }, options);
+      this.options = opt;
+      let { version } = opt;
+      if (options?._directives) {
+        this.directives = options._directives.atDocument();
+        if (this.directives.yaml.explicit)
+          version = this.directives.yaml.version;
+      } else
+        this.directives = new Directives({ version });
+      this.setSchema(version, options);
+      this.contents = value === void 0 ? null : this.createNode(value, _replacer, options);
+    }
+    /**
+     * Create a deep copy of this Document and its contents.
+     *
+     * Custom Node values that inherit from `Object` still refer to their original instances.
+     */
+    clone() {
+      const copy = Object.create(_Document.prototype, {
+        [NODE_TYPE]: { value: DOC }
+      });
+      copy.commentBefore = this.commentBefore;
+      copy.comment = this.comment;
+      copy.errors = this.errors.slice();
+      copy.warnings = this.warnings.slice();
+      copy.options = Object.assign({}, this.options);
+      if (this.directives)
+        copy.directives = this.directives.clone();
+      copy.schema = this.schema.clone();
+      copy.contents = isNode(this.contents) ? this.contents.clone(copy.schema) : this.contents;
+      if (this.range)
+        copy.range = this.range.slice();
+      return copy;
+    }
+    /** Adds a value to the document. */
+    add(value) {
+      if (assertCollection(this.contents))
+        this.contents.add(value);
+    }
+    /** Adds a value to the document. */
+    addIn(path, value) {
+      if (assertCollection(this.contents))
+        this.contents.addIn(path, value);
+    }
+    /**
+     * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
+     *
+     * If `node` already has an anchor, `name` is ignored.
+     * Otherwise, the `node.anchor` value will be set to `name`,
+     * or if an anchor with that name is already present in the document,
+     * `name` will be used as a prefix for a new unique anchor.
+     * If `name` is undefined, the generated anchor will use 'a' as a prefix.
+     */
+    createAlias(node, name) {
+      if (!node.anchor) {
+        const prev = anchorNames(this);
+        node.anchor = // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+        !name || prev.has(name) ? findNewAnchor(name || "a", prev) : name;
+      }
+      return new Alias(node.anchor);
+    }
+    createNode(value, replacer, options) {
+      let _replacer = void 0;
+      if (typeof replacer === "function") {
+        value = replacer.call({ "": value }, "", value);
+        _replacer = replacer;
+      } else if (Array.isArray(replacer)) {
+        const keyToStr = (v) => typeof v === "number" || v instanceof String || v instanceof Number;
+        const asStr = replacer.filter(keyToStr).map(String);
+        if (asStr.length > 0)
+          replacer = replacer.concat(asStr);
+        _replacer = replacer;
+      } else if (options === void 0 && replacer) {
+        options = replacer;
+        replacer = void 0;
+      }
+      const { aliasDuplicateObjects, anchorPrefix, flow, keepUndefined, onTagObj, tag } = options ?? {};
+      const { onAnchor, setAnchors, sourceObjects } = createNodeAnchors(
+        this,
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+        anchorPrefix || "a"
+      );
+      const ctx = {
+        aliasDuplicateObjects: aliasDuplicateObjects ?? true,
+        keepUndefined: keepUndefined ?? false,
+        onAnchor,
+        onTagObj,
+        replacer: _replacer,
+        schema: this.schema,
+        sourceObjects
+      };
+      const node = createNode(value, tag, ctx);
+      if (flow && isCollection(node))
+        node.flow = true;
+      setAnchors();
+      return node;
+    }
+    /**
+     * Convert a key and a value into a `Pair` using the current schema,
+     * recursively wrapping all values as `Scalar` or `Collection` nodes.
+     */
+    createPair(key2, value, options = {}) {
+      const k = this.createNode(key2, null, options);
+      const v = this.createNode(value, null, options);
+      return new Pair(k, v);
+    }
+    /**
+     * Removes a value from the document.
+     * @returns `true` if the item was found and removed.
+     */
+    delete(key2) {
+      return assertCollection(this.contents) ? this.contents.delete(key2) : false;
+    }
+    /**
+     * Removes a value from the document.
+     * @returns `true` if the item was found and removed.
+     */
+    deleteIn(path) {
+      if (isEmptyPath(path)) {
+        if (this.contents == null)
+          return false;
+        this.contents = null;
+        return true;
+      }
+      return assertCollection(this.contents) ? this.contents.deleteIn(path) : false;
+    }
+    /**
+     * Returns item at `key`, or `undefined` if not found. By default unwraps
+     * scalar values from their surrounding node; to disable set `keepScalar` to
+     * `true` (collections are always returned intact).
+     */
+    get(key2, keepScalar) {
+      return isCollection(this.contents) ? this.contents.get(key2, keepScalar) : void 0;
+    }
+    /**
+     * Returns item at `path`, or `undefined` if not found. By default unwraps
+     * scalar values from their surrounding node; to disable set `keepScalar` to
+     * `true` (collections are always returned intact).
+     */
+    getIn(path, keepScalar) {
+      if (isEmptyPath(path))
+        return !keepScalar && isScalar(this.contents) ? this.contents.value : this.contents;
+      return isCollection(this.contents) ? this.contents.getIn(path, keepScalar) : void 0;
+    }
+    /**
+     * Checks if the document includes a value with the key `key`.
+     */
+    has(key2) {
+      return isCollection(this.contents) ? this.contents.has(key2) : false;
+    }
+    /**
+     * Checks if the document includes a value at `path`.
+     */
+    hasIn(path) {
+      if (isEmptyPath(path))
+        return this.contents !== void 0;
+      return isCollection(this.contents) ? this.contents.hasIn(path) : false;
+    }
+    /**
+     * Sets a value in this document. For `!!set`, `value` needs to be a
+     * boolean to add/remove the item from the set.
+     */
+    set(key2, value) {
+      if (this.contents == null) {
+        this.contents = collectionFromPath(this.schema, [key2], value);
+      } else if (assertCollection(this.contents)) {
+        this.contents.set(key2, value);
+      }
+    }
+    /**
+     * Sets a value in this document. For `!!set`, `value` needs to be a
+     * boolean to add/remove the item from the set.
+     */
+    setIn(path, value) {
+      if (isEmptyPath(path)) {
+        this.contents = value;
+      } else if (this.contents == null) {
+        this.contents = collectionFromPath(this.schema, Array.from(path), value);
+      } else if (assertCollection(this.contents)) {
+        this.contents.setIn(path, value);
+      }
+    }
+    /**
+     * Change the YAML version and schema used by the document.
+     * A `null` version disables support for directives, explicit tags, anchors, and aliases.
+     * It also requires the `schema` option to be given as a `Schema` instance value.
+     *
+     * Overrides all previously set schema options.
+     */
+    setSchema(version, options = {}) {
+      if (typeof version === "number")
+        version = String(version);
+      let opt;
+      switch (version) {
+        case "1.1":
+          if (this.directives)
+            this.directives.yaml.version = "1.1";
+          else
+            this.directives = new Directives({ version: "1.1" });
+          opt = { resolveKnownTags: false, schema: "yaml-1.1" };
+          break;
+        case "1.2":
+        case "next":
+          if (this.directives)
+            this.directives.yaml.version = version;
+          else
+            this.directives = new Directives({ version });
+          opt = { resolveKnownTags: true, schema: "core" };
+          break;
+        case null:
+          if (this.directives)
+            delete this.directives;
+          opt = null;
+          break;
+        default: {
+          const sv = JSON.stringify(version);
+          throw new Error(`Expected '1.1', '1.2' or null as first argument, but found: ${sv}`);
+        }
+      }
+      if (options.schema instanceof Object)
+        this.schema = options.schema;
+      else if (opt)
+        this.schema = new Schema(Object.assign(opt, options));
+      else
+        throw new Error(`With a null YAML version, the { schema: Schema } option is required`);
+    }
+    // json & jsonArg are only used from toJSON()
+    toJS({ json, jsonArg, mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
+      const ctx = {
+        anchors: /* @__PURE__ */ new Map(),
+        doc: this,
+        keep: !json,
+        mapAsMap: mapAsMap === true,
+        mapKeyWarned: false,
+        maxAliasCount: typeof maxAliasCount === "number" ? maxAliasCount : 100
+      };
+      const res = toJS(this.contents, jsonArg ?? "", ctx);
+      if (typeof onAnchor === "function")
+        for (const { count, res: res2 } of ctx.anchors.values())
+          onAnchor(res2, count);
+      return typeof reviver === "function" ? applyReviver(reviver, { "": res }, "", res) : res;
+    }
+    /**
+     * A JSON representation of the document `contents`.
+     *
+     * @param jsonArg Used by `JSON.stringify` to indicate the array index or
+     *   property name.
+     */
+    toJSON(jsonArg, onAnchor) {
+      return this.toJS({ json: true, jsonArg, mapAsMap: false, onAnchor });
+    }
+    /** A YAML representation of the document. */
+    toString(options = {}) {
+      if (this.errors.length > 0)
+        throw new Error("Document with errors cannot be stringified");
+      if ("indent" in options && (!Number.isInteger(options.indent) || Number(options.indent) <= 0)) {
+        const s = JSON.stringify(options.indent);
+        throw new Error(`"indent" option must be a positive integer, not ${s}`);
+      }
+      return stringifyDocument(this, options);
+    }
+  };
+  function assertCollection(contents) {
+    if (isCollection(contents))
+      return true;
+    throw new Error("Expected a YAML collection as document contents");
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/errors.js
+  var YAMLError = class extends Error {
+    constructor(name, pos, code, message) {
+      super();
+      this.name = name;
+      this.code = code;
+      this.message = message;
+      this.pos = pos;
+    }
+  };
+  var YAMLParseError = class extends YAMLError {
+    constructor(pos, code, message) {
+      super("YAMLParseError", pos, code, message);
+    }
+  };
+  var YAMLWarning = class extends YAMLError {
+    constructor(pos, code, message) {
+      super("YAMLWarning", pos, code, message);
+    }
+  };
+  var prettifyError = (src, lc) => (error) => {
+    if (error.pos[0] === -1)
+      return;
+    error.linePos = error.pos.map((pos) => lc.linePos(pos));
+    const { line, col } = error.linePos[0];
+    error.message += ` at line ${line}, column ${col}`;
+    let ci = col - 1;
+    let lineStr = src.substring(lc.lineStarts[line - 1], lc.lineStarts[line]).replace(/[\n\r]+$/, "");
+    if (ci >= 60 && lineStr.length > 80) {
+      const trimStart = Math.min(ci - 39, lineStr.length - 79);
+      lineStr = "…" + lineStr.substring(trimStart);
+      ci -= trimStart - 1;
+    }
+    if (lineStr.length > 80)
+      lineStr = lineStr.substring(0, 79) + "…";
+    if (line > 1 && /^ *$/.test(lineStr.substring(0, ci))) {
+      let prev = src.substring(lc.lineStarts[line - 2], lc.lineStarts[line - 1]);
+      if (prev.length > 80)
+        prev = prev.substring(0, 79) + "…\n";
+      lineStr = prev + lineStr;
+    }
+    if (/[^ ]/.test(lineStr)) {
+      let count = 1;
+      const end = error.linePos[1];
+      if (end?.line === line && end.col > col) {
+        count = Math.max(1, Math.min(end.col - col, 80 - ci));
+      }
+      const pointer = " ".repeat(ci) + "^".repeat(count);
+      error.message += `:
+
+${lineStr}
+${pointer}
+`;
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-props.js
+  function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
+    let spaceBefore = false;
+    let atNewline = startOnNewline;
+    let hasSpace = startOnNewline;
+    let comment = "";
+    let commentSep = "";
+    let hasNewline = false;
+    let reqSpace = false;
+    let tab = null;
+    let anchor = null;
+    let tag = null;
+    let newlineAfterProp = null;
+    let comma = null;
+    let found = null;
+    let start = null;
+    for (const token of tokens) {
+      if (reqSpace) {
+        if (token.type !== "space" && token.type !== "newline" && token.type !== "comma")
+          onError(token.offset, "MISSING_CHAR", "Tags and anchors must be separated from the next token by white space");
+        reqSpace = false;
+      }
+      if (tab) {
+        if (atNewline && token.type !== "comment" && token.type !== "newline") {
+          onError(tab, "TAB_AS_INDENT", "Tabs are not allowed as indentation");
+        }
+        tab = null;
+      }
+      switch (token.type) {
+        case "space":
+          if (!flow && (indicator !== "doc-start" || next?.type !== "flow-collection") && token.source.includes("	")) {
+            tab = token;
+          }
+          hasSpace = true;
+          break;
+        case "comment": {
+          if (!hasSpace)
+            onError(token, "MISSING_CHAR", "Comments must be separated from other tokens by white space characters");
+          const cb = token.source.substring(1) || " ";
+          if (!comment)
+            comment = cb;
+          else
+            comment += commentSep + cb;
+          commentSep = "";
+          atNewline = false;
+          break;
+        }
+        case "newline":
+          if (atNewline) {
+            if (comment)
+              comment += token.source;
+            else if (!found || indicator !== "seq-item-ind")
+              spaceBefore = true;
+          } else
+            commentSep += token.source;
+          atNewline = true;
+          hasNewline = true;
+          if (anchor || tag)
+            newlineAfterProp = token;
+          hasSpace = true;
+          break;
+        case "anchor":
+          if (anchor)
+            onError(token, "MULTIPLE_ANCHORS", "A node can have at most one anchor");
+          if (token.source.endsWith(":"))
+            onError(token.offset + token.source.length - 1, "BAD_ALIAS", "Anchor ending in : is ambiguous", true);
+          anchor = token;
+          start ?? (start = token.offset);
+          atNewline = false;
+          hasSpace = false;
+          reqSpace = true;
+          break;
+        case "tag": {
+          if (tag)
+            onError(token, "MULTIPLE_TAGS", "A node can have at most one tag");
+          tag = token;
+          start ?? (start = token.offset);
+          atNewline = false;
+          hasSpace = false;
+          reqSpace = true;
+          break;
+        }
+        case indicator:
+          if (anchor || tag)
+            onError(token, "BAD_PROP_ORDER", `Anchors and tags must be after the ${token.source} indicator`);
+          if (found)
+            onError(token, "UNEXPECTED_TOKEN", `Unexpected ${token.source} in ${flow ?? "collection"}`);
+          found = token;
+          atNewline = indicator === "seq-item-ind" || indicator === "explicit-key-ind";
+          hasSpace = false;
+          break;
+        case "comma":
+          if (flow) {
+            if (comma)
+              onError(token, "UNEXPECTED_TOKEN", `Unexpected , in ${flow}`);
+            comma = token;
+            atNewline = false;
+            hasSpace = false;
+            break;
+          }
+        // else fallthrough
+        default:
+          onError(token, "UNEXPECTED_TOKEN", `Unexpected ${token.type} token`);
+          atNewline = false;
+          hasSpace = false;
+      }
+    }
+    const last = tokens[tokens.length - 1];
+    const end = last ? last.offset + last.source.length : offset;
+    if (reqSpace && next && next.type !== "space" && next.type !== "newline" && next.type !== "comma" && (next.type !== "scalar" || next.source !== "")) {
+      onError(next.offset, "MISSING_CHAR", "Tags and anchors must be separated from the next token by white space");
+    }
+    if (tab && (atNewline && tab.indent <= parentIndent || next?.type === "block-map" || next?.type === "block-seq"))
+      onError(tab, "TAB_AS_INDENT", "Tabs are not allowed as indentation");
+    return {
+      comma,
+      found,
+      spaceBefore,
+      comment,
+      hasNewline,
+      anchor,
+      tag,
+      newlineAfterProp,
+      end,
+      start: start ?? end
+    };
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-contains-newline.js
+  function containsNewline(key2) {
+    if (!key2)
+      return null;
+    switch (key2.type) {
+      case "alias":
+      case "scalar":
+      case "double-quoted-scalar":
+      case "single-quoted-scalar":
+        if (key2.source.includes("\n"))
+          return true;
+        if (key2.end) {
+          for (const st of key2.end)
+            if (st.type === "newline")
+              return true;
+        }
+        return false;
+      case "flow-collection":
+        for (const it of key2.items) {
+          for (const st of it.start)
+            if (st.type === "newline")
+              return true;
+          if (it.sep) {
+            for (const st of it.sep)
+              if (st.type === "newline")
+                return true;
+          }
+          if (containsNewline(it.key) || containsNewline(it.value))
+            return true;
+        }
+        return false;
+      default:
+        return true;
+    }
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-flow-indent-check.js
+  function flowIndentCheck(indent, fc, onError) {
+    if (fc?.type === "flow-collection") {
+      const end = fc.end[0];
+      if (end.indent === indent && (end.source === "]" || end.source === "}") && containsNewline(fc)) {
+        const msg = "Flow end indicator should be more indented than parent";
+        onError(end, "BAD_INDENT", msg, true);
+      }
+    }
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-map-includes.js
+  function mapIncludes(ctx, items, search) {
+    const { uniqueKeys } = ctx.options;
+    if (uniqueKeys === false)
+      return false;
+    const isEqual = typeof uniqueKeys === "function" ? uniqueKeys : (a, b) => a === b || isScalar(a) && isScalar(b) && a.value === b.value;
+    return items.some((pair) => isEqual(pair.key, search));
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-map.js
+  var startColMsg = "All mapping items must start at the same column";
+  function resolveBlockMap({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bm, onError, tag) {
+    const NodeClass = tag?.nodeClass ?? YAMLMap;
+    const map2 = new NodeClass(ctx.schema);
+    if (ctx.atRoot)
+      ctx.atRoot = false;
+    let offset = bm.offset;
+    let commentEnd = null;
+    for (const collItem of bm.items) {
+      const { start, key: key2, sep, value } = collItem;
+      const keyProps = resolveProps(start, {
+        indicator: "explicit-key-ind",
+        next: key2 ?? sep?.[0],
+        offset,
+        onError,
+        parentIndent: bm.indent,
+        startOnNewline: true
+      });
+      const implicitKey = !keyProps.found;
+      if (implicitKey) {
+        if (key2) {
+          if (key2.type === "block-seq")
+            onError(offset, "BLOCK_AS_IMPLICIT_KEY", "A block sequence may not be used as an implicit map key");
+          else if ("indent" in key2 && key2.indent !== bm.indent)
+            onError(offset, "BAD_INDENT", startColMsg);
+        }
+        if (!keyProps.anchor && !keyProps.tag && !sep) {
+          commentEnd = keyProps.end;
+          if (keyProps.comment) {
+            if (map2.comment)
+              map2.comment += "\n" + keyProps.comment;
+            else
+              map2.comment = keyProps.comment;
+          }
+          continue;
+        }
+        if (keyProps.newlineAfterProp || containsNewline(key2)) {
+          onError(key2 ?? start[start.length - 1], "MULTILINE_IMPLICIT_KEY", "Implicit keys need to be on a single line");
+        }
+      } else if (keyProps.found?.indent !== bm.indent) {
+        onError(offset, "BAD_INDENT", startColMsg);
+      }
+      ctx.atKey = true;
+      const keyStart = keyProps.end;
+      const keyNode = key2 ? composeNode2(ctx, key2, keyProps, onError) : composeEmptyNode2(ctx, keyStart, start, null, keyProps, onError);
+      if (ctx.schema.compat)
+        flowIndentCheck(bm.indent, key2, onError);
+      ctx.atKey = false;
+      if (mapIncludes(ctx, map2.items, keyNode))
+        onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
+      const valueProps = resolveProps(sep ?? [], {
+        indicator: "map-value-ind",
+        next: value,
+        offset: keyNode.range[2],
+        onError,
+        parentIndent: bm.indent,
+        startOnNewline: !key2 || key2.type === "block-scalar"
+      });
+      offset = valueProps.end;
+      if (valueProps.found) {
+        if (implicitKey) {
+          if (value?.type === "block-map" && !valueProps.hasNewline)
+            onError(offset, "BLOCK_AS_IMPLICIT_KEY", "Nested mappings are not allowed in compact mappings");
+          if (ctx.options.strict && keyProps.start < valueProps.found.offset - 1024)
+            onError(keyNode.range, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit block mapping key");
+        }
+        const valueNode = value ? composeNode2(ctx, value, valueProps, onError) : composeEmptyNode2(ctx, offset, sep, null, valueProps, onError);
+        if (ctx.schema.compat)
+          flowIndentCheck(bm.indent, value, onError);
+        offset = valueNode.range[2];
+        const pair = new Pair(keyNode, valueNode);
+        if (ctx.options.keepSourceTokens)
+          pair.srcToken = collItem;
+        map2.items.push(pair);
+      } else {
+        if (implicitKey)
+          onError(keyNode.range, "MISSING_CHAR", "Implicit map keys need to be followed by map values");
+        if (valueProps.comment) {
+          if (keyNode.comment)
+            keyNode.comment += "\n" + valueProps.comment;
+          else
+            keyNode.comment = valueProps.comment;
+        }
+        const pair = new Pair(keyNode);
+        if (ctx.options.keepSourceTokens)
+          pair.srcToken = collItem;
+        map2.items.push(pair);
+      }
+    }
+    if (commentEnd && commentEnd < offset)
+      onError(commentEnd, "IMPOSSIBLE", "Map comment with trailing content");
+    map2.range = [bm.offset, offset, commentEnd ?? offset];
+    return map2;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-seq.js
+  function resolveBlockSeq({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bs, onError, tag) {
+    const NodeClass = tag?.nodeClass ?? YAMLSeq;
+    const seq2 = new NodeClass(ctx.schema);
+    if (ctx.atRoot)
+      ctx.atRoot = false;
+    if (ctx.atKey)
+      ctx.atKey = false;
+    let offset = bs.offset;
+    let commentEnd = null;
+    for (const { start, value } of bs.items) {
+      const props = resolveProps(start, {
+        indicator: "seq-item-ind",
+        next: value,
+        offset,
+        onError,
+        parentIndent: bs.indent,
+        startOnNewline: true
+      });
+      if (!props.found) {
+        if (props.anchor || props.tag || value) {
+          if (value?.type === "block-seq")
+            onError(props.end, "BAD_INDENT", "All sequence items must start at the same column");
+          else
+            onError(offset, "MISSING_CHAR", "Sequence item without - indicator");
+        } else {
+          commentEnd = props.end;
+          if (props.comment)
+            seq2.comment = props.comment;
+          continue;
+        }
+      }
+      const node = value ? composeNode2(ctx, value, props, onError) : composeEmptyNode2(ctx, props.end, start, null, props, onError);
+      if (ctx.schema.compat)
+        flowIndentCheck(bs.indent, value, onError);
+      offset = node.range[2];
+      seq2.items.push(node);
+    }
+    seq2.range = [bs.offset, offset, commentEnd ?? offset];
+    return seq2;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-end.js
+  function resolveEnd(end, offset, reqSpace, onError) {
+    let comment = "";
+    if (end) {
+      let hasSpace = false;
+      let sep = "";
+      for (const token of end) {
+        const { source, type } = token;
+        switch (type) {
+          case "space":
+            hasSpace = true;
+            break;
+          case "comment": {
+            if (reqSpace && !hasSpace)
+              onError(token, "MISSING_CHAR", "Comments must be separated from other tokens by white space characters");
+            const cb = source.substring(1) || " ";
+            if (!comment)
+              comment = cb;
+            else
+              comment += sep + cb;
+            sep = "";
+            break;
+          }
+          case "newline":
+            if (comment)
+              sep += source;
+            hasSpace = true;
+            break;
+          default:
+            onError(token, "UNEXPECTED_TOKEN", `Unexpected ${type} at node end`);
+        }
+        offset += source.length;
+      }
+    }
+    return { comment, offset };
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-collection.js
+  var blockMsg = "Block collections are not allowed within flow collections";
+  var isBlock = (token) => token && (token.type === "block-map" || token.type === "block-seq");
+  function resolveFlowCollection({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, fc, onError, tag) {
+    const isMap2 = fc.start.source === "{";
+    const fcName = isMap2 ? "flow map" : "flow sequence";
+    const NodeClass = tag?.nodeClass ?? (isMap2 ? YAMLMap : YAMLSeq);
+    const coll = new NodeClass(ctx.schema);
+    coll.flow = true;
+    const atRoot = ctx.atRoot;
+    if (atRoot)
+      ctx.atRoot = false;
+    if (ctx.atKey)
+      ctx.atKey = false;
+    let offset = fc.offset + fc.start.source.length;
+    for (let i = 0; i < fc.items.length; ++i) {
+      const collItem = fc.items[i];
+      const { start, key: key2, sep, value } = collItem;
+      const props = resolveProps(start, {
+        flow: fcName,
+        indicator: "explicit-key-ind",
+        next: key2 ?? sep?.[0],
+        offset,
+        onError,
+        parentIndent: fc.indent,
+        startOnNewline: false
+      });
+      if (!props.found) {
+        if (!props.anchor && !props.tag && !sep && !value) {
+          if (i === 0 && props.comma)
+            onError(props.comma, "UNEXPECTED_TOKEN", `Unexpected , in ${fcName}`);
+          else if (i < fc.items.length - 1)
+            onError(props.start, "UNEXPECTED_TOKEN", `Unexpected empty item in ${fcName}`);
+          if (props.comment) {
+            if (coll.comment)
+              coll.comment += "\n" + props.comment;
+            else
+              coll.comment = props.comment;
+          }
+          offset = props.end;
+          continue;
+        }
+        if (!isMap2 && ctx.options.strict && containsNewline(key2))
+          onError(
+            key2,
+            // checked by containsNewline()
+            "MULTILINE_IMPLICIT_KEY",
+            "Implicit keys of flow sequence pairs need to be on a single line"
+          );
+      }
+      if (i === 0) {
+        if (props.comma)
+          onError(props.comma, "UNEXPECTED_TOKEN", `Unexpected , in ${fcName}`);
+      } else {
+        if (!props.comma)
+          onError(props.start, "MISSING_CHAR", `Missing , between ${fcName} items`);
+        if (props.comment) {
+          let prevItemComment = "";
+          loop: for (const st of start) {
+            switch (st.type) {
+              case "comma":
+              case "space":
+                break;
+              case "comment":
+                prevItemComment = st.source.substring(1);
+                break loop;
+              default:
+                break loop;
+            }
+          }
+          if (prevItemComment) {
+            let prev = coll.items[coll.items.length - 1];
+            if (isPair(prev))
+              prev = prev.value ?? prev.key;
+            if (prev.comment)
+              prev.comment += "\n" + prevItemComment;
+            else
+              prev.comment = prevItemComment;
+            props.comment = props.comment.substring(prevItemComment.length + 1);
+          }
+        }
+      }
+      if (!isMap2 && !sep && !props.found) {
+        const valueNode = value ? composeNode2(ctx, value, props, onError) : composeEmptyNode2(ctx, props.end, sep, null, props, onError);
+        coll.items.push(valueNode);
+        offset = valueNode.range[2];
+        if (isBlock(value))
+          onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
+      } else {
+        ctx.atKey = true;
+        const keyStart = props.end;
+        const keyNode = key2 ? composeNode2(ctx, key2, props, onError) : composeEmptyNode2(ctx, keyStart, start, null, props, onError);
+        if (isBlock(key2))
+          onError(keyNode.range, "BLOCK_IN_FLOW", blockMsg);
+        ctx.atKey = false;
+        const valueProps = resolveProps(sep ?? [], {
+          flow: fcName,
+          indicator: "map-value-ind",
+          next: value,
+          offset: keyNode.range[2],
+          onError,
+          parentIndent: fc.indent,
+          startOnNewline: false
+        });
+        if (valueProps.found) {
+          if (!isMap2 && !props.found && ctx.options.strict) {
+            if (sep)
+              for (const st of sep) {
+                if (st === valueProps.found)
+                  break;
+                if (st.type === "newline") {
+                  onError(st, "MULTILINE_IMPLICIT_KEY", "Implicit keys of flow sequence pairs need to be on a single line");
+                  break;
+                }
+              }
+            if (props.start < valueProps.found.offset - 1024)
+              onError(valueProps.found, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit flow sequence key");
+          }
+        } else if (value) {
+          if ("source" in value && value.source?.[0] === ":")
+            onError(value, "MISSING_CHAR", `Missing space after : in ${fcName}`);
+          else
+            onError(valueProps.start, "MISSING_CHAR", `Missing , or : between ${fcName} items`);
+        }
+        const valueNode = value ? composeNode2(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode2(ctx, valueProps.end, sep, null, valueProps, onError) : null;
+        if (valueNode) {
+          if (isBlock(value))
+            onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
+        } else if (valueProps.comment) {
+          if (keyNode.comment)
+            keyNode.comment += "\n" + valueProps.comment;
+          else
+            keyNode.comment = valueProps.comment;
+        }
+        const pair = new Pair(keyNode, valueNode);
+        if (ctx.options.keepSourceTokens)
+          pair.srcToken = collItem;
+        if (isMap2) {
+          const map2 = coll;
+          if (mapIncludes(ctx, map2.items, keyNode))
+            onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
+          map2.items.push(pair);
+        } else {
+          const map2 = new YAMLMap(ctx.schema);
+          map2.flow = true;
+          map2.items.push(pair);
+          const endRange = (valueNode ?? keyNode).range;
+          map2.range = [keyNode.range[0], endRange[1], endRange[2]];
+          coll.items.push(map2);
+        }
+        offset = valueNode ? valueNode.range[2] : valueProps.end;
+      }
+    }
+    const expectedEnd = isMap2 ? "}" : "]";
+    const [ce, ...ee] = fc.end;
+    let cePos = offset;
+    if (ce?.source === expectedEnd)
+      cePos = ce.offset + ce.source.length;
+    else {
+      const name = fcName[0].toUpperCase() + fcName.substring(1);
+      const msg = atRoot ? `${name} must end with a ${expectedEnd}` : `${name} in block collection must be sufficiently indented and end with a ${expectedEnd}`;
+      onError(offset, atRoot ? "MISSING_CHAR" : "BAD_INDENT", msg);
+      if (ce && ce.source.length !== 1)
+        ee.unshift(ce);
+    }
+    if (ee.length > 0) {
+      const end = resolveEnd(ee, cePos, ctx.options.strict, onError);
+      if (end.comment) {
+        if (coll.comment)
+          coll.comment += "\n" + end.comment;
+        else
+          coll.comment = end.comment;
+      }
+      coll.range = [fc.offset, cePos, end.offset];
+    } else {
+      coll.range = [fc.offset, cePos, cePos];
+    }
+    return coll;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-collection.js
+  function resolveCollection(CN2, ctx, token, onError, tagName, tag) {
+    const coll = token.type === "block-map" ? resolveBlockMap(CN2, ctx, token, onError, tag) : token.type === "block-seq" ? resolveBlockSeq(CN2, ctx, token, onError, tag) : resolveFlowCollection(CN2, ctx, token, onError, tag);
+    const Coll = coll.constructor;
+    if (tagName === "!" || tagName === Coll.tagName) {
+      coll.tag = Coll.tagName;
+      return coll;
+    }
+    if (tagName)
+      coll.tag = tagName;
+    return coll;
+  }
+  function composeCollection(CN2, ctx, token, props, onError) {
+    const tagToken = props.tag;
+    const tagName = !tagToken ? null : ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg));
+    if (token.type === "block-seq") {
+      const { anchor, newlineAfterProp: nl } = props;
+      const lastProp = anchor && tagToken ? anchor.offset > tagToken.offset ? anchor : tagToken : anchor ?? tagToken;
+      if (lastProp && (!nl || nl.offset < lastProp.offset)) {
+        const message = "Missing newline after block sequence props";
+        onError(lastProp, "MISSING_CHAR", message);
+      }
+    }
+    const expType = token.type === "block-map" ? "map" : token.type === "block-seq" ? "seq" : token.start.source === "{" ? "map" : "seq";
+    if (!tagToken || !tagName || tagName === "!" || tagName === YAMLMap.tagName && expType === "map" || tagName === YAMLSeq.tagName && expType === "seq") {
+      return resolveCollection(CN2, ctx, token, onError, tagName);
+    }
+    let tag = ctx.schema.tags.find((t) => t.tag === tagName && t.collection === expType);
+    if (!tag) {
+      const kt = ctx.schema.knownTags[tagName];
+      if (kt?.collection === expType) {
+        ctx.schema.tags.push(Object.assign({}, kt, { default: false }));
+        tag = kt;
+      } else {
+        if (kt) {
+          onError(tagToken, "BAD_COLLECTION_TYPE", `${kt.tag} used for ${expType} collection, but expects ${kt.collection ?? "scalar"}`, true);
+        } else {
+          onError(tagToken, "TAG_RESOLVE_FAILED", `Unresolved tag: ${tagName}`, true);
+        }
+        return resolveCollection(CN2, ctx, token, onError, tagName);
+      }
+    }
+    const coll = resolveCollection(CN2, ctx, token, onError, tagName, tag);
+    const res = tag.resolve?.(coll, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg), ctx.options) ?? coll;
+    const node = isNode(res) ? res : new Scalar(res);
+    node.range = coll.range;
+    node.tag = tagName;
+    if (tag?.format)
+      node.format = tag.format;
+    return node;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-scalar.js
+  function resolveBlockScalar(ctx, scalar, onError) {
+    const start = scalar.offset;
+    const header = parseBlockScalarHeader(scalar, ctx.options.strict, onError);
+    if (!header)
+      return { value: "", type: null, comment: "", range: [start, start, start] };
+    const type = header.mode === ">" ? Scalar.BLOCK_FOLDED : Scalar.BLOCK_LITERAL;
+    const lines = scalar.source ? splitLines(scalar.source) : [];
+    let chompStart = lines.length;
+    for (let i = lines.length - 1; i >= 0; --i) {
+      const content = lines[i][1];
+      if (content === "" || content === "\r")
+        chompStart = i;
+      else
+        break;
+    }
+    if (chompStart === 0) {
+      const value2 = header.chomp === "+" && lines.length > 0 ? "\n".repeat(Math.max(1, lines.length - 1)) : "";
+      let end2 = start + header.length;
+      if (scalar.source)
+        end2 += scalar.source.length;
+      return { value: value2, type, comment: header.comment, range: [start, end2, end2] };
+    }
+    let trimIndent = scalar.indent + header.indent;
+    let offset = scalar.offset + header.length;
+    let contentStart = 0;
+    for (let i = 0; i < chompStart; ++i) {
+      const [indent, content] = lines[i];
+      if (content === "" || content === "\r") {
+        if (header.indent === 0 && indent.length > trimIndent)
+          trimIndent = indent.length;
+      } else {
+        if (indent.length < trimIndent) {
+          const message = "Block scalars with more-indented leading empty lines must use an explicit indentation indicator";
+          onError(offset + indent.length, "MISSING_CHAR", message);
+        }
+        if (header.indent === 0)
+          trimIndent = indent.length;
+        contentStart = i;
+        if (trimIndent === 0 && !ctx.atRoot) {
+          const message = "Block scalar values in collections must be indented";
+          onError(offset, "BAD_INDENT", message);
+        }
+        break;
+      }
+      offset += indent.length + content.length + 1;
+    }
+    for (let i = lines.length - 1; i >= chompStart; --i) {
+      if (lines[i][0].length > trimIndent)
+        chompStart = i + 1;
+    }
+    let value = "";
+    let sep = "";
+    let prevMoreIndented = false;
+    for (let i = 0; i < contentStart; ++i)
+      value += lines[i][0].slice(trimIndent) + "\n";
+    for (let i = contentStart; i < chompStart; ++i) {
+      let [indent, content] = lines[i];
+      offset += indent.length + content.length + 1;
+      const crlf = content[content.length - 1] === "\r";
+      if (crlf)
+        content = content.slice(0, -1);
+      if (content && indent.length < trimIndent) {
+        const src = header.indent ? "explicit indentation indicator" : "first line";
+        const message = `Block scalar lines must not be less indented than their ${src}`;
+        onError(offset - content.length - (crlf ? 2 : 1), "BAD_INDENT", message);
+        indent = "";
+      }
+      if (type === Scalar.BLOCK_LITERAL) {
+        value += sep + indent.slice(trimIndent) + content;
+        sep = "\n";
+      } else if (indent.length > trimIndent || content[0] === "	") {
+        if (sep === " ")
+          sep = "\n";
+        else if (!prevMoreIndented && sep === "\n")
+          sep = "\n\n";
+        value += sep + indent.slice(trimIndent) + content;
+        sep = "\n";
+        prevMoreIndented = true;
+      } else if (content === "") {
+        if (sep === "\n")
+          value += "\n";
+        else
+          sep = "\n";
+      } else {
+        value += sep + content;
+        sep = " ";
+        prevMoreIndented = false;
+      }
+    }
+    switch (header.chomp) {
+      case "-":
+        break;
+      case "+":
+        for (let i = chompStart; i < lines.length; ++i)
+          value += "\n" + lines[i][0].slice(trimIndent);
+        if (value[value.length - 1] !== "\n")
+          value += "\n";
+        break;
+      default:
+        value += "\n";
+    }
+    const end = start + header.length + scalar.source.length;
+    return { value, type, comment: header.comment, range: [start, end, end] };
+  }
+  function parseBlockScalarHeader({ offset, props }, strict, onError) {
+    if (props[0].type !== "block-scalar-header") {
+      onError(props[0], "IMPOSSIBLE", "Block scalar header not found");
+      return null;
+    }
+    const { source } = props[0];
+    const mode = source[0];
+    let indent = 0;
+    let chomp = "";
+    let error = -1;
+    for (let i = 1; i < source.length; ++i) {
+      const ch = source[i];
+      if (!chomp && (ch === "-" || ch === "+"))
+        chomp = ch;
+      else {
+        const n = Number(ch);
+        if (!indent && n)
+          indent = n;
+        else if (error === -1)
+          error = offset + i;
+      }
+    }
+    if (error !== -1)
+      onError(error, "UNEXPECTED_TOKEN", `Block scalar header includes extra characters: ${source}`);
+    let hasSpace = false;
+    let comment = "";
+    let length = source.length;
+    for (let i = 1; i < props.length; ++i) {
+      const token = props[i];
+      switch (token.type) {
+        case "space":
+          hasSpace = true;
+        // fallthrough
+        case "newline":
+          length += token.source.length;
+          break;
+        case "comment":
+          if (strict && !hasSpace) {
+            const message = "Comments must be separated from other tokens by white space characters";
+            onError(token, "MISSING_CHAR", message);
+          }
+          length += token.source.length;
+          comment = token.source.substring(1);
+          break;
+        case "error":
+          onError(token, "UNEXPECTED_TOKEN", token.message);
+          length += token.source.length;
+          break;
+        /* istanbul ignore next should not happen */
+        default: {
+          const message = `Unexpected token in block scalar header: ${token.type}`;
+          onError(token, "UNEXPECTED_TOKEN", message);
+          const ts = token.source;
+          if (ts && typeof ts === "string")
+            length += ts.length;
+        }
+      }
+    }
+    return { mode, indent, chomp, comment, length };
+  }
+  function splitLines(source) {
+    const split = source.split(/\n( *)/);
+    const first = split[0];
+    const m = first.match(/^( *)/);
+    const line0 = m?.[1] ? [m[1], first.slice(m[1].length)] : ["", first];
+    const lines = [line0];
+    for (let i = 1; i < split.length; i += 2)
+      lines.push([split[i], split[i + 1]]);
+    return lines;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-scalar.js
+  function resolveFlowScalar(scalar, strict, onError) {
+    const { offset, type, source, end } = scalar;
+    let _type;
+    let value;
+    const _onError = (rel, code, msg) => onError(offset + rel, code, msg);
+    switch (type) {
+      case "scalar":
+        _type = Scalar.PLAIN;
+        value = plainValue(source, _onError);
+        break;
+      case "single-quoted-scalar":
+        _type = Scalar.QUOTE_SINGLE;
+        value = singleQuotedValue(source, _onError);
+        break;
+      case "double-quoted-scalar":
+        _type = Scalar.QUOTE_DOUBLE;
+        value = doubleQuotedValue(source, _onError);
+        break;
+      /* istanbul ignore next should not happen */
+      default:
+        onError(scalar, "UNEXPECTED_TOKEN", `Expected a flow scalar value, but found: ${type}`);
+        return {
+          value: "",
+          type: null,
+          comment: "",
+          range: [offset, offset + source.length, offset + source.length]
+        };
+    }
+    const valueEnd = offset + source.length;
+    const re = resolveEnd(end, valueEnd, strict, onError);
+    return {
+      value,
+      type: _type,
+      comment: re.comment,
+      range: [offset, valueEnd, re.offset]
+    };
+  }
+  function plainValue(source, onError) {
+    let badChar = "";
+    switch (source[0]) {
+      /* istanbul ignore next should not happen */
+      case "	":
+        badChar = "a tab character";
+        break;
+      case ",":
+        badChar = "flow indicator character ,";
+        break;
+      case "%":
+        badChar = "directive indicator character %";
+        break;
+      case "|":
+      case ">": {
+        badChar = `block scalar indicator ${source[0]}`;
+        break;
+      }
+      case "@":
+      case "`": {
+        badChar = `reserved character ${source[0]}`;
+        break;
+      }
+    }
+    if (badChar)
+      onError(0, "BAD_SCALAR_START", `Plain value cannot start with ${badChar}`);
+    return unfoldLines(source);
+  }
+  function singleQuotedValue(source, onError) {
+    if (source[source.length - 1] !== "'" || source.length === 1)
+      onError(source.length, "MISSING_CHAR", "Missing closing 'quote");
+    return unfoldLines(source.slice(1, -1)).replace(/''/g, "'");
+  }
+  function unfoldLines(source) {
+    const line = /(.*?)\r?\n/sy;
+    let match = line.exec(source);
+    if (!match)
+      return source;
+    let trimEnd, trimBoth;
+    try {
+      trimEnd = new RegExp("(?<![ 	])[ 	]+$");
+      trimBoth = new RegExp("^[ 	]+|(?<![ 	])[ 	]+$", "g");
+    } catch {
+      trimEnd = /[ \t]+$/;
+      trimBoth = /^[ \t]+|[ \t]+$/g;
+    }
+    let res = match[1].replace(trimEnd, "");
+    let sep = " ";
+    let pos = line.lastIndex;
+    while (match = line.exec(source)) {
+      const lm = match[1].replace(trimBoth, "");
+      if (lm === "") {
+        if (sep === "\n")
+          res += sep;
+        else
+          sep = "\n";
+      } else {
+        res += sep + lm;
+        sep = " ";
+      }
+      pos = line.lastIndex;
+    }
+    const last = /[ \t]*(.*)/sy;
+    last.lastIndex = pos;
+    match = last.exec(source);
+    return res + sep + (match?.[1] ?? "");
+  }
+  function doubleQuotedValue(source, onError) {
+    let res = "";
+    for (let i = 1; i < source.length - 1; ++i) {
+      const ch = source[i];
+      if (ch === "\r" && source[i + 1] === "\n")
+        continue;
+      if (ch === "\n") {
+        const { fold, offset } = foldNewline(source, i);
+        res += fold;
+        i = offset;
+      } else if (ch === "\\") {
+        let next = source[++i];
+        const cc = escapeCodes[next];
+        if (cc)
+          res += cc;
+        else if (next === "\n") {
+          next = source[i + 1];
+          while (next === " " || next === "	")
+            next = source[++i + 1];
+        } else if (next === "\r" && source[i + 1] === "\n") {
+          next = source[++i + 1];
+          while (next === " " || next === "	")
+            next = source[++i + 1];
+        } else if (next === "x" || next === "u" || next === "U") {
+          const length = next === "x" ? 2 : next === "u" ? 4 : 8;
+          res += parseCharCode(source, i + 1, length, onError);
+          i += length;
+        } else {
+          const raw = source.substr(i - 1, 2);
+          onError(i - 1, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`);
+          res += raw;
+        }
+      } else if (ch === " " || ch === "	") {
+        const wsStart = i;
+        let next = source[i + 1];
+        while (next === " " || next === "	")
+          next = source[++i + 1];
+        if (next !== "\n" && !(next === "\r" && source[i + 2] === "\n"))
+          res += i > wsStart ? source.slice(wsStart, i + 1) : ch;
+      } else {
+        res += ch;
+      }
+    }
+    if (source[source.length - 1] !== '"' || source.length === 1)
+      onError(source.length, "MISSING_CHAR", 'Missing closing "quote');
+    return res;
+  }
+  function foldNewline(source, offset) {
+    let fold = "";
+    let ch = source[offset + 1];
+    while (ch === " " || ch === "	" || ch === "\n" || ch === "\r") {
+      if (ch === "\r" && source[offset + 2] !== "\n")
+        break;
+      if (ch === "\n")
+        fold += "\n";
+      offset += 1;
+      ch = source[offset + 1];
+    }
+    if (!fold)
+      fold = " ";
+    return { fold, offset };
+  }
+  var escapeCodes = {
+    "0": "\0",
+    // null character
+    a: "\x07",
+    // bell character
+    b: "\b",
+    // backspace
+    e: "\x1B",
+    // escape character
+    f: "\f",
+    // form feed
+    n: "\n",
+    // line feed
+    r: "\r",
+    // carriage return
+    t: "	",
+    // horizontal tab
+    v: "\v",
+    // vertical tab
+    N: "",
+    // Unicode next line
+    _: " ",
+    // Unicode non-breaking space
+    L: "\u2028",
+    // Unicode line separator
+    P: "\u2029",
+    // Unicode paragraph separator
+    " ": " ",
+    '"': '"',
+    "/": "/",
+    "\\": "\\",
+    "	": "	"
+  };
+  function parseCharCode(source, offset, length, onError) {
+    const cc = source.substr(offset, length);
+    const ok = cc.length === length && /^[0-9a-fA-F]+$/.test(cc);
+    const code = ok ? parseInt(cc, 16) : NaN;
+    try {
+      return String.fromCodePoint(code);
+    } catch {
+      const raw = source.substr(offset - 2, length + 2);
+      onError(offset - 2, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`);
+      return raw;
+    }
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-scalar.js
+  function composeScalar(ctx, token, tagToken, onError) {
+    const { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar(ctx, token, onError) : resolveFlowScalar(token, ctx.options.strict, onError);
+    const tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
+    let tag;
+    if (ctx.options.stringKeys && ctx.atKey) {
+      tag = ctx.schema[SCALAR];
+    } else if (tagName)
+      tag = findScalarTagByName(ctx.schema, value, tagName, tagToken, onError);
+    else if (token.type === "scalar")
+      tag = findScalarTagByTest(ctx, value, token, onError);
+    else
+      tag = ctx.schema[SCALAR];
+    let scalar;
+    try {
+      const res = tag.resolve(value, (msg) => onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), ctx.options);
+      scalar = isScalar(res) ? res : new Scalar(res);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg);
+      scalar = new Scalar(value);
+    }
+    scalar.range = range;
+    scalar.source = value;
+    if (type)
+      scalar.type = type;
+    if (tagName)
+      scalar.tag = tagName;
+    if (tag.format)
+      scalar.format = tag.format;
+    if (comment)
+      scalar.comment = comment;
+    return scalar;
+  }
+  function findScalarTagByName(schema4, value, tagName, tagToken, onError) {
+    if (tagName === "!")
+      return schema4[SCALAR];
+    const matchWithTest = [];
+    for (const tag of schema4.tags) {
+      if (!tag.collection && tag.tag === tagName) {
+        if (tag.default && tag.test)
+          matchWithTest.push(tag);
+        else
+          return tag;
+      }
+    }
+    for (const tag of matchWithTest)
+      if (tag.test?.test(value))
+        return tag;
+    const kt = schema4.knownTags[tagName];
+    if (kt && !kt.collection) {
+      schema4.tags.push(Object.assign({}, kt, { default: false, test: void 0 }));
+      return kt;
+    }
+    onError(tagToken, "TAG_RESOLVE_FAILED", `Unresolved tag: ${tagName}`, tagName !== "tag:yaml.org,2002:str");
+    return schema4[SCALAR];
+  }
+  function findScalarTagByTest({ atKey, directives, schema: schema4 }, value, token, onError) {
+    const tag = schema4.tags.find((tag2) => (tag2.default === true || atKey && tag2.default === "key") && tag2.test?.test(value)) || schema4[SCALAR];
+    if (schema4.compat) {
+      const compat = schema4.compat.find((tag2) => tag2.default && tag2.test?.test(value)) ?? schema4[SCALAR];
+      if (tag.tag !== compat.tag) {
+        const ts = directives.tagString(tag.tag);
+        const cs = directives.tagString(compat.tag);
+        const msg = `Value may be parsed as either ${ts} or ${cs}`;
+        onError(token, "TAG_RESOLVE_FAILED", msg, true);
+      }
+    }
+    return tag;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-empty-scalar-position.js
+  function emptyScalarPosition(offset, before, pos) {
+    if (before) {
+      pos ?? (pos = before.length);
+      for (let i = pos - 1; i >= 0; --i) {
+        let st = before[i];
+        switch (st.type) {
+          case "space":
+          case "comment":
+          case "newline":
+            offset -= st.source.length;
+            continue;
+        }
+        st = before[++i];
+        while (st?.type === "space") {
+          offset += st.source.length;
+          st = before[++i];
+        }
+        break;
+      }
+    }
+    return offset;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-node.js
+  var CN = { composeNode, composeEmptyNode };
+  function composeNode(ctx, token, props, onError) {
+    const atKey = ctx.atKey;
+    const { spaceBefore, comment, anchor, tag } = props;
+    let node;
+    let isSrcToken = true;
+    switch (token.type) {
+      case "alias":
+        node = composeAlias(ctx, token, onError);
+        if (anchor || tag)
+          onError(token, "ALIAS_PROPS", "An alias node must not specify any properties");
+        break;
+      case "scalar":
+      case "single-quoted-scalar":
+      case "double-quoted-scalar":
+      case "block-scalar":
+        node = composeScalar(ctx, token, tag, onError);
+        if (anchor)
+          node.anchor = anchor.source.substring(1);
+        break;
+      case "block-map":
+      case "block-seq":
+      case "flow-collection":
+        try {
+          node = composeCollection(CN, ctx, token, props, onError);
+          if (anchor)
+            node.anchor = anchor.source.substring(1);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          onError(token, "RESOURCE_EXHAUSTION", message);
+        }
+        break;
+      default: {
+        const message = token.type === "error" ? token.message : `Unsupported token (type: ${token.type})`;
+        onError(token, "UNEXPECTED_TOKEN", message);
+        isSrcToken = false;
+      }
+    }
+    node ?? (node = composeEmptyNode(ctx, token.offset, void 0, null, props, onError));
+    if (anchor && node.anchor === "")
+      onError(anchor, "BAD_ALIAS", "Anchor cannot be an empty string");
+    if (atKey && ctx.options.stringKeys && (!isScalar(node) || typeof node.value !== "string" || node.tag && node.tag !== "tag:yaml.org,2002:str")) {
+      const msg = "With stringKeys, all keys must be strings";
+      onError(tag ?? token, "NON_STRING_KEY", msg);
+    }
+    if (spaceBefore)
+      node.spaceBefore = true;
+    if (comment) {
+      if (token.type === "scalar" && token.source === "")
+        node.comment = comment;
+      else
+        node.commentBefore = comment;
+    }
+    if (ctx.options.keepSourceTokens && isSrcToken)
+      node.srcToken = token;
+    return node;
+  }
+  function composeEmptyNode(ctx, offset, before, pos, { spaceBefore, comment, anchor, tag, end }, onError) {
+    const token = {
+      type: "scalar",
+      offset: emptyScalarPosition(offset, before, pos),
+      indent: -1,
+      source: ""
+    };
+    const node = composeScalar(ctx, token, tag, onError);
+    if (anchor) {
+      node.anchor = anchor.source.substring(1);
+      if (node.anchor === "")
+        onError(anchor, "BAD_ALIAS", "Anchor cannot be an empty string");
+    }
+    if (spaceBefore)
+      node.spaceBefore = true;
+    if (comment) {
+      node.comment = comment;
+      node.range[2] = end;
+    }
+    return node;
+  }
+  function composeAlias({ options }, { offset, source, end }, onError) {
+    const alias = new Alias(source.substring(1));
+    if (alias.source === "")
+      onError(offset, "BAD_ALIAS", "Alias cannot be an empty string");
+    if (alias.source.endsWith(":"))
+      onError(offset + source.length - 1, "BAD_ALIAS", "Alias ending in : is ambiguous", true);
+    const valueEnd = offset + source.length;
+    const re = resolveEnd(end, valueEnd, options.strict, onError);
+    alias.range = [offset, valueEnd, re.offset];
+    if (re.comment)
+      alias.comment = re.comment;
+    return alias;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-doc.js
+  function composeDoc(options, directives, { offset, start, value, end }, onError) {
+    const opts = Object.assign({ _directives: directives }, options);
+    const doc = new Document(void 0, opts);
+    const ctx = {
+      atKey: false,
+      atRoot: true,
+      directives: doc.directives,
+      options: doc.options,
+      schema: doc.schema
+    };
+    const props = resolveProps(start, {
+      indicator: "doc-start",
+      next: value ?? end?.[0],
+      offset,
+      onError,
+      parentIndent: 0,
+      startOnNewline: true
+    });
+    if (props.found) {
+      doc.directives.docStart = true;
+      if (value && (value.type === "block-map" || value.type === "block-seq") && !props.hasNewline)
+        onError(props.end, "MISSING_CHAR", "Block collection cannot start on same line with directives-end marker");
+    }
+    doc.contents = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, start, null, props, onError);
+    const contentEnd2 = doc.contents.range[2];
+    const re = resolveEnd(end, contentEnd2, false, onError);
+    if (re.comment)
+      doc.comment = re.comment;
+    doc.range = [offset, contentEnd2, re.offset];
+    return doc;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/composer.js
+  function getErrorPos(src) {
+    if (typeof src === "number")
+      return [src, src + 1];
+    if (Array.isArray(src))
+      return src.length === 2 ? src : [src[0], src[1]];
+    const { offset, source } = src;
+    return [offset, offset + (typeof source === "string" ? source.length : 1)];
+  }
+  function parsePrelude(prelude) {
+    let comment = "";
+    let atComment = false;
+    let afterEmptyLine = false;
+    for (let i = 0; i < prelude.length; ++i) {
+      const source = prelude[i];
+      switch (source[0]) {
+        case "#":
+          comment += (comment === "" ? "" : afterEmptyLine ? "\n\n" : "\n") + (source.substring(1) || " ");
+          atComment = true;
+          afterEmptyLine = false;
+          break;
+        case "%":
+          if (prelude[i + 1]?.[0] !== "#")
+            i += 1;
+          atComment = false;
+          break;
+        default:
+          if (!atComment)
+            afterEmptyLine = true;
+          atComment = false;
+      }
+    }
+    return { comment, afterEmptyLine };
+  }
+  var Composer = class {
+    constructor(options = {}) {
+      this.doc = null;
+      this.atDirectives = false;
+      this.prelude = [];
+      this.errors = [];
+      this.warnings = [];
+      this.onError = (source, code, message, warning) => {
+        const pos = getErrorPos(source);
+        if (warning)
+          this.warnings.push(new YAMLWarning(pos, code, message));
+        else
+          this.errors.push(new YAMLParseError(pos, code, message));
+      };
+      this.directives = new Directives({ version: options.version || "1.2" });
+      this.options = options;
+    }
+    decorate(doc, afterDoc) {
+      const { comment, afterEmptyLine } = parsePrelude(this.prelude);
+      if (comment) {
+        const dc = doc.contents;
+        if (afterDoc) {
+          doc.comment = doc.comment ? `${doc.comment}
+${comment}` : comment;
+        } else if (afterEmptyLine || doc.directives.docStart || !dc) {
+          doc.commentBefore = comment;
+        } else if (isCollection(dc) && !dc.flow && dc.items.length > 0) {
+          let it = dc.items[0];
+          if (isPair(it))
+            it = it.key;
+          const cb = it.commentBefore;
+          it.commentBefore = cb ? `${comment}
+${cb}` : comment;
+        } else {
+          const cb = dc.commentBefore;
+          dc.commentBefore = cb ? `${comment}
+${cb}` : comment;
+        }
+      }
+      if (afterDoc) {
+        for (let i = 0; i < this.errors.length; ++i)
+          doc.errors.push(this.errors[i]);
+        for (let i = 0; i < this.warnings.length; ++i)
+          doc.warnings.push(this.warnings[i]);
+      } else {
+        doc.errors = this.errors;
+        doc.warnings = this.warnings;
+      }
+      this.prelude = [];
+      this.errors = [];
+      this.warnings = [];
+    }
+    /**
+     * Current stream status information.
+     *
+     * Mostly useful at the end of input for an empty stream.
+     */
+    streamInfo() {
+      return {
+        comment: parsePrelude(this.prelude).comment,
+        directives: this.directives,
+        errors: this.errors,
+        warnings: this.warnings
+      };
+    }
+    /**
+     * Compose tokens into documents.
+     *
+     * @param forceDoc - If the stream contains no document, still emit a final document including any comments and directives that would be applied to a subsequent document.
+     * @param endOffset - Should be set if `forceDoc` is also set, to set the document range end and to indicate errors correctly.
+     */
+    *compose(tokens, forceDoc = false, endOffset = -1) {
+      for (const token of tokens)
+        yield* this.next(token);
+      yield* this.end(forceDoc, endOffset);
+    }
+    /** Advance the composer by one CST token. */
+    *next(token) {
+      switch (token.type) {
+        case "directive":
+          this.directives.add(token.source, (offset, message, warning) => {
+            const pos = getErrorPos(token);
+            pos[0] += offset;
+            this.onError(pos, "BAD_DIRECTIVE", message, warning);
+          });
+          this.prelude.push(token.source);
+          this.atDirectives = true;
+          break;
+        case "document": {
+          const doc = composeDoc(this.options, this.directives, token, this.onError);
+          if (this.atDirectives && !doc.directives.docStart)
+            this.onError(token, "MISSING_CHAR", "Missing directives-end/doc-start indicator line");
+          this.decorate(doc, false);
+          if (this.doc)
+            yield this.doc;
+          this.doc = doc;
+          this.atDirectives = false;
+          break;
+        }
+        case "byte-order-mark":
+        case "space":
+          break;
+        case "comment":
+        case "newline":
+          this.prelude.push(token.source);
+          break;
+        case "error": {
+          const msg = token.source ? `${token.message}: ${JSON.stringify(token.source)}` : token.message;
+          const error = new YAMLParseError(getErrorPos(token), "UNEXPECTED_TOKEN", msg);
+          if (this.atDirectives || !this.doc)
+            this.errors.push(error);
+          else
+            this.doc.errors.push(error);
+          break;
+        }
+        case "doc-end": {
+          if (!this.doc) {
+            const msg = "Unexpected doc-end without preceding document";
+            this.errors.push(new YAMLParseError(getErrorPos(token), "UNEXPECTED_TOKEN", msg));
+            break;
+          }
+          this.doc.directives.docEnd = true;
+          const end = resolveEnd(token.end, token.offset + token.source.length, this.doc.options.strict, this.onError);
+          this.decorate(this.doc, true);
+          if (end.comment) {
+            const dc = this.doc.comment;
+            this.doc.comment = dc ? `${dc}
+${end.comment}` : end.comment;
+          }
+          this.doc.range[2] = end.offset;
+          break;
+        }
+        default:
+          this.errors.push(new YAMLParseError(getErrorPos(token), "UNEXPECTED_TOKEN", `Unsupported token ${token.type}`));
+      }
+    }
+    /**
+     * Call at end of input to yield any remaining document.
+     *
+     * @param forceDoc - If the stream contains no document, still emit a final document including any comments and directives that would be applied to a subsequent document.
+     * @param endOffset - Should be set if `forceDoc` is also set, to set the document range end and to indicate errors correctly.
+     */
+    *end(forceDoc = false, endOffset = -1) {
+      if (this.doc) {
+        this.decorate(this.doc, true);
+        yield this.doc;
+        this.doc = null;
+      } else if (forceDoc) {
+        const opts = Object.assign({ _directives: this.directives }, this.options);
+        const doc = new Document(void 0, opts);
+        if (this.atDirectives)
+          this.onError(endOffset, "MISSING_CHAR", "Missing directives-end indicator line");
+        doc.range = [0, endOffset, endOffset];
+        this.decorate(doc, false);
+        yield doc;
+      }
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst-visit.js
+  var BREAK2 = /* @__PURE__ */ Symbol("break visit");
+  var SKIP2 = /* @__PURE__ */ Symbol("skip children");
+  var REMOVE2 = /* @__PURE__ */ Symbol("remove item");
+  function visit3(cst, visitor) {
+    if ("type" in cst && cst.type === "document")
+      cst = { start: cst.start, value: cst.value };
+    _visit(Object.freeze([]), cst, visitor);
+  }
+  visit3.BREAK = BREAK2;
+  visit3.SKIP = SKIP2;
+  visit3.REMOVE = REMOVE2;
+  visit3.itemAtPath = (cst, path) => {
+    let item = cst;
+    for (const [field, index] of path) {
+      const tok = item?.[field];
+      if (tok && "items" in tok) {
+        item = tok.items[index];
+      } else
+        return void 0;
+    }
+    return item;
+  };
+  visit3.parentCollection = (cst, path) => {
+    const parent = visit3.itemAtPath(cst, path.slice(0, -1));
+    const field = path[path.length - 1][0];
+    const coll = parent?.[field];
+    if (coll && "items" in coll)
+      return coll;
+    throw new Error("Parent collection not found");
+  };
+  function _visit(path, item, visitor) {
+    let ctrl = visitor(item, path);
+    if (typeof ctrl === "symbol")
+      return ctrl;
+    for (const field of ["key", "value"]) {
+      const token = item[field];
+      if (token && "items" in token) {
+        for (let i = 0; i < token.items.length; ++i) {
+          const ci = _visit(Object.freeze(path.concat([[field, i]])), token.items[i], visitor);
+          if (typeof ci === "number")
+            i = ci - 1;
+          else if (ci === BREAK2)
+            return BREAK2;
+          else if (ci === REMOVE2) {
+            token.items.splice(i, 1);
+            i -= 1;
+          }
+        }
+        if (typeof ctrl === "function" && field === "key")
+          ctrl = ctrl(item, path);
+      }
+    }
+    return typeof ctrl === "function" ? ctrl(item, path) : ctrl;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst.js
+  var BOM = "\uFEFF";
+  var DOCUMENT = "";
+  var FLOW_END = "";
+  var SCALAR2 = "";
+  function tokenType(source) {
+    switch (source) {
+      case BOM:
+        return "byte-order-mark";
+      case DOCUMENT:
+        return "doc-mode";
+      case FLOW_END:
+        return "flow-error-end";
+      case SCALAR2:
+        return "scalar";
+      case "---":
+        return "doc-start";
+      case "...":
+        return "doc-end";
+      case "":
+      case "\n":
+      case "\r\n":
+        return "newline";
+      case "-":
+        return "seq-item-ind";
+      case "?":
+        return "explicit-key-ind";
+      case ":":
+        return "map-value-ind";
+      case "{":
+        return "flow-map-start";
+      case "}":
+        return "flow-map-end";
+      case "[":
+        return "flow-seq-start";
+      case "]":
+        return "flow-seq-end";
+      case ",":
+        return "comma";
+    }
+    switch (source[0]) {
+      case " ":
+      case "	":
+        return "space";
+      case "#":
+        return "comment";
+      case "%":
+        return "directive-line";
+      case "*":
+        return "alias";
+      case "&":
+        return "anchor";
+      case "!":
+        return "tag";
+      case "'":
+        return "single-quoted-scalar";
+      case '"':
+        return "double-quoted-scalar";
+      case "|":
+      case ">":
+        return "block-scalar-header";
+    }
+    return null;
+  }
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/lexer.js
+  function isEmpty(ch) {
+    switch (ch) {
+      case void 0:
+      case " ":
+      case "\n":
+      case "\r":
+      case "	":
+        return true;
+      default:
+        return false;
+    }
+  }
+  var hexDigits = new Set("0123456789ABCDEFabcdef");
+  var tagChars = new Set("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-#;/?:@&=+$_.!~*'()");
+  var flowIndicatorChars = new Set(",[]{}");
+  var invalidAnchorChars = new Set(" ,[]{}\n\r	");
+  var isNotAnchorChar = (ch) => !ch || invalidAnchorChars.has(ch);
+  var Lexer = class {
+    constructor() {
+      this.atEnd = false;
+      this.blockScalarIndent = -1;
+      this.blockScalarKeep = false;
+      this.buffer = "";
+      this.flowKey = false;
+      this.flowLevel = 0;
+      this.indentNext = 0;
+      this.indentValue = 0;
+      this.lineEndPos = null;
+      this.next = null;
+      this.pos = 0;
+    }
+    /**
+     * Generate YAML tokens from the `source` string. If `incomplete`,
+     * a part of the last line may be left as a buffer for the next call.
+     *
+     * @returns A generator of lexical tokens
+     */
+    *lex(source, incomplete = false) {
+      if (source) {
+        if (typeof source !== "string")
+          throw TypeError("source is not a string");
+        this.buffer = this.buffer ? this.buffer + source : source;
+        this.lineEndPos = null;
+      }
+      this.atEnd = !incomplete;
+      let next = this.next ?? "stream";
+      while (next && (incomplete || this.hasChars(1)))
+        next = yield* this.parseNext(next);
+    }
+    atLineEnd() {
+      let i = this.pos;
+      let ch = this.buffer[i];
+      while (ch === " " || ch === "	")
+        ch = this.buffer[++i];
+      if (!ch || ch === "#" || ch === "\n")
+        return true;
+      if (ch === "\r")
+        return this.buffer[i + 1] === "\n";
+      return false;
+    }
+    charAt(n) {
+      return this.buffer[this.pos + n];
+    }
+    continueScalar(offset) {
+      let ch = this.buffer[offset];
+      if (this.indentNext > 0) {
+        let indent = 0;
+        while (ch === " ")
+          ch = this.buffer[++indent + offset];
+        if (ch === "\r") {
+          const next = this.buffer[indent + offset + 1];
+          if (next === "\n" || !next && !this.atEnd)
+            return offset + indent + 1;
+        }
+        return ch === "\n" || indent >= this.indentNext || !ch && !this.atEnd ? offset + indent : -1;
+      }
+      if (ch === "-" || ch === ".") {
+        const dt = this.buffer.substr(offset, 3);
+        if ((dt === "---" || dt === "...") && isEmpty(this.buffer[offset + 3]))
+          return -1;
+      }
+      return offset;
+    }
+    getLine() {
+      let end = this.lineEndPos;
+      if (typeof end !== "number" || end !== -1 && end < this.pos) {
+        end = this.buffer.indexOf("\n", this.pos);
+        this.lineEndPos = end;
+      }
+      if (end === -1)
+        return this.atEnd ? this.buffer.substring(this.pos) : null;
+      if (this.buffer[end - 1] === "\r")
+        end -= 1;
+      return this.buffer.substring(this.pos, end);
+    }
+    hasChars(n) {
+      return this.pos + n <= this.buffer.length;
+    }
+    setNext(state) {
+      this.buffer = this.buffer.substring(this.pos);
+      this.pos = 0;
+      this.lineEndPos = null;
+      this.next = state;
+      return null;
+    }
+    peek(n) {
+      return this.buffer.substr(this.pos, n);
+    }
+    *parseNext(next) {
+      switch (next) {
+        case "stream":
+          return yield* this.parseStream();
+        case "line-start":
+          return yield* this.parseLineStart();
+        case "block-start":
+          return yield* this.parseBlockStart();
+        case "doc":
+          return yield* this.parseDocument();
+        case "flow":
+          return yield* this.parseFlowCollection();
+        case "quoted-scalar":
+          return yield* this.parseQuotedScalar();
+        case "block-scalar":
+          return yield* this.parseBlockScalar();
+        case "plain-scalar":
+          return yield* this.parsePlainScalar();
+      }
+    }
+    *parseStream() {
+      let line = this.getLine();
+      if (line === null)
+        return this.setNext("stream");
+      if (line[0] === BOM) {
+        yield* this.pushCount(1);
+        line = line.substring(1);
+      }
+      if (line[0] === "%") {
+        let dirEnd = line.length;
+        let cs = line.indexOf("#");
+        while (cs !== -1) {
+          const ch = line[cs - 1];
+          if (ch === " " || ch === "	") {
+            dirEnd = cs - 1;
+            break;
+          } else {
+            cs = line.indexOf("#", cs + 1);
+          }
+        }
+        while (true) {
+          const ch = line[dirEnd - 1];
+          if (ch === " " || ch === "	")
+            dirEnd -= 1;
+          else
+            break;
+        }
+        const n = (yield* this.pushCount(dirEnd)) + (yield* this.pushSpaces(true));
+        yield* this.pushCount(line.length - n);
+        this.pushNewline();
+        return "stream";
+      }
+      if (this.atLineEnd()) {
+        const sp = yield* this.pushSpaces(true);
+        yield* this.pushCount(line.length - sp);
+        yield* this.pushNewline();
+        return "stream";
+      }
+      yield DOCUMENT;
+      return yield* this.parseLineStart();
+    }
+    *parseLineStart() {
+      const ch = this.charAt(0);
+      if (!ch && !this.atEnd)
+        return this.setNext("line-start");
+      if (ch === "-" || ch === ".") {
+        if (!this.atEnd && !this.hasChars(4))
+          return this.setNext("line-start");
+        const s = this.peek(3);
+        if ((s === "---" || s === "...") && isEmpty(this.charAt(3))) {
+          yield* this.pushCount(3);
+          this.indentValue = 0;
+          this.indentNext = 0;
+          return s === "---" ? "doc" : "stream";
+        }
+      }
+      this.indentValue = yield* this.pushSpaces(false);
+      if (this.indentNext > this.indentValue && !isEmpty(this.charAt(1)))
+        this.indentNext = this.indentValue;
+      return yield* this.parseBlockStart();
+    }
+    *parseBlockStart() {
+      const [ch0, ch1] = this.peek(2);
+      if (!ch1 && !this.atEnd)
+        return this.setNext("block-start");
+      if ((ch0 === "-" || ch0 === "?" || ch0 === ":") && isEmpty(ch1)) {
+        const n = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
+        this.indentNext = this.indentValue + 1;
+        this.indentValue += n;
+        return "block-start";
+      }
+      return "doc";
+    }
+    *parseDocument() {
+      yield* this.pushSpaces(true);
+      const line = this.getLine();
+      if (line === null)
+        return this.setNext("doc");
+      let n = yield* this.pushIndicators();
+      switch (line[n]) {
+        case "#":
+          yield* this.pushCount(line.length - n);
+        // fallthrough
+        case void 0:
+          yield* this.pushNewline();
+          return yield* this.parseLineStart();
+        case "{":
+        case "[":
+          yield* this.pushCount(1);
+          this.flowKey = false;
+          this.flowLevel = 1;
+          return "flow";
+        case "}":
+        case "]":
+          yield* this.pushCount(1);
+          return "doc";
+        case "*":
+          yield* this.pushUntil(isNotAnchorChar);
+          return "doc";
+        case '"':
+        case "'":
+          return yield* this.parseQuotedScalar();
+        case "|":
+        case ">":
+          n += yield* this.parseBlockScalarHeader();
+          n += yield* this.pushSpaces(true);
+          yield* this.pushCount(line.length - n);
+          yield* this.pushNewline();
+          return yield* this.parseBlockScalar();
+        default:
+          return yield* this.parsePlainScalar();
+      }
+    }
+    *parseFlowCollection() {
+      let nl, sp;
+      let indent = -1;
+      do {
+        nl = yield* this.pushNewline();
+        if (nl > 0) {
+          sp = yield* this.pushSpaces(false);
+          this.indentValue = indent = sp;
+        } else {
+          sp = 0;
+        }
+        sp += yield* this.pushSpaces(true);
+      } while (nl + sp > 0);
+      const line = this.getLine();
+      if (line === null)
+        return this.setNext("flow");
+      if (indent !== -1 && indent < this.indentNext && line[0] !== "#" || indent === 0 && (line.startsWith("---") || line.startsWith("...")) && isEmpty(line[3])) {
+        const atFlowEndMarker = indent === this.indentNext - 1 && this.flowLevel === 1 && (line[0] === "]" || line[0] === "}");
+        if (!atFlowEndMarker) {
+          this.flowLevel = 0;
+          yield FLOW_END;
+          return yield* this.parseLineStart();
+        }
+      }
+      let n = 0;
+      while (line[n] === ",") {
+        n += yield* this.pushCount(1);
+        n += yield* this.pushSpaces(true);
+        this.flowKey = false;
+      }
+      n += yield* this.pushIndicators();
+      switch (line[n]) {
+        case void 0:
+          return "flow";
+        case "#":
+          yield* this.pushCount(line.length - n);
+          return "flow";
+        case "{":
+        case "[":
+          yield* this.pushCount(1);
+          this.flowKey = false;
+          this.flowLevel += 1;
+          return "flow";
+        case "}":
+        case "]":
+          yield* this.pushCount(1);
+          this.flowKey = true;
+          this.flowLevel -= 1;
+          return this.flowLevel ? "flow" : "doc";
+        case "*":
+          yield* this.pushUntil(isNotAnchorChar);
+          return "flow";
+        case '"':
+        case "'":
+          this.flowKey = true;
+          return yield* this.parseQuotedScalar();
+        case ":": {
+          const next = this.charAt(1);
+          if (this.flowKey || isEmpty(next) || next === ",") {
+            this.flowKey = false;
+            yield* this.pushCount(1);
+            yield* this.pushSpaces(true);
+            return "flow";
+          }
+        }
+        // fallthrough
+        default:
+          this.flowKey = false;
+          return yield* this.parsePlainScalar();
+      }
+    }
+    *parseQuotedScalar() {
+      const quote = this.charAt(0);
+      let end = this.buffer.indexOf(quote, this.pos + 1);
+      if (quote === "'") {
+        while (end !== -1 && this.buffer[end + 1] === "'")
+          end = this.buffer.indexOf("'", end + 2);
+      } else {
+        while (end !== -1) {
+          let n = 0;
+          while (this.buffer[end - 1 - n] === "\\")
+            n += 1;
+          if (n % 2 === 0)
+            break;
+          end = this.buffer.indexOf('"', end + 1);
+        }
+      }
+      const qb = this.buffer.substring(0, end);
+      let nl = qb.indexOf("\n", this.pos);
+      if (nl !== -1) {
+        while (nl !== -1) {
+          const cs = this.continueScalar(nl + 1);
+          if (cs === -1)
+            break;
+          nl = qb.indexOf("\n", cs);
+        }
+        if (nl !== -1) {
+          end = nl - (qb[nl - 1] === "\r" ? 2 : 1);
+        }
+      }
+      if (end === -1) {
+        if (!this.atEnd)
+          return this.setNext("quoted-scalar");
+        end = this.buffer.length;
+      }
+      yield* this.pushToIndex(end + 1, false);
+      return this.flowLevel ? "flow" : "doc";
+    }
+    *parseBlockScalarHeader() {
+      this.blockScalarIndent = -1;
+      this.blockScalarKeep = false;
+      let i = this.pos;
+      while (true) {
+        const ch = this.buffer[++i];
+        if (ch === "+")
+          this.blockScalarKeep = true;
+        else if (ch > "0" && ch <= "9")
+          this.blockScalarIndent = Number(ch) - 1;
+        else if (ch !== "-")
+          break;
+      }
+      return yield* this.pushUntil((ch) => isEmpty(ch) || ch === "#");
+    }
+    *parseBlockScalar() {
+      let nl = this.pos - 1;
+      let indent = 0;
+      let ch;
+      loop: for (let i2 = this.pos; ch = this.buffer[i2]; ++i2) {
+        switch (ch) {
+          case " ":
+            indent += 1;
+            break;
+          case "\n":
+            nl = i2;
+            indent = 0;
+            break;
+          case "\r": {
+            const next = this.buffer[i2 + 1];
+            if (!next && !this.atEnd)
+              return this.setNext("block-scalar");
+            if (next === "\n")
+              break;
+          }
+          // fallthrough
+          default:
+            break loop;
+        }
+      }
+      if (!ch && !this.atEnd)
+        return this.setNext("block-scalar");
+      if (indent >= this.indentNext) {
+        if (this.blockScalarIndent === -1)
+          this.indentNext = indent;
+        else {
+          this.indentNext = this.blockScalarIndent + (this.indentNext === 0 ? 1 : this.indentNext);
+        }
+        do {
+          const cs = this.continueScalar(nl + 1);
+          if (cs === -1)
+            break;
+          nl = this.buffer.indexOf("\n", cs);
+        } while (nl !== -1);
+        if (nl === -1) {
+          if (!this.atEnd)
+            return this.setNext("block-scalar");
+          nl = this.buffer.length;
+        }
+      }
+      let i = nl + 1;
+      ch = this.buffer[i];
+      while (ch === " ")
+        ch = this.buffer[++i];
+      if (ch === "	") {
+        while (ch === "	" || ch === " " || ch === "\r" || ch === "\n")
+          ch = this.buffer[++i];
+        nl = i - 1;
+      } else if (!this.blockScalarKeep) {
+        do {
+          let i2 = nl - 1;
+          let ch2 = this.buffer[i2];
+          if (ch2 === "\r")
+            ch2 = this.buffer[--i2];
+          const lastChar = i2;
+          while (ch2 === " ")
+            ch2 = this.buffer[--i2];
+          if (ch2 === "\n" && i2 >= this.pos && i2 + 1 + indent > lastChar)
+            nl = i2;
+          else
+            break;
+        } while (true);
+      }
+      yield SCALAR2;
+      yield* this.pushToIndex(nl + 1, true);
+      return yield* this.parseLineStart();
+    }
+    *parsePlainScalar() {
+      const inFlow = this.flowLevel > 0;
+      let end = this.pos - 1;
+      let i = this.pos - 1;
+      let ch;
+      while (ch = this.buffer[++i]) {
+        if (ch === ":") {
+          const next = this.buffer[i + 1];
+          if (isEmpty(next) || inFlow && flowIndicatorChars.has(next))
+            break;
+          end = i;
+        } else if (isEmpty(ch)) {
+          let next = this.buffer[i + 1];
+          if (ch === "\r") {
+            if (next === "\n") {
+              i += 1;
+              ch = "\n";
+              next = this.buffer[i + 1];
+            } else
+              end = i;
+          }
+          if (next === "#" || inFlow && flowIndicatorChars.has(next))
+            break;
+          if (ch === "\n") {
+            const cs = this.continueScalar(i + 1);
+            if (cs === -1)
+              break;
+            i = Math.max(i, cs - 2);
+          }
+        } else {
+          if (inFlow && flowIndicatorChars.has(ch))
+            break;
+          end = i;
+        }
+      }
+      if (!ch && !this.atEnd)
+        return this.setNext("plain-scalar");
+      yield SCALAR2;
+      yield* this.pushToIndex(end + 1, true);
+      return inFlow ? "flow" : "doc";
+    }
+    *pushCount(n) {
+      if (n > 0) {
+        yield this.buffer.substr(this.pos, n);
+        this.pos += n;
+        return n;
+      }
+      return 0;
+    }
+    *pushToIndex(i, allowEmpty) {
+      const s = this.buffer.slice(this.pos, i);
+      if (s) {
+        yield s;
+        this.pos += s.length;
+        return s.length;
+      } else if (allowEmpty)
+        yield "";
+      return 0;
+    }
+    *pushIndicators() {
+      let n = 0;
+      loop: while (true) {
+        switch (this.charAt(0)) {
+          case "!":
+            n += yield* this.pushTag();
+            n += yield* this.pushSpaces(true);
+            continue loop;
+          case "&":
+            n += yield* this.pushUntil(isNotAnchorChar);
+            n += yield* this.pushSpaces(true);
+            continue loop;
+          case "-":
+          // this is an error
+          case "?":
+          // this is an error outside flow collections
+          case ":": {
+            const inFlow = this.flowLevel > 0;
+            const ch1 = this.charAt(1);
+            if (isEmpty(ch1) || inFlow && flowIndicatorChars.has(ch1)) {
+              if (!inFlow)
+                this.indentNext = this.indentValue + 1;
+              else if (this.flowKey)
+                this.flowKey = false;
+              n += yield* this.pushCount(1);
+              n += yield* this.pushSpaces(true);
+              continue loop;
+            }
+          }
+        }
+        break loop;
+      }
+      return n;
+    }
+    *pushTag() {
+      if (this.charAt(1) === "<") {
+        let i = this.pos + 2;
+        let ch = this.buffer[i];
+        while (!isEmpty(ch) && ch !== ">")
+          ch = this.buffer[++i];
+        return yield* this.pushToIndex(ch === ">" ? i + 1 : i, false);
+      } else {
+        let i = this.pos + 1;
+        let ch = this.buffer[i];
+        while (ch) {
+          if (tagChars.has(ch))
+            ch = this.buffer[++i];
+          else if (ch === "%" && hexDigits.has(this.buffer[i + 1]) && hexDigits.has(this.buffer[i + 2])) {
+            ch = this.buffer[i += 3];
+          } else
+            break;
+        }
+        return yield* this.pushToIndex(i, false);
+      }
+    }
+    *pushNewline() {
+      const ch = this.buffer[this.pos];
+      if (ch === "\n")
+        return yield* this.pushCount(1);
+      else if (ch === "\r" && this.charAt(1) === "\n")
+        return yield* this.pushCount(2);
+      else
+        return 0;
+    }
+    *pushSpaces(allowTabs) {
+      let i = this.pos - 1;
+      let ch;
+      do {
+        ch = this.buffer[++i];
+      } while (ch === " " || allowTabs && ch === "	");
+      const n = i - this.pos;
+      if (n > 0) {
+        yield this.buffer.substr(this.pos, n);
+        this.pos = i;
+      }
+      return n;
+    }
+    *pushUntil(test) {
+      let i = this.pos;
+      let ch = this.buffer[i];
+      while (!test(ch))
+        ch = this.buffer[++i];
+      return yield* this.pushToIndex(i, false);
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/line-counter.js
+  var LineCounter = class {
+    constructor() {
+      this.lineStarts = [];
+      this.addNewLine = (offset) => this.lineStarts.push(offset);
+      this.linePos = (offset) => {
+        let low = 0;
+        let high = this.lineStarts.length;
+        while (low < high) {
+          const mid = low + high >> 1;
+          if (this.lineStarts[mid] < offset)
+            low = mid + 1;
+          else
+            high = mid;
+        }
+        if (this.lineStarts[low] === offset)
+          return { line: low + 1, col: 1 };
+        if (low === 0)
+          return { line: 0, col: offset };
+        const start = this.lineStarts[low - 1];
+        return { line: low, col: offset - start + 1 };
+      };
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/parser.js
+  function includesToken(list, type) {
+    for (let i = 0; i < list.length; ++i)
+      if (list[i].type === type)
+        return true;
+    return false;
+  }
+  function findNonEmptyIndex(list) {
+    for (let i = 0; i < list.length; ++i) {
+      switch (list[i].type) {
+        case "space":
+        case "comment":
+        case "newline":
+          break;
+        default:
+          return i;
+      }
+    }
+    return -1;
+  }
+  function isFlowToken(token) {
+    switch (token?.type) {
+      case "alias":
+      case "scalar":
+      case "single-quoted-scalar":
+      case "double-quoted-scalar":
+      case "flow-collection":
+        return true;
+      default:
+        return false;
+    }
+  }
+  function getPrevProps(parent) {
+    switch (parent.type) {
+      case "document":
+        return parent.start;
+      case "block-map": {
+        const it = parent.items[parent.items.length - 1];
+        return it.sep ?? it.start;
+      }
+      case "block-seq":
+        return parent.items[parent.items.length - 1].start;
+      /* istanbul ignore next should not happen */
+      default:
+        return [];
+    }
+  }
+  function getFirstKeyStartProps(prev) {
+    if (prev.length === 0)
+      return [];
+    let i = prev.length;
+    loop: while (--i >= 0) {
+      switch (prev[i].type) {
+        case "doc-start":
+        case "explicit-key-ind":
+        case "map-value-ind":
+        case "seq-item-ind":
+        case "newline":
+          break loop;
+      }
+    }
+    while (prev[++i]?.type === "space") {
+    }
+    return prev.splice(i, prev.length);
+  }
+  function arrayPushArray(target, source) {
+    if (source.length < 1e5)
+      Array.prototype.push.apply(target, source);
+    else
+      for (let i = 0; i < source.length; ++i)
+        target.push(source[i]);
+  }
+  function fixFlowSeqItems(fc) {
+    if (fc.start.type === "flow-seq-start") {
+      for (const it of fc.items) {
+        if (it.sep && !it.value && !includesToken(it.start, "explicit-key-ind") && !includesToken(it.sep, "map-value-ind")) {
+          if (it.key)
+            it.value = it.key;
+          delete it.key;
+          if (isFlowToken(it.value)) {
+            if (it.value.end)
+              arrayPushArray(it.value.end, it.sep);
+            else
+              it.value.end = it.sep;
+          } else
+            arrayPushArray(it.start, it.sep);
+          delete it.sep;
+        }
+      }
+    }
+  }
+  var Parser = class {
+    /**
+     * @param onNewLine - If defined, called separately with the start position of
+     *   each new line (in `parse()`, including the start of input).
+     */
+    constructor(onNewLine) {
+      this.atNewLine = true;
+      this.atScalar = false;
+      this.indent = 0;
+      this.offset = 0;
+      this.onKeyLine = false;
+      this.stack = [];
+      this.source = "";
+      this.type = "";
+      this.lexer = new Lexer();
+      this.onNewLine = onNewLine;
+    }
+    /**
+     * Parse `source` as a YAML stream.
+     * If `incomplete`, a part of the last line may be left as a buffer for the next call.
+     *
+     * Errors are not thrown, but yielded as `{ type: 'error', message }` tokens.
+     *
+     * @returns A generator of tokens representing each directive, document, and other structure.
+     */
+    *parse(source, incomplete = false) {
+      if (this.onNewLine && this.offset === 0)
+        this.onNewLine(0);
+      for (const lexeme of this.lexer.lex(source, incomplete))
+        yield* this.next(lexeme);
+      if (!incomplete)
+        yield* this.end();
+    }
+    /**
+     * Advance the parser by the `source` of one lexical token.
+     */
+    *next(source) {
+      this.source = source;
+      if (this.atScalar) {
+        this.atScalar = false;
+        yield* this.step();
+        this.offset += source.length;
+        return;
+      }
+      const type = tokenType(source);
+      if (!type) {
+        const message = `Not a YAML token: ${source}`;
+        yield* this.pop({ type: "error", offset: this.offset, message, source });
+        this.offset += source.length;
+      } else if (type === "scalar") {
+        this.atNewLine = false;
+        this.atScalar = true;
+        this.type = "scalar";
+      } else {
+        this.type = type;
+        yield* this.step();
+        switch (type) {
+          case "newline":
+            this.atNewLine = true;
+            this.indent = 0;
+            if (this.onNewLine)
+              this.onNewLine(this.offset + source.length);
+            break;
+          case "space":
+            if (this.atNewLine && source[0] === " ")
+              this.indent += source.length;
+            break;
+          case "explicit-key-ind":
+          case "map-value-ind":
+          case "seq-item-ind":
+            if (this.atNewLine)
+              this.indent += source.length;
+            break;
+          case "doc-mode":
+          case "flow-error-end":
+            return;
+          default:
+            this.atNewLine = false;
+        }
+        this.offset += source.length;
+      }
+    }
+    /** Call at end of input to push out any remaining constructions */
+    *end() {
+      while (this.stack.length > 0)
+        yield* this.pop();
+    }
+    get sourceToken() {
+      const st = {
+        type: this.type,
+        offset: this.offset,
+        indent: this.indent,
+        source: this.source
+      };
+      return st;
+    }
+    *step() {
+      const top = this.peek(1);
+      if (this.type === "doc-end" && top?.type !== "doc-end") {
+        while (this.stack.length > 0)
+          yield* this.pop();
+        this.stack.push({
+          type: "doc-end",
+          offset: this.offset,
+          source: this.source
+        });
+        return;
+      }
+      if (!top)
+        return yield* this.stream();
+      switch (top.type) {
+        case "document":
+          return yield* this.document(top);
+        case "alias":
+        case "scalar":
+        case "single-quoted-scalar":
+        case "double-quoted-scalar":
+          return yield* this.scalar(top);
+        case "block-scalar":
+          return yield* this.blockScalar(top);
+        case "block-map":
+          return yield* this.blockMap(top);
+        case "block-seq":
+          return yield* this.blockSequence(top);
+        case "flow-collection":
+          return yield* this.flowCollection(top);
+        case "doc-end":
+          return yield* this.documentEnd(top);
+      }
+      yield* this.pop();
+    }
+    peek(n) {
+      return this.stack[this.stack.length - n];
+    }
+    *pop(error) {
+      const token = error ?? this.stack.pop();
+      if (!token) {
+        const message = "Tried to pop an empty stack";
+        yield { type: "error", offset: this.offset, source: "", message };
+      } else if (this.stack.length === 0) {
+        yield token;
+      } else {
+        const top = this.peek(1);
+        if (token.type === "block-scalar") {
+          token.indent = "indent" in top ? top.indent : 0;
+        } else if (token.type === "flow-collection" && top.type === "document") {
+          token.indent = 0;
+        }
+        if (token.type === "flow-collection")
+          fixFlowSeqItems(token);
+        switch (top.type) {
+          case "document":
+            top.value = token;
+            break;
+          case "block-scalar":
+            top.props.push(token);
+            break;
+          case "block-map": {
+            const it = top.items[top.items.length - 1];
+            if (it.value) {
+              top.items.push({ start: [], key: token, sep: [] });
+              this.onKeyLine = true;
+              return;
+            } else if (it.sep) {
+              it.value = token;
+            } else {
+              Object.assign(it, { key: token, sep: [] });
+              this.onKeyLine = !it.explicitKey;
+              return;
+            }
+            break;
+          }
+          case "block-seq": {
+            const it = top.items[top.items.length - 1];
+            if (it.value)
+              top.items.push({ start: [], value: token });
+            else
+              it.value = token;
+            break;
+          }
+          case "flow-collection": {
+            const it = top.items[top.items.length - 1];
+            if (!it || it.value)
+              top.items.push({ start: [], key: token, sep: [] });
+            else if (it.sep)
+              it.value = token;
+            else
+              Object.assign(it, { key: token, sep: [] });
+            return;
+          }
+          /* istanbul ignore next should not happen */
+          default:
+            yield* this.pop();
+            yield* this.pop(token);
+        }
+        if ((top.type === "document" || top.type === "block-map" || top.type === "block-seq") && (token.type === "block-map" || token.type === "block-seq")) {
+          const last = token.items[token.items.length - 1];
+          if (last && !last.sep && !last.value && last.start.length > 0 && findNonEmptyIndex(last.start) === -1 && (token.indent === 0 || last.start.every((st) => st.type !== "comment" || st.indent < token.indent))) {
+            if (top.type === "document")
+              top.end = last.start;
+            else
+              top.items.push({ start: last.start });
+            token.items.splice(-1, 1);
+          }
+        }
+      }
+    }
+    *stream() {
+      switch (this.type) {
+        case "directive-line":
+          yield { type: "directive", offset: this.offset, source: this.source };
+          return;
+        case "byte-order-mark":
+        case "space":
+        case "comment":
+        case "newline":
+          yield this.sourceToken;
+          return;
+        case "doc-mode":
+        case "doc-start": {
+          const doc = {
+            type: "document",
+            offset: this.offset,
+            start: []
+          };
+          if (this.type === "doc-start")
+            doc.start.push(this.sourceToken);
+          this.stack.push(doc);
+          return;
+        }
+      }
+      yield {
+        type: "error",
+        offset: this.offset,
+        message: `Unexpected ${this.type} token in YAML stream`,
+        source: this.source
+      };
+    }
+    *document(doc) {
+      if (doc.value)
+        return yield* this.lineEnd(doc);
+      switch (this.type) {
+        case "doc-start": {
+          if (findNonEmptyIndex(doc.start) !== -1) {
+            yield* this.pop();
+            yield* this.step();
+          } else
+            doc.start.push(this.sourceToken);
+          return;
+        }
+        case "anchor":
+        case "tag":
+        case "space":
+        case "comment":
+        case "newline":
+          doc.start.push(this.sourceToken);
+          return;
+      }
+      const bv = this.startBlockValue(doc);
+      if (bv)
+        this.stack.push(bv);
+      else {
+        yield {
+          type: "error",
+          offset: this.offset,
+          message: `Unexpected ${this.type} token in YAML document`,
+          source: this.source
+        };
+      }
+    }
+    *scalar(scalar) {
+      if (this.type === "map-value-ind") {
+        const prev = getPrevProps(this.peek(2));
+        const start = getFirstKeyStartProps(prev);
+        let sep;
+        if (scalar.end) {
+          sep = scalar.end;
+          sep.push(this.sourceToken);
+          delete scalar.end;
+        } else
+          sep = [this.sourceToken];
+        const map2 = {
+          type: "block-map",
+          offset: scalar.offset,
+          indent: scalar.indent,
+          items: [{ start, key: scalar, sep }]
+        };
+        this.onKeyLine = true;
+        this.stack[this.stack.length - 1] = map2;
+      } else
+        yield* this.lineEnd(scalar);
+    }
+    *blockScalar(scalar) {
+      switch (this.type) {
+        case "space":
+        case "comment":
+        case "newline":
+          scalar.props.push(this.sourceToken);
+          return;
+        case "scalar":
+          scalar.source = this.source;
+          this.atNewLine = true;
+          this.indent = 0;
+          if (this.onNewLine) {
+            let nl = this.source.indexOf("\n") + 1;
+            while (nl !== 0) {
+              this.onNewLine(this.offset + nl);
+              nl = this.source.indexOf("\n", nl) + 1;
+            }
+          }
+          yield* this.pop();
+          break;
+        /* istanbul ignore next should not happen */
+        default:
+          yield* this.pop();
+          yield* this.step();
+      }
+    }
+    *blockMap(map2) {
+      const it = map2.items[map2.items.length - 1];
+      switch (this.type) {
+        case "newline":
+          this.onKeyLine = false;
+          if (it.value) {
+            const end = "end" in it.value ? it.value.end : void 0;
+            const last = Array.isArray(end) ? end[end.length - 1] : void 0;
+            if (last?.type === "comment")
+              end?.push(this.sourceToken);
+            else
+              map2.items.push({ start: [this.sourceToken] });
+          } else if (it.sep) {
+            it.sep.push(this.sourceToken);
+          } else {
+            it.start.push(this.sourceToken);
+          }
+          return;
+        case "space":
+        case "comment":
+          if (it.value) {
+            map2.items.push({ start: [this.sourceToken] });
+          } else if (it.sep) {
+            it.sep.push(this.sourceToken);
+          } else {
+            if (this.atIndentedComment(it.start, map2.indent)) {
+              const prev = map2.items[map2.items.length - 2];
+              const end = prev?.value?.end;
+              if (Array.isArray(end)) {
+                arrayPushArray(end, it.start);
+                end.push(this.sourceToken);
+                map2.items.pop();
+                return;
+              }
+            }
+            it.start.push(this.sourceToken);
+          }
+          return;
+      }
+      if (this.indent >= map2.indent) {
+        const atMapIndent = !this.onKeyLine && this.indent === map2.indent;
+        const atNextItem = atMapIndent && (it.sep || it.explicitKey) && this.type !== "seq-item-ind";
+        let start = [];
+        if (atNextItem && it.sep && !it.value) {
+          const nl = [];
+          for (let i = 0; i < it.sep.length; ++i) {
+            const st = it.sep[i];
+            switch (st.type) {
+              case "newline":
+                nl.push(i);
+                break;
+              case "space":
+                break;
+              case "comment":
+                if (st.indent > map2.indent)
+                  nl.length = 0;
+                break;
+              default:
+                nl.length = 0;
+            }
+          }
+          if (nl.length >= 2)
+            start = it.sep.splice(nl[1]);
+        }
+        switch (this.type) {
+          case "anchor":
+          case "tag":
+            if (atNextItem || it.value) {
+              start.push(this.sourceToken);
+              map2.items.push({ start });
+              this.onKeyLine = true;
+            } else if (it.sep) {
+              it.sep.push(this.sourceToken);
+            } else {
+              it.start.push(this.sourceToken);
+            }
+            return;
+          case "explicit-key-ind":
+            if (!it.sep && !it.explicitKey) {
+              it.start.push(this.sourceToken);
+              it.explicitKey = true;
+            } else if (atNextItem || it.value) {
+              start.push(this.sourceToken);
+              map2.items.push({ start, explicitKey: true });
+            } else {
+              this.stack.push({
+                type: "block-map",
+                offset: this.offset,
+                indent: this.indent,
+                items: [{ start: [this.sourceToken], explicitKey: true }]
+              });
+            }
+            this.onKeyLine = true;
+            return;
+          case "map-value-ind":
+            if (it.explicitKey) {
+              if (!it.sep) {
+                if (includesToken(it.start, "newline")) {
+                  Object.assign(it, { key: null, sep: [this.sourceToken] });
+                } else {
+                  const start2 = getFirstKeyStartProps(it.start);
+                  this.stack.push({
+                    type: "block-map",
+                    offset: this.offset,
+                    indent: this.indent,
+                    items: [{ start: start2, key: null, sep: [this.sourceToken] }]
+                  });
+                }
+              } else if (it.value) {
+                map2.items.push({ start: [], key: null, sep: [this.sourceToken] });
+              } else if (includesToken(it.sep, "map-value-ind")) {
+                this.stack.push({
+                  type: "block-map",
+                  offset: this.offset,
+                  indent: this.indent,
+                  items: [{ start, key: null, sep: [this.sourceToken] }]
+                });
+              } else if (isFlowToken(it.key) && !includesToken(it.sep, "newline")) {
+                const start2 = getFirstKeyStartProps(it.start);
+                const key2 = it.key;
+                const sep = it.sep;
+                sep.push(this.sourceToken);
+                delete it.key;
+                delete it.sep;
+                this.stack.push({
+                  type: "block-map",
+                  offset: this.offset,
+                  indent: this.indent,
+                  items: [{ start: start2, key: key2, sep }]
+                });
+              } else if (start.length > 0) {
+                it.sep = it.sep.concat(start, this.sourceToken);
+              } else {
+                it.sep.push(this.sourceToken);
+              }
+            } else {
+              if (!it.sep) {
+                Object.assign(it, { key: null, sep: [this.sourceToken] });
+              } else if (it.value || atNextItem) {
+                map2.items.push({ start, key: null, sep: [this.sourceToken] });
+              } else if (includesToken(it.sep, "map-value-ind")) {
+                this.stack.push({
+                  type: "block-map",
+                  offset: this.offset,
+                  indent: this.indent,
+                  items: [{ start: [], key: null, sep: [this.sourceToken] }]
+                });
+              } else {
+                it.sep.push(this.sourceToken);
+              }
+            }
+            this.onKeyLine = true;
+            return;
+          case "alias":
+          case "scalar":
+          case "single-quoted-scalar":
+          case "double-quoted-scalar": {
+            const fs = this.flowScalar(this.type);
+            if (atNextItem || it.value) {
+              map2.items.push({ start, key: fs, sep: [] });
+              this.onKeyLine = true;
+            } else if (it.sep) {
+              this.stack.push(fs);
+            } else {
+              Object.assign(it, { key: fs, sep: [] });
+              this.onKeyLine = true;
+            }
+            return;
+          }
+          default: {
+            const bv = this.startBlockValue(map2);
+            if (bv) {
+              if (bv.type === "block-seq") {
+                if (!it.explicitKey && it.sep && !includesToken(it.sep, "newline")) {
+                  yield* this.pop({
+                    type: "error",
+                    offset: this.offset,
+                    message: "Unexpected block-seq-ind on same line with key",
+                    source: this.source
+                  });
+                  return;
+                }
+              } else if (atMapIndent) {
+                map2.items.push({ start });
+              }
+              this.stack.push(bv);
+              return;
+            }
+          }
+        }
+      }
+      yield* this.pop();
+      yield* this.step();
+    }
+    *blockSequence(seq2) {
+      const it = seq2.items[seq2.items.length - 1];
+      switch (this.type) {
+        case "newline":
+          if (it.value) {
+            const end = "end" in it.value ? it.value.end : void 0;
+            const last = Array.isArray(end) ? end[end.length - 1] : void 0;
+            if (last?.type === "comment")
+              end?.push(this.sourceToken);
+            else
+              seq2.items.push({ start: [this.sourceToken] });
+          } else
+            it.start.push(this.sourceToken);
+          return;
+        case "space":
+        case "comment":
+          if (it.value)
+            seq2.items.push({ start: [this.sourceToken] });
+          else {
+            if (this.atIndentedComment(it.start, seq2.indent)) {
+              const prev = seq2.items[seq2.items.length - 2];
+              const end = prev?.value?.end;
+              if (Array.isArray(end)) {
+                arrayPushArray(end, it.start);
+                end.push(this.sourceToken);
+                seq2.items.pop();
+                return;
+              }
+            }
+            it.start.push(this.sourceToken);
+          }
+          return;
+        case "anchor":
+        case "tag":
+          if (it.value || this.indent <= seq2.indent)
+            break;
+          it.start.push(this.sourceToken);
+          return;
+        case "seq-item-ind":
+          if (this.indent !== seq2.indent)
+            break;
+          if (it.value || includesToken(it.start, "seq-item-ind"))
+            seq2.items.push({ start: [this.sourceToken] });
+          else
+            it.start.push(this.sourceToken);
+          return;
+      }
+      if (this.indent > seq2.indent) {
+        const bv = this.startBlockValue(seq2);
+        if (bv) {
+          this.stack.push(bv);
+          return;
+        }
+      }
+      yield* this.pop();
+      yield* this.step();
+    }
+    *flowCollection(fc) {
+      const it = fc.items[fc.items.length - 1];
+      if (this.type === "flow-error-end") {
+        let top;
+        do {
+          yield* this.pop();
+          top = this.peek(1);
+        } while (top?.type === "flow-collection");
+      } else if (fc.end.length === 0) {
+        switch (this.type) {
+          case "comma":
+          case "explicit-key-ind":
+            if (!it || it.sep)
+              fc.items.push({ start: [this.sourceToken] });
+            else
+              it.start.push(this.sourceToken);
+            return;
+          case "map-value-ind":
+            if (!it || it.value)
+              fc.items.push({ start: [], key: null, sep: [this.sourceToken] });
+            else if (it.sep)
+              it.sep.push(this.sourceToken);
+            else
+              Object.assign(it, { key: null, sep: [this.sourceToken] });
+            return;
+          case "space":
+          case "comment":
+          case "newline":
+          case "anchor":
+          case "tag":
+            if (!it || it.value)
+              fc.items.push({ start: [this.sourceToken] });
+            else if (it.sep)
+              it.sep.push(this.sourceToken);
+            else
+              it.start.push(this.sourceToken);
+            return;
+          case "alias":
+          case "scalar":
+          case "single-quoted-scalar":
+          case "double-quoted-scalar": {
+            const fs = this.flowScalar(this.type);
+            if (!it || it.value)
+              fc.items.push({ start: [], key: fs, sep: [] });
+            else if (it.sep)
+              this.stack.push(fs);
+            else
+              Object.assign(it, { key: fs, sep: [] });
+            return;
+          }
+          case "flow-map-end":
+          case "flow-seq-end":
+            fc.end.push(this.sourceToken);
+            return;
+        }
+        const bv = this.startBlockValue(fc);
+        if (bv)
+          this.stack.push(bv);
+        else {
+          yield* this.pop();
+          yield* this.step();
+        }
+      } else {
+        const parent = this.peek(2);
+        if (parent.type === "block-map" && (this.type === "map-value-ind" && parent.indent === fc.indent || this.type === "newline" && !parent.items[parent.items.length - 1].sep)) {
+          yield* this.pop();
+          yield* this.step();
+        } else if (this.type === "map-value-ind" && parent.type !== "flow-collection") {
+          const prev = getPrevProps(parent);
+          const start = getFirstKeyStartProps(prev);
+          fixFlowSeqItems(fc);
+          const sep = fc.end.splice(1, fc.end.length);
+          sep.push(this.sourceToken);
+          const map2 = {
+            type: "block-map",
+            offset: fc.offset,
+            indent: fc.indent,
+            items: [{ start, key: fc, sep }]
+          };
+          this.onKeyLine = true;
+          this.stack[this.stack.length - 1] = map2;
+        } else {
+          yield* this.lineEnd(fc);
+        }
+      }
+    }
+    flowScalar(type) {
+      if (this.onNewLine) {
+        let nl = this.source.indexOf("\n") + 1;
+        while (nl !== 0) {
+          this.onNewLine(this.offset + nl);
+          nl = this.source.indexOf("\n", nl) + 1;
+        }
+      }
+      return {
+        type,
+        offset: this.offset,
+        indent: this.indent,
+        source: this.source
+      };
+    }
+    startBlockValue(parent) {
+      switch (this.type) {
+        case "alias":
+        case "scalar":
+        case "single-quoted-scalar":
+        case "double-quoted-scalar":
+          return this.flowScalar(this.type);
+        case "block-scalar-header":
+          return {
+            type: "block-scalar",
+            offset: this.offset,
+            indent: this.indent,
+            props: [this.sourceToken],
+            source: ""
+          };
+        case "flow-map-start":
+        case "flow-seq-start":
+          return {
+            type: "flow-collection",
+            offset: this.offset,
+            indent: this.indent,
+            start: this.sourceToken,
+            items: [],
+            end: []
+          };
+        case "seq-item-ind":
+          return {
+            type: "block-seq",
+            offset: this.offset,
+            indent: this.indent,
+            items: [{ start: [this.sourceToken] }]
+          };
+        case "explicit-key-ind": {
+          this.onKeyLine = true;
+          const prev = getPrevProps(parent);
+          const start = getFirstKeyStartProps(prev);
+          start.push(this.sourceToken);
+          return {
+            type: "block-map",
+            offset: this.offset,
+            indent: this.indent,
+            items: [{ start, explicitKey: true }]
+          };
+        }
+        case "map-value-ind": {
+          this.onKeyLine = true;
+          const prev = getPrevProps(parent);
+          const start = getFirstKeyStartProps(prev);
+          return {
+            type: "block-map",
+            offset: this.offset,
+            indent: this.indent,
+            items: [{ start, key: null, sep: [this.sourceToken] }]
+          };
+        }
+      }
+      return null;
+    }
+    atIndentedComment(start, indent) {
+      if (this.type !== "comment")
+        return false;
+      if (this.indent <= indent)
+        return false;
+      return start.every((st) => st.type === "newline" || st.type === "space");
+    }
+    *documentEnd(docEnd) {
+      if (this.type !== "doc-mode") {
+        if (docEnd.end)
+          docEnd.end.push(this.sourceToken);
+        else
+          docEnd.end = [this.sourceToken];
+        if (this.type === "newline")
+          yield* this.pop();
+      }
+    }
+    *lineEnd(token) {
+      switch (this.type) {
+        case "comma":
+        case "doc-start":
+        case "doc-end":
+        case "flow-seq-end":
+        case "flow-map-end":
+        case "map-value-ind":
+          yield* this.pop();
+          yield* this.step();
+          break;
+        case "newline":
+          this.onKeyLine = false;
+        // fallthrough
+        case "space":
+        case "comment":
+        default:
+          if (token.end)
+            token.end.push(this.sourceToken);
+          else
+            token.end = [this.sourceToken];
+          if (this.type === "newline")
+            yield* this.pop();
+      }
+    }
+  };
+
+  // node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/public-api.js
+  function parseOptions(options) {
+    const prettyErrors = options.prettyErrors !== false;
+    const lineCounter = options.lineCounter || prettyErrors && new LineCounter() || null;
+    return { lineCounter, prettyErrors };
+  }
+  function parseDocument2(source, options = {}) {
+    const { lineCounter, prettyErrors } = parseOptions(options);
+    const parser = new Parser(lineCounter?.addNewLine);
+    const composer = new Composer(options);
+    let doc = null;
+    for (const _doc of composer.compose(parser.parse(source), true, source.length)) {
+      if (!doc)
+        doc = _doc;
+      else if (doc.options.logLevel !== "silent") {
+        doc.errors.push(new YAMLParseError(_doc.range.slice(0, 2), "MULTIPLE_DOCS", "Source contains multiple documents; please use YAML.parseAllDocuments()"));
+        break;
+      }
+    }
+    if (prettyErrors && lineCounter) {
+      doc.errors.forEach(prettifyError(source, lineCounter));
+      doc.warnings.forEach(prettifyError(source, lineCounter));
+    }
+    return doc;
+  }
+
+  // src/models/yaml-model.js
+  var TAG_PREFIX = "tag:yaml.org,2002:";
+  var SCALAR_TAGS = /* @__PURE__ */ new Set([
+    TAG_PREFIX + "str",
+    TAG_PREFIX + "int",
+    TAG_PREFIX + "float",
+    TAG_PREFIX + "bool",
+    TAG_PREFIX + "null"
+  ]);
+  var COLLECTION_TAGS = /* @__PURE__ */ new Set([TAG_PREFIX + "map", TAG_PREFIX + "seq"]);
+  var MAX_DEPTH = 512;
+  function positionFromProblem(text2, problem) {
+    const first = Array.isArray(problem && problem.linePos) ? problem.linePos[0] : problem && problem.linePos;
+    if (first && Number.isFinite(first.line) && Number.isFinite(first.col)) {
+      return { line: first.line, column: first.col };
+    }
+    const pos = problem && (Array.isArray(problem.pos) ? problem.pos[0] : problem.pos);
+    if (typeof pos === "number" && pos >= 0) {
+      const before = text2.slice(0, pos);
+      const lines = before.split("\n");
+      return { line: lines.length, column: lines[lines.length - 1].length + 1 };
+    }
+    return void 0;
+  }
+  function problemMessage(problem) {
+    const raw = String(problem && problem.message || problem || "Invalid YAML");
+    const first = raw.split(/\r?\n/, 1)[0];
+    return first.replace(/\s+at line \d+, column \d+:?\s*$/i, "").replace(/; please use YAML\.parseAllDocuments\(\).*$/i, "").trim();
+  }
+  function findUnsupportedNode(root) {
+    const stack = [{ node: root, depth: 0 }];
+    while (stack.length > 0) {
+      const { node, depth } = stack.pop();
+      if (node == null) continue;
+      if (depth > MAX_DEPTH) return "YAML nesting is too deep to convert safely";
+      if (isAlias(node)) return "YAML aliases are not supported; write the value out in full";
+      if (node.anchor) return "YAML anchors are not supported; write the value out in full";
+      if (isScalar(node)) {
+        if (node.tag && !SCALAR_TAGS.has(node.tag)) return "Custom or non-JSON YAML tags are not supported";
+        if (node.value instanceof Date || node.value instanceof Uint8Array) {
+          return "YAML timestamps and binary values are not supported";
+        }
+        if (typeof node.value === "number" && !Number.isFinite(node.value)) {
+          return "Non-finite YAML numbers cannot be represented in JSON";
+        }
+        continue;
+      }
+      if (isMap(node)) {
+        if (node.tag && !COLLECTION_TAGS.has(node.tag))
+          return "Custom or non-JSON YAML collection tags are not supported";
+        for (const pair of node.items) {
+          if (!pair || !pair.key) return "YAML mappings with empty keys are not supported";
+          stack.push({ node: pair.value, depth: depth + 1 });
+          stack.push({ node: pair.key, depth: depth + 1 });
+        }
+        continue;
+      }
+      if (isSeq(node)) {
+        if (node.tag && !COLLECTION_TAGS.has(node.tag))
+          return "Custom or non-JSON YAML collection tags are not supported";
+        for (const item of node.items) stack.push({ node: item, depth: depth + 1 });
+        continue;
+      }
+      return "This YAML node cannot be represented in JSON";
+    }
+    return null;
+  }
+  function toJsonValue(value, depth) {
+    if (depth > MAX_DEPTH) return { ok: false, message: "YAML nesting is too deep to convert safely" };
+    if (value === null || typeof value === "string" || typeof value === "boolean") return { ok: true, value };
+    if (typeof value === "number") {
+      return Number.isFinite(value) ? { ok: true, value } : { ok: false, message: "Non-finite YAML numbers cannot be represented in JSON" };
+    }
+    if (Array.isArray(value)) {
+      const out = [];
+      for (const item of value) {
+        const next = toJsonValue(item, depth + 1);
+        if (!next.ok) return next;
+        out.push(next.value);
+      }
+      return { ok: true, value: out };
+    }
+    if (value instanceof Map) {
+      const out = {};
+      for (const [key2, item] of value) {
+        if (typeof key2 !== "string")
+          return { ok: false, message: "YAML mapping keys must be strings for JSON conversion" };
+        if (Object.prototype.hasOwnProperty.call(out, key2)) {
+          return { ok: false, message: "YAML mapping keys must be unique in JSON" };
+        }
+        const next = toJsonValue(item, depth + 1);
+        if (!next.ok) return next;
+        Object.defineProperty(out, key2, { value: next.value, enumerable: true, writable: true, configurable: true });
+      }
+      return { ok: true, value: out };
+    }
+    return { ok: false, message: "This YAML value cannot be represented in JSON" };
+  }
+  function parseYaml(text2) {
+    if (typeof text2 !== "string") return { ok: false, message: "YAML input must be text" };
+    let doc;
+    try {
+      doc = parseDocument2(text2, {
+        schema: "core",
+        uniqueKeys: true,
+        strict: true,
+        prettyErrors: false,
+        merge: false,
+        intAsBigInt: false
+      });
+    } catch (error) {
+      return { ok: false, message: problemMessage(error) || "Invalid YAML" };
+    }
+    const problem = doc.errors && doc.errors[0] || doc.warnings && doc.warnings[0];
+    if (problem) {
+      return {
+        ok: false,
+        message: problemMessage(problem) || "Invalid YAML",
+        at: positionFromProblem(text2, problem)
+      };
+    }
+    let unsupported;
+    try {
+      unsupported = findUnsupportedNode(doc.contents);
+    } catch (error) {
+      return { ok: false, message: "This YAML document is too complex to convert safely" };
+    }
+    if (unsupported) return { ok: false, message: unsupported };
+    let raw;
+    try {
+      raw = doc.toJS({ mapAsMap: true, maxAliasCount: 0 });
+    } catch (error) {
+      return { ok: false, message: problemMessage(error) || "Invalid YAML" };
+    }
+    const converted = toJsonValue(raw, 0);
+    if (!converted.ok) return { ok: false, message: converted.message };
+    return { ok: true, value: converted.value };
+  }
+  function isStructuredYaml(text2) {
+    const parsed = parseYaml(text2);
+    return !!(parsed.ok && parsed.value !== null && typeof parsed.value === "object");
+  }
+
   // src/models/table-model.js
-  var TABLE_MAX_DEPTH = 4;
-  var TABLE_MAX_COLUMNS = 100;
   function isObjectArray(tree, node) {
     if (!tree || !node || node.kind !== "array") return false;
     const ids = node.childIds;
@@ -19167,95 +25586,66 @@ var JsonTreeKit = (() => {
     }
     return out;
   }
-  function buildColumn(path) {
+  function buildColumn(path, parentId) {
     return {
       id: columnId(path),
       path: path.slice(),
       label: columnLabel(path),
       depth: path.length,
+      parentId: parentId == null ? null : parentId,
       parentPath: path.length > 1 ? path.slice(0, -1) : null,
       sortable: true
     };
   }
-  function buildTableModel(tree, arrayNode, options) {
-    const maxDepth = options && Number.isInteger(options.maxDepth) && options.maxDepth > 0 ? options.maxDepth : TABLE_MAX_DEPTH;
-    const maxColumns = options && Number.isInteger(options.maxColumns) && options.maxColumns > 0 ? options.maxColumns : TABLE_MAX_COLUMNS;
+  var TableRowCells = class extends Map {
+    constructor(tree, rowNodeId) {
+      super();
+      this.tree = tree;
+      this.rowNodeId = rowNodeId;
+    }
+    resolve(id) {
+      if (typeof id !== "string" || id.indexOf("p:") !== 0) return void 0;
+      let path;
+      try {
+        path = JSON.parse(id.slice(2));
+      } catch (error) {
+        return void 0;
+      }
+      if (!Array.isArray(path) || path.length === 0) return void 0;
+      let current = this.tree && this.tree.nodes ? this.tree.nodes[this.rowNodeId] : null;
+      for (let i = 0; i < path.length; i++) {
+        if (!current || current.kind !== "object" || !current.childIds) return void 0;
+        const key2 = path[i];
+        if (typeof key2 !== "string") return void 0;
+        let next;
+        for (let j = 0; j < current.childIds.length; j++) {
+          const child = this.tree.nodes[current.childIds[j]];
+          if (child && !child.inArray && String(child.key) === key2) {
+            next = child;
+            break;
+          }
+        }
+        if (!next) return void 0;
+        current = next;
+      }
+      return current;
+    }
+    get(id) {
+      if (super.has(id)) return super.get(id);
+      const node = this.resolve(id);
+      if (node) super.set(id, node);
+      return node;
+    }
+    has(id) {
+      return this.get(id) !== void 0;
+    }
+  };
+  function buildTableModel(tree, arrayNode) {
     const rowIds = arrayNode && arrayNode.childIds || [];
     const root = { path: [], children: /* @__PURE__ */ new Map() };
-    function addFields(rowIndex, objectNode, parent, depth) {
-      const ids = objectNode && objectNode.childIds || [];
-      for (let i = 0; i < ids.length; i++) {
-        const field = tree.nodes[ids[i]];
-        if (!field) continue;
-        const key2 = String(field.key);
-        let child = parent.children.get(key2);
-        if (!child) {
-          child = {
-            key: key2,
-            path: parent.path.concat(key2),
-            children: /* @__PURE__ */ new Map(),
-            values: /* @__PURE__ */ new Map(),
-            objectRows: 0,
-            nonObjectRows: 0
-          };
-          parent.children.set(key2, child);
-        }
-        child.values.set(rowIndex, field);
-        if (field.kind === "object") {
-          child.objectRows++;
-          if (depth < maxDepth) addFields(rowIndex, field, child, depth + 1);
-        } else {
-          child.nonObjectRows++;
-        }
-      }
-    }
-    for (let rowIndex = 0; rowIndex < rowIds.length; rowIndex++) {
-      const rowNode = tree.nodes[rowIds[rowIndex]];
-      if (rowNode && rowNode.kind === "object") {
-        addFields(rowIndex, rowNode, root, 1);
-      }
-    }
-    const entries = [];
-    let truncated = false;
-    function emit(columnNode) {
-      if (entries.length >= maxColumns) {
-        truncated = true;
-        return false;
-      }
-      entries.push({
-        column: buildColumn(columnNode.path),
-        values: columnNode.values
-      });
-      return true;
-    }
-    function walk(columnNode) {
-      if (entries.length >= maxColumns) {
-        truncated = true;
-        return;
-      }
-      const hasChildren = columnNode.children.size > 0;
-      const hasObject = columnNode.objectRows > 0;
-      const hasNonObject = columnNode.nonObjectRows > 0;
-      const pureObject = hasObject && !hasNonObject && hasChildren;
-      const mixedObject = hasObject && hasNonObject && hasChildren;
-      if (pureObject) {
-        for (const child of columnNode.children.values()) walk(child);
-        return;
-      }
-      if (!emit(columnNode)) return;
-      if (mixedObject) {
-        for (const child of columnNode.children.values()) walk(child);
-      }
-    }
-    for (const child of root.children.values()) walk(child);
-    const columns = entries.map((entry) => entry.column);
     const rows = rowIds.map((id, index) => {
       const rowNode = tree.nodes[id];
-      const cells = /* @__PURE__ */ new Map();
-      for (let i = 0; i < entries.length; i++) {
-        const value = entries[i].values.get(index);
-        if (value) cells.set(entries[i].column.id, value);
-      }
+      const cells = rowNode && rowNode.kind === "object" ? new TableRowCells(tree, rowNode.id) : /* @__PURE__ */ new Map();
       return {
         index,
         id: rowNode ? rowNode.id : id,
@@ -19263,7 +25653,82 @@ var JsonTreeKit = (() => {
         cells
       };
     });
-    return { columns, rows, truncated };
+    for (let rowIndex = 0; rowIndex < rowIds.length; rowIndex++) {
+      const rowNode = tree.nodes[rowIds[rowIndex]];
+      if (!rowNode || rowNode.kind !== "object") continue;
+      const cells = rows[rowIndex].cells;
+      const stack2 = [];
+      const topIds = rowNode.childIds || [];
+      for (let i = topIds.length - 1; i >= 0; i--) {
+        const field = tree.nodes[topIds[i]];
+        if (field && !field.inArray) stack2.push({ field, parent: root, top: true });
+      }
+      while (stack2.length) {
+        const item = stack2.pop();
+        const field = item.field;
+        const key2 = String(field.key);
+        let child = item.parent.children.get(key2);
+        if (!child) {
+          child = {
+            id: columnId(item.parent.path.concat(key2)),
+            key: key2,
+            path: item.parent.path.concat(key2),
+            children: /* @__PURE__ */ new Map(),
+            presentRows: 0,
+            objectRows: 0,
+            nonObjectRows: 0
+          };
+          item.parent.children.set(key2, child);
+        }
+        child.presentRows++;
+        if (field.kind === "object") {
+          child.objectRows++;
+          const childIds = field.childIds || [];
+          for (let i = childIds.length - 1; i >= 0; i--) {
+            const nested = tree.nodes[childIds[i]];
+            if (nested && !nested.inArray) stack2.push({ field: nested, parent: child, top: false });
+          }
+        } else {
+          child.nonObjectRows++;
+        }
+        if (item.top && typeof cells.set === "function") cells.set(child.id, field);
+      }
+    }
+    const columns = [];
+    const columnById = /* @__PURE__ */ new Map();
+    const rootSchemas = Array.from(root.children.values());
+    const stack = [];
+    for (let i = rootSchemas.length - 1; i >= 0; i--) stack.push({ schema: rootSchemas[i], parentId: null });
+    while (stack.length) {
+      const item = stack.pop();
+      const schema4 = item.schema;
+      const childSchemas = Array.from(schema4.children.values());
+      const childIds = childSchemas.map((child) => child.id);
+      const hasChildren = childIds.length > 0;
+      const pureObject = hasChildren && schema4.objectRows > 0 && schema4.nonObjectRows === 0;
+      const column = Object.assign(buildColumn(schema4.path, item.parentId), {
+        kind: hasChildren ? pureObject ? "object" : "mixed" : "leaf",
+        hasChildren,
+        expandable: hasChildren,
+        pureObject,
+        childIds,
+        objectRows: schema4.objectRows,
+        nonObjectRows: schema4.nonObjectRows,
+        presentRows: schema4.presentRows
+      });
+      columns.push(column);
+      columnById.set(column.id, column);
+      for (let i = childSchemas.length - 1; i >= 0; i--) {
+        stack.push({ schema: childSchemas[i], parentId: column.id });
+      }
+    }
+    return {
+      columns,
+      roots: rootSchemas.map((schema4) => schema4.id),
+      rows,
+      columnById,
+      truncated: false
+    };
   }
   function tableSortValue(node) {
     if (!node) return { missing: true, type: 0, value: "" };
@@ -19385,6 +25850,10 @@ var JsonTreeKit = (() => {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const order = reconcileColumnOrder(columns, Array.isArray(raw.order) ? raw.order : []);
     const available = new Set(order);
+    const byId = /* @__PURE__ */ new Map();
+    for (const column of columns || []) {
+      if (column && typeof column === "object") byId.set(column.id, column);
+    }
     const pinnedSet = /* @__PURE__ */ new Set();
     const rawPinned = Array.isArray(raw.pinned) ? raw.pinned : [];
     for (let i = 0; i < rawPinned.length; i++) {
@@ -19403,7 +25872,52 @@ var JsonTreeKit = (() => {
         widths[id] = Math.max(56, Math.min(900, Math.round(width)));
       }
     }
-    return { order: finalOrder, pinned, widths };
+    const hiddenSet = /* @__PURE__ */ new Set();
+    if (Array.isArray(raw.hidden)) {
+      for (const id of raw.hidden) {
+        if (available.has(id)) hiddenSet.add(id);
+      }
+    }
+    const expandedSet = /* @__PURE__ */ new Set();
+    if (Array.isArray(raw.expanded)) {
+      for (const id of raw.expanded) {
+        const column = byId.get(id);
+        if (available.has(id) && column && column.hasChildren) expandedSet.add(id);
+      }
+    }
+    const hidden = finalOrder.filter((id) => hiddenSet.has(id));
+    const expanded = finalOrder.filter((id) => expandedSet.has(id));
+    return { order: finalOrder, pinned, widths, hidden, expanded };
+  }
+  function resolveVisibleColumns(columns, layout) {
+    const list = Array.isArray(columns) ? columns : [];
+    const byId = /* @__PURE__ */ new Map();
+    for (const column of list) {
+      if (column && typeof column === "object") byId.set(column.id, column);
+    }
+    const order = reconcileColumnOrder(list, layout && Array.isArray(layout.order) ? layout.order : []);
+    const hidden = layout && layout.hidden instanceof Set ? layout.hidden : new Set(layout && Array.isArray(layout.hidden) ? layout.hidden : []);
+    const expanded = layout && layout.expanded instanceof Set ? layout.expanded : new Set(layout && Array.isArray(layout.expanded) ? layout.expanded : []);
+    const visible = [];
+    const reachable = [];
+    for (const id of order) {
+      const column = byId.get(id);
+      if (!column) continue;
+      let enabled = !hidden.has(id);
+      let parentId = column.parentId;
+      while (enabled && parentId != null) {
+        const parent = byId.get(parentId);
+        if (!parent || hidden.has(parent.id) || !expanded.has(parent.id)) {
+          enabled = false;
+          break;
+        }
+        parentId = parent.parentId;
+      }
+      if (!enabled) continue;
+      reachable.push(column);
+      if (!(column.hasChildren && column.pureObject && expanded.has(id))) visible.push(column);
+    }
+    return { visible, reachable };
   }
   function reconcileColumnOrder(columns, order) {
     const natural = (columns || []).map((column) => typeof column === "string" ? column : column.id);
@@ -19476,6 +25990,23 @@ var JsonTreeKit = (() => {
 
   // src/client/view-bridge.js
   var providers = /* @__PURE__ */ new WeakMap();
+  var listeners = /* @__PURE__ */ new Set();
+  function notify() {
+    for (const listener of Array.from(listeners)) {
+      try {
+        listener();
+      } catch (error) {
+      }
+    }
+  }
+  function subscribeViewData(listener) {
+    if (typeof listener !== "function") return () => {
+    };
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }
   function registerViewData(tree, viewId, provider) {
     if (!tree || typeof tree !== "object" || typeof viewId !== "string" || !viewId || typeof provider !== "function") {
       return () => {
@@ -19487,11 +26018,13 @@ var JsonTreeKit = (() => {
       providers.set(tree, byView);
     }
     byView.set(viewId, provider);
+    notify();
     return () => {
       const current = providers.get(tree);
       if (!current || current.get(viewId) !== provider) return;
       current.delete(viewId);
       if (current.size === 0) providers.delete(tree);
+      notify();
     };
   }
   function readViewData(tree, viewId) {
@@ -19605,10 +26138,19 @@ var JsonTreeKit = (() => {
         })
       );
     }
+    function tableCopyGlyph() {
+      return h8(
+        "svg",
+        { width: 10, height: 10, viewBox: "0 0 10 10", fill: "none", "aria-hidden": true },
+        h8("rect", { x: 3, y: 3, width: 5.5, height: 5.5, rx: 0.8, stroke: "currentColor", strokeWidth: 1 }),
+        h8("path", { d: "M2 6.8H1.5V1.5h5.3V2", stroke: "currentColor", strokeWidth: 1 })
+      );
+    }
     function tableHeadButton(column, sort, pinned, state, t, handlers) {
       const id = column.id;
       const active = sort.key === id;
-      const arrow = active ? sort.dir === 1 ? "▲" : "▼" : "";
+      const arrow = active ? sort.dir === 1 ? "↑" : "↓" : "↕";
+      const sortTitle = active ? t("tableSortColumn") + ": " + column.label + " — " + (sort.dir === 1 ? t("sortAsc") : t("sortDesc")) : t("tableSortColumn") + ": " + column.label;
       const filterValue = state.filterValue || "";
       const filterActive = !!state.filterActive;
       const filterOpen = !!state.filterOpen;
@@ -19636,22 +26178,71 @@ var JsonTreeKit = (() => {
         h8(
           "div",
           { className: C2 + "-th-inner" },
+          column.hasChildren ? h8(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-th-expand-btn",
+              "data-col-expand": id,
+              "aria-expanded": state.expanded ? "true" : "false",
+              "aria-label": (state.expanded ? t("tableCollapseColumn") : t("tableExpandColumn")) + ": " + column.label,
+              title: (state.expanded ? t("tableCollapseColumn") : t("tableExpandColumn")) + ": " + column.label,
+              onClick: (event) => {
+                if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+                handlers.toggleExpand(id);
+              }
+            },
+            state.expanded ? "▾" : "▸"
+          ) : null,
           h8(
             "button",
             {
               type: "button",
               className: C2 + "-th-btn",
-              title: column.label,
-              onClick: () => handlers.toggleSort(id)
+              title: column.hasChildren ? (state.expanded ? t("tableCollapseColumn") : t("tableExpandColumn")) + ": " + column.label : column.label,
+              onClick: () => {
+                if (column.hasChildren) handlers.toggleExpand(id);
+                else handlers.toggleSort(id);
+              }
             },
-            h8("span", { className: C2 + "-th-label" }, column.label),
-            arrow ? h8("span", { className: C2 + "-sort" }, arrow) : null
+            h8("span", { className: C2 + "-th-label" }, column.label)
           ),
           h8(
             "div",
             {
               className: C2 + "-th-tools" + (filterActive ? " " + C2 + "-th-tools-active" : "")
             },
+            h8(
+              "button",
+              {
+                type: "button",
+                className: C2 + "-th-sort-btn",
+                "data-col-sort": id,
+                "aria-pressed": active ? "true" : "false",
+                "aria-label": sortTitle,
+                title: sortTitle,
+                onClick: (event) => {
+                  if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+                  handlers.toggleSort(id);
+                }
+              },
+              arrow
+            ),
+            h8(
+              "button",
+              {
+                type: "button",
+                className: C2 + "-th-copy-btn",
+                "data-col-copy": id,
+                title: state.copied ? t("copied") : t("tableCopyColumn") + ": " + column.label,
+                "aria-label": t("tableCopyColumn") + ": " + column.label,
+                onClick: (event) => {
+                  if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+                  handlers.copyColumn(id);
+                }
+              },
+              state.copied ? "✓" : tableCopyGlyph()
+            ),
             h8(
               "button",
               {
@@ -19980,9 +26571,9 @@ var JsonTreeKit = (() => {
         const info = useMemo(() => buildTableModel(tree, node), [tree, node]);
         const columnIds = useMemo(() => info.columns.map((column) => column.id), [info]);
         const columnById = useMemo(() => {
-          const map = /* @__PURE__ */ new Map();
-          for (let i = 0; i < info.columns.length; i++) map.set(info.columns[i].id, info.columns[i]);
-          return map;
+          const map2 = /* @__PURE__ */ new Map();
+          for (let i = 0; i < info.columns.length; i++) map2.set(info.columns[i].id, info.columns[i]);
+          return map2;
         }, [info]);
         const [layoutId] = useState(() => tableLayoutId(tree, node));
         const [initialLayout] = useState(() => loadTableLayout(layoutId, info.columns));
@@ -20005,9 +26596,17 @@ var JsonTreeKit = (() => {
         const [customWidths, setCustomWidths] = useState(
           () => initialLayout ? Object.assign({}, initialLayout.widths) : {}
         );
+        const [hidden, setHidden] = useState(() => new Set(initialLayout ? initialLayout.hidden : []));
+        const [expanded, setExpanded] = useState(() => new Set(initialLayout ? initialLayout.expanded : []));
+        const [managerOpen, setManagerOpen] = useState(false);
+        const [managerQuery, setManagerQuery] = useState("");
+        const [managerLimit, setManagerLimit] = useState(200);
+        const [copiedColumn, setCopiedColumn] = useState(null);
         const [resizingId, setResizingId] = useState(null);
         const headRefs = useRef(/* @__PURE__ */ new Map());
         const filterInputRef = useRef(null);
+        const managerRef = useRef(null);
+        const managerInputRef = useRef(null);
         const dragRef = useRef(null);
         const resizeRef = useRef(null);
         const tableWrapRef = useRef(null);
@@ -20015,14 +26614,42 @@ var JsonTreeKit = (() => {
         const pinnedRef = useRef(pinned);
         const lastNodeIdRef = useRef(node.id);
         const effectiveOrder = useMemo(() => reconcileColumnOrder(info.columns, order), [info, order]);
-        const displayColumns = useMemo(() => {
-          const out = [];
-          for (let i = 0; i < effectiveOrder.length; i++) {
-            const column = columnById.get(effectiveOrder[i]);
-            if (column) out.push(column);
+        const visibilityLayout = useMemo(
+          () => ({ order: effectiveOrder, hidden, expanded }),
+          [effectiveOrder, hidden, expanded]
+        );
+        const visibleResult = useMemo(
+          () => resolveVisibleColumns(info.columns, visibilityLayout),
+          [info, visibilityLayout]
+        );
+        const displayColumns = visibleResult.visible;
+        const reachableIds = useMemo(() => new Set(visibleResult.reachable.map((column) => column.id)), [visibleResult]);
+        const managerMatches = useMemo(() => {
+          const query = managerQuery.trim().toLowerCase();
+          if (query) {
+            const included = /* @__PURE__ */ new Set();
+            for (const column of info.columns) {
+              if (!column.label.toLowerCase().includes(query)) continue;
+              included.add(column.id);
+              let parentId = column.parentId;
+              while (parentId != null) {
+                included.add(parentId);
+                const parent = columnById.get(parentId);
+                parentId = parent ? parent.parentId : null;
+              }
+            }
+            return info.columns.filter((column) => included.has(column.id));
           }
-          return out;
-        }, [effectiveOrder, columnById]);
+          return info.columns.filter((column) => {
+            let parentId = column.parentId;
+            while (parentId != null) {
+              if (!expanded.has(parentId)) return false;
+              const parent = columnById.get(parentId);
+              parentId = parent ? parent.parentId : null;
+            }
+            return true;
+          });
+        }, [info, columnById, managerQuery, expanded]);
         orderRef.current = effectiveOrder;
         pinnedRef.current = pinned;
         const closeFilterPopover = (restoreFocus) => {
@@ -20034,6 +26661,7 @@ var JsonTreeKit = (() => {
           if (trigger && typeof trigger.focus === "function") trigger.focus();
         };
         const toggleFilterPopover = (id) => {
+          setManagerOpen(false);
           setFilterOpenId((previous) => previous === id ? null : id);
         };
         useEffect(() => {
@@ -20053,6 +26681,12 @@ var JsonTreeKit = (() => {
           setDragId(null);
           setDropHint(null);
           setCustomWidths({});
+          setHidden(/* @__PURE__ */ new Set());
+          setExpanded(/* @__PURE__ */ new Set());
+          setManagerOpen(false);
+          setManagerQuery("");
+          setManagerLimit(200);
+          setCopiedColumn(null);
           setResizingId(null);
           dragRef.current = null;
           resizeRef.current = null;
@@ -20080,6 +26714,25 @@ var JsonTreeKit = (() => {
             return changed ? next : previous;
           });
           setFilterOpenId((previous) => previous && !columnById.has(previous) ? null : previous);
+          setHidden((previous) => {
+            let changed = false;
+            const next = /* @__PURE__ */ new Set();
+            for (const id of previous) {
+              if (columnById.has(id)) next.add(id);
+              else changed = true;
+            }
+            return changed ? next : previous;
+          });
+          setExpanded((previous) => {
+            let changed = false;
+            const next = /* @__PURE__ */ new Set();
+            for (const id of previous) {
+              const column = columnById.get(id);
+              if (column && column.hasChildren) next.add(id);
+              else changed = true;
+            }
+            return changed ? next : previous;
+          });
         }, [info, columnById]);
         useEffect(() => {
           if (!filterOpenId) return void 0;
@@ -20109,10 +26762,37 @@ var JsonTreeKit = (() => {
           };
         }, [filterOpenId]);
         useEffect(() => {
+          if (!managerOpen) return void 0;
+          const doc = tableWrapRef.current && tableWrapRef.current.ownerDocument || (typeof document !== "undefined" ? document : null);
+          if (!doc || typeof doc.addEventListener !== "function") return void 0;
+          const wrap = managerRef.current;
+          const onOutside = (event) => {
+            const target = event && event.target;
+            if (wrap && target && typeof wrap.contains === "function" && wrap.contains(target)) return;
+            setManagerOpen(false);
+          };
+          const onKeyDown = (event) => {
+            if (event && event.key === "Escape") setManagerOpen(false);
+          };
+          doc.addEventListener("mousedown", onOutside);
+          doc.addEventListener("click", onOutside);
+          doc.addEventListener("keydown", onKeyDown);
+          return () => {
+            doc.removeEventListener("mousedown", onOutside);
+            doc.removeEventListener("click", onOutside);
+            doc.removeEventListener("keydown", onKeyDown);
+          };
+        }, [managerOpen]);
+        useEffect(() => {
           if (!filterOpenId) return;
           const input = filterInputRef.current;
           if (input && typeof input.focus === "function") input.focus();
         }, [filterOpenId]);
+        useEffect(() => {
+          if (!managerOpen) return;
+          const input = managerInputRef.current;
+          if (input && typeof input.focus === "function") input.focus();
+        }, [managerOpen]);
         useEffect(() => {
           if (!detail) return void 0;
           const onKey = (event) => {
@@ -20134,6 +26814,11 @@ var JsonTreeKit = (() => {
           const timer = setTimeout(() => setCopiedDetail(false), 1400);
           return () => clearTimeout(timer);
         }, [copiedDetail]);
+        useEffect(() => {
+          if (!copiedColumn) return void 0;
+          const timer = setTimeout(() => setCopiedColumn(null), 1200);
+          return () => clearTimeout(timer);
+        }, [copiedColumn]);
         const toggleSort = (key2) => {
           setExportStatus(null);
           setSort((previous) => {
@@ -20146,6 +26831,71 @@ var JsonTreeKit = (() => {
           const next = toggleColumnPinned(effectiveOrder, pinned, id);
           setOrder(next.order);
           setPinned(next.pinned);
+        };
+        const toggleExpanded = (id) => {
+          const column = columnById.get(id);
+          if (!column || !column.hasChildren) return;
+          setExpanded((previous) => {
+            const next = new Set(previous);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+          });
+          setFilterOpenId((previous) => previous === id ? null : previous);
+        };
+        const copyColumnName = (id) => {
+          const column = columnById.get(id);
+          if (!column) return;
+          if (core.copy(column.label)) setCopiedColumn(id);
+        };
+        const setColumnVisible = (id, visible2) => {
+          const column = columnById.get(id);
+          if (!column) return;
+          if (visible2) {
+            setHidden((previous) => {
+              const next = new Set(previous);
+              let changed = false;
+              let current = column;
+              while (current) {
+                if (next.delete(current.id)) changed = true;
+                current = current.parentId != null ? columnById.get(current.parentId) : null;
+              }
+              return changed ? next : previous;
+            });
+            setExpanded((previous) => {
+              const next = new Set(previous);
+              let changed = false;
+              let parentId = column.parentId;
+              while (parentId != null) {
+                const parent = columnById.get(parentId);
+                if (!parent) break;
+                if (!next.has(parentId)) {
+                  next.add(parentId);
+                  changed = true;
+                }
+                parentId = parent.parentId;
+              }
+              return changed ? next : previous;
+            });
+            return;
+          }
+          setHidden((previous) => {
+            if (previous.has(id)) return previous;
+            const next = new Set(previous);
+            next.add(id);
+            return next;
+          });
+          setFilterOpenId((previous) => previous === id ? null : previous);
+        };
+        const toggleManager = () => {
+          if (managerOpen) {
+            setManagerOpen(false);
+            return;
+          }
+          setManagerQuery("");
+          setManagerLimit(200);
+          setFilterOpenId(null);
+          setManagerOpen(true);
         };
         const resizeColumnStart = (event, id) => {
           if (event && event.button != null && event.button !== 0) return;
@@ -20265,18 +27015,17 @@ var JsonTreeKit = (() => {
           setFilterOpenId(null);
           setExportStatus(null);
         };
+        const layoutSnapshot = () => ({
+          order: effectiveOrder,
+          pinned: Array.from(pinned),
+          widths: customWidths,
+          hidden: effectiveOrder.filter((id) => hidden.has(id)),
+          expanded: effectiveOrder.filter((id) => expanded.has(id))
+        });
         const toggleLayoutPersistence = (event) => {
           const next = !!(event && event.target && event.target.checked);
           if (next) {
-            const saved = saveTableLayout(
-              layoutId,
-              {
-                order: effectiveOrder,
-                pinned: Array.from(pinned),
-                widths: customWidths
-              },
-              info.columns
-            );
+            const saved = saveTableLayout(layoutId, layoutSnapshot(), info.columns);
             if (!saved) {
               setLayoutError(true);
               return;
@@ -20327,17 +27076,9 @@ var JsonTreeKit = (() => {
         }, [tree, node, active, sortedRows, displayColumns, sort, filteredRowIds, hasColumnFilters]);
         useEffect(() => {
           if (!persistLayout || resizingId || dragId) return;
-          const saved = saveTableLayout(
-            layoutId,
-            {
-              order: effectiveOrder,
-              pinned: Array.from(pinned),
-              widths: customWidths
-            },
-            info.columns
-          );
+          const saved = saveTableLayout(layoutId, layoutSnapshot(), info.columns);
           setLayoutError(!saved);
-        }, [persistLayout, layoutId, effectiveOrder, pinned, customWidths, resizingId, dragId, info]);
+        }, [persistLayout, layoutId, effectiveOrder, pinned, customWidths, hidden, expanded, resizingId, dragId, info]);
         useEffect(() => {
           if (!resizingId) return void 0;
           const onMove = (event) => {
@@ -20434,8 +27175,8 @@ var JsonTreeKit = (() => {
               if (width > 0) next.index = width;
             }
             let measured = customWidths["#"] != null ? 1 : 0;
-            for (let i = 0; i < effectiveOrder.length; i++) {
-              const id = effectiveOrder[i];
+            for (let i = 0; i < displayColumns.length; i++) {
+              const id = displayColumns[i].id;
               if (typeof customWidths[id] === "number") {
                 next.columns[id] = customWidths[id];
                 measured++;
@@ -20466,10 +27207,10 @@ var JsonTreeKit = (() => {
               window.removeEventListener("resize", measure);
             }
           };
-        }, [info, effectiveOrder, pinned, customWidths]);
+        }, [displayColumns, pinned, customWidths]);
         const pinnedIds = [];
-        for (let i = 0; i < effectiveOrder.length; i++) {
-          if (pinned.has(effectiveOrder[i])) pinnedIds.push(effectiveOrder[i]);
+        for (let i = 0; i < displayColumns.length; i++) {
+          if (pinned.has(displayColumns[i].id)) pinnedIds.push(displayColumns[i].id);
         }
         const offsets = /* @__PURE__ */ new Map();
         let stickyLeft = widths.index || 44;
@@ -20483,6 +27224,8 @@ var JsonTreeKit = (() => {
           setRef: setHeadRef,
           toggleSort,
           togglePin,
+          toggleExpand: toggleExpanded,
+          copyColumn: copyColumnName,
           dragStart: startColumnDrag,
           moveKey: moveColumnByKey,
           resizeStart: resizeColumnStart,
@@ -20514,12 +27257,138 @@ var JsonTreeKit = (() => {
           h8(
             "span",
             { className: C2 + "-table-meta" },
-            info.rows.length + " " + t("tableRows") + " · " + info.columns.length + " " + t("tableCols")
+            info.rows.length + " " + t("tableRows") + " · " + displayColumns.length + "/" + info.columns.length + " " + t("tableCols")
           )
         );
+        const managerPanel = managerOpen ? h8(
+          "div",
+          {
+            className: C2 + "-colmanager",
+            role: "dialog",
+            "aria-label": t("tableManageColumns"),
+            "data-table-column-manager-popover": "true"
+          },
+          [
+            h8("input", {
+              key: "search",
+              ref: managerInputRef,
+              type: "search",
+              className: C2 + "-colmanager-search",
+              value: managerQuery,
+              placeholder: t("tableSearchColumns"),
+              "aria-label": t("tableSearchColumns"),
+              "data-table-column-search": "true",
+              spellCheck: false,
+              autoComplete: "off",
+              onChange: (event) => {
+                setManagerQuery(event && event.target ? String(event.target.value) : "");
+                setManagerLimit(200);
+              }
+            }),
+            managerMatches.length === 0 ? h8("div", { key: "empty", className: C2 + "-colmanager-empty" }, t("noMatch")) : h8(
+              "div",
+              { key: "list", className: C2 + "-colmanager-list" },
+              managerMatches.slice(0, managerLimit).map((column) => {
+                const isHidden = hidden.has(column.id);
+                const isReachable = reachableIds.has(column.id);
+                const isExpanded = expanded.has(column.id);
+                const isShown = isReachable && !isHidden;
+                const toggleTitle = isExpanded ? t("tableCollapseColumn") : t("tableExpandColumn");
+                return h8(
+                  "div",
+                  {
+                    key: column.id,
+                    className: C2 + "-colmanager-item",
+                    "data-col-manager-id": column.id,
+                    "data-hidden": isHidden ? "true" : "false",
+                    "data-reachable": isReachable ? "true" : "false",
+                    style: { paddingLeft: Math.min(column.depth - 1, 10) * 12 + "px" }
+                  },
+                  [
+                    column.hasChildren ? h8(
+                      "button",
+                      {
+                        key: "toggle",
+                        type: "button",
+                        className: C2 + "-colmanager-toggle",
+                        "data-col-manager-toggle": column.id,
+                        "aria-expanded": isExpanded ? "true" : "false",
+                        "aria-label": toggleTitle + ": " + column.label,
+                        title: toggleTitle + ": " + column.label,
+                        onClick: () => toggleExpanded(column.id)
+                      },
+                      isExpanded ? "▾" : "▸"
+                    ) : h8("span", { key: "toggle", className: C2 + "-colmanager-spacer", "aria-hidden": true }),
+                    h8("input", {
+                      key: "check",
+                      type: "checkbox",
+                      className: C2 + "-colmanager-check",
+                      checked: isShown,
+                      "data-col-manager-visible": column.id,
+                      "aria-label": (isShown ? t("tableHideColumn") : t("tableShowColumn")) + ": " + column.label,
+                      onChange: (event) => setColumnVisible(column.id, !!(event && event.target && event.target.checked))
+                    }),
+                    h8(
+                      "span",
+                      {
+                        key: "label",
+                        className: C2 + "-colmanager-label",
+                        "data-col-manager-label": column.label,
+                        title: isReachable ? column.label : column.label + " — " + t("tableColumnUnreachable")
+                      },
+                      column.label
+                    ),
+                    h8(
+                      "button",
+                      {
+                        key: "copy",
+                        type: "button",
+                        className: C2 + "-colmanager-copy",
+                        "data-col-manager-copy": column.id,
+                        title: t("tableCopyColumn") + ": " + column.label,
+                        "aria-label": t("tableCopyColumn") + ": " + column.label,
+                        onClick: () => copyColumnName(column.id)
+                      },
+                      copiedColumn === column.id ? "✓" : "⧉"
+                    )
+                  ]
+                );
+              })
+            ),
+            managerMatches.length > managerLimit ? h8(
+              "button",
+              {
+                key: "more",
+                type: "button",
+                className: C2 + "-btn",
+                "data-table-column-more": "true",
+                onClick: () => setManagerLimit((value) => value + 200)
+              },
+              t("tableMore")
+            ) : null
+          ]
+        ) : null;
         const controls = h8(
           "div",
           { className: C2 + "-table-controls", "data-table-controls": "true" },
+          h8(
+            "div",
+            { className: C2 + "-table-colmanager-wrap", ref: managerRef },
+            h8(
+              "button",
+              {
+                type: "button",
+                className: C2 + "-btn",
+                "data-table-column-manager": "true",
+                "aria-haspopup": "dialog",
+                "aria-expanded": managerOpen ? "true" : "false",
+                title: t("tableManageColumns"),
+                onClick: toggleManager
+              },
+              t("tableManageColumns") + " (" + displayColumns.length + "/" + info.columns.length + ")"
+            ),
+            managerPanel
+          ),
           h8(
             "label",
             { className: C2 + "-table-persist", title: t("tablePersistHint") },
@@ -20604,6 +27473,35 @@ var JsonTreeKit = (() => {
             t("tableStorageError")
           ) : null
         );
+        const expandedColumns = expanded.size ? effectiveOrder.map((id) => columnById.get(id)).filter((column) => column && expanded.has(column.id) && reachableIds.has(column.id)) : [];
+        const expandedBar = expandedColumns.length ? h8(
+          "div",
+          {
+            className: C2 + "-table-expanded",
+            "data-table-expanded": "true",
+            role: "group",
+            "aria-label": t("tableExpandedColumns")
+          },
+          [
+            h8("span", { key: "label", className: C2 + "-table-expanded-label" }, t("tableExpandedColumns")),
+            ...expandedColumns.map(
+              (column) => h8(
+                "button",
+                {
+                  key: column.id,
+                  type: "button",
+                  className: C2 + "-table-expanded-chip",
+                  "data-collapse-column": column.id,
+                  title: t("tableCollapseColumn") + ": " + column.label,
+                  "aria-label": t("tableCollapseColumn") + ": " + column.label,
+                  onClick: () => toggleExpanded(column.id)
+                },
+                column.label,
+                h8("span", { className: C2 + "-table-expanded-x", "aria-hidden": true }, "×")
+              )
+            )
+          ]
+        ) : null;
         const headRow = h8("tr", null, [
           h8(
             "th",
@@ -20650,7 +27548,9 @@ var JsonTreeKit = (() => {
                 filterValue: columnFilters[column.id] || "",
                 filterActive: typeof columnFilters[column.id] === "string" && columnFilters[column.id].trim().length > 0,
                 filterOpen: filterOpenId === column.id,
-                filterEnd: index === displayColumns.length - 1
+                filterEnd: index === displayColumns.length - 1,
+                expanded: expanded.has(column.id),
+                copied: copiedColumn === column.id
               },
               t,
               handlers
@@ -20799,11 +27699,6 @@ var JsonTreeKit = (() => {
           "div",
           { className: C2 + "-table-foot" },
           h8("span", null, rowCounts.join(" / ") + " " + t("tableRows")),
-          info.truncated ? h8(
-            "span",
-            { className: C2 + "-table-truncated", title: t("tableColumnsTruncated") },
-            t("tableColumnsTruncated")
-          ) : null,
           sortedRows.length > visible.length ? h8(
             "button",
             {
@@ -20891,7 +27786,16 @@ var JsonTreeKit = (() => {
             h8("pre", { className: C2 + "-detail-json" }, highlightJson(detailPretty))
           )
         ) : null;
-        return h8("div", { className: C2 + "-table-panel", "data-table": "true" }, head, controls, table, foot, detailView);
+        return h8(
+          "div",
+          { className: C2 + "-table-panel", "data-table": "true" },
+          head,
+          controls,
+          expandedBar,
+          table,
+          foot,
+          detailView
+        );
       }
       function pluginTableCandidate(core2) {
         const tree = core2.getTree();
@@ -20993,6 +27897,27 @@ var JsonTreeKit = (() => {
 .${C2}-table-controls .${C2}-btn{height:22px;padding:0 8px;font-size:11px}
 .${C2}-table-controls .${C2}-btn:disabled{opacity:.45;cursor:default}
 .${C2}-table-controls .${C2}-table-clear-filters{flex:none}
+.${C2}-table-colmanager-wrap{position:relative;display:inline-flex;flex:none}
+.${C2}-colmanager{position:absolute;top:calc(100% + 4px);left:0;z-index:12;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:min(360px,80vw);max-height:min(420px,60vh);padding:8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);box-shadow:0 6px 18px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;white-space:normal}
+.${C2}-colmanager-search{flex:none;box-sizing:border-box;width:100%;height:24px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;padding:2px 6px}
+.${C2}-colmanager-search:focus{outline:2px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-colmanager-list{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.${C2}-colmanager-empty{padding:8px 4px;color:var(--jt-label-tertiary)}
+.${C2}-colmanager-item{display:flex;align-items:center;gap:4px;min-width:0;padding:2px 4px;border-radius:4px}
+.${C2}-colmanager-item:hover{background:var(--jt-bg-layer-2)}
+.${C2}-colmanager-item[data-reachable="false"] .${C2}-colmanager-label{color:var(--jt-label-tertiary)}
+.${C2}-colmanager-toggle,.${C2}-colmanager-copy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:10px;line-height:1;cursor:pointer}
+.${C2}-colmanager-toggle:hover,.${C2}-colmanager-copy:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C2}-colmanager-toggle:focus-visible,.${C2}-colmanager-copy:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-colmanager-spacer{flex:none;display:inline-block;width:20px;height:20px}
+.${C2}-colmanager-check{flex:none;margin:0;accent-color:var(--jt-brand-primary)}
+.${C2}-colmanager-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;text-align:left}
+.${C2}-table-expanded{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:4px 10px;border-bottom:1px solid var(--jt-border-l1);font-size:10.5px;color:var(--jt-label-tertiary)}
+.${C2}-table-expanded-label{flex:none;margin-right:2px}
+.${C2}-table-expanded-chip{display:inline-flex;align-items:center;gap:3px;max-width:240px;padding:1px 6px;border:1px solid var(--jt-border-l1);border-radius:10px;background:var(--jt-bg-layer-2);color:var(--jt-label-secondary);font:inherit;font-size:10px;line-height:16px;cursor:pointer;white-space:nowrap}
+.${C2}-table-expanded-chip:hover{color:var(--jt-label-primary);border-color:var(--jt-brand-primary)}
+.${C2}-table-expanded-chip:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-table-expanded-x{font-size:11px;line-height:1;color:var(--jt-label-tertiary)}
 .${C2}-table-persist{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer;user-select:none}
 .${C2}-table-persist input{margin:0;accent-color:var(--jt-brand-primary)}
 .${C2}-table-export{display:inline-flex;align-items:center;gap:4px}
@@ -21005,10 +27930,13 @@ var JsonTreeKit = (() => {
 .${C2}-th-pin{position:sticky;z-index:4}
 .${C2}-th-idx{position:sticky;left:0;z-index:3;width:44px;min-width:44px;color:var(--jt-label-tertiary);font-size:10px;font-weight:500;text-align:center;padding:6px 4px}
 .${C2}-th-inner{display:flex;align-items:center;min-width:0}
-.${C2}-th-btn{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;border:0;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:11px;font-weight:600;padding:6px 4px 6px 10px;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.${C2}-th-btn{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;border:0;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:11px;font-weight:600;padding:6px 4px 6px 6px;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .${C2}-th-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 .${C2}-th-btn:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
-.${C2}-sort{color:var(--jt-brand-primary);font-size:9px}
+.${C2}-th-sort-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:11px;line-height:1;cursor:pointer}
+.${C2}-th-sort-btn:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C2}-th-sort-btn:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-th-sort-btn[aria-pressed="true"]{color:var(--jt-brand-primary);font-weight:700}
 .${C2}-th-tools{flex:none;display:flex;align-items:center;padding-right:4px;opacity:.55}
 .${C2}-th-tools-active{opacity:1}
 .${C2}-th:hover .${C2}-th-tools,.${C2}-th:focus-within .${C2}-th-tools{opacity:1}
@@ -21018,8 +27946,13 @@ var JsonTreeKit = (() => {
 .${C2}-th-filter-btn[data-active="true"]{color:var(--jt-brand-primary)}
 .${C2}-th-filter-btn[data-active="true"]::after{content:'';position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:var(--jt-brand-primary)}
 .${C2}-th-pin-btn,.${C2}-th-grip{display:inline-flex;align-items:center;justify-content:center;width:20px;height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:10px;line-height:1;cursor:pointer}
-.${C2}-th-pin-btn:hover,.${C2}-th-grip:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
-.${C2}-th-pin-btn:focus-visible,.${C2}-th-grip:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-th-expand-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-left:2px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:13px;line-height:1;cursor:pointer}
+.${C2}-th-expand-btn:hover{color:var(--jt-brand-primary);background:var(--jt-bg-layer-2)}
+.${C2}-th-expand-btn:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-th-copy-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:11px;line-height:1;cursor:pointer}
+.${C2}-th-copy-btn:hover,.${C2}-th-pin-btn:hover,.${C2}-th-grip:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C2}-th-copy-btn:focus-visible,.${C2}-th-pin-btn:focus-visible,.${C2}-th-grip:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-th-expand-btn[aria-expanded="true"]{color:var(--jt-brand-primary)}
 .${C2}-th-pin .${C2}-th-pin-btn{color:var(--jt-brand-primary);opacity:1}
 .${C2}-th-grip{cursor:grab;touch-action:none;letter-spacing:-1px}
 .${C2}-th-grip:active{cursor:grabbing}
@@ -21071,7 +28004,6 @@ var JsonTreeKit = (() => {
 .${C2}-detail-json{flex:1 1 auto;min-height:0;margin:0;padding:12px 14px;overflow:auto;font-family:inherit;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
 .${C2}-table-empty{color:var(--jt-label-tertiary)}
 .${C2}-table-foot{flex:none;display:flex;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);font-size:11px;color:var(--jt-label-secondary)}
-.${C2}-table-truncated{color:var(--jt-label-tertiary);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 `;
       }
       core.styles.add(featureCss2(C2));
@@ -21251,7 +28183,7 @@ var JsonTreeKit = (() => {
   }
   function ResultDock(props) {
     const C2 = props.classNamePrefix || "json-tree-kit";
-    const { controller, entries, context, t } = props;
+    const { controller, entries, context, t, explicitOnly } = props;
     const translate = typeof t === "function" ? t : (key2) => key2;
     const state = import_react.default.useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
     const dockRef = import_react.default.useRef(null);
@@ -21268,6 +28200,7 @@ var JsonTreeKit = (() => {
       if (typeof controller.reconcile === "function") controller.reconcile(ids);
     }, [idsKey, controller]);
     if (list.length === 0) return null;
+    if (explicitOnly && !state.pinned) return null;
     if (activeId) mountedRef.current.add(activeId);
     const toggleCollapsed = () => {
       if (!state.activeId && activeId) controller.activate(activeId);
@@ -21545,7 +28478,7 @@ var JsonTreeKit = (() => {
         return { step, result };
       }
       function createPluginSearch(core2) {
-        const listeners = /* @__PURE__ */ new Set();
+        const listeners2 = /* @__PURE__ */ new Set();
         let envTree = core2.getTree();
         let envKey = core2.getStorageKey();
         const initial = envKey ? core2.getSavedState() : null;
@@ -21580,7 +28513,7 @@ var JsonTreeKit = (() => {
         const activeIdOf = (matchIds, index) => matchIds.length ? matchIds[Math.min(Math.max(index, 0), matchIds.length - 1)] : null;
         const emit = () => {
           if (destroyed) return;
-          for (const listener of Array.from(listeners)) {
+          for (const listener of Array.from(listeners2)) {
             try {
               listener();
             } catch (error) {
@@ -21681,8 +28614,8 @@ var JsonTreeKit = (() => {
         controller2 = {
           getState: () => state,
           subscribe: (listener) => {
-            listeners.add(listener);
-            return () => listeners.delete(listener);
+            listeners2.add(listener);
+            return () => listeners2.delete(listener);
           },
           setEnvironment: (nextTree, nextKey) => {
             if (destroyed) return;
@@ -21737,7 +28670,7 @@ var JsonTreeKit = (() => {
             destroyed = true;
             cancelScan();
             focused = null;
-            listeners.clear();
+            listeners2.clear();
             if (envTree) {
               if (filterDisposer) {
                 try {
@@ -22800,12 +29733,12 @@ var JsonTreeKit = (() => {
       const C2 = core.prefix;
       const LIGHT = ["#e45649", "#b76b00", "#2f8f3f", "#0b72b5", "#9c3fb0", "#00838f"];
       const DARK = ["#e06c75", "#d19a66", "#e5c07b", "#98c379", "#61afef", "#c678dd"];
-      const MAX_DEPTH = 60;
+      const MAX_DEPTH2 = 60;
       const rules = [];
       for (let colorIndex = 0; colorIndex < LIGHT.length; colorIndex++) {
         const rowSelectors = [];
         const detailSelectors = [];
-        for (let depth = colorIndex; depth < MAX_DEPTH; depth += LIGHT.length) {
+        for (let depth = colorIndex; depth < MAX_DEPTH2; depth += LIGHT.length) {
           rowSelectors.push("." + C2 + '-row[data-depth="' + depth + '"]');
           detailSelectors.push("." + C2 + '-punct[data-bracket-depth="' + depth + '"]');
         }
@@ -23240,45 +30173,59 @@ var JsonTreeKit = (() => {
       return { regex: null, error: error && error.message ? error.message : "invalid regular expression" };
     }
   }
+  function applyPathStep(tree, step, current) {
+    const next = [];
+    const seen = /* @__PURE__ */ new Set();
+    const push = (id) => {
+      if (!seen.has(id)) {
+        seen.add(id);
+        next.push(id);
+      }
+    };
+    if (step.kind === "group") {
+      for (const id of current) {
+        for (const branch of step.branches) {
+          for (const hit of resolveSteps(tree, branch, [id])) push(hit);
+        }
+      }
+      return next;
+    }
+    for (const id of current) {
+      const node = tree.nodes[id];
+      if (!node || !Array.isArray(node.childIds)) continue;
+      const children = node.childIds.map((childId) => tree.nodes[childId]).filter(Boolean);
+      if (step.kind === "any") {
+        for (const child of children) push(child.id);
+      } else if (step.kind === "key") {
+        for (const name of step.names) {
+          for (const child of children) {
+            if (!child.inArray && String(child.key) === name) push(child.id);
+          }
+        }
+      } else if (step.kind === "index") {
+        const byIndex = /* @__PURE__ */ new Map();
+        for (const child of children) {
+          if (child.inArray) byIndex.set(Number(child.key), child.id);
+        }
+        for (const index of step.indexes) {
+          if (byIndex.has(index)) push(byIndex.get(index));
+        }
+      }
+    }
+    return next;
+  }
+  function resolveSteps(tree, steps, startIds) {
+    let current = startIds;
+    for (const step of steps) {
+      if (!step || current.length === 0) break;
+      current = applyPathStep(tree, step, current);
+    }
+    return current;
+  }
   function resolvePathExpression(tree, segments) {
     if (!tree || !Array.isArray(tree.nodes) || !Array.isArray(segments) || segments.length === 0) return [];
     if (tree.nodes[tree.rootId] == null) return [];
-    let current = [tree.rootId];
-    for (const segment2 of segments) {
-      const next = [];
-      const seen = /* @__PURE__ */ new Set();
-      const push = (id) => {
-        if (!seen.has(id)) {
-          seen.add(id);
-          next.push(id);
-        }
-      };
-      for (const id of current) {
-        const node = tree.nodes[id];
-        if (!node || !Array.isArray(node.childIds)) continue;
-        const children = node.childIds.map((childId) => tree.nodes[childId]).filter(Boolean);
-        if (segment2.kind === "any") {
-          for (const child of children) push(child.id);
-        } else if (segment2.kind === "key") {
-          for (const name of segment2.names) {
-            for (const child of children) {
-              if (!child.inArray && String(child.key) === name) push(child.id);
-            }
-          }
-        } else if (segment2.kind === "index") {
-          const byIndex = /* @__PURE__ */ new Map();
-          for (const child of children) {
-            if (child.inArray) byIndex.set(Number(child.key), child.id);
-          }
-          for (const index of segment2.indexes) {
-            if (byIndex.has(index)) push(byIndex.get(index));
-          }
-        }
-      }
-      current = next;
-      if (current.length === 0) break;
-    }
-    return current;
+    return resolveSteps(tree, segments, [tree.rootId]);
   }
   function materializePartial(part) {
     if (!part || !part.partial) return part ? part.value : void 0;
@@ -23324,6 +30271,13 @@ var JsonTreeKit = (() => {
     const lca = chains[0][common - 1];
     const path = canonicalPath(tree, lca);
     const matched = unique.length;
+    const first = unique[0];
+    const singleLeafField = unique.length > 1 && unique.every(
+      (node) => node.inArray !== true && node.kind !== "object" && node.kind !== "array" && String(node.key) === String(first.key)
+    );
+    if (singleLeafField) {
+      return { nodeId: lca.id, path, value: unique.map((node) => node.value), matched };
+    }
     const selectedIds = new Set(unique.map((node) => node.id));
     if (selectedIds.has(lca.id) || lca.kind !== "object" && lca.kind !== "array") {
       return { nodeId: lca.id, path, value: lca.value, matched };
@@ -23362,131 +30316,176 @@ var JsonTreeKit = (() => {
     }
     return { nodeId: lca.id, path, value: materializePartial(rootContainer), matched };
   }
-  function splitBracketEntries(inner) {
-    const entries = [];
-    let i = 0;
-    while (i < inner.length) {
-      while (i < inner.length && /\s/.test(inner[i])) i += 1;
-      if (i >= inner.length) break;
-      let value = "";
-      let quoted = false;
-      const first = inner[i];
-      if (first === '"' || first === "'") {
-        quoted = true;
-        const quote = first;
-        i += 1;
-        let closed = false;
-        while (i < inner.length) {
-          const ch = inner[i];
-          if (ch === "\\" && i + 1 < inner.length) {
-            value += inner[i + 1];
-            i += 2;
-            continue;
-          }
-          if (ch === quote) {
-            i += 1;
-            closed = true;
-            break;
-          }
-          value += ch;
-          i += 1;
-        }
-        if (!closed) return { error: "unterminated quote in path expression" };
-      } else {
-        const start = i;
-        while (i < inner.length && inner[i] !== "|") i += 1;
-        value = inner.slice(start, i).trim();
-      }
-      while (i < inner.length && /\s/.test(inner[i])) i += 1;
-      if (i < inner.length) {
-        if (inner[i] !== "|") return { error: "expected | between path alternatives" };
-        i += 1;
-        if (i >= inner.length) return { error: "empty path alternative" };
-      }
-      if (value === "") return { error: "empty path alternative" };
-      entries.push({ value, quoted });
-    }
-    if (entries.length === 0) return { error: "empty bracket in path expression" };
-    return { entries };
-  }
+  var PATH_BARE_STOPS = /* @__PURE__ */ new Set([".", "[", "]", "(", ")", "|", ","]);
   function parsePathExpression(expression) {
     const raw = typeof expression === "string" ? expression.trim() : "";
     if (!raw) return { segments: [], error: "empty path expression" };
     let i = 0;
-    if (raw[i] === "$") {
-      i += 1;
-      if (i < raw.length && raw[i] !== "." && raw[i] !== "[") {
-        return { segments: [], error: "expected . or [ after $" };
-      }
-    }
-    const segments = [];
-    const parseKey = () => {
-      const start = i;
-      while (i < raw.length && raw[i] !== "." && raw[i] !== "[") i += 1;
-      const name = raw.slice(start, i).trim();
-      if (!name) return { error: "empty path segment" };
-      if (name === "*" && name.length === 1) segments.push({ kind: "any" });
-      else segments.push({ kind: "key", names: [name] });
-      return null;
+    const skipSpaces = () => {
+      while (i < raw.length && /\s/.test(raw[i])) i += 1;
     };
-    while (i < raw.length) {
-      if (raw[i] === ".") {
+    const fail = (message) => ({ segments: [], error: message });
+    const readQuoted = () => {
+      const quote = raw[i];
+      i += 1;
+      let value = "";
+      let closed = false;
+      while (i < raw.length) {
+        const ch = raw[i];
+        if (ch === "\\" && i + 1 < raw.length) {
+          value += raw[i + 1];
+          i += 2;
+          continue;
+        }
+        if (ch === quote) {
+          i += 1;
+          closed = true;
+          break;
+        }
+        value += ch;
         i += 1;
-        if (i >= raw.length) return { segments: [], error: "path expression ends with ." };
-        if (raw[i] === "[") continue;
-        if (raw[i] === ".") return { segments: [], error: "empty path segment" };
-        const error = parseKey();
-        if (error) return { segments: [], error: error.error };
-        continue;
       }
-      if (raw[i] === "[") {
-        let j = i + 1;
-        let quote = null;
-        while (j < raw.length) {
-          const ch = raw[j];
-          if (quote) {
-            if (ch === "\\") {
-              j += 2;
-              continue;
-            }
-            if (ch === quote) quote = null;
-            j += 1;
-            continue;
+      if (!closed) return { error: "unterminated quote in path expression" };
+      return { value };
+    };
+    const readStep = () => {
+      skipSpaces();
+      if (i >= raw.length) return { error: "empty path segment" };
+      const ch = raw[i];
+      if (ch === "[") return readBracket();
+      if (ch === "(") return readGroup();
+      if (ch === '"' || ch === "'") {
+        const quoted = readQuoted();
+        if (quoted.error) return quoted;
+        return { step: { kind: "key", names: [quoted.value], quoted: true } };
+      }
+      const start = i;
+      while (i < raw.length && !PATH_BARE_STOPS.has(raw[i])) i += 1;
+      const name = raw.slice(start, i).trim();
+      if (!name) return { error: "empty key in path expression" };
+      if (name === "*") return { step: { kind: "any" } };
+      return { step: { kind: "key", names: [name], quoted: false } };
+    };
+    const finishBracket = (branches) => {
+      const normalized = branches.map((branch) => {
+        if (branch.length === 1) {
+          const only = branch[0];
+          if (only.kind === "key" && only.quoted === false && only.names.length === 1 && /^\d+$/.test(only.names[0])) {
+            return [{ kind: "index", indexes: [Number(only.names[0])] }];
           }
-          if (ch === '"' || ch === "'") {
-            quote = ch;
-            j += 1;
-            continue;
-          }
-          if (ch === "]") break;
-          j += 1;
         }
-        if (j >= raw.length) return { segments: [], error: "unclosed [ in path expression" };
-        const parsed = splitBracketEntries(raw.slice(i + 1, j));
-        if (parsed.error) return { segments: [], error: parsed.error };
-        const entries = parsed.entries;
-        if (entries.length === 1 && !entries[0].quoted && entries[0].value === "*") {
-          segments.push({ kind: "any" });
-        } else if (entries.some((entry) => !entry.quoted && entry.value === "*")) {
-          return { segments: [], error: "wildcard * must be used alone in brackets" };
-        } else if (entries.every((entry) => !entry.quoted && /^\d+$/.test(entry.value))) {
-          segments.push({ kind: "index", indexes: entries.map((entry) => Number(entry.value)) });
-        } else {
-          segments.push({ kind: "key", names: entries.map((entry) => entry.value) });
+        return branch;
+      });
+      const simples = normalized.map((branch) => branch.length === 1 ? branch[0] : null);
+      if (simples.every((only) => only && only.kind === "key")) {
+        return { step: { kind: "key", names: simples.flatMap((only) => only.names) } };
+      }
+      if (simples.every((only) => only && only.kind === "index")) {
+        return { step: { kind: "index", indexes: simples.flatMap((only) => only.indexes) } };
+      }
+      if (simples.every((only) => only && only.kind === "any")) return { step: { kind: "any" } };
+      return { step: { kind: "group", branches: normalized } };
+    };
+    const readBracket = () => {
+      i += 1;
+      skipSpaces();
+      if (i >= raw.length) return fail("unclosed [ in path expression");
+      if (raw[i] === "]") return fail("empty bracket in path expression");
+      const branches = [];
+      while (true) {
+        skipSpaces();
+        if (i >= raw.length) return fail("unclosed [ in path expression");
+        if (raw[i] === "|") return fail("use commas inside [ ]; | only separates paths inside ( )");
+        if (raw[i] === "," || raw[i] === "]") return fail("empty path alternative");
+        const parsed2 = readSteps([",", "]", "|"]);
+        if (parsed2.error) return fail(parsed2.error);
+        if (parsed2.steps.length === 0) return fail("empty path alternative");
+        branches.push(parsed2.steps);
+        skipSpaces();
+        if (i >= raw.length) return fail("unclosed [ in path expression");
+        if (raw[i] === "]") {
+          i += 1;
+          break;
         }
-        i = j + 1;
-        continue;
+        if (raw[i] === "|") return fail("use commas inside [ ]; | only separates paths inside ( )");
+        if (raw[i] === ",") {
+          i += 1;
+          continue;
+        }
+        return fail("expected , or ] in bracket expression");
       }
-      if (segments.length === 0) {
-        if (raw[i] === "$") return { segments: [], error: "unexpected $ in path expression" };
-        const error = parseKey();
-        if (error) return { segments: [], error: error.error };
-        continue;
+      return finishBracket(branches);
+    };
+    const readGroup = () => {
+      i += 1;
+      skipSpaces();
+      if (i >= raw.length) return fail("unclosed ( in path expression");
+      if (raw[i] === ")") return fail("empty group in path expression");
+      const branches = [];
+      while (true) {
+        skipSpaces();
+        if (i >= raw.length) return fail("unclosed ( in path expression");
+        if (raw[i] === ",") return fail("use | inside ( ); , only separates keys or paths inside [ ]");
+        if (raw[i] === "|" || raw[i] === ")") return fail("empty path alternative");
+        const parsed2 = readSteps(["|", ")", ","]);
+        if (parsed2.error) return fail(parsed2.error);
+        if (parsed2.steps.length === 0) return fail("empty path alternative");
+        branches.push(parsed2.steps);
+        skipSpaces();
+        if (i >= raw.length) return fail("unclosed ( in path expression");
+        if (raw[i] === ")") {
+          i += 1;
+          break;
+        }
+        if (raw[i] === ",") return fail("use | inside ( ); , only separates keys or paths inside [ ]");
+        if (raw[i] === "|") {
+          i += 1;
+          continue;
+        }
+        return fail("expected | or ) in group expression");
       }
-      return { segments: [], error: "expected . or [ in path expression" };
-    }
-    if (segments.length === 0) return { segments: [], error: "empty path expression" };
-    return { segments, error: "" };
+      return { step: { kind: "group", branches } };
+    };
+    const readSteps = (terminators) => {
+      const steps = [];
+      skipSpaces();
+      if (raw[i] === "$") {
+        i += 1;
+        skipSpaces();
+        if (i >= raw.length || terminators.includes(raw[i])) return fail("empty path expression");
+        if (raw[i] === ".") {
+          i += 1;
+          skipSpaces();
+          if (i >= raw.length || raw[i] === "." || terminators.includes(raw[i])) return fail("empty path segment");
+        } else if (raw[i] !== "[" && raw[i] !== "(") {
+          return fail("expected . or [ after $");
+        }
+      }
+      while (true) {
+        skipSpaces();
+        if (i >= raw.length) break;
+        const ch = raw[i];
+        if (terminators.includes(ch)) break;
+        if (ch === ".") {
+          if (steps.length === 0) return fail("empty path segment");
+          i += 1;
+          skipSpaces();
+          if (i >= raw.length || raw[i] === "." || terminators.includes(raw[i])) return fail("empty path segment");
+        } else if (steps.length > 0 && ch !== "[" && ch !== "(") {
+          return fail("expected . or [ in path expression");
+        }
+        const parsed2 = readStep();
+        if (parsed2.error) return fail(parsed2.error);
+        steps.push(parsed2.step);
+      }
+      return { steps };
+    };
+    const parsed = readSteps([]);
+    if (parsed.error) return fail(parsed.error);
+    skipSpaces();
+    if (i < raw.length) return fail('unexpected "' + raw[i] + '" in path expression');
+    if (parsed.steps.length === 0) return fail("empty path expression");
+    return { segments: parsed.steps, error: "" };
   }
   function evaluateKeySummary(tree, rules, options = {}) {
     const list = Array.isArray(rules) ? rules : [];
@@ -24016,16 +31015,16 @@ var JsonTreeKit = (() => {
 
   // plugins/key-summary/controller.js
   function createController(core) {
-    const listeners = /* @__PURE__ */ new Set();
+    const listeners2 = /* @__PURE__ */ new Set();
     const state = { config: loadConfig(core), settingsOpen: false, status: null };
     let ruleSeq = 0;
     const getState = () => state;
     const subscribe = (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
+      listeners2.add(listener);
+      return () => listeners2.delete(listener);
     };
     const emit = () => {
-      for (const listener of Array.from(listeners)) listener();
+      for (const listener of Array.from(listeners2)) listener();
     };
     const save = () => {
       try {
@@ -24536,14 +31535,14 @@ var JsonTreeKit = (() => {
           setOpenRules((prev) => Object.assign({}, prev, { [key2]: !prev[key2] }));
         };
         const groupByRuleIndex = useMemo(() => {
-          const map = /* @__PURE__ */ new Map();
-          for (const group of evaluation.groups) map.set(group.ruleIndex, group);
-          return map;
+          const map2 = /* @__PURE__ */ new Map();
+          for (const group of evaluation.groups) map2.set(group.ruleIndex, group);
+          return map2;
         }, [evaluation]);
         const invalidByRuleIndex = useMemo(() => {
-          const map = /* @__PURE__ */ new Map();
-          for (const invalid of evaluation.invalid) map.set(invalid.index, invalid);
-          return map;
+          const map2 = /* @__PURE__ */ new Map();
+          for (const invalid of evaluation.invalid) map2.set(invalid.index, invalid);
+          return map2;
         }, [evaluation]);
         const ruleSyntaxOf = (rule) => rule && rule.syntax === "path" ? "path" : "regex";
         const invalidMessageOf = (rule) => core.translate(ruleSyntaxOf(rule) === "path" ? "ksInvalidPath" : "ksInvalidRegex");
@@ -25086,7 +32085,286 @@ var JsonTreeKit = (() => {
   };
   var ALLOWED_REGEX_FLAGS = "imsu";
   var REGEX_FUNCTIONS = ["match", "search"];
-  var CALL_FUNCTIONS = ["length", "size", "count", ...REGEX_FUNCTIONS];
+  var BUILTIN_FUNCTIONS = Object.freeze([
+    "length",
+    "size",
+    "count",
+    ...REGEX_FUNCTIONS,
+    "value",
+    "sum",
+    "min",
+    "max",
+    "avg"
+  ]);
+  var RESERVED_FUNCTION_NAMES = /* @__PURE__ */ new Set(["true", "false", "null", "$"]);
+  var FUNCTION_REGISTRY = /* @__PURE__ */ Symbol("jsonPathFunctionRegistry");
+  var CALL_IMPLEMENTATION = /* @__PURE__ */ Symbol("jsonPathCallImplementation");
+  var BUILTIN_INFO = Object.freeze({
+    length: {
+      minArgs: 1,
+      maxArgs: 1,
+      description: {
+        en: "Length of a string (Unicode code points), array, or object (own keys).",
+        zh: "字符串字符数（Unicode 码点）、数组元素数或对象自有键数。"
+      },
+      example: "length(@.tags) > 0"
+    },
+    size: {
+      minArgs: 1,
+      maxArgs: 1,
+      description: {
+        en: "Alias of length(): length of a string, array, or object.",
+        zh: "length() 的别名：字符串长度、数组元素数或对象自有键数。"
+      },
+      example: "size(@.tags) == 2"
+    },
+    count: {
+      minArgs: 1,
+      maxArgs: 1,
+      description: {
+        en: "Alias of length(): length of a string, array, or object.",
+        zh: "length() 的别名：字符串长度、数组元素数或对象自有键数。"
+      },
+      example: "count(@.meta) == 2"
+    },
+    match: {
+      minArgs: 2,
+      maxArgs: 2,
+      description: {
+        en: "True when a string matches the whole regular expression. Also available as value.match(pattern).",
+        zh: "字符串完全匹配正则时返回 true；也可写成 value.match(pattern)。"
+      },
+      example: "match(@.name, /^A.*/)"
+    },
+    search: {
+      minArgs: 2,
+      maxArgs: 2,
+      description: {
+        en: "True when a string contains a regular expression match. Also available as value.search(pattern).",
+        zh: "字符串包含正则匹配时返回 true；也可写成 value.search(pattern)。"
+      },
+      example: "search(@.name, /Ada/)"
+    },
+    value: {
+      minArgs: 1,
+      maxArgs: 1,
+      description: {
+        en: "Returns the argument value unchanged; a missing path stays missing. == / != compare arrays and objects structurally.",
+        zh: "原样返回参数值，缺失的路径仍视为缺失；对数组和对象使用 == / != 会进行结构比较。"
+      },
+      example: "value(@.tags) == value($.expected)"
+    },
+    sum: {
+      minArgs: 1,
+      maxArgs: Infinity,
+      description: {
+        en: "Numeric sum of numbers, numeric arrays, or several numeric arguments. An empty array sums to 0.",
+        zh: "数字求和：接受数字、数字数组或若干数字参数；空数组结果为 0。"
+      },
+      example: "sum(@.prices) >= 100"
+    },
+    min: {
+      minArgs: 1,
+      maxArgs: Infinity,
+      description: {
+        en: "Numeric minimum of numbers, numeric arrays, or several numeric arguments. Empty arrays and non-numbers are missing.",
+        zh: "数字最小值：接受数字、数字数组或若干数字参数；空数组或非数字视为缺失。"
+      },
+      example: "min(@.scores) >= 60"
+    },
+    max: {
+      minArgs: 1,
+      maxArgs: Infinity,
+      description: {
+        en: "Numeric maximum of numbers, numeric arrays, or several numeric arguments. Empty arrays and non-numbers are missing.",
+        zh: "数字最大值：接受数字、数字数组或若干数字参数；空数组或非数字视为缺失。"
+      },
+      example: "max(@.scores) < 100"
+    },
+    avg: {
+      minArgs: 1,
+      maxArgs: Infinity,
+      description: {
+        en: "Arithmetic mean of numbers, numeric arrays, or several numeric arguments. Empty arrays and non-numbers are missing.",
+        zh: "数字平均值：接受数字、数字数组或若干数字参数；空数组或非数字视为缺失。"
+      },
+      example: "avg(@.scores) >= 60"
+    }
+  });
+  function builtinFunctionTable() {
+    const table = /* @__PURE__ */ new Map();
+    for (const name of BUILTIN_FUNCTIONS) {
+      table.set(name, Object.assign({ name, builtin: true }, BUILTIN_INFO[name]));
+    }
+    return table;
+  }
+  function normalizeFunctionDescription(description, name) {
+    if (description == null) return {};
+    if (typeof description === "string") return { en: description, zh: description };
+    if (typeof description !== "object" || Array.isArray(description)) {
+      throw new TypeError('JSONPath function "' + name + '": description must be a string or an { en, zh } object');
+    }
+    const normalized = {};
+    for (const lang of ["en", "zh"]) {
+      const value = description[lang];
+      if (value === void 0) continue;
+      if (typeof value !== "string") {
+        throw new TypeError('JSONPath function "' + name + '": description.' + lang + " must be a string");
+      }
+      normalized[lang] = value;
+    }
+    return normalized;
+  }
+  function normalizeCustomFunction(name, definition) {
+    if (typeof name !== "string" || !IDENT.test(name) || RESERVED_FUNCTION_NAMES.has(name)) {
+      throw new TypeError('Invalid JSONPath function name "' + name + '"');
+    }
+    if (BUILTIN_FUNCTIONS.includes(name)) {
+      throw new Error('JSONPath function "' + name + '" is built in and cannot be replaced');
+    }
+    const source = typeof definition === "function" ? { fn: definition } : definition;
+    if (!source || typeof source !== "object" || Array.isArray(source) || typeof source.fn !== "function") {
+      throw new TypeError('JSONPath function "' + name + '" needs a fn function');
+    }
+    const minArgs = source.minArgs == null ? 0 : source.minArgs;
+    if (!Number.isInteger(minArgs) || minArgs < 0) {
+      throw new TypeError('JSONPath function "' + name + '": minArgs must be a non-negative integer');
+    }
+    const rawMax = source.maxArgs == null ? Infinity : source.maxArgs;
+    if (rawMax !== Infinity && (!Number.isInteger(rawMax) || rawMax < 0)) {
+      throw new TypeError('JSONPath function "' + name + '": maxArgs must be a non-negative integer or null');
+    }
+    if (rawMax < minArgs) {
+      throw new TypeError('JSONPath function "' + name + '": maxArgs must be at least minArgs');
+    }
+    if (source.example != null && typeof source.example !== "string") {
+      throw new TypeError('JSONPath function "' + name + '": example must be a string');
+    }
+    const normalized = {
+      name,
+      builtin: false,
+      custom: true,
+      minArgs,
+      maxArgs: rawMax,
+      fn: source.fn,
+      description: normalizeFunctionDescription(source.description, name)
+    };
+    if (source.example != null) normalized.example = source.example;
+    return normalized;
+  }
+  function functionTableFrom(source) {
+    if (source != null && (typeof source === "object" || typeof source === "function")) {
+      const getTable = source[FUNCTION_REGISTRY];
+      if (typeof getTable === "function") return getTable.call(source);
+    }
+    const table = builtinFunctionTable();
+    if (source == null) return table;
+    if (typeof source !== "object" || Array.isArray(source)) {
+      throw new TypeError("JSONPath functions must be a function registry or a map of function definitions");
+    }
+    for (const name of Object.keys(source)) {
+      const normalized = normalizeCustomFunction(name, source[name]);
+      if (table.has(normalized.name)) {
+        throw new Error('JSONPath function "' + normalized.name + '" is built in and cannot be replaced');
+      }
+      table.set(normalized.name, normalized);
+    }
+    return table;
+  }
+  function publicFunctionInfo(definition) {
+    const info = {
+      name: definition.name,
+      builtin: Boolean(definition.builtin),
+      minArgs: definition.minArgs,
+      maxArgs: Number.isFinite(definition.maxArgs) ? definition.maxArgs : null,
+      description: Object.assign({}, definition.description)
+    };
+    if (definition.example != null) info.example = definition.example;
+    return info;
+  }
+  function createJsonPathFunctionRegistry(initialFunctions) {
+    const custom = /* @__PURE__ */ new Map();
+    const listeners2 = /* @__PURE__ */ new Set();
+    let revision = 0;
+    if (initialFunctions != null) {
+      for (const name of Object.keys(initialFunctions)) {
+        custom.set(name, normalizeCustomFunction(name, initialFunctions[name]));
+      }
+    }
+    const emit = () => {
+      for (const listener of Array.from(listeners2)) {
+        try {
+          listener();
+        } catch (error) {
+        }
+      }
+    };
+    const change = () => {
+      revision += 1;
+      emit();
+    };
+    const internalTable = () => {
+      const table = builtinFunctionTable();
+      for (const [name, definition] of custom) table.set(name, definition);
+      return table;
+    };
+    const registry = {
+      registerFunction(name, definition) {
+        if (typeof name !== "string" || !IDENT.test(name) || RESERVED_FUNCTION_NAMES.has(name)) {
+          throw new TypeError('Invalid JSONPath function name "' + String(name) + '"');
+        }
+        if (BUILTIN_FUNCTIONS.includes(name)) {
+          throw new Error('JSONPath function "' + name + '" is built in and cannot be replaced');
+        }
+        if (custom.has(name)) throw new Error('JSONPath function "' + name + '" is already registered');
+        const normalized = normalizeCustomFunction(name, definition);
+        custom.set(name, normalized);
+        change();
+        let active = true;
+        return () => {
+          if (!active) return;
+          active = false;
+          if (custom.get(name) !== normalized) return;
+          custom.delete(name);
+          change();
+        };
+      },
+      listFunctions() {
+        const result = [];
+        for (const definition of builtinFunctionTable().values()) result.push(publicFunctionInfo(definition));
+        for (const definition of custom.values()) result.push(publicFunctionInfo(definition));
+        return result;
+      },
+      getRevision() {
+        return revision;
+      },
+      subscribe(listener) {
+        if (typeof listener !== "function") throw new TypeError("JSONPath function listener must be a function");
+        listeners2.add(listener);
+        return () => listeners2.delete(listener);
+      },
+      evaluate(root, expression, options = {}) {
+        return evaluateJsonPath(root, expression, Object.assign({}, options, { functions: registry }));
+      },
+      parse(expression) {
+        return parseQueryAst(expression, { functions: registry });
+      },
+      dispose() {
+        if (custom.size > 0) {
+          custom.clear();
+          change();
+        }
+        listeners2.clear();
+      }
+    };
+    Object.defineProperty(registry, FUNCTION_REGISTRY, {
+      value: internalTable
+    });
+    return registry;
+  }
+  function validateJsonPathFunctions(functions) {
+    functionTableFrom(functions);
+  }
   function readRegexLiteral(s, pos) {
     let i = pos + 1;
     let pattern = "";
@@ -25301,7 +32579,7 @@ var JsonTreeKit = (() => {
     }
     return tokens;
   }
-  function parseFilter(src) {
+  function parseFilter(src, functions) {
     const tokens = tokenizeFilter(src);
     let index = 0;
     const peek = () => tokens[index];
@@ -25329,6 +32607,10 @@ var JsonTreeKit = (() => {
     function parseComparison() {
       let left = parseUnary();
       const tok = peek();
+      if (tok && tok.type === "name" && tok.value === "in") {
+        index++;
+        return { type: "in", left, right: parseInRight() };
+      }
       if (tok && tok.type === "op" && ["==", "!=", "<", "<=", ">", ">=", "=~", "!~"].includes(tok.value)) {
         index++;
         const right = parseUnary();
@@ -25343,6 +32625,25 @@ var JsonTreeKit = (() => {
         } else left = { type: "compare", op: tok.value, left, right };
       }
       return left;
+    }
+    function parseInRight() {
+      if (peek() && peek().type === "punct" && peek().value === "[") {
+        index++;
+        const items = [];
+        if (consume("punct", "]")) return { type: "array", items };
+        while (true) {
+          const tok = peek();
+          if (!tok || tok.type !== "literal") {
+            throw new QueryError('Array literal after "in" accepts only string, number, boolean or null values');
+          }
+          index++;
+          items.push(tok.value);
+          if (consume("punct", "]")) break;
+          if (!consume("punct", ",")) throw new QueryError('Expected "," or "]" in array literal after "in"');
+        }
+        return { type: "array", items };
+      }
+      return parseUnary();
     }
     function parseUnary() {
       if (consume("punct", "!")) return { type: "not", arg: parseUnary() };
@@ -25391,15 +32692,23 @@ var JsonTreeKit = (() => {
       return args;
     }
     function buildCall(name, args, base) {
-      if (!CALL_FUNCTIONS.includes(name)) {
-        throw new QueryError('Unknown function "' + name + '" (supported: ' + CALL_FUNCTIONS.join(", ") + ")");
+      const definition = functions.get(name);
+      if (!definition) {
+        throw new QueryError(
+          'Unknown function "' + name + '" (supported: ' + Array.from(functions.keys()).join(", ") + ")"
+        );
       }
       const finalArgs = base ? [base, ...args] : args;
-      const isRegexFn = REGEX_FUNCTIONS.includes(name);
-      const expected = isRegexFn ? 2 : 1;
-      if (finalArgs.length !== expected) {
+      const { minArgs, maxArgs } = definition;
+      if (finalArgs.length < minArgs || finalArgs.length > maxArgs) {
+        let expected;
+        if (minArgs === maxArgs) expected = String(minArgs);
+        else if (maxArgs === Infinity) expected = "at least " + minArgs;
+        else if (minArgs === 0) expected = "at most " + maxArgs;
+        else expected = minArgs + " to " + maxArgs;
         throw new QueryError('Function "' + name + '" expects ' + expected + " argument(s)");
       }
+      const isRegexFn = REGEX_FUNCTIONS.includes(name);
       if (isRegexFn) {
         const regex2 = regexFromNode(finalArgs[1], name === "match");
         if (!regex2) {
@@ -25407,9 +32716,13 @@ var JsonTreeKit = (() => {
             'Function "' + name + '" needs a regular expression or string pattern as its second argument'
           );
         }
-        return { type: "call", name, args: [finalArgs[0]], regex: regex2 };
+        const regexNode = { type: "call", name, args: [finalArgs[0]], regex: regex2 };
+        Object.defineProperty(regexNode, CALL_IMPLEMENTATION, { value: definition });
+        return regexNode;
       }
-      return { type: "call", name, args: finalArgs };
+      const callNode = { type: "call", name, args: finalArgs };
+      Object.defineProperty(callNode, CALL_IMPLEMENTATION, { value: definition });
+      return callNode;
     }
     function parseRef(root) {
       const marker = root ? "$" : "@";
@@ -25457,14 +32770,34 @@ var JsonTreeKit = (() => {
     return ast;
   }
   function compareValues(op, left, right) {
-    if (op === "==") return left === right || left == null && right == null;
-    if (op === "!=") return !(left === right || left == null && right == null);
+    if (op === "==") return deepEqual(left, right);
+    if (op === "!=") return !deepEqual(left, right);
     if (left == null || right == null) return false;
     if (op === "<") return left < right;
     if (op === "<=") return left <= right;
     if (op === ">") return left > right;
     if (op === ">=") return left >= right;
     return false;
+  }
+  function deepEqual(left, right) {
+    if (left === right) return true;
+    if (Number.isNaN(left) && Number.isNaN(right)) return true;
+    if (left == null || right == null) return left == null && right == null;
+    if (typeof left !== "object" || typeof right !== "object") return false;
+    if (Array.isArray(left) || Array.isArray(right)) {
+      if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+      for (let i = 0; i < left.length; i++) {
+        if (!deepEqual(left[i], right[i])) return false;
+      }
+      return true;
+    }
+    const leftKeys = Object.keys(left);
+    const rightKeys = Object.keys(right);
+    if (leftKeys.length !== rightKeys.length) return false;
+    for (const key2 of leftKeys) {
+      if (!Object.prototype.hasOwnProperty.call(right, key2) || !deepEqual(left[key2], right[key2])) return false;
+    }
+    return true;
   }
   function evalFilter(node, candidate, root) {
     switch (node.type) {
@@ -25481,6 +32814,20 @@ var JsonTreeKit = (() => {
         if (node.op === "&&")
           return truthyFilter(node.left, candidate, root) && truthyFilter(node.right, candidate, root);
         return truthyFilter(node.left, candidate, root) || truthyFilter(node.right, candidate, root);
+      }
+      case "in": {
+        const left = filterOperand(node.left, candidate, root);
+        if (!left.found) return false;
+        let values;
+        if (node.right.type === "array") values = node.right.items;
+        else {
+          const right = filterOperand(node.right, candidate, root);
+          if (!right.found || !Array.isArray(right.value)) {
+            throw new QueryError('Operator "in" needs an array on the right');
+          }
+          values = right.value;
+        }
+        return values.some((value) => deepEqual(left.value, value));
       }
       case "compare": {
         if (node.regex) {
@@ -25518,11 +32865,61 @@ var JsonTreeKit = (() => {
     return { found: true, value };
   }
   function evalCall(node, candidate, root) {
-    const arg = filterOperand(node.args[0], candidate, root);
+    const definition = node[CALL_IMPLEMENTATION];
+    if (definition && definition.custom) {
+      const args = node.args.map((argNode) => filterOperand(argNode, candidate, root).value);
+      let result;
+      try {
+        result = definition.fn(args, { root, current: candidate });
+        if (result && typeof result.then === "function") {
+          throw new Error("functions must return a value synchronously");
+        }
+      } catch (error) {
+        const message = error && error.message ? error.message : String(error);
+        throw new QueryError('Function "' + node.name + '" failed: ' + message);
+      }
+      return result === void 0 ? { found: false, value: void 0 } : { found: true, value: result };
+    }
+    const operands = node.args.map((argNode) => filterOperand(argNode, candidate, root));
+    const arg = operands[0] || { found: false, value: void 0 };
     const value = arg.value;
     if (node.name === "match" || node.name === "search") {
       if (!arg.found || typeof value !== "string") return { found: true, value: false };
       return { found: true, value: node.regex.test(value) };
+    }
+    if (node.name === "value") return arg;
+    if (node.name === "sum" || node.name === "min" || node.name === "max" || node.name === "avg") {
+      const numbers = [];
+      const collect = (entry) => {
+        if (Array.isArray(entry)) {
+          for (const item of entry) if (!collect(item)) return false;
+          return true;
+        }
+        if (typeof entry === "number" && Number.isFinite(entry)) {
+          numbers.push(entry);
+          return true;
+        }
+        return false;
+      };
+      for (const operand of operands) {
+        if (!operand.found || !collect(operand.value)) return { found: false, value: void 0 };
+      }
+      if (node.name === "sum") {
+        let total2 = 0;
+        for (const number of numbers) total2 += number;
+        return { found: true, value: total2 };
+      }
+      if (numbers.length === 0) return { found: false, value: void 0 };
+      if (node.name === "min" || node.name === "max") {
+        let result = numbers[0];
+        for (let i = 1; i < numbers.length; i++) {
+          result = node.name === "min" ? Math.min(result, numbers[i]) : Math.max(result, numbers[i]);
+        }
+        return { found: true, value: result };
+      }
+      let total = 0;
+      for (const number of numbers) total += number;
+      return { found: true, value: total / numbers.length };
     }
     if (!arg.found) return { found: false, value: void 0 };
     if (typeof value === "string") return { found: true, value: Array.from(value).length };
@@ -25542,7 +32939,7 @@ var JsonTreeKit = (() => {
     if (node.type === "literal") return { found: true, value: node.value };
     return { found: true, value: Boolean(evalFilter(node, candidate, root)) };
   }
-  function parseBracketSelector(s, open) {
+  function parseBracketSelector(s, open, functions) {
     const close = findBracketEnd(s, open);
     const inner = s.slice(open + 1, close).trim();
     if (!inner) throw new QueryError("Empty [] selector");
@@ -25583,7 +32980,7 @@ var JsonTreeKit = (() => {
         }
         if (end === expr.length - 1) expr = expr.slice(1, -1).trim();
       }
-      return { segment: { kind: "filter", predicate: parseFilter(expr) }, next };
+      return { segment: { kind: "filter", predicate: parseFilter(expr, functions) }, next };
     }
     const parts = splitTopLevel(inner).map((part) => part.trim());
     if (parts.length > 1) {
@@ -25608,7 +33005,7 @@ var JsonTreeKit = (() => {
     if (part === "*") return { kind: "wildcard" };
     throw new QueryError('Invalid selector "' + part + '"');
   }
-  function parseQuery(expression) {
+  function parseQuery(expression, functions) {
     const source = String(expression == null ? "" : expression).trim();
     if (!source) throw new QueryError("查询表达式为空");
     if (source[0] !== "$") throw new QueryError("查询必须以 $ 开头");
@@ -25620,7 +33017,7 @@ var JsonTreeKit = (() => {
         const recursive = source[i + 1] === ".";
         i += recursive ? 2 : 1;
         if (source[i] === "[") {
-          const parsed = parseBracketSelector(source, i);
+          const parsed = parseBracketSelector(source, i, functions);
           i = parsed.next;
           segments.push(recursive ? { kind: "descendant", selector: parsed.segment } : parsed.segment);
           continue;
@@ -25633,7 +33030,7 @@ var JsonTreeKit = (() => {
         continue;
       }
       if (ch === "[") {
-        const parsed = parseBracketSelector(source, i);
+        const parsed = parseBracketSelector(source, i, functions);
         segments.push(parsed.segment);
         i = parsed.next;
         continue;
@@ -25763,13 +33160,7 @@ var JsonTreeKit = (() => {
       }
     }
   }
-  function evaluateJsonPath(root, expression, options = {}) {
-    let segments;
-    try {
-      segments = parseQuery(expression);
-    } catch (error) {
-      return { ok: false, error: error && error.message ? error.message : String(error) };
-    }
+  function evaluateSegments(root, segments, options) {
     const limit = Number.isFinite(options.limit) && options.limit > 0 ? Math.floor(options.limit) : MAX_RESULTS;
     const counter = { count: 0 };
     let nodes = [{ value: root, path: "$" }];
@@ -25828,130 +33219,218 @@ var JsonTreeKit = (() => {
     }
     return { ok: true, matches, truncated };
   }
-  function parseQueryAst(expression) {
+  function evaluateJsonPath(root, expression, options = {}) {
     try {
-      return { ok: true, segments: parseQuery(expression) };
+      const segments = parseQuery(expression, functionTableFrom(options.functions));
+      return evaluateSegments(root, segments, options);
+    } catch (error) {
+      return { ok: false, error: error && error.message ? error.message : String(error) };
+    }
+  }
+  function absoluteQueryPath(path) {
+    if (typeof path !== "string" || !path) return "$";
+    if (path === "$" || path.startsWith("$.") || path.startsWith("$[")) return path;
+    return path.startsWith("[") ? "$" + path : "$." + path;
+  }
+  function rebaseQueryPath(rootPath, matchPath) {
+    if (typeof matchPath !== "string" || !matchPath.startsWith("$")) return matchPath;
+    if (typeof rootPath !== "string" || !rootPath || rootPath === "$") return matchPath;
+    if (matchPath === "$") return rootPath;
+    return rootPath + matchPath.slice(1);
+  }
+  function parseQueryAst(expression, options = {}) {
+    try {
+      return { ok: true, segments: parseQuery(expression, functionTableFrom(options.functions)) };
     } catch (error) {
       return { ok: false, error: error && error.message ? error.message : String(error) };
     }
   }
 
   // src/models/query-table-model.js
-  var QUERY_TABLE_MAX_DEPTH = 4;
-  var QUERY_TABLE_MAX_COLUMNS = 100;
   var QUERY_TABLE_MAX_ROWS = 200;
-  var IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
   var QUERY_TABLE_VALUE_COLUMN = "@value";
   function isPlainObject2(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
   }
-  function columnLabel2(path) {
-    let out = "";
-    for (let i = 0; i < path.length; i++) {
-      const key2 = path[i];
-      if (IDENTIFIER.test(key2)) out += (out ? "." : "") + key2;
-      else out += "[" + JSON.stringify(key2) + "]";
-    }
-    return out;
-  }
-  function columnId2(path) {
-    return "p:" + JSON.stringify(path);
-  }
-  function flattenObject(value, prefix, depth, maxDepth, out) {
-    const keys = Object.keys(value);
-    for (let i = 0; i < keys.length; i++) {
-      const key2 = keys[i];
-      const child = value[key2];
-      const path = prefix.concat(key2);
-      if (depth < maxDepth && isPlainObject2(child) && Object.keys(child).length > 0) {
-        flattenObject(child, path, depth + 1, maxDepth, out);
-      } else {
-        out.push({ path, value: child });
-      }
-    }
-  }
   function positiveInteger(value, fallback) {
     return Number.isInteger(value) && value > 0 ? value : fallback;
   }
+  function buildColumn2(path, parentId) {
+    return {
+      id: columnId(path),
+      path: path.slice(),
+      label: columnLabel(path),
+      depth: path.length,
+      parentId: parentId == null ? null : parentId,
+      parentPath: path.length > 1 ? path.slice(0, -1) : null,
+      sortable: true,
+      synthetic: false
+    };
+  }
+  var QueryRowCells = class extends Map {
+    constructor(value) {
+      super();
+      this.value = value;
+    }
+    resolve(id) {
+      if (typeof id !== "string" || id.indexOf("p:") !== 0) return void 0;
+      let path;
+      try {
+        path = JSON.parse(id.slice(2));
+      } catch (error) {
+        return void 0;
+      }
+      if (!Array.isArray(path) || path.length === 0) return void 0;
+      let current = this.value;
+      for (let i = 0; i < path.length; i++) {
+        if (!isPlainObject2(current)) return void 0;
+        const key2 = path[i];
+        if (!Object.prototype.hasOwnProperty.call(current, key2)) return void 0;
+        current = current[key2];
+      }
+      return current;
+    }
+    get(id) {
+      if (super.has(id)) return super.get(id);
+      const value = this.resolve(id);
+      if (value !== void 0) super.set(id, value);
+      return value;
+    }
+    has(id) {
+      return this.get(id) !== void 0;
+    }
+  };
   function buildQueryTable(matches, options) {
     if (!Array.isArray(matches) || matches.length === 0) return null;
-    const maxDepth = positiveInteger(options && options.maxDepth, QUERY_TABLE_MAX_DEPTH);
-    const maxColumns = positiveInteger(options && options.maxColumns, QUERY_TABLE_MAX_COLUMNS);
     const maxRows = positiveInteger(options && options.maxRows, QUERY_TABLE_MAX_ROWS);
     const sources = [];
-    let hasArrayMatch = false;
+    let rowCount = 0;
     for (let i = 0; i < matches.length; i++) {
       const match = matches[i];
       const path = match && typeof match.path === "string" ? match.path : "";
       const value = match ? match.value : void 0;
       if (Array.isArray(value)) {
-        hasArrayMatch = true;
-        for (let j = 0; j < value.length; j++) {
+        rowCount += value.length;
+        const remaining = maxRows - sources.length;
+        const take = Math.min(value.length, Math.max(0, remaining));
+        for (let j = 0; j < take; j++) {
           sources.push({ path: path + "[" + j + "]", value: value[j] });
         }
       } else {
-        sources.push({ path, value });
+        rowCount += 1;
+        if (sources.length < maxRows) sources.push({ path, value });
       }
     }
-    if (sources.length === 0) return null;
-    let hasObjectRow = false;
+    if (rowCount === 0 || sources.length === 0) return null;
+    const root = { children: /* @__PURE__ */ new Map() };
     for (let i = 0; i < sources.length; i++) {
-      if (isPlainObject2(sources[i].value)) {
-        hasObjectRow = true;
+      const value = sources[i].value;
+      if (!isPlainObject2(value)) continue;
+      const keys = Object.keys(value);
+      const stack2 = [];
+      for (let j = keys.length - 1; j >= 0; j--) {
+        stack2.push({ value, key: keys[j], parent: root });
+      }
+      while (stack2.length > 0) {
+        const item = stack2.pop();
+        let schema4 = item.parent.children.get(item.key);
+        if (!schema4) {
+          const parentPath = item.parent.path || [];
+          const path = parentPath.concat(item.key);
+          schema4 = {
+            key: item.key,
+            path,
+            parentId: item.parent.id || null,
+            children: /* @__PURE__ */ new Map(),
+            presentRows: 0,
+            objectRows: 0,
+            nonObjectRows: 0,
+            hasChildren: false
+          };
+          item.parent.children.set(item.key, schema4);
+        }
+        schema4.presentRows += 1;
+        const child = item.value[item.key];
+        if (isPlainObject2(child)) {
+          schema4.objectRows += 1;
+          const childKeys = Object.keys(child);
+          if (childKeys.length > 0) schema4.hasChildren = true;
+          for (let j = childKeys.length - 1; j >= 0; j--) {
+            stack2.push({ value: child, key: childKeys[j], parent: schema4 });
+          }
+        } else {
+          schema4.nonObjectRows += 1;
+        }
+      }
+    }
+    const columns = [];
+    const columnById = /* @__PURE__ */ new Map();
+    const stack = [];
+    const rootSchemas = Array.from(root.children.values());
+    for (let i = rootSchemas.length - 1; i >= 0; i--) stack.push({ schema: rootSchemas[i], parentId: null });
+    while (stack.length > 0) {
+      const item = stack.pop();
+      const schema4 = item.schema;
+      const pureObject = schema4.hasChildren && schema4.objectRows > 0 && schema4.nonObjectRows === 0;
+      const childIds = Array.from(schema4.children.values()).map((child) => columnId(child.path));
+      const column = Object.assign(buildColumn2(schema4.path, item.parentId), {
+        kind: schema4.hasChildren ? pureObject ? "object" : "mixed" : "leaf",
+        hasChildren: schema4.hasChildren,
+        expandable: schema4.hasChildren,
+        pureObject,
+        childIds,
+        objectRows: schema4.objectRows,
+        nonObjectRows: schema4.nonObjectRows,
+        presentRows: schema4.presentRows
+      });
+      schema4.id = column.id;
+      columns.push(column);
+      columnById.set(column.id, column);
+      const childSchemas = Array.from(schema4.children.values());
+      for (let i = childSchemas.length - 1; i >= 0; i--) {
+        stack.push({ schema: childSchemas[i], parentId: column.id });
+      }
+    }
+    let hasNonObjectValue = false;
+    for (let i = 0; i < sources.length; i++) {
+      if (!isPlainObject2(sources[i].value) && sources[i].value !== void 0) {
+        hasNonObjectValue = true;
         break;
       }
     }
-    if (!hasObjectRow && !hasArrayMatch) return null;
-    const columns = [];
-    const columnById = /* @__PURE__ */ new Map();
-    let truncatedColumns = false;
-    function ensureColumn(path, synthetic) {
-      const id = synthetic ? QUERY_TABLE_VALUE_COLUMN : columnId2(path);
-      const existing = columnById.get(id);
-      if (existing) return existing;
-      if (columns.length >= maxColumns) {
-        truncatedColumns = true;
-        return null;
-      }
-      const column = synthetic ? { id, path: [], label: "value", synthetic: true } : { id, path: path.slice(), label: columnLabel2(path) };
+    if (hasNonObjectValue) {
+      const column = Object.assign(buildColumn2([], null), {
+        id: QUERY_TABLE_VALUE_COLUMN,
+        label: "value",
+        kind: "leaf",
+        hasChildren: false,
+        expandable: false,
+        pureObject: false,
+        childIds: [],
+        objectRows: 0,
+        nonObjectRows: sources.length,
+        presentRows: sources.length,
+        synthetic: true
+      });
       columns.push(column);
-      columnById.set(id, column);
-      return column;
+      columnById.set(column.id, column);
     }
-    const rowSources = sources.slice(0, maxRows);
-    const rows = [];
-    const nonObjectRowIndexes = [];
-    for (let i = 0; i < rowSources.length; i++) {
-      const source = rowSources[i];
-      const cells = /* @__PURE__ */ new Map();
+    const rows = sources.map((source, index) => {
+      let cells;
       if (isPlainObject2(source.value)) {
-        const entries = [];
-        flattenObject(source.value, [], 1, maxDepth, entries);
-        for (let j = 0; j < entries.length; j++) {
-          const entry = entries[j];
-          const column = ensureColumn(entry.path, false);
-          if (column && entry.value !== void 0) cells.set(column.id, entry.value);
-        }
-      } else if (source.value !== void 0) {
-        nonObjectRowIndexes.push({ row: i, value: source.value });
+        cells = new QueryRowCells(source.value);
+      } else {
+        cells = /* @__PURE__ */ new Map();
+        if (source.value !== void 0) cells.set(QUERY_TABLE_VALUE_COLUMN, source.value);
       }
-      rows.push({ index: i, path: source.path, value: source.value, cells });
-    }
-    if (nonObjectRowIndexes.length > 0) {
-      const valueColumn = ensureColumn([], true);
-      if (valueColumn) {
-        for (let i = 0; i < nonObjectRowIndexes.length; i++) {
-          const item = nonObjectRowIndexes[i];
-          rows[item.row].cells.set(valueColumn.id, item.value);
-        }
-      }
-    }
+      return { index, path: source.path, value: source.value, cells };
+    });
     return {
       columns,
       rows,
-      rowCount: sources.length,
-      truncatedRows: sources.length > maxRows,
-      truncatedColumns
+      rowCount,
+      truncatedRows: rowCount > maxRows,
+      truncatedColumns: false
     };
   }
 
@@ -25963,6 +33442,8 @@ var JsonTreeKit = (() => {
       qryTitle: "JSONPath query",
       qryEmpty: "Enter a JSONPath query in the toolbar to see results here.",
       qryMatches: "matches",
+      qryScopeDoc: "Root: document",
+      qryScopeTable: "Root: current table",
       qryNoMatch: "No matches",
       qryError: "Query error",
       qryTruncated: "Only the first matches are shown",
@@ -25973,18 +33454,47 @@ var JsonTreeKit = (() => {
       qryTableValue: "value",
       qryTableRows: "rows",
       qryTableRowsTruncated: "Only the first rows are shown",
-      qryTableColsTruncated: "Only the first columns are shown",
+      qryTableManageColumns: "Columns",
+      qryTableExpandedColumns: "Expanded",
+      qryTableExpandColumn: "Expand column",
+      qryTableCollapseColumn: "Collapse column",
+      qryTableCopyColumn: "Copy column name",
+      qryTableSearchColumns: "Search columns",
+      qryTableNoMatch: "No matching columns",
+      qryTableMore: "More",
+      qryTableHideColumn: "Hide column",
+      qryTableShowColumn: "Show column",
+      qryTableColumnUnreachable: "Expand its parent column to show this column",
       qryClear: "Clear query",
       qryCopyPath: "Copy JSONPath",
       qryGenerate: "Generate JSONPath",
       qryGenOperator: "Operator",
       qryGenValue: "Value",
+      qryGenSource: "Compare with",
+      qryGenSourceLiteral: "Value",
+      qryGenSourceReference: "Field reference",
+      qryGenReference: "Reference field",
+      qryGenReferencePlaceholder: "e.g. $.maxPrice or @.alias",
+      qryGenReferenceInvalid: "Enter a valid root or current-node path, e.g. $.maxPrice or @.alias",
+      qryGenPattern: "Pattern",
+      qryGenRegexPlaceholder: "e.g. /^Ada/i or ^Ada",
+      qryGenRegexInvalid: "Enter a valid regular expression and flags (i, m, s, u)",
+      qryGenScope: "Search scope",
+      qryGenScopeArray: "This array",
+      qryGenScopeRecursive: "Recursive descendants",
       qryGenNumberPlaceholder: "e.g. 100",
       qryGenStringPlaceholder: "Enter text to compare",
       qryGenValueInvalid: "Enter a valid number",
+      qryGenValues: "Values",
+      qryGenValuesPlaceholder: "One value per line",
+      qryGenValuesInvalid: "Each line must be a valid number",
       qryGenReturn: "Return",
       qryGenModeValue: "Values only",
       qryGenModeElement: "Whole elements",
+      qryGenModeCustom: "Custom field",
+      qryGenReturnField: "Return field",
+      qryGenReturnPlaceholder: "e.g. sub or sub.id",
+      qryGenReturnInvalid: "Enter a valid relative path, e.g. sub or sub.id",
       qryGenPreview: "Generated JSONPath",
       qryGenApply: "Apply",
       qryGenCancel: "Cancel",
@@ -25998,18 +33508,23 @@ var JsonTreeKit = (() => {
       qryHelpRefs: "Filter references",
       qryHelpOperators: "Comparisons & logic",
       qryHelpLiterals: "Literals",
-      qryHelpNote: "Expressions start with $. Inside filters, @ is the current node and $ refers to the document root.",
-      qryHelpExt: "Extended syntax — supported",
+      qryHelpNote: "Expressions start with $. Inside filters, @ is the current node and $ is the query root: the document root in the tree view, or the table node currently shown (including a drilled-down subtable) in a table view.",
       qryHelpSupported: "Supported",
       qryHelpRegexTitle: "Regex filters",
       qryHelpRegexHint: "=~ matches and !~ does not; the right side is /pattern/flags or a string pattern. Flags: i, m, s, u. Only string values match.",
+      qryHelpInTitle: "Set membership",
+      qryHelpInHint: 'Checks whether the left value equals an item in an array literal (["alpha","beta"]) or an array read from the document ($.allowed). The right side must be an array; literal elements may only be strings, numbers, booleans or null.',
       qryHelpFunctionTitle: "Functions",
-      qryHelpFunctionHint: "length / size / count work on strings, arrays and objects; match tests the whole string, search tests a substring.",
+      qryHelpFunctionHint: "length / size / count work on strings, arrays and objects; match tests the whole string and search tests a substring. value returns its argument; sum / min / max / avg aggregate numbers. Registered custom functions appear below.",
       qryHelpRootRefTitle: "Root reference inside filters",
-      qryHelpRootRefHint: '$.maxPrice, $["key"] or $[0] reads from the document root; compare it with @ fields or pass it to a function.',
+      qryHelpRootRefHint: '$.maxPrice, $["key"] or $[0] reads from the query root (document root in the tree view, current table node in a table view); compare it with @ fields or pass it to a function.',
       qryHelpRecursiveTitle: "Filters / indexes directly after ..",
       qryHelpRecursiveHint: "Put a filter, index, slice or union right after ..; it is applied to the node itself and every descendant.",
-      qryHelpLimitsNote: "Limits: 2000 results / 50000 visits; the list shows at most 200. Unknown functions, invalid regexes and flags outside i/m/s/u report an error."
+      qryHelpLimitsNote: "Limits: 2000 results / 50000 visits; the list shows at most 200. Functions, regex operators, in and the other syntax marked as extensions are viewer-specific additions, not part of RFC 9535. Unknown functions, invalid regexes, flags outside i/m/s/u and a non-array right side for in report an error.",
+      qryHelpExt: "Extended syntax (viewer-specific)",
+      qryHelpFunctions: "Available functions",
+      qryHelpBuiltin: "built-in",
+      qryHelpCustom: "custom"
     },
     zh: {
       qryLabel: "查询",
@@ -26017,6 +33532,8 @@ var JsonTreeKit = (() => {
       qryTitle: "JSONPath 查询",
       qryEmpty: "在顶部输入 JSONPath 查询后，在这里查看结果。",
       qryMatches: "个匹配",
+      qryScopeDoc: "查询根：文档根",
+      qryScopeTable: "查询根：当前表格",
       qryNoMatch: "无匹配结果",
       qryError: "查询错误",
       qryTruncated: "仅显示前部分匹配",
@@ -26027,18 +33544,47 @@ var JsonTreeKit = (() => {
       qryTableValue: "值",
       qryTableRows: "行",
       qryTableRowsTruncated: "仅显示前部分行",
-      qryTableColsTruncated: "仅显示前部分列",
+      qryTableManageColumns: "列",
+      qryTableExpandedColumns: "已展开",
+      qryTableExpandColumn: "展开列",
+      qryTableCollapseColumn: "折叠列",
+      qryTableCopyColumn: "复制列名",
+      qryTableSearchColumns: "搜索列",
+      qryTableNoMatch: "没有匹配的列",
+      qryTableMore: "更多",
+      qryTableHideColumn: "隐藏列",
+      qryTableShowColumn: "显示列",
+      qryTableColumnUnreachable: "展开上级列后显示",
       qryClear: "清除查询",
       qryCopyPath: "复制 JSONPath",
       qryGenerate: "生成JSONPath",
       qryGenOperator: "运算符",
       qryGenValue: "比较值",
+      qryGenSource: "比较对象",
+      qryGenSourceLiteral: "值",
+      qryGenSourceReference: "字段引用",
+      qryGenReference: "引用字段",
+      qryGenReferencePlaceholder: "例如 $.maxPrice 或 @.alias",
+      qryGenReferenceInvalid: "请输入有效的根路径或当前节点路径，例如 $.maxPrice 或 @.alias",
+      qryGenPattern: "正则表达式",
+      qryGenRegexPlaceholder: "例如 /^Ada/i 或 ^Ada",
+      qryGenRegexInvalid: "请输入有效的正则表达式和允许的标志（i、m、s、u）",
+      qryGenScope: "搜索范围",
+      qryGenScopeArray: "当前数组",
+      qryGenScopeRecursive: "递归后代",
       qryGenNumberPlaceholder: "例如 100",
       qryGenStringPlaceholder: "输入要比较的文本",
       qryGenValueInvalid: "请输入有效的数字",
+      qryGenValues: "值集合",
+      qryGenValuesPlaceholder: "每行一个值",
+      qryGenValuesInvalid: "每行都需要是有效数字",
       qryGenReturn: "返回内容",
       qryGenModeValue: "仅返回值",
       qryGenModeElement: "整个数组元素",
+      qryGenModeCustom: "自定义字段",
+      qryGenReturnField: "返回字段",
+      qryGenReturnPlaceholder: "例如 sub 或 sub.id",
+      qryGenReturnInvalid: "请输入有效的相对路径，例如 sub 或 sub.id",
       qryGenPreview: "生成的 JSONPath",
       qryGenApply: "应用",
       qryGenCancel: "取消",
@@ -26052,18 +33598,23 @@ var JsonTreeKit = (() => {
       qryHelpRefs: "过滤内引用",
       qryHelpOperators: "比较与逻辑",
       qryHelpLiterals: "字面量",
-      qryHelpNote: "表达式以 $ 开头；过滤器内 @ 指向当前节点，$ 指向文档根。",
-      qryHelpExt: "扩展语法（已支持）",
+      qryHelpNote: "表达式以 $ 开头；过滤器内 @ 指向当前节点，$ 指向查询根（树视图下为文档根，表格视图含子表下为当前表格节点）。",
       qryHelpSupported: "已支持",
       qryHelpRegexTitle: "正则过滤",
       qryHelpRegexHint: "=~ 匹配、!~ 不匹配；右侧写 /pattern/flags 或字符串模式。可用标志 i、m、s、u，仅字符串值参与匹配。",
+      qryHelpInTitle: "集合成员判断",
+      qryHelpInHint: '判断左侧值是否等于右侧数组中的某一项；右侧可写字面量数组（["alpha","beta"]）或文档中的数组路径（$.allowed）。右侧必须是数组，字面量元素只接受字符串、数字、布尔和 null。',
       qryHelpFunctionTitle: "函数",
-      qryHelpFunctionHint: "length / size / count 接受字符串、数组或对象；match 要求整串匹配，search 匹配子串。",
+      qryHelpFunctionHint: "length / size / count 接受字符串、数组或对象；match 要求整串匹配，search 匹配子串。value 返回参数值；sum / min / max / avg 聚合数字。已注册的自定义函数见下方列表。",
       qryHelpRootRefTitle: "过滤器内引用根",
-      qryHelpRootRefHint: '$.maxPrice、$["key"]、$[0] 读取文档根；可与 @ 字段比较，也可作为函数参数。',
+      qryHelpRootRefHint: '$.maxPrice、$["key"]、$[0] 读取查询根（树视图下为文档根，表格视图含子表下为当前表格节点）；可与 @ 字段比较，也可作为函数参数。',
       qryHelpRecursiveTitle: "递归后直接接过滤 / 下标",
       qryHelpRecursiveHint: "在 .. 后可直接写过滤、下标、切片或联合；它会对当前节点及其所有后代逐个应用该选择器。",
-      qryHelpLimitsNote: "上限：2000 条结果 / 50000 次访问；列表最多显示 200 条。未知函数、非法正则以及 i/m/s/u 之外的标志会直接报错。"
+      qryHelpLimitsNote: "上限：2000 条结果 / 50000 次访问；列表最多显示 200 条。函数、正则运算符、in 及其他标记为扩展的语法属于本查看器的附加能力，不属于 RFC 9535 标准。未知函数、非法正则、i/m/s/u 之外的标志以及 in 右侧不是数组时会直接报错。",
+      qryHelpExt: "扩展语法（查看器附加）",
+      qryHelpFunctions: "可用函数",
+      qryHelpBuiltin: "内置",
+      qryHelpCustom: "自定义"
     }
   };
   var DISPLAY_LIMIT = 200;
@@ -26074,8 +33625,11 @@ var JsonTreeKit = (() => {
     { label: "qryHelpRecursive", items: ["..key", "..*", "..['key']", "..[?(...)]", "..[0]", "..[0:2]"] },
     { label: "qryHelpFilter", items: ["[?(@.price > 10)]", "[?(@.active)]", "[?(@.a && !@.b)]"] },
     { label: "qryHelpRefs", items: ["@", "@.field", "@['field']", "@[0]"] },
-    { label: "qryHelpOperators", items: ["==", "!=", "<", "<=", ">", ">=", "=~", "!~", "&&", "||", "!", "( )"] },
-    { label: "qryHelpLiterals", items: ["'text'", '"text"', "10", "-1.5", "true", "false", "null"] }
+    {
+      label: "qryHelpOperators",
+      items: ["==", "!=", "<", "<=", ">", ">=", "=~", "!~", "in", "&&", "||", "!", "( )"]
+    },
+    { label: "qryHelpLiterals", items: ["'text'", '"text"', "10", "-1.5", "true", "false", "null", '["a","b"]'] }
   ];
   var HELP_EXTENSIONS = [
     {
@@ -26087,7 +33641,15 @@ var JsonTreeKit = (() => {
     {
       id: "function",
       title: "qryHelpFunctionTitle",
-      examples: ["length(@.tags) > 0", "@.tags.length()", "match(@.name, /^A.*/)", "search(@.name, /Ada/)"],
+      examples: [
+        "length(@.tags) > 0",
+        "@.tags.length()",
+        "match(@.name, /^A.*/)",
+        "search(@.name, /Ada/)",
+        "value(@.tags) == value($.expected)",
+        "sum(@.prices) >= 100",
+        "avg(@.scores) > 60"
+      ],
       hint: "qryHelpFunctionHint"
     },
     {
@@ -26097,23 +33659,40 @@ var JsonTreeKit = (() => {
       hint: "qryHelpRootRefHint"
     },
     {
+      id: "in",
+      title: "qryHelpInTitle",
+      examples: ['@.name in ["alpha","beta"]', "@.id in $.allowedIds"],
+      hint: "qryHelpInHint"
+    },
+    {
       id: "recursive",
       title: "qryHelpRecursiveTitle",
       examples: ["$..[?(@.price < 10)]", "$..[0]", "$..[0:2]"],
       hint: "qryHelpRecursiveHint"
     }
   ];
+  function jsonPathFunctionArity(fn) {
+    if (fn.maxArgs == null) return fn.minArgs === 0 ? "…" : fn.minArgs + "+";
+    if (fn.minArgs === fn.maxArgs) return String(fn.minArgs);
+    return fn.minArgs + "–" + fn.maxArgs;
+  }
+  function jsonPathFunctionDescription(fn) {
+    const description = fn.description;
+    if (!description) return "";
+    if (typeof description === "string") return description;
+    return isChineseLocale() ? description.zh || description.en || "" : description.en || description.zh || "";
+  }
   function asJsonPath(path) {
     if (!path) return "";
     if (path === "$" || path.startsWith("$.") || path.startsWith("$[")) return path;
     return path.startsWith("[") ? "$" + path : "$." + path;
   }
-  var IDENTIFIER2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+  var IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
   function pathFromSegments(segments) {
     let out = "";
     for (const segment2 of segments) {
       if (segment2.kind === "key") {
-        out += IDENTIFIER2.test(segment2.key) ? "." + segment2.key : "[" + JSON.stringify(segment2.key) + "]";
+        out += IDENTIFIER.test(segment2.key) ? "." + segment2.key : "[" + JSON.stringify(segment2.key) + "]";
       } else if (segment2.kind === "index") {
         out += "[" + segment2.index + "]";
       } else {
@@ -26148,7 +33727,9 @@ var JsonTreeKit = (() => {
     return kind === "number" || kind === "string" || kind === "boolean" || kind === "null";
   }
   function operatorsFor(kind) {
-    return kind === "number" || kind === "string" ? [">", ">=", "<", "<=", "==", "!="] : ["==", "!="];
+    if (kind === "string") return [">", ">=", "<", "<=", "==", "!=", "=~", "!~", "in"];
+    if (kind === "number") return [">", ">=", "<", "<=", "==", "!=", "in"];
+    return ["==", "!="];
   }
   function defaultOperator(kind) {
     return kind === "number" ? ">" : "==";
@@ -26165,9 +33746,60 @@ var JsonTreeKit = (() => {
     if (kind === "null") return "null";
     return null;
   }
-  function buildFilterExpression(target, operator, literal, mode) {
-    const expression = target.prefix + "[?(" + target.relativeRef + " " + operator + " " + literal + ")]";
-    return mode === "element" ? expression : expression + target.relative;
+  function inLiteralFor(kind, text2) {
+    const lines = String(text2 == null ? "" : text2).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    if (!lines.length) return null;
+    if (kind === "number") {
+      const numbers = [];
+      for (const line of lines) {
+        const number = Number(line);
+        if (!Number.isFinite(number)) return null;
+        if (!numbers.includes(number)) numbers.push(number);
+      }
+      return JSON.stringify(numbers);
+    }
+    return JSON.stringify(Array.from(new Set(lines)));
+  }
+  function displayReturnPath(relative) {
+    if (!relative) return "";
+    return relative.startsWith(".") ? relative.slice(1) : relative;
+  }
+  function normalizeReturnPath(input) {
+    let text2 = String(input == null ? "" : input).trim();
+    if (text2.startsWith("@")) text2 = text2.slice(1).trim();
+    if (!text2) return null;
+    if (text2[0] !== "." && text2[0] !== "[") text2 = "." + text2;
+    return text2;
+  }
+  function regexLiteralFor(input) {
+    const source = String(input == null ? "" : input).trim();
+    if (!source) return null;
+    if (source.startsWith("/")) return source;
+    let pattern = "";
+    let inClass = false;
+    for (let i = 0; i < source.length; i++) {
+      const ch = source[i];
+      if (ch === "\\") {
+        pattern += ch;
+        if (i + 1 < source.length) pattern += source[++i];
+        continue;
+      }
+      if (ch === "[") inClass = true;
+      else if (ch === "]") inClass = false;
+      pattern += ch === "/" && !inClass ? "\\/" : ch;
+    }
+    return "/" + pattern + "/";
+  }
+  function normalizeValueReference(input) {
+    const text2 = String(input == null ? "" : input).trim();
+    if (!text2) return null;
+    if (text2[0] === "$" || text2[0] === "@") return text2;
+    if (text2[0] === "." || text2[0] === "[") return "$" + text2;
+    return "$." + text2;
+  }
+  function buildFilterExpression(target, operator, rightOperand, returnSuffix, recursive) {
+    const prefix = recursive ? target.prefix + ".." : target.prefix;
+    return prefix + "[?(" + target.relativeRef + " " + operator + " " + rightOperand + ")]" + returnSuffix;
   }
   var query_default = {
     id: "query",
@@ -26207,6 +33839,8 @@ var JsonTreeKit = (() => {
 .${C2}-queryhelpextitem{display:flex;flex-direction:column;gap:2px;padding:4px 0}
 .${C2}-queryhelpextitem+.${C2}-queryhelpextitem{border-top:1px dashed var(--jt-border-l1)}
 .${C2}-queryhelpextname{font-size:11px;font-weight:600;color:var(--jt-label-primary)}
+.${C2}-queryhelpfnname{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.${C2}-queryhelpbadge{padding:0 5px;border:1px solid var(--jt-border-l1);border-radius:999px;color:var(--jt-label-secondary);font-size:9.5px;font-weight:400;line-height:1.55}
 .${C2}-queryhelpextsamples{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;min-width:0}
 .${C2}-queryhelpitem{display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%}
 .${C2}-queryhelpmark{flex:none;font-size:10px;line-height:1.2}
@@ -26214,6 +33848,8 @@ var JsonTreeKit = (() => {
 .${C2}-queryhelptexthint{font-size:10.5px;line-height:1.45;color:var(--jt-label-secondary)}
 .${C2}-queryhelpnote{margin-top:6px;padding-top:6px;border-top:1px solid var(--jt-border-l1);color:var(--jt-label-secondary);font-size:10.5px}
 .${C2}-querybody{padding:4px 6px 6px}
+.${C2}-queryscope{display:flex;align-items:baseline;gap:6px;margin:2px 0 4px;padding:3px 6px;border-radius:4px;background:var(--jt-bg-layer-2);color:var(--jt-label-secondary);font-size:10.5px;line-height:1.4;min-width:0}
+.${C2}-queryscope code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-label-primary);font-family:inherit}
 .${C2}-querytree{margin-top:0;padding:4px 0;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);overflow:hidden}
 .${C2}-querygen{position:relative;display:inline-flex;flex:none}
 .${C2}-querygenbody{position:absolute;bottom:calc(100% + 6px);right:0;z-index:40;width:min(340px,calc(100vw - 24px));padding:9px 10px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;line-height:1.45;text-align:left;white-space:normal}
@@ -26221,6 +33857,7 @@ var JsonTreeKit = (() => {
 .${C2}-querygenrow{display:flex;align-items:center;gap:6px;margin:5px 0}
 .${C2}-querygenlabel{flex:none;width:68px;color:var(--jt-label-secondary)}
 .${C2}-querygenselect,.${C2}-querygeninput{flex:1 1 auto;min-width:0;height:24px;padding:0 6px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px}
+.${C2}-querygenvalues{height:54px;min-height:54px;padding:4px 6px;line-height:1.4;resize:vertical}
 .${C2}-querygenselect:focus-visible,.${C2}-querygeninput:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C2}-querygenmodes{display:flex;flex:1 1 auto;gap:4px;min-width:0}
 .${C2}-querygenmode{flex:1 1 auto;height:24px;padding:0 6px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-secondary);font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
@@ -26243,6 +33880,44 @@ var JsonTreeKit = (() => {
 .${C2}-queryview:hover{color:var(--jt-label-primary)}
 .${C2}-queryview[aria-pressed="true"]{background:var(--jt-interactive-bg-active);color:var(--jt-label-primary)}
 .${C2}-queryview:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:-2px}
+.${C2}-querytable-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:3px 0 5px;color:var(--jt-label-secondary);font-size:10.5px}
+.${C2}-qcolmanager-wrap{position:relative;display:inline-flex;flex:none}
+.${C2}-qcolmanager-btn{height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.${C2}-qcolmanager-btn:hover{background:var(--jt-bg-layer-2)}
+.${C2}-qcolmanager-btn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-qcolmanager{position:absolute;top:calc(100% + 4px);left:0;z-index:12;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:min(360px,80vw);max-height:min(420px,60vh);padding:8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);box-shadow:0 6px 18px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;white-space:normal}
+.${C2}-qcolmanager-search{flex:none;box-sizing:border-box;width:100%;height:24px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;padding:2px 6px}
+.${C2}-qcolmanager-search:focus{outline:2px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-qcolmanager-list{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.${C2}-qcolmanager-empty{padding:8px 4px;color:var(--jt-label-tertiary)}
+.${C2}-qcolmanager-item{display:flex;align-items:center;gap:4px;min-width:0;padding:2px 4px;border-radius:4px}
+.${C2}-qcolmanager-item:hover{background:var(--jt-bg-layer-2)}
+.${C2}-qcolmanager-item[data-reachable="false"] .${C2}-qcolmanager-label{color:var(--jt-label-tertiary)}
+.${C2}-qcolmanager-toggle,.${C2}-qcolmanager-copy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:10px;line-height:1;cursor:pointer}
+.${C2}-qcolmanager-toggle:hover,.${C2}-qcolmanager-copy:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C2}-qcolmanager-toggle:focus-visible,.${C2}-qcolmanager-copy:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-qcolmanager-spacer{flex:none;display:inline-block;width:20px;height:20px}
+.${C2}-qcolmanager-check{flex:none;margin:0;accent-color:var(--jt-brand-primary)}
+.${C2}-qcolmanager-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;text-align:left}
+.${C2}-querytable-expanded{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;font-size:10px;color:var(--jt-label-tertiary)}
+.${C2}-querytable-expanded-chip{display:inline-flex;align-items:center;gap:3px;max-width:240px;padding:1px 6px;border:1px solid var(--jt-border-l1);border-radius:10px;background:var(--jt-bg-layer-2);color:var(--jt-label-secondary);font:inherit;font-size:10px;line-height:16px;cursor:pointer;white-space:nowrap}
+.${C2}-querytable-expanded-chip:hover{color:var(--jt-label-primary);border-color:var(--jt-brand-primary)}
+.${C2}-querytable-expanded-chip:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-querytable-expanded-x{font-size:11px;line-height:1;color:var(--jt-label-tertiary)}
+.${C2}-querytable-th-inner{display:flex;align-items:center;gap:3px;min-width:0}
+.${C2}-querytable-th-label{min-width:0}
+.${C2}-querytable-th-label-btn{padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:600;line-height:inherit;cursor:pointer;text-align:left;white-space:nowrap}
+.${C2}-querytable-th-label-btn:hover{color:var(--jt-label-primary);text-decoration:underline}
+.${C2}-querytable-th-label-btn:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-querytable-th-expand,.${C2}-querytable-th-copy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:11px;line-height:1;cursor:pointer}
+.${C2}-querytable-th-expand{width:22px;height:22px;color:var(--jt-label-secondary);font-size:12px}
+.${C2}-querytable-th-expand:hover,.${C2}-querytable-th-copy:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C2}-querytable-th-expand:focus-visible,.${C2}-querytable-th-copy:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-querytable-th-expand::before{content:'▸';font-size:12px;line-height:1}
+.${C2}-querytable-th-expand[aria-expanded="true"]::before{content:'▾'}
+.${C2}-querytable-th-expand[aria-expanded="true"]{color:var(--jt-brand-primary)}
+.${C2}-querytable-th-copy::before{content:'⧉';font-size:11px;line-height:1}
+.${C2}-querytable-th-copy-done{font-size:11px;line-height:1}
 .${C2}-querytablewrap{width:max-content;min-width:100%;box-sizing:border-box;overflow:visible;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base)}
 .${C2}-querytable{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:10.5px;line-height:1.5}
 .${C2}-querytable th{position:sticky;top:0;z-index:2;padding:4px 8px;border-bottom:1px solid var(--jt-border-l1);background:var(--jt-bg-layer-1);color:var(--jt-label-secondary);font-weight:600;text-align:left;white-space:nowrap}
@@ -26255,12 +33930,45 @@ var JsonTreeKit = (() => {
 .${C2}-querytable-path:hover{text-decoration:underline}
 .${C2}-querytable-path:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C2}-querytablenote{padding:3px 8px 1px;color:var(--jt-label-secondary);font-size:10.5px}
+.${C2}-querytable-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:3px 0 5px;color:var(--jt-label-secondary);font-size:10.5px}
+.${C2}-qcolmanager-wrap{position:relative;display:inline-flex;flex:none}
+.${C2}-qcolmanager-btn{height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.${C2}-qcolmanager-btn:hover{background:var(--jt-bg-layer-2)}
+.${C2}-qcolmanager-btn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-qcolmanager{position:absolute;top:calc(100% + 4px);left:0;z-index:12;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:min(360px,80vw);max-height:min(420px,60vh);padding:8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);box-shadow:0 6px 18px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;white-space:normal}
+.${C2}-qcolmanager-search{flex:none;box-sizing:border-box;width:100%;height:24px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;padding:2px 6px}
+.${C2}-qcolmanager-search:focus{outline:2px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-qcolmanager-list{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.${C2}-qcolmanager-empty{padding:8px 4px;color:var(--jt-label-tertiary)}
+.${C2}-qcolmanager-item{display:flex;align-items:center;gap:4px;min-width:0;padding:2px 4px;border-radius:4px}
+.${C2}-qcolmanager-item:hover{background:var(--jt-bg-layer-2)}
+.${C2}-qcolmanager-item[data-reachable="false"] .${C2}-qcolmanager-label{color:var(--jt-label-tertiary)}
+.${C2}-qcolmanager-toggle,.${C2}-qcolmanager-copy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:10px;line-height:1;cursor:pointer}
+.${C2}-qcolmanager-toggle:hover,.${C2}-qcolmanager-copy:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C2}-qcolmanager-toggle:focus-visible,.${C2}-qcolmanager-copy:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-qcolmanager-spacer{flex:none;display:inline-block;width:20px;height:20px}
+.${C2}-qcolmanager-check{flex:none;margin:0;accent-color:var(--jt-brand-primary)}
+.${C2}-qcolmanager-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;text-align:left}
+.${C2}-querytable-expanded{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;font-size:10px;color:var(--jt-label-tertiary)}
+.${C2}-querytable-expanded-chip{display:inline-flex;align-items:center;gap:3px;max-width:240px;padding:1px 6px;border:1px solid var(--jt-border-l1);border-radius:10px;background:var(--jt-bg-layer-2);color:var(--jt-label-secondary);font:inherit;font-size:10px;line-height:16px;cursor:pointer;white-space:nowrap}
+.${C2}-querytable-expanded-chip:hover{color:var(--jt-label-primary);border-color:var(--jt-brand-primary)}
+.${C2}-querytable-expanded-chip:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-querytable-expanded-x{font-size:11px;line-height:1;color:var(--jt-label-tertiary)}
+.${C2}-querytable-th-inner{display:flex;align-items:center;gap:2px;min-width:0}
+.${C2}-querytable-th-label{min-width:0}
+.${C2}-querytable-th-expand,.${C2}-querytable-th-copy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--jt-label-tertiary);font:inherit;font-size:11px;line-height:1;cursor:pointer}
+.${C2}-querytable-th-expand:hover,.${C2}-querytable-th-copy:hover{color:var(--jt-label-primary);background:var(--jt-bg-layer-2)}
+.${C2}-querytable-th-expand:focus-visible,.${C2}-querytable-th-copy:focus-visible{outline:1px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C2}-querytable-th-expand::before{content:'▸';font-size:10px;line-height:1}
+.${C2}-querytable-th-expand[aria-expanded="true"]::before{content:'▾'}
+.${C2}-querytable-th-copy::before{content:'⧉';font-size:11px;line-height:1}
+.${C2}-querytable-th-copy-done{font-size:11px;line-height:1}
 `);
       let envKey = null;
       const state = { query: "" };
-      const listeners = /* @__PURE__ */ new Set();
+      const listeners2 = /* @__PURE__ */ new Set();
       const emit = () => {
-        for (const listener of Array.from(listeners)) {
+        for (const listener of Array.from(listeners2)) {
           try {
             listener();
           } catch (error) {
@@ -26284,9 +33992,9 @@ var JsonTreeKit = (() => {
           }
         },
         subscribe(listener) {
-          listeners.add(listener);
+          listeners2.add(listener);
           return () => {
-            listeners.delete(listener);
+            listeners2.delete(listener);
           };
         },
         refresh() {
@@ -26306,8 +34014,18 @@ var JsonTreeKit = (() => {
         useEffect(() => store.subscribe(() => setQuery(store.getQuery())), []);
         return query;
       }
+      function useJsonPathRevision() {
+        const [, forceRender] = useState(0);
+        useEffect(() => core.jsonpath.subscribe(() => forceRender((value) => value + 1)), []);
+      }
+      function useTableViewData(tree) {
+        const [, forceRender] = useState(0);
+        useEffect(() => subscribeViewData(() => forceRender((value) => value + 1)), []);
+        return readViewData(tree, "table");
+      }
       function QueryBox({ context }) {
         const query = useQuery();
+        useJsonPathRevision();
         const [helpOpen, setHelpOpen] = useState(false);
         const rootRef = useRef(null);
         useEffect(() => store.refresh(), [context.storageKey]);
@@ -26474,6 +34192,51 @@ var JsonTreeKit = (() => {
                 )
               )
             ),
+            h8(
+              "div",
+              {
+                className: C2 + "-queryhelpext",
+                "data-json-tree-query-help-functions": "true"
+              },
+              h8(
+                "div",
+                { className: C2 + "-queryhelptitle " + C2 + "-queryhelpext-title" },
+                core.translate("qryHelpFunctions")
+              ),
+              core.jsonpath.listFunctions().map(
+                (fn) => h8(
+                  "div",
+                  {
+                    key: "function-" + fn.name,
+                    className: C2 + "-queryhelpextitem",
+                    "data-query-help-function": fn.name
+                  },
+                  h8(
+                    "div",
+                    { className: C2 + "-queryhelpfnname" },
+                    h8("code", { className: C2 + "-queryhelpcode" }, fn.name + "(" + jsonPathFunctionArity(fn) + ")"),
+                    h8(
+                      "span",
+                      { className: C2 + "-queryhelpbadge" },
+                      core.translate(fn.builtin ? "qryHelpBuiltin" : "qryHelpCustom")
+                    )
+                  ),
+                  jsonPathFunctionDescription(fn) ? h8("div", { className: C2 + "-queryhelptexthint" }, jsonPathFunctionDescription(fn)) : null,
+                  fn.example ? h8(
+                    "div",
+                    { className: C2 + "-queryhelpextsamples" },
+                    h8(
+                      "code",
+                      {
+                        className: C2 + "-queryhelpcode",
+                        "data-query-help-function-example": "true"
+                      },
+                      fn.example
+                    )
+                  ) : null
+                )
+              )
+            ),
             h8("div", { className: C2 + "-queryhelpnote" }, core.translate("qryHelpLimitsNote"))
           ) : null
         );
@@ -26524,6 +34287,303 @@ var JsonTreeKit = (() => {
         return typeof value;
       }
       function QueryResultTable({ table }) {
+        const [hidden, setHidden] = useState(() => /* @__PURE__ */ new Set());
+        const [expanded, setExpanded] = useState(() => /* @__PURE__ */ new Set());
+        const [managerOpen, setManagerOpen] = useState(false);
+        const [managerQuery, setManagerQuery] = useState("");
+        const [managerLimit, setManagerLimit] = useState(200);
+        const [copiedColumn, setCopiedColumn] = useState(null);
+        const managerRef = useRef(null);
+        const managerInputRef = useRef(null);
+        const copiedTimerRef = useRef(null);
+        const byId = useMemo(() => {
+          const map2 = /* @__PURE__ */ new Map();
+          for (const column of table.columns) map2.set(column.id, column);
+          return map2;
+        }, [table]);
+        const layout = useMemo(
+          () => resolveVisibleColumns(table.columns, { hidden, expanded }),
+          [table, hidden, expanded]
+        );
+        const reachableIds = useMemo(() => new Set(layout.reachable.map((column) => column.id)), [layout]);
+        const expandedColumns = layout.reachable.filter((column) => column.hasChildren && expanded.has(column.id));
+        const managerMatches = useMemo(() => {
+          const needle = managerQuery.trim().toLowerCase();
+          if (needle) {
+            const included = /* @__PURE__ */ new Set();
+            for (const column of table.columns) {
+              if (!column.label.toLowerCase().includes(needle)) continue;
+              included.add(column.id);
+              let parentId = column.parentId;
+              while (parentId != null) {
+                included.add(parentId);
+                const parent = byId.get(parentId);
+                parentId = parent ? parent.parentId : null;
+              }
+            }
+            return table.columns.filter((column) => included.has(column.id));
+          }
+          return table.columns.filter((column) => {
+            let parentId = column.parentId;
+            while (parentId != null) {
+              if (!expanded.has(parentId)) return false;
+              const parent = byId.get(parentId);
+              parentId = parent ? parent.parentId : null;
+            }
+            return true;
+          });
+        }, [table, byId, managerQuery, expanded]);
+        useEffect(() => {
+          const ids = new Set(table.columns.map((column) => column.id));
+          setHidden((previous) => {
+            const next = /* @__PURE__ */ new Set();
+            for (const id of previous) if (ids.has(id)) next.add(id);
+            return next.size === previous.size ? previous : next;
+          });
+          setExpanded((previous) => {
+            const next = /* @__PURE__ */ new Set();
+            for (const id of previous) {
+              const column = ids.has(id) ? table.columns.find((entry) => entry.id === id) : null;
+              if (column && column.hasChildren) next.add(id);
+            }
+            return next.size === previous.size ? previous : next;
+          });
+          setManagerOpen(false);
+          setManagerQuery("");
+          setManagerLimit(200);
+        }, [table]);
+        useEffect(() => {
+          if (!managerOpen) return void 0;
+          const onPointerDown = (event) => {
+            const wrap = managerRef.current;
+            if (wrap && event && event.target && !wrap.contains(event.target)) setManagerOpen(false);
+          };
+          const onKeyDown = (event) => {
+            if (event && event.key === "Escape") {
+              event.stopPropagation();
+              setManagerOpen(false);
+            }
+          };
+          document.addEventListener("mousedown", onPointerDown, true);
+          document.addEventListener("keydown", onKeyDown);
+          if (managerInputRef.current && typeof managerInputRef.current.focus === "function") {
+            managerInputRef.current.focus();
+          }
+          return () => {
+            document.removeEventListener("mousedown", onPointerDown, true);
+            document.removeEventListener("keydown", onKeyDown);
+          };
+        }, [managerOpen]);
+        useEffect(
+          () => () => {
+            if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+          },
+          []
+        );
+        const toggleExpanded = (id) => {
+          setExpanded((previous) => {
+            const next = new Set(previous);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+          });
+        };
+        const setColumnVisible = (id, visible) => {
+          if (visible) {
+            setHidden((previous) => {
+              if (!previous.has(id)) return previous;
+              const next = new Set(previous);
+              next.delete(id);
+              return next;
+            });
+            setExpanded((previous) => {
+              let next = null;
+              let parentId = byId.get(id) ? byId.get(id).parentId : null;
+              while (parentId != null) {
+                if (!previous.has(parentId)) {
+                  if (!next) next = new Set(previous);
+                  next.add(parentId);
+                }
+                const parent = byId.get(parentId);
+                parentId = parent ? parent.parentId : null;
+              }
+              return next || previous;
+            });
+          } else {
+            setHidden((previous) => {
+              if (previous.has(id)) return previous;
+              const next = new Set(previous);
+              next.add(id);
+              return next;
+            });
+          }
+        };
+        const copyColumnName = (id) => {
+          const column = byId.get(id);
+          if (!column || !core.copy(column.label)) return;
+          setCopiedColumn(id);
+          if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+          copiedTimerRef.current = setTimeout(() => setCopiedColumn(null), 1200);
+        };
+        const managerPanel = managerOpen ? h8(
+          "div",
+          {
+            className: C2 + "-qcolmanager",
+            role: "dialog",
+            "aria-label": core.translate("qryTableManageColumns"),
+            "data-query-col-manager-popover": "true"
+          },
+          [
+            h8("input", {
+              key: "search",
+              ref: managerInputRef,
+              type: "search",
+              className: C2 + "-qcolmanager-search",
+              value: managerQuery,
+              placeholder: core.translate("qryTableSearchColumns"),
+              "aria-label": core.translate("qryTableSearchColumns"),
+              "data-query-col-manager-search": "true",
+              spellCheck: false,
+              autoComplete: "off",
+              onChange: (event) => {
+                setManagerQuery(event && event.target ? String(event.target.value) : "");
+                setManagerLimit(200);
+              }
+            }),
+            managerMatches.length === 0 ? h8("div", { key: "empty", className: C2 + "-qcolmanager-empty" }, core.translate("qryTableNoMatch")) : h8(
+              "div",
+              { key: "list", className: C2 + "-qcolmanager-list" },
+              managerMatches.slice(0, managerLimit).map((column) => {
+                const isHidden = hidden.has(column.id);
+                const isReachable = reachableIds.has(column.id);
+                const isExpanded = expanded.has(column.id);
+                const isShown = isReachable && !isHidden;
+                const toggleTitle = isExpanded ? core.translate("qryTableCollapseColumn") : core.translate("qryTableExpandColumn");
+                return h8(
+                  "div",
+                  {
+                    key: column.id,
+                    className: C2 + "-qcolmanager-item",
+                    "data-query-col-manager-id": column.id,
+                    "data-hidden": isHidden ? "true" : "false",
+                    "data-reachable": isReachable ? "true" : "false",
+                    style: { paddingLeft: Math.min(column.depth - 1, 10) * 12 + "px" }
+                  },
+                  [
+                    column.hasChildren ? h8(
+                      "button",
+                      {
+                        key: "toggle",
+                        type: "button",
+                        className: C2 + "-qcolmanager-toggle",
+                        "data-query-col-manager-toggle": column.id,
+                        "aria-expanded": isExpanded ? "true" : "false",
+                        "aria-label": toggleTitle + ": " + column.label,
+                        title: toggleTitle + ": " + column.label,
+                        onClick: () => toggleExpanded(column.id)
+                      },
+                      isExpanded ? "▾" : "▸"
+                    ) : h8("span", {
+                      key: "toggle",
+                      className: C2 + "-qcolmanager-spacer",
+                      "aria-hidden": true
+                    }),
+                    h8("input", {
+                      key: "check",
+                      type: "checkbox",
+                      className: C2 + "-qcolmanager-check",
+                      checked: isShown,
+                      "data-query-col-manager-visible": column.id,
+                      "aria-label": (isShown ? core.translate("qryTableHideColumn") : core.translate("qryTableShowColumn")) + ": " + column.label,
+                      onChange: (event) => setColumnVisible(column.id, !!(event && event.target && event.target.checked))
+                    }),
+                    h8(
+                      "span",
+                      {
+                        key: "label",
+                        className: C2 + "-qcolmanager-label",
+                        "data-query-col-manager-label": column.label,
+                        title: isReachable ? column.label : column.label + " — " + core.translate("qryTableColumnUnreachable")
+                      },
+                      column.synthetic ? core.translate("qryTableValue") : column.label
+                    ),
+                    h8(
+                      "button",
+                      {
+                        key: "copy",
+                        type: "button",
+                        className: C2 + "-qcolmanager-copy",
+                        "data-query-col-manager-copy": column.id,
+                        title: core.translate("qryTableCopyColumn") + ": " + column.label,
+                        "aria-label": core.translate("qryTableCopyColumn") + ": " + column.label,
+                        onClick: () => copyColumnName(column.id)
+                      },
+                      copiedColumn === column.id ? "✓" : "⧉"
+                    )
+                  ]
+                );
+              })
+            ),
+            managerMatches.length > managerLimit ? h8(
+              "button",
+              {
+                key: "more",
+                type: "button",
+                className: C2 + "-qcolmanager-btn",
+                "data-query-col-manager-more": "true",
+                onClick: () => setManagerLimit((value) => value + 200)
+              },
+              core.translate("qryTableMore")
+            ) : null
+          ]
+        ) : null;
+        const toolbar = h8(
+          "div",
+          { className: C2 + "-querytable-toolbar", "data-query-table-toolbar": "true" },
+          h8(
+            "div",
+            { className: C2 + "-qcolmanager-wrap", ref: managerRef },
+            h8(
+              "button",
+              {
+                type: "button",
+                className: C2 + "-qcolmanager-btn",
+                "data-query-table-column-manager": "true",
+                "aria-haspopup": "dialog",
+                "aria-expanded": managerOpen ? "true" : "false",
+                title: core.translate("qryTableManageColumns"),
+                onClick: () => setManagerOpen((open) => !open)
+              },
+              core.translate("qryTableManageColumns") + " (" + layout.visible.length + "/" + table.columns.length + ")"
+            ),
+            managerPanel
+          ),
+          expandedColumns.length ? h8("div", { className: C2 + "-querytable-expanded", "data-query-table-expanded": "true" }, [
+            h8(
+              "span",
+              { key: "label", className: C2 + "-querytable-expanded-label" },
+              core.translate("qryTableExpandedColumns")
+            ),
+            ...expandedColumns.map(
+              (column) => h8(
+                "button",
+                {
+                  key: column.id,
+                  type: "button",
+                  className: C2 + "-querytable-expanded-chip",
+                  "data-collapse-column": column.id,
+                  title: core.translate("qryTableCollapseColumn") + ": " + column.label,
+                  "aria-label": core.translate("qryTableCollapseColumn") + ": " + column.label,
+                  onClick: () => toggleExpanded(column.id)
+                },
+                [
+                  h8("span", { key: "label" }, column.label),
+                  h8("span", { key: "x", className: C2 + "-querytable-expanded-x", "aria-hidden": true }, "×")
+                ]
+              )
+            )
+          ]) : null
+        );
         const head = h8(
           "thead",
           null,
@@ -26531,16 +34591,65 @@ var JsonTreeKit = (() => {
             "tr",
             null,
             h8("th", { scope: "col", "data-query-table-path": "true" }, core.translate("qryTablePath")),
-            table.columns.map(
+            layout.visible.map(
               (column) => h8(
                 "th",
                 {
                   key: column.id,
                   scope: "col",
                   title: column.label,
-                  "data-query-table-column": column.label
+                  "data-query-table-column": column.label,
+                  "data-col-id": column.id,
+                  className: C2 + "-querytable-th"
                 },
-                column.synthetic ? core.translate("qryTableValue") : column.label
+                h8(
+                  "div",
+                  { className: C2 + "-querytable-th-inner" },
+                  column.hasChildren ? h8("button", {
+                    type: "button",
+                    className: C2 + "-querytable-th-expand",
+                    "data-col-expand": column.id,
+                    "aria-expanded": expanded.has(column.id) ? "true" : "false",
+                    "aria-label": (expanded.has(column.id) ? core.translate("qryTableCollapseColumn") : core.translate("qryTableExpandColumn")) + ": " + column.label,
+                    title: (expanded.has(column.id) ? core.translate("qryTableCollapseColumn") : core.translate("qryTableExpandColumn")) + ": " + column.label,
+                    onClick: (event) => {
+                      if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+                      toggleExpanded(column.id);
+                    }
+                  }) : null,
+                  column.hasChildren ? h8(
+                    "button",
+                    {
+                      type: "button",
+                      className: C2 + "-querytable-th-label " + C2 + "-querytable-th-label-btn",
+                      title: (expanded.has(column.id) ? core.translate("qryTableCollapseColumn") : core.translate("qryTableExpandColumn")) + ": " + column.label,
+                      onClick: (event) => {
+                        if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+                        toggleExpanded(column.id);
+                      }
+                    },
+                    column.synthetic ? core.translate("qryTableValue") : column.label
+                  ) : h8(
+                    "span",
+                    { className: C2 + "-querytable-th-label" },
+                    column.synthetic ? core.translate("qryTableValue") : column.label
+                  ),
+                  h8(
+                    "button",
+                    {
+                      type: "button",
+                      className: C2 + "-querytable-th-copy",
+                      "data-col-copy": column.id,
+                      title: core.translate("qryTableCopyColumn") + ": " + column.label,
+                      "aria-label": core.translate("qryTableCopyColumn") + ": " + column.label,
+                      onClick: (event) => {
+                        if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+                        copyColumnName(column.id);
+                      }
+                    },
+                    copiedColumn === column.id ? h8("span", { className: C2 + "-querytable-th-copy-done" }, "✓") : null
+                  )
+                )
               )
             )
           )
@@ -26570,7 +34679,7 @@ var JsonTreeKit = (() => {
                   row.path || "$"
                 )
               ),
-              table.columns.map((column) => {
+              layout.visible.map((column) => {
                 if (!row.cells.has(column.id)) {
                   return h8("td", { key: column.id, "data-missing": "true" }, "—");
                 }
@@ -26590,27 +34699,36 @@ var JsonTreeKit = (() => {
         );
         const notes = [];
         if (table.truncatedRows) notes.push(core.translate("qryTableRowsTruncated"));
-        if (table.truncatedColumns) notes.push(core.translate("qryTableColsTruncated"));
         return h8(
           "div",
           { className: C2 + "-querytableresult", "data-json-tree-query-table": "true" },
+          toolbar,
           h8("div", { className: C2 + "-querytablewrap" }, h8("table", { className: C2 + "-querytable" }, head, body)),
           notes.length ? h8("div", { className: C2 + "-querytablenote", "data-query-table-truncated": "true" }, notes.join(" · ")) : null
         );
       }
       function QueryPanel({ context }) {
         const query = useQuery();
+        const jsonPathRevision = useJsonPathRevision();
         const tree = context.tree;
-        const rootValue = tree && tree.nodes && tree.nodes[tree.rootId] ? tree.nodes[tree.rootId].value : void 0;
+        const tableData = useTableViewData(tree);
+        const tableNode = tree && tableData && typeof tableData.nodeId === "number" && tree.nodes[tableData.nodeId] ? tree.nodes[tableData.nodeId] : null;
+        const scopeNode = tableNode || (tree && tree.nodes ? tree.nodes[tree.rootId] : null);
+        const rootValue = scopeNode ? scopeNode.value : void 0;
+        const tableScope = !!tableNode;
+        const scopePath = tableNode ? asJsonPath(nodePath(tree, tableNode)) : "$";
         const result = useMemo(() => {
           const expression = query.trim();
           if (!expression || !tree) return null;
-          return evaluateJsonPath(rootValue, expression);
-        }, [query, rootValue, tree]);
+          return core.jsonpath.evaluate(rootValue, expression);
+        }, [query, rootValue, tree, jsonPathRevision]);
         const resultValue = useMemo(() => {
           if (!result || !result.ok) return [];
-          return result.matches.slice(0, DISPLAY_LIMIT).map((match) => ({ path: match.path, value: match.value }));
-        }, [result]);
+          return result.matches.slice(0, DISPLAY_LIMIT).map((match) => ({
+            path: rebaseQueryPath(scopePath, match.path),
+            value: match.value
+          }));
+        }, [result, scopePath]);
         const table = useMemo(() => {
           if (!result || !result.ok) return null;
           return buildQueryTable(resultValue);
@@ -26686,6 +34804,16 @@ var JsonTreeKit = (() => {
           ) : null,
           more ? h8("span", { key: "more" }, core.translate("qryTruncated")) : null
         ];
+        const scopeBar = h8(
+          "div",
+          {
+            className: C2 + "-queryscope",
+            "data-query-scope": tableScope ? "table" : "document",
+            title: scopePath
+          },
+          h8("span", null, core.translate(tableScope ? "qryScopeTable" : "qryScopeDoc")),
+          h8("code", null, scopePath)
+        );
         return h8(
           ResultPanel,
           {
@@ -26699,6 +34827,7 @@ var JsonTreeKit = (() => {
               "data-query-view": showTable ? "table" : "tree"
             }
           },
+          scopeBar,
           matches.length === 0 ? h8("div", { className: C2 + "-querymsg", "data-error": "false" }, core.translate("qryNoMatch")) : showTable ? h8(QueryResultTable, { table }) : h8(QueryResultTree, { value: resultValue, json })
         );
       }
@@ -26736,6 +34865,11 @@ var JsonTreeKit = (() => {
         const [open, setOpen] = useState(false);
         const [operator, setOperator] = useState(fallbackOp);
         const [text2, setText] = useState("");
+        const [valuesText, setValuesText] = useState("");
+        const [referenceText, setReferenceText] = useState("");
+        const [rhsSource, setRhsSource] = useState("literal");
+        const [recursive, setRecursive] = useState(false);
+        const [returnText, setReturnText] = useState(() => displayReturnPath(target && target.relative));
         const [booleanText, setBooleanText] = useState(selected && selected.value === false ? "false" : "true");
         const [mode, setMode] = useState("value");
         const rootRef = useRef(null);
@@ -26743,6 +34877,11 @@ var JsonTreeKit = (() => {
           setOpen(false);
           setOperator(defaultOperator(kind));
           setText("");
+          setValuesText("");
+          setReferenceText("");
+          setRhsSource("literal");
+          setRecursive(false);
+          setReturnText(displayReturnPath(target && target.relative));
           setBooleanText(selected && selected.value === false ? "false" : "true");
           setMode("value");
         }, [selectedPath, kind]);
@@ -26763,18 +34902,52 @@ var JsonTreeKit = (() => {
         }, [open]);
         if (!target || !kind) return null;
         const activeOp = allowedOps.includes(operator) ? operator : fallbackOp;
-        const literal = literalFor(kind, text2, booleanText);
-        const expression = literal == null ? "" : buildFilterExpression(target, activeOp, literal, mode);
-        const invalidNumber = kind === "number" && text2.trim() !== "" && literal == null;
+        const usesSet = activeOp === "in";
+        const isRegex = activeOp === "=~" || activeOp === "!~";
+        const usesReference = rhsSource === "reference" && !isRegex;
+        const rightOperand = usesReference ? normalizeValueReference(referenceText) : isRegex ? regexLiteralFor(text2) : usesSet ? inLiteralFor(kind, valuesText) : literalFor(kind, text2, booleanText);
+        const returnSuffix = mode === "element" ? "" : mode === "value" ? target.relative : normalizeReturnPath(returnText);
+        const filterExpression = rightOperand == null ? "" : buildFilterExpression(target, activeOp, rightOperand, "", recursive);
+        const filterOk = filterExpression !== "" && parseQueryAst(filterExpression).ok;
+        const returnOk = returnSuffix != null && parseQueryAst(buildFilterExpression(target, "==", "null", returnSuffix, recursive)).ok;
+        let expression = "";
+        if (filterOk && returnOk) {
+          const candidate = buildFilterExpression(target, activeOp, rightOperand, returnSuffix, recursive);
+          if (parseQueryAst(candidate).ok) expression = candidate;
+        }
+        const invalidNumber = !usesReference && !isRegex && !usesSet && kind === "number" && text2.trim() !== "" && rightOperand == null;
+        const invalidValues = !usesReference && usesSet && kind === "number" && valuesText.trim() !== "" && rightOperand == null;
+        const invalidPattern = !usesReference && isRegex && text2.trim() !== "" && !filterOk;
+        const invalidReference = usesReference && referenceText.trim() !== "" && !filterOk;
+        const invalidReturn = mode === "custom" && returnText.trim() !== "" && !returnOk;
         const label = core.translate("qryGenerate");
-        const valueInput = kind === "number" || kind === "string" ? h8("input", {
+        const valueInput = usesReference ? null : isRegex ? h8("input", {
+          type: "text",
+          className: C2 + "-querygeninput",
+          "data-json-tree-generate-value": "true",
+          "aria-label": core.translate("qryGenPattern"),
+          "aria-invalid": invalidPattern ? "true" : "false",
+          value: text2,
+          placeholder: core.translate("qryGenRegexPlaceholder"),
+          onChange: (event) => setText(event.target.value)
+        }) : usesSet ? h8("textarea", {
+          className: C2 + "-querygeninput " + C2 + "-querygenvalues",
+          "data-json-tree-generate-values": "true",
+          "aria-label": core.translate("qryGenValues"),
+          value: valuesText,
+          placeholder: core.translate("qryGenValuesPlaceholder"),
+          rows: 3,
+          onChange: (event) => setValuesText(event.target.value)
+        }) : kind === "number" || kind === "string" ? h8("input", {
           type: kind === "number" ? "number" : "text",
           step: kind === "number" ? "any" : void 0,
           className: C2 + "-querygeninput",
           "data-json-tree-generate-value": "true",
           "aria-label": core.translate("qryGenValue"),
           value: text2,
-          placeholder: core.translate(kind === "number" ? "qryGenNumberPlaceholder" : "qryGenStringPlaceholder"),
+          placeholder: core.translate(
+            kind === "number" ? "qryGenNumberPlaceholder" : "qryGenStringPlaceholder"
+          ),
           onChange: (event) => setText(event.target.value)
         }) : kind === "boolean" ? h8(
           "select",
@@ -26830,13 +35003,119 @@ var JsonTreeKit = (() => {
                 allowedOps.map((op) => h8("option", { key: op, value: op }, op))
               )
             ),
+            !isRegex ? h8(
+              "div",
+              { className: C2 + "-querygenrow" },
+              h8("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenSource")),
+              h8(
+                "div",
+                {
+                  className: C2 + "-querygenmodes",
+                  role: "group",
+                  "aria-label": core.translate("qryGenSource")
+                },
+                h8(
+                  "button",
+                  {
+                    type: "button",
+                    className: C2 + "-querygenmode",
+                    "data-json-tree-generate-source": "literal",
+                    "aria-pressed": rhsSource === "literal" ? "true" : "false",
+                    onClick: () => setRhsSource("literal")
+                  },
+                  core.translate("qryGenSourceLiteral")
+                ),
+                h8(
+                  "button",
+                  {
+                    type: "button",
+                    className: C2 + "-querygenmode",
+                    "data-json-tree-generate-source": "reference",
+                    "aria-pressed": rhsSource === "reference" ? "true" : "false",
+                    onClick: () => setRhsSource("reference")
+                  },
+                  core.translate("qryGenSourceReference")
+                )
+              )
+            ) : null,
+            usesReference ? h8(
+              "div",
+              { className: C2 + "-querygenrow" },
+              h8("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenReference")),
+              h8("input", {
+                type: "text",
+                className: C2 + "-querygeninput",
+                "data-json-tree-generate-reference": "true",
+                "aria-label": core.translate("qryGenReference"),
+                "aria-invalid": invalidReference ? "true" : "false",
+                value: referenceText,
+                placeholder: core.translate("qryGenReferencePlaceholder"),
+                onChange: (event) => setReferenceText(event.target.value)
+              })
+            ) : null,
             valueInput ? h8(
               "div",
               { className: C2 + "-querygenrow" },
-              h8("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenValue")),
+              h8(
+                "span",
+                { className: C2 + "-querygenlabel" },
+                core.translate(isRegex ? "qryGenPattern" : usesSet ? "qryGenValues" : "qryGenValue")
+              ),
               valueInput
             ) : null,
-            invalidNumber ? h8("div", { className: C2 + "-querygenerror" }, core.translate("qryGenValueInvalid")) : null,
+            invalidNumber ? h8(
+              "div",
+              { className: C2 + "-querygenerror", "data-json-tree-generate-value-error": "true" },
+              core.translate("qryGenValueInvalid")
+            ) : invalidValues ? h8(
+              "div",
+              { className: C2 + "-querygenerror", "data-json-tree-generate-values-error": "true" },
+              core.translate("qryGenValuesInvalid")
+            ) : invalidPattern ? h8(
+              "div",
+              { className: C2 + "-querygenerror", "data-json-tree-generate-pattern-error": "true" },
+              core.translate("qryGenRegexInvalid")
+            ) : null,
+            invalidReference ? h8(
+              "div",
+              { className: C2 + "-querygenerror", "data-json-tree-generate-reference-error": "true" },
+              core.translate("qryGenReferenceInvalid")
+            ) : null,
+            h8(
+              "div",
+              { className: C2 + "-querygenrow" },
+              h8("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenScope")),
+              h8(
+                "div",
+                {
+                  className: C2 + "-querygenmodes",
+                  role: "group",
+                  "aria-label": core.translate("qryGenScope")
+                },
+                h8(
+                  "button",
+                  {
+                    type: "button",
+                    className: C2 + "-querygenmode",
+                    "data-json-tree-generate-recursive": "false",
+                    "aria-pressed": recursive ? "false" : "true",
+                    onClick: () => setRecursive(false)
+                  },
+                  core.translate("qryGenScopeArray")
+                ),
+                h8(
+                  "button",
+                  {
+                    type: "button",
+                    className: C2 + "-querygenmode",
+                    "data-json-tree-generate-recursive": "true",
+                    "aria-pressed": recursive ? "true" : "false",
+                    onClick: () => setRecursive(true)
+                  },
+                  core.translate("qryGenScopeRecursive")
+                )
+              )
+            ),
             h8(
               "div",
               { className: C2 + "-querygenrow" },
@@ -26869,9 +35148,40 @@ var JsonTreeKit = (() => {
                     onClick: () => setMode("element")
                   },
                   core.translate("qryGenModeElement")
+                ),
+                h8(
+                  "button",
+                  {
+                    type: "button",
+                    className: C2 + "-querygenmode",
+                    "data-json-tree-generate-mode": "custom",
+                    "aria-pressed": mode === "custom" ? "true" : "false",
+                    onClick: () => setMode("custom")
+                  },
+                  core.translate("qryGenModeCustom")
                 )
               )
             ),
+            mode === "custom" ? h8(
+              "div",
+              { className: C2 + "-querygenrow" },
+              h8("span", { className: C2 + "-querygenlabel" }, core.translate("qryGenReturnField")),
+              h8("input", {
+                type: "text",
+                className: C2 + "-querygeninput",
+                "data-json-tree-generate-return-input": "true",
+                "aria-label": core.translate("qryGenReturnField"),
+                "aria-invalid": invalidReturn ? "true" : "false",
+                value: returnText,
+                placeholder: core.translate("qryGenReturnPlaceholder"),
+                onChange: (event) => setReturnText(event.target.value)
+              })
+            ) : null,
+            invalidReturn ? h8(
+              "div",
+              { className: C2 + "-querygenerror", "data-json-tree-generate-return-error": "true" },
+              core.translate("qryGenReturnInvalid")
+            ) : null,
             h8(
               "div",
               { className: C2 + "-querygenpreview" },
@@ -27135,7 +35445,7 @@ var JsonTreeKit = (() => {
     if (isPlainObject3(value)) return Object.keys(value).length === 0;
     return false;
   }
-  function isScalar(value) {
+  function isScalar2(value) {
     return value === null || typeof value !== "object" || isEmptyContainer(value);
   }
   function yamlInline(value) {
@@ -27158,7 +35468,7 @@ var JsonTreeKit = (() => {
             continue;
           }
           const first = keys[0];
-          if (isScalar(item[first])) {
+          if (isScalar2(item[first])) {
             lines.push(pad + "- " + yamlKey(first) + ": " + yamlInline(item[first]));
             for (let i = 1; i < keys.length; i++) yamlKeyLine(item[keys[i]], keys[i], indent + 1, lines);
           } else {
@@ -27192,7 +35502,7 @@ var JsonTreeKit = (() => {
   }
   function yamlKeyLine(value, key2, indent, lines) {
     const pad = "  ".repeat(indent);
-    if (isScalar(value)) {
+    if (isScalar2(value)) {
       lines.push(pad + yamlKey(key2) + ": " + yamlInline(value));
       return;
     }
@@ -27200,7 +35510,7 @@ var JsonTreeKit = (() => {
     yamlLines(value, indent + 1, lines);
   }
   function toYaml(value) {
-    if (isScalar(value)) return yamlInline(value) + "\n";
+    if (isScalar2(value)) return yamlInline(value) + "\n";
     const lines = [];
     yamlLines(value, 0, lines);
     return lines.join("\n") + "\n";
@@ -27394,6 +35704,8 @@ var JsonTreeKit = (() => {
         const flattenAvailable = format2 === "csv" && delimitedAllowed && scope !== "table";
         const formatTitle = delimitedAllowed ? core.translate("expFormat") : core.translate("expFormat") + " — " + core.translate("expCsvScopeHint");
         const resolveValue = () => {
+          const tableData = readViewData(tree, "table");
+          const tableNode = tableData && typeof tableData.nodeId === "number" && tree.nodes[tableData.nodeId] ? tree.nodes[tableData.nodeId] : null;
           if (scope === "selection") {
             if (!selectedNode) return { ok: false, error: core.translate("expNoSelection") };
             return { ok: true, value: selectedNode.value };
@@ -27402,7 +35714,9 @@ var JsonTreeKit = (() => {
             const saved = core.getSavedState();
             const expression = saved && typeof saved.query === "string" ? saved.query.trim() : "";
             if (!expression) return { ok: false, error: core.translate("expQueryEmpty") };
-            const result = evaluateJsonPath(rootValue, expression);
+            const queryRoot = tableNode || (tree.nodes ? tree.nodes[tree.rootId] : null);
+            const queryScopePath = tableNode ? absoluteQueryPath(nodePath(tree, tableNode)) : "$";
+            const result = evaluateJsonPath(queryRoot ? queryRoot.value : void 0, expression);
             if (!result || !result.ok) {
               return {
                 ok: false,
@@ -27411,11 +35725,14 @@ var JsonTreeKit = (() => {
             }
             return {
               ok: true,
-              value: result.matches.map((match) => ({ path: match.path, value: match.value }))
+              value: result.matches.map((match) => ({
+                path: rebaseQueryPath(queryScopePath, match.path),
+                value: match.value
+              }))
             };
           }
           if (scope === "table") {
-            const data = readViewData(tree, "table");
+            const data = tableData;
             if (!data || !Array.isArray(data.rows)) return { ok: false, error: core.translate("expNoTable") };
             if ((format2 === "csv" || format2 === "tsv") && Array.isArray(data.tableRows)) {
               const delimiterFormat = format2 === "tsv" ? "tsv" : "csv";
@@ -27674,9 +35991,9 @@ var JsonTreeKit = (() => {
     if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(text2)) return null;
     let bytes;
     try {
-      const binary = atob(text2);
-      bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const binary2 = atob(text2);
+      bytes = new Uint8Array(binary2.length);
+      for (let i = 0; i < binary2.length; i++) bytes[i] = binary2.charCodeAt(i);
     } catch (error) {
       return null;
     }
@@ -27853,7 +36170,7 @@ var JsonTreeKit = (() => {
   function parseQuery2(text2) {
     const candidate = queryCandidate(text2);
     if (!candidate || !candidate.query) return null;
-    const map = /* @__PURE__ */ new Map();
+    const map2 = /* @__PURE__ */ new Map();
     let count = 0;
     for (const part of candidate.query.split("&")) {
       if (!part) continue;
@@ -27865,14 +36182,14 @@ var JsonTreeKit = (() => {
       const value = decodeQueryComponent(eq < 0 ? "" : part.slice(eq + 1));
       if (key2 === null || value === null) return null;
       count += 1;
-      if (map.has(key2)) {
-        const previous = map.get(key2);
+      if (map2.has(key2)) {
+        const previous = map2.get(key2);
         if (Array.isArray(previous)) previous.push(value);
-        else map.set(key2, [previous, value]);
-      } else map.set(key2, value);
+        else map2.set(key2, [previous, value]);
+      } else map2.set(key2, value);
     }
     if (count === 0) return null;
-    return { kind: "query", params: Object.fromEntries(map) };
+    return { kind: "query", params: Object.fromEntries(map2) };
   }
   function jsonObjectText(text2) {
     if (typeof text2 !== "string") return void 0;
@@ -28083,11 +36400,11 @@ var JsonTreeKit = (() => {
       analyses.push({ kind: "jwt", ...jwt });
       return analyses;
     }
-    const timestamp = parseTimestamp(trimmed);
-    if (timestamp) analyses.push({ kind: "timestamp", ...timestamp });
+    const timestamp2 = parseTimestamp(trimmed);
+    if (timestamp2) analyses.push({ kind: "timestamp", ...timestamp2 });
     const isoDate = parseIsoDate(trimmed);
     if (isoDate) analyses.push({ kind: "isoDate", ...isoDate });
-    const looksLikeTime = Boolean(timestamp || isoDate);
+    const looksLikeTime = Boolean(timestamp2 || isoDate);
     const dataUri = parseDataUri(trimmed);
     if (dataUri) {
       analyses.push(dataUri);
@@ -28138,8 +36455,8 @@ var JsonTreeKit = (() => {
   }
   function analyzeLiteral(value, now = Date.now()) {
     if (typeof value === "number") {
-      const timestamp = parseTimestamp(value);
-      return timestamp ? [{ kind: "timestamp", ...timestamp }] : [];
+      const timestamp2 = parseTimestamp(value);
+      return timestamp2 ? [{ kind: "timestamp", ...timestamp2 }] : [];
     }
     if (typeof value !== "string") return [];
     const seen = /* @__PURE__ */ new Set();
@@ -28179,7 +36496,8 @@ var JsonTreeKit = (() => {
       srmCopy: "Copy",
       srmCopied: "Copied",
       srmCopyJson: "Copy JSON",
-      srmSortByChar: "Sort keys"
+      srmSortByChar: "Sort keys",
+      srmOpenInTree: "Open in main tree"
     },
     zh: {
       srmTitle: "选中值解析",
@@ -28204,7 +36522,8 @@ var JsonTreeKit = (() => {
       srmCopy: "复制",
       srmCopied: "已复制",
       srmCopyJson: "复制完整 JSON",
-      srmSortByChar: "按字符排序"
+      srmSortByChar: "按字符排序",
+      srmOpenInTree: "在主树打开"
     }
   };
   var PREVIEW_LIMIT = 400;
@@ -28485,6 +36804,7 @@ var JsonTreeKit = (() => {
         };
         walk(displayTree.rootId, true);
         const fullText = JSON.stringify(value, null, 2);
+        const canOpenInTree = typeof core.openJson === "function" && value !== null && typeof value === "object";
         return h8(
           "div",
           { className: C2 + "-strjson", "data-json-embedded-tree": "true" },
@@ -28512,7 +36832,17 @@ var JsonTreeKit = (() => {
                 onClick: () => copy("all", fullText)
               },
               copied === "all" ? "✓ " + core.translate("srmCopied") : core.translate("srmCopyJson")
-            )
+            ),
+            canOpenInTree ? h8(
+              "button",
+              {
+                type: "button",
+                className: C2 + "-strjsonbtn",
+                "data-str-json-open-main": "true",
+                onClick: () => core.openJson(JSON.stringify(value), { label: core.translate("srmJson") })
+              },
+              core.translate("srmOpenInTree")
+            ) : null
           ),
           h8("div", { className: C2 + "-strjsonbody", role: "tree" }, rows)
         );
@@ -28833,26 +37163,26 @@ var JsonTreeKit = (() => {
     }
     return str1.slice(-i);
   }
-  function replacePrefix(string, oldPrefix, newPrefix) {
-    if (string.slice(0, oldPrefix.length) != oldPrefix) {
-      throw Error(`string ${JSON.stringify(string)} doesn't start with prefix ${JSON.stringify(oldPrefix)}; this is a bug`);
+  function replacePrefix(string2, oldPrefix, newPrefix) {
+    if (string2.slice(0, oldPrefix.length) != oldPrefix) {
+      throw Error(`string ${JSON.stringify(string2)} doesn't start with prefix ${JSON.stringify(oldPrefix)}; this is a bug`);
     }
-    return newPrefix + string.slice(oldPrefix.length);
+    return newPrefix + string2.slice(oldPrefix.length);
   }
-  function replaceSuffix(string, oldSuffix, newSuffix) {
+  function replaceSuffix(string2, oldSuffix, newSuffix) {
     if (!oldSuffix) {
-      return string + newSuffix;
+      return string2 + newSuffix;
     }
-    if (string.slice(-oldSuffix.length) != oldSuffix) {
-      throw Error(`string ${JSON.stringify(string)} doesn't end with suffix ${JSON.stringify(oldSuffix)}; this is a bug`);
+    if (string2.slice(-oldSuffix.length) != oldSuffix) {
+      throw Error(`string ${JSON.stringify(string2)} doesn't end with suffix ${JSON.stringify(oldSuffix)}; this is a bug`);
     }
-    return string.slice(0, -oldSuffix.length) + newSuffix;
+    return string2.slice(0, -oldSuffix.length) + newSuffix;
   }
-  function removePrefix(string, oldPrefix) {
-    return replacePrefix(string, oldPrefix, "");
+  function removePrefix(string2, oldPrefix) {
+    return replacePrefix(string2, oldPrefix, "");
   }
-  function removeSuffix(string, oldSuffix) {
-    return replaceSuffix(string, oldSuffix, "");
+  function removeSuffix(string2, oldSuffix) {
+    return replaceSuffix(string2, oldSuffix, "");
   }
   function maximumOverlap(string1, string2) {
     return string2.slice(0, overlapCount(string1, string2));
@@ -28866,17 +37196,17 @@ var JsonTreeKit = (() => {
     if (a.length < b.length) {
       endB = a.length;
     }
-    const map = Array(endB);
+    const map2 = Array(endB);
     let k = 0;
-    map[0] = 0;
+    map2[0] = 0;
     for (let j = 1; j < endB; j++) {
       if (b[j] == b[k]) {
-        map[j] = map[k];
+        map2[j] = map2[k];
       } else {
-        map[j] = k;
+        map2[j] = k;
       }
       while (k > 0 && b[j] != b[k]) {
-        k = map[k];
+        k = map2[k];
       }
       if (b[j] == b[k]) {
         k++;
@@ -28885,7 +37215,7 @@ var JsonTreeKit = (() => {
     k = 0;
     for (let i = startA; i < a.length; i++) {
       while (k > 0 && a[i] != b[k]) {
-        k = map[k];
+        k = map2[k];
       }
       if (a[i] == b[k]) {
         k++;
@@ -28893,9 +37223,9 @@ var JsonTreeKit = (() => {
     }
     return k;
   }
-  function segment(string, segmenter) {
+  function segment(string2, segmenter) {
     const parts = [];
-    for (const segmentObj of Array.from(segmenter.segment(string))) {
+    for (const segmentObj of Array.from(segmenter.segment(string2))) {
       const segment2 = segmentObj.segment;
       if (parts.length && /\s/.test(parts[parts.length - 1]) && /\s/.test(segment2)) {
         parts[parts.length - 1] += segment2;
@@ -28905,33 +37235,33 @@ var JsonTreeKit = (() => {
     }
     return parts;
   }
-  function trailingWs(string, segmenter) {
+  function trailingWs(string2, segmenter) {
     if (segmenter) {
-      return leadingAndTrailingWs(string, segmenter)[1];
+      return leadingAndTrailingWs(string2, segmenter)[1];
     }
     let i;
-    for (i = string.length - 1; i >= 0; i--) {
-      if (!string[i].match(/\s/)) {
+    for (i = string2.length - 1; i >= 0; i--) {
+      if (!string2[i].match(/\s/)) {
         break;
       }
     }
-    return string.substring(i + 1);
+    return string2.substring(i + 1);
   }
-  function leadingWs(string, segmenter) {
+  function leadingWs(string2, segmenter) {
     if (segmenter) {
-      return leadingAndTrailingWs(string, segmenter)[0];
+      return leadingAndTrailingWs(string2, segmenter)[0];
     }
-    const match = string.match(/^\s*/);
+    const match = string2.match(/^\s*/);
     return match ? match[0] : "";
   }
-  function leadingAndTrailingWs(string, segmenter) {
+  function leadingAndTrailingWs(string2, segmenter) {
     if (!segmenter) {
-      return [leadingWs(string), trailingWs(string)];
+      return [leadingWs(string2), trailingWs(string2)];
     }
     if (segmenter.resolvedOptions().granularity != "word") {
       throw new Error('The segmenter passed must have a granularity of "word"');
     }
-    const segments = segment(string, segmenter);
+    const segments = segment(string2, segmenter);
     const firstSeg = segments[0];
     const lastSeg = segments[segments.length - 1];
     const head = /\s/.test(firstSeg) ? firstSeg : "";
@@ -29213,7 +37543,7 @@ var JsonTreeKit = (() => {
       const hunks = [];
       let oldRangeStart = 0, newRangeStart = 0, curRange = [], oldLine = 1, newLine = 1;
       for (let i = 0; i < diff.length; i++) {
-        const current = diff[i], lines = current.lines || splitLines(current.value);
+        const current = diff[i], lines = current.lines || splitLines2(current.value);
         current.lines = lines;
         if (current.added || current.removed) {
           if (!oldRangeStart) {
@@ -29372,7 +37702,7 @@ var JsonTreeKit = (() => {
       } }));
     }
   }
-  function splitLines(text2) {
+  function splitLines2(text2) {
     const hasTrailingNl = text2.endsWith("\n");
     const result = text2.split("\n").map((line) => line + "\n");
     if (hasTrailingNl) {
@@ -29679,7 +38009,7 @@ var JsonTreeKit = (() => {
     }
     return getFilename(path, extraPrefix);
   }
-  function parse3(diffInput, config = {}) {
+  function parse4(diffInput, config = {}) {
     const files = [];
     let currentFile = null;
     let currentBlock = null;
@@ -31741,7 +40071,7 @@ var JsonTreeKit = (() => {
   var defaultDiff2HtmlConfig = Object.assign(Object.assign(Object.assign({}, defaultLineByLineRendererConfig), defaultSideBySideRendererConfig), { outputFormat: OutputFormatType.LINE_BY_LINE, drawFileList: true });
   function html(diffInput, configuration = {}) {
     const config = Object.assign(Object.assign({}, defaultDiff2HtmlConfig), configuration);
-    const diffJson2 = typeof diffInput === "string" ? parse3(diffInput, config) : diffInput;
+    const diffJson2 = typeof diffInput === "string" ? parse4(diffInput, config) : diffInput;
     const hoganUtils = new HoganJsUtils(config);
     const { colorScheme } = config;
     const fileListRendererConfig = { colorScheme };
@@ -32868,7 +41198,7 @@ var JsonTreeKit = (() => {
   };
 
   // src/models/schema-model.js
-  function deepEqual(a, b) {
+  function deepEqual2(a, b) {
     if (a === b) return true;
     if (typeof a !== typeof b) return false;
     if (a === null || b === null) return false;
@@ -32878,7 +41208,7 @@ var JsonTreeKit = (() => {
     if (aArray !== bArray) return false;
     if (aArray) {
       if (a.length !== b.length) return false;
-      for (let i = 0; i < a.length; i++) if (!deepEqual(a[i], b[i])) return false;
+      for (let i = 0; i < a.length; i++) if (!deepEqual2(a[i], b[i])) return false;
       return true;
     }
     const aKeys = Object.keys(a);
@@ -32887,7 +41217,7 @@ var JsonTreeKit = (() => {
     for (let i = 0; i < aKeys.length; i++) {
       const key2 = aKeys[i];
       if (!Object.prototype.hasOwnProperty.call(b, key2)) return false;
-      if (!deepEqual(a[key2], b[key2])) return false;
+      if (!deepEqual2(a[key2], b[key2])) return false;
     }
     return true;
   }
@@ -33093,21 +41423,21 @@ var JsonTreeKit = (() => {
       }
       if (seen.has(rawSchema)) return;
       seen.add(rawSchema);
-      const schema = rawSchema;
-      for (const key2 of Object.keys(schema)) {
+      const schema4 = rawSchema;
+      for (const key2 of Object.keys(schema4)) {
         if (!KNOWN_KEYWORDS.has(key2)) addUnsupported(key2, schemaPath);
       }
-      if (typeof schema.$ref === "string") constrained = true;
+      if (typeof schema4.$ref === "string") constrained = true;
       for (const keyword of CONSTRAINT_KEYWORDS) {
-        if (!Object.prototype.hasOwnProperty.call(schema, keyword)) continue;
-        if (keyword === "required" && Array.isArray(schema.required) && schema.required.length === 0) continue;
-        if (keyword === "dependencies" && isPlainObject5(schema.dependencies)) continue;
-        if (keyword === "dependentSchemas" && isPlainObject5(schema.dependentSchemas)) continue;
+        if (!Object.prototype.hasOwnProperty.call(schema4, keyword)) continue;
+        if (keyword === "required" && Array.isArray(schema4.required) && schema4.required.length === 0) continue;
+        if (keyword === "dependencies" && isPlainObject5(schema4.dependencies)) continue;
+        if (keyword === "dependentSchemas" && isPlainObject5(schema4.dependentSchemas)) continue;
         constrained = true;
       }
-      if (schema.additionalProperties === false) constrained = true;
-      if (schema.type !== void 0) {
-        const types = Array.isArray(schema.type) ? schema.type : [schema.type];
+      if (schema4.additionalProperties === false) constrained = true;
+      if (schema4.type !== void 0) {
+        const types = Array.isArray(schema4.type) ? schema4.type : [schema4.type];
         if (!types.length) addError(schemaPath, '"type" must not be empty');
         for (const type of types) {
           if (typeof type !== "string" || !ALLOWED_TYPES.has(type)) {
@@ -33115,15 +41445,15 @@ var JsonTreeKit = (() => {
           }
         }
       }
-      if (Object.prototype.hasOwnProperty.call(schema, "required")) {
-        const required = schema.required;
+      if (Object.prototype.hasOwnProperty.call(schema4, "required")) {
+        const required = schema4.required;
         if (!Array.isArray(required) || required.some((key2) => typeof key2 !== "string")) {
           addError(schemaPath, '"required" must be an array of property names');
         }
       }
       for (const keyword of SINGLE_SCHEMA_KEYWORDS) {
-        if (Object.prototype.hasOwnProperty.call(schema, keyword)) {
-          const child = schema[keyword];
+        if (Object.prototype.hasOwnProperty.call(schema4, keyword)) {
+          const child = schema4[keyword];
           const childPath = formatChildPath(schemaPath, keyword, false);
           if (typeof child === "boolean") {
             if (child === false) constrained = true;
@@ -33134,8 +41464,8 @@ var JsonTreeKit = (() => {
           }
         }
       }
-      if (Object.prototype.hasOwnProperty.call(schema, "items")) {
-        const items = schema.items;
+      if (Object.prototype.hasOwnProperty.call(schema4, "items")) {
+        const items = schema4.items;
         const itemsPath = formatChildPath(schemaPath, "items", false);
         if (Array.isArray(items)) {
           items.forEach((child, index) => walk(child, formatChildPath(itemsPath, index, true)));
@@ -33144,8 +41474,8 @@ var JsonTreeKit = (() => {
         }
       }
       for (const keyword of ARRAY_SCHEMA_KEYWORDS) {
-        if (!Object.prototype.hasOwnProperty.call(schema, keyword)) continue;
-        const list = schema[keyword];
+        if (!Object.prototype.hasOwnProperty.call(schema4, keyword)) continue;
+        const list = schema4[keyword];
         const listPath = formatChildPath(schemaPath, keyword, false);
         if (!Array.isArray(list)) {
           addError(listPath, '"' + keyword + '" must be an array of schemas');
@@ -33154,19 +41484,19 @@ var JsonTreeKit = (() => {
         list.forEach((child, index) => walk(child, formatChildPath(listPath, index, true)));
       }
       for (const keyword of MAP_SCHEMA_KEYWORDS) {
-        if (!Object.prototype.hasOwnProperty.call(schema, keyword)) continue;
-        const map = schema[keyword];
+        if (!Object.prototype.hasOwnProperty.call(schema4, keyword)) continue;
+        const map2 = schema4[keyword];
         const mapPath = formatChildPath(schemaPath, keyword, false);
-        if (!isPlainObject5(map)) {
+        if (!isPlainObject5(map2)) {
           addError(mapPath, '"' + keyword + '" must be an object mapping names to schemas');
           continue;
         }
-        for (const name of Object.keys(map)) {
-          walk(map[name], formatChildPath(formatChildPath(mapPath, name, false), "schema", false));
+        for (const name of Object.keys(map2)) {
+          walk(map2[name], formatChildPath(formatChildPath(mapPath, name, false), "schema", false));
         }
       }
-      if (Object.prototype.hasOwnProperty.call(schema, "dependencies")) {
-        const deps = schema.dependencies;
+      if (Object.prototype.hasOwnProperty.call(schema4, "dependencies")) {
+        const deps = schema4.dependencies;
         const depsPath = formatChildPath(schemaPath, "dependencies", false);
         if (!isPlainObject5(deps)) {
           addError(depsPath, '"dependencies" must be an object');
@@ -33234,8 +41564,8 @@ var JsonTreeKit = (() => {
     }
     return { found: true, schema: current };
   }
-  function validateJsonSchema(value, schema, options) {
-    const inspection = inspectJsonSchema(schema);
+  function validateJsonSchema(value, schema4, options) {
+    const inspection = inspectJsonSchema(schema4);
     if (!inspection.valid) {
       return {
         valid: false,
@@ -33246,7 +41576,7 @@ var JsonTreeKit = (() => {
     }
     const errors = [];
     const maxErrors = options && Number.isInteger(options.maxErrors) && options.maxErrors > 0 ? options.maxErrors : 200;
-    const rootSchema = schema;
+    const rootSchema = schema4;
     let sink = errors;
     const add = (path, keyword, message) => {
       if (sink.length >= maxErrors) return;
@@ -33265,95 +41595,95 @@ var JsonTreeKit = (() => {
         add(path, "$ref", "schema nesting is too deep");
         return;
       }
-      const schema2 = rawSchema;
-      if (typeof schema2.$ref === "string") {
-        const resolved = resolveLocalRef(rootSchema, schema2.$ref);
+      const schema5 = rawSchema;
+      if (typeof schema5.$ref === "string") {
+        const resolved = resolveLocalRef(rootSchema, schema5.$ref);
         if (!resolved.found) {
-          add(path, "$ref", "cannot resolve reference " + schema2.$ref);
+          add(path, "$ref", "cannot resolve reference " + schema5.$ref);
           return;
         }
         const chain = new Set(refChain || []);
-        if (!chain.has(schema2.$ref)) {
-          chain.add(schema2.$ref);
+        if (!chain.has(schema5.$ref)) {
+          chain.add(schema5.$ref);
           check(value2, resolved.schema, path, depth + 1, chain);
           if (stopped()) return;
         }
-        const hasSiblings = Object.keys(schema2).some(
+        const hasSiblings = Object.keys(schema5).some(
           (key2) => key2 !== "$ref" && key2 !== "$schema" && key2 !== "$id" && key2 !== "$defs" && key2 !== "definitions" && key2 !== "title" && key2 !== "description" && key2 !== "default" && key2 !== "examples" && key2 !== "readOnly" && key2 !== "writeOnly" && key2 !== "$comment"
         );
         if (!hasSiblings) return;
       }
-      if (schema2.type !== void 0 && !matchesType(value2, schema2.type)) {
-        const expected = Array.isArray(schema2.type) ? schema2.type.join(" | ") : String(schema2.type);
+      if (schema5.type !== void 0 && !matchesType(value2, schema5.type)) {
+        const expected = Array.isArray(schema5.type) ? schema5.type.join(" | ") : String(schema5.type);
         add(path, "type", "must be of type " + expected);
         return;
       }
-      if (Object.prototype.hasOwnProperty.call(schema2, "const") && !deepEqual(value2, schema2.const)) {
-        add(path, "const", "must equal " + describeValue(schema2.const));
+      if (Object.prototype.hasOwnProperty.call(schema5, "const") && !deepEqual2(value2, schema5.const)) {
+        add(path, "const", "must equal " + describeValue(schema5.const));
       }
-      if (Array.isArray(schema2.enum) && !schema2.enum.some((item) => deepEqual(value2, item))) {
-        add(path, "enum", "must be one of " + schema2.enum.map(describeValue).join(", "));
+      if (Array.isArray(schema5.enum) && !schema5.enum.some((item) => deepEqual2(value2, item))) {
+        add(path, "enum", "must be one of " + schema5.enum.map(describeValue).join(", "));
       }
       if (typeof value2 === "number") {
-        if (typeof schema2.minimum === "number") {
-          if (schema2.exclusiveMinimum === true) {
-            if (!(value2 > schema2.minimum)) add(path, "exclusiveMinimum", "must be > " + schema2.minimum);
-          } else if (value2 < schema2.minimum) {
-            add(path, "minimum", "must be >= " + schema2.minimum);
+        if (typeof schema5.minimum === "number") {
+          if (schema5.exclusiveMinimum === true) {
+            if (!(value2 > schema5.minimum)) add(path, "exclusiveMinimum", "must be > " + schema5.minimum);
+          } else if (value2 < schema5.minimum) {
+            add(path, "minimum", "must be >= " + schema5.minimum);
           }
         }
-        if (typeof schema2.exclusiveMinimum === "number" && !(value2 > schema2.exclusiveMinimum)) {
-          add(path, "exclusiveMinimum", "must be > " + schema2.exclusiveMinimum);
+        if (typeof schema5.exclusiveMinimum === "number" && !(value2 > schema5.exclusiveMinimum)) {
+          add(path, "exclusiveMinimum", "must be > " + schema5.exclusiveMinimum);
         }
-        if (typeof schema2.maximum === "number") {
-          if (schema2.exclusiveMaximum === true) {
-            if (!(value2 < schema2.maximum)) add(path, "exclusiveMaximum", "must be < " + schema2.maximum);
-          } else if (value2 > schema2.maximum) {
-            add(path, "maximum", "must be <= " + schema2.maximum);
+        if (typeof schema5.maximum === "number") {
+          if (schema5.exclusiveMaximum === true) {
+            if (!(value2 < schema5.maximum)) add(path, "exclusiveMaximum", "must be < " + schema5.maximum);
+          } else if (value2 > schema5.maximum) {
+            add(path, "maximum", "must be <= " + schema5.maximum);
           }
         }
-        if (typeof schema2.exclusiveMaximum === "number" && !(value2 < schema2.exclusiveMaximum)) {
-          add(path, "exclusiveMaximum", "must be < " + schema2.exclusiveMaximum);
+        if (typeof schema5.exclusiveMaximum === "number" && !(value2 < schema5.exclusiveMaximum)) {
+          add(path, "exclusiveMaximum", "must be < " + schema5.exclusiveMaximum);
         }
-        if (typeof schema2.multipleOf === "number" && schema2.multipleOf > 0) {
-          const quotient = value2 / schema2.multipleOf;
+        if (typeof schema5.multipleOf === "number" && schema5.multipleOf > 0) {
+          const quotient = value2 / schema5.multipleOf;
           if (Math.abs(quotient - Math.round(quotient)) > 1e-9) {
-            add(path, "multipleOf", "must be a multiple of " + schema2.multipleOf);
+            add(path, "multipleOf", "must be a multiple of " + schema5.multipleOf);
           }
         }
       }
       if (typeof value2 === "string") {
         const length = Array.from(value2).length;
-        if (Number.isInteger(schema2.minLength) && length < schema2.minLength) {
-          add(path, "minLength", "must be at least " + schema2.minLength + " characters");
+        if (Number.isInteger(schema5.minLength) && length < schema5.minLength) {
+          add(path, "minLength", "must be at least " + schema5.minLength + " characters");
         }
-        if (Number.isInteger(schema2.maxLength) && length > schema2.maxLength) {
-          add(path, "maxLength", "must be at most " + schema2.maxLength + " characters");
+        if (Number.isInteger(schema5.maxLength) && length > schema5.maxLength) {
+          add(path, "maxLength", "must be at most " + schema5.maxLength + " characters");
         }
-        if (typeof schema2.pattern === "string") {
+        if (typeof schema5.pattern === "string") {
           try {
-            if (!new RegExp(schema2.pattern, "u").test(value2)) {
-              add(path, "pattern", "must match pattern " + schema2.pattern);
+            if (!new RegExp(schema5.pattern, "u").test(value2)) {
+              add(path, "pattern", "must match pattern " + schema5.pattern);
             }
           } catch (error) {
           }
         }
-        if (typeof schema2.format === "string" && !validFormat(value2, schema2.format)) {
-          add(path, "format", "must match format " + schema2.format);
+        if (typeof schema5.format === "string" && !validFormat(value2, schema5.format)) {
+          add(path, "format", "must match format " + schema5.format);
         }
       }
       if (Array.isArray(value2)) {
-        if (Number.isInteger(schema2.minItems) && value2.length < schema2.minItems) {
-          add(path, "minItems", "must contain at least " + schema2.minItems + " items");
+        if (Number.isInteger(schema5.minItems) && value2.length < schema5.minItems) {
+          add(path, "minItems", "must contain at least " + schema5.minItems + " items");
         }
-        if (Number.isInteger(schema2.maxItems) && value2.length > schema2.maxItems) {
-          add(path, "maxItems", "must contain at most " + schema2.maxItems + " items");
+        if (Number.isInteger(schema5.maxItems) && value2.length > schema5.maxItems) {
+          add(path, "maxItems", "must contain at most " + schema5.maxItems + " items");
         }
-        if (schema2.uniqueItems === true) {
+        if (schema5.uniqueItems === true) {
           let duplicate = false;
           for (let i = 0; i < value2.length && !duplicate; i++) {
             for (let j = i + 1; j < value2.length; j++) {
-              if (deepEqual(value2[i], value2[j])) {
+              if (deepEqual2(value2[i], value2[j])) {
                 add(path, "uniqueItems", "items must be unique (indices " + i + " and " + j + " are equal)");
                 duplicate = true;
                 break;
@@ -33361,8 +41691,8 @@ var JsonTreeKit = (() => {
             }
           }
         }
-        const prefix = Array.isArray(schema2.prefixItems) ? schema2.prefixItems : null;
-        const tuple = Array.isArray(schema2.items) ? schema2.items : null;
+        const prefix = Array.isArray(schema5.prefixItems) ? schema5.prefixItems : null;
+        const tuple = Array.isArray(schema5.items) ? schema5.items : null;
         if (prefix) {
           for (let i = 0; i < Math.min(value2.length, prefix.length); i++) {
             check(value2[i], prefix[i], formatChildPath(path, i, true), depth + 1, /* @__PURE__ */ new Set());
@@ -33372,57 +41702,57 @@ var JsonTreeKit = (() => {
           for (let i = 0; i < Math.min(value2.length, tuple.length); i++) {
             check(value2[i], tuple[i], formatChildPath(path, i, true), depth + 1, /* @__PURE__ */ new Set());
           }
-          if (schema2.additionalItems !== void 0) {
+          if (schema5.additionalItems !== void 0) {
             for (let i = tuple.length; i < value2.length; i++) {
-              check(value2[i], schema2.additionalItems, formatChildPath(path, i, true), depth + 1, /* @__PURE__ */ new Set());
+              check(value2[i], schema5.additionalItems, formatChildPath(path, i, true), depth + 1, /* @__PURE__ */ new Set());
             }
           }
-        } else if (schema2.items !== void 0) {
+        } else if (schema5.items !== void 0) {
           const start = prefix ? prefix.length : 0;
           for (let i = start; i < value2.length; i++) {
-            check(value2[i], schema2.items, formatChildPath(path, i, true), depth + 1, /* @__PURE__ */ new Set());
+            check(value2[i], schema5.items, formatChildPath(path, i, true), depth + 1, /* @__PURE__ */ new Set());
           }
         }
-        if (schema2.contains !== void 0) {
+        if (schema5.contains !== void 0) {
           let matched = 0;
           for (let i = 0; i < value2.length; i++) {
-            if (probe(value2[i], schema2.contains, formatChildPath(path, i, true), depth + 1)) matched++;
+            if (probe(value2[i], schema5.contains, formatChildPath(path, i, true), depth + 1)) matched++;
           }
-          const minContains = Number.isInteger(schema2.minContains) ? schema2.minContains : 1;
+          const minContains = Number.isInteger(schema5.minContains) ? schema5.minContains : 1;
           if (matched < minContains) {
             add(path, "contains", "must contain at least " + minContains + " matching item(s)");
           }
-          if (Number.isInteger(schema2.maxContains) && matched > schema2.maxContains) {
-            add(path, "maxContains", "must contain at most " + schema2.maxContains + " matching item(s)");
+          if (Number.isInteger(schema5.maxContains) && matched > schema5.maxContains) {
+            add(path, "maxContains", "must contain at most " + schema5.maxContains + " matching item(s)");
           }
         }
       }
       if (value2 !== null && typeof value2 === "object" && !Array.isArray(value2)) {
         const keys = Object.keys(value2);
-        if (Number.isInteger(schema2.minProperties) && keys.length < schema2.minProperties) {
-          add(path, "minProperties", "must have at least " + schema2.minProperties + " properties");
+        if (Number.isInteger(schema5.minProperties) && keys.length < schema5.minProperties) {
+          add(path, "minProperties", "must have at least " + schema5.minProperties + " properties");
         }
-        if (Number.isInteger(schema2.maxProperties) && keys.length > schema2.maxProperties) {
-          add(path, "maxProperties", "must have at most " + schema2.maxProperties + " properties");
+        if (Number.isInteger(schema5.maxProperties) && keys.length > schema5.maxProperties) {
+          add(path, "maxProperties", "must have at most " + schema5.maxProperties + " properties");
         }
-        if (Array.isArray(schema2.required)) {
-          for (let i = 0; i < schema2.required.length; i++) {
-            const key2 = schema2.required[i];
+        if (Array.isArray(schema5.required)) {
+          for (let i = 0; i < schema5.required.length; i++) {
+            const key2 = schema5.required[i];
             if (!Object.prototype.hasOwnProperty.call(value2, key2)) {
               add(path, "required", 'missing required property "' + key2 + '"');
             }
           }
         }
-        if (schema2.propertyNames !== void 0) {
+        if (schema5.propertyNames !== void 0) {
           for (let i = 0; i < keys.length; i++) {
-            if (!probe(keys[i], schema2.propertyNames, path, depth + 1)) {
+            if (!probe(keys[i], schema5.propertyNames, path, depth + 1)) {
               add(path, "propertyNames", 'property name "' + keys[i] + '" is not allowed');
             }
           }
         }
-        const properties = schema2.properties && typeof schema2.properties === "object" ? schema2.properties : null;
-        const patternProperties = schema2.patternProperties && typeof schema2.patternProperties === "object" ? schema2.patternProperties : null;
-        const additional = schema2.additionalProperties;
+        const properties = schema5.properties && typeof schema5.properties === "object" ? schema5.properties : null;
+        const patternProperties = schema5.patternProperties && typeof schema5.patternProperties === "object" ? schema5.patternProperties : null;
+        const additional = schema5.additionalProperties;
         for (let i = 0; i < keys.length; i++) {
           const key2 = keys[i];
           const childPath = formatChildPath(path, key2, false);
@@ -33451,12 +41781,12 @@ var JsonTreeKit = (() => {
             }
           }
         }
-        if (schema2.dependentRequired && typeof schema2.dependentRequired === "object") {
-          const triggers = Object.keys(schema2.dependentRequired);
+        if (schema5.dependentRequired && typeof schema5.dependentRequired === "object") {
+          const triggers = Object.keys(schema5.dependentRequired);
           for (let i = 0; i < triggers.length; i++) {
             const key2 = triggers[i];
             if (!Object.prototype.hasOwnProperty.call(value2, key2)) continue;
-            const deps = schema2.dependentRequired[key2];
+            const deps = schema5.dependentRequired[key2];
             if (!Array.isArray(deps)) continue;
             for (let d = 0; d < deps.length; d++) {
               if (!Object.prototype.hasOwnProperty.call(value2, deps[d])) {
@@ -33465,20 +41795,20 @@ var JsonTreeKit = (() => {
             }
           }
         }
-        if (schema2.dependentSchemas && typeof schema2.dependentSchemas === "object") {
-          const triggers = Object.keys(schema2.dependentSchemas);
+        if (schema5.dependentSchemas && typeof schema5.dependentSchemas === "object") {
+          const triggers = Object.keys(schema5.dependentSchemas);
           for (let i = 0; i < triggers.length; i++) {
             const key2 = triggers[i];
             if (!Object.prototype.hasOwnProperty.call(value2, key2)) continue;
-            check(value2, schema2.dependentSchemas[key2], path, depth + 1, /* @__PURE__ */ new Set());
+            check(value2, schema5.dependentSchemas[key2], path, depth + 1, /* @__PURE__ */ new Set());
           }
         }
-        if (schema2.dependencies && typeof schema2.dependencies === "object") {
-          const triggers = Object.keys(schema2.dependencies);
+        if (schema5.dependencies && typeof schema5.dependencies === "object") {
+          const triggers = Object.keys(schema5.dependencies);
           for (let i = 0; i < triggers.length; i++) {
             const key2 = triggers[i];
             if (!Object.prototype.hasOwnProperty.call(value2, key2)) continue;
-            const dep = schema2.dependencies[key2];
+            const dep = schema5.dependencies[key2];
             if (Array.isArray(dep)) {
               for (let d = 0; d < dep.length; d++) {
                 if (!Object.prototype.hasOwnProperty.call(value2, dep[d])) {
@@ -33491,50 +41821,50 @@ var JsonTreeKit = (() => {
           }
         }
       }
-      if (Array.isArray(schema2.allOf)) {
+      if (Array.isArray(schema5.allOf)) {
         const chain = new Set(refChain || []);
-        for (let i = 0; i < schema2.allOf.length; i++) check(value2, schema2.allOf[i], path, depth + 1, new Set(chain));
+        for (let i = 0; i < schema5.allOf.length; i++) check(value2, schema5.allOf[i], path, depth + 1, new Set(chain));
       }
-      if (Array.isArray(schema2.anyOf)) {
+      if (Array.isArray(schema5.anyOf)) {
         let any = false;
-        for (let i = 0; i < schema2.anyOf.length; i++) {
-          if (probe(value2, schema2.anyOf[i], path, depth + 1)) {
+        for (let i = 0; i < schema5.anyOf.length; i++) {
+          if (probe(value2, schema5.anyOf[i], path, depth + 1)) {
             any = true;
             break;
           }
         }
         if (!any) add(path, "anyOf", "must match at least one schema in anyOf");
       }
-      if (Array.isArray(schema2.oneOf)) {
+      if (Array.isArray(schema5.oneOf)) {
         let count = 0;
-        for (let i = 0; i < schema2.oneOf.length; i++) {
-          if (probe(value2, schema2.oneOf[i], path, depth + 1)) count++;
+        for (let i = 0; i < schema5.oneOf.length; i++) {
+          if (probe(value2, schema5.oneOf[i], path, depth + 1)) count++;
         }
         if (count !== 1) add(path, "oneOf", "must match exactly one schema in oneOf (matched " + count + ")");
       }
-      if (schema2.not !== void 0 && probe(value2, schema2.not, path, depth + 1)) {
+      if (schema5.not !== void 0 && probe(value2, schema5.not, path, depth + 1)) {
         add(path, "not", "must not match the schema in not");
       }
-      if (schema2.if !== void 0) {
-        if (probe(value2, schema2.if, path, depth + 1)) {
-          if (schema2.then !== void 0) check(value2, schema2.then, path, depth + 1, /* @__PURE__ */ new Set());
-        } else if (schema2.else !== void 0) {
-          check(value2, schema2.else, path, depth + 1, /* @__PURE__ */ new Set());
+      if (schema5.if !== void 0) {
+        if (probe(value2, schema5.if, path, depth + 1)) {
+          if (schema5.then !== void 0) check(value2, schema5.then, path, depth + 1, /* @__PURE__ */ new Set());
+        } else if (schema5.else !== void 0) {
+          check(value2, schema5.else, path, depth + 1, /* @__PURE__ */ new Set());
         }
       }
     }
-    function probe(value2, schema2, path, depth) {
+    function probe(value2, schema5, path, depth) {
       const saved = sink;
       const temp = [];
       sink = temp;
       try {
-        check(value2, schema2, path, depth, /* @__PURE__ */ new Set());
+        check(value2, schema5, path, depth, /* @__PURE__ */ new Set());
       } finally {
         sink = saved;
       }
       return temp.length === 0;
     }
-    check(value, schema, "$", 0, /* @__PURE__ */ new Set());
+    check(value, schema4, "$", 0, /* @__PURE__ */ new Set());
     return { valid: errors.length === 0, schemaValid: true, errors, warnings: inspection.warnings };
   }
 
@@ -33762,9 +42092,9 @@ var JsonTreeKit = (() => {
           setState({ schemaError: t("scNoSchema"), result: null });
           return;
         }
-        let schema;
+        let schema4;
         try {
-          schema = JSON.parse(trimmed);
+          schema4 = JSON.parse(trimmed);
         } catch (error) {
           setState({
             schemaError: t("scSchemaParse").split("{message}").join(error && error.message ? error.message : String(error)),
@@ -33780,7 +42110,7 @@ var JsonTreeKit = (() => {
         const value = tree.nodes[tree.rootId].value;
         let result;
         try {
-          result = validateJsonSchema(value, schema);
+          result = validateJsonSchema(value, schema4);
         } catch (error) {
           setState({ schemaError: error && error.message ? String(error.message) : "validation failed", result: null });
           return;
@@ -34158,7 +42488,7 @@ var JsonTreeKit = (() => {
 
   // src/models/typegen-model.js
   var SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema";
-  var IDENTIFIER3 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+  var IDENTIFIER2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
   var ORDER = { string: 0, number: 1, boolean: 2, array: 3, object: 4, null: 5 };
   function inferType(value) {
     if (value === null) return { kind: "null" };
@@ -34242,19 +42572,19 @@ var JsonTreeKit = (() => {
       used.add(name);
       return name;
     }
-    function visit2(type, suggested) {
+    function visit4(type, suggested) {
       if (type.kind === "object") {
         const name = unique(suggested);
         names.set(type, name);
         definitions.push({ name, node: type });
         for (const field of type.fields) {
           const part = words(field.key).map((word) => word[0].toUpperCase() + word.slice(1)).join("") || "Field";
-          visit2(field.type, name + part);
+          visit4(field.type, name + part);
         }
       } else if (type.kind === "array") {
-        visit2(type.element, suggested + "Item");
+        visit4(type.element, suggested + "Item");
       } else if (type.kind === "union") {
-        for (const variant of type.variants) visit2(variant, suggested);
+        for (const variant of type.variants) visit4(variant, suggested);
       }
     }
     const rootIsObject = rootType.kind === "object";
@@ -34263,15 +42593,15 @@ var JsonTreeKit = (() => {
       definitions.push({ name: rootName, node: rootType });
       for (const field of rootType.fields) {
         const part = words(field.key).map((word) => word[0].toUpperCase() + word.slice(1)).join("") || "Field";
-        visit2(field.type, rootName + part);
+        visit4(field.type, rootName + part);
       }
     } else {
-      visit2(rootType, rootName);
+      visit4(rootType, rootName);
     }
     return { rootName, rootIsObject, names, definitions };
   }
   function propertyKey(key2) {
-    return IDENTIFIER3.test(key2) ? key2 : JSON.stringify(key2);
+    return IDENTIFIER2.test(key2) ? key2 : JSON.stringify(key2);
   }
   function tsType(type, plan) {
     switch (type.kind) {
@@ -34312,12 +42642,12 @@ var JsonTreeKit = (() => {
           properties[field.key] = schemaType(field.type, plan, false);
           if (!field.optional) required.push(field.key);
         }
-        const schema = { type: "object" };
+        const schema4 = { type: "object" };
         if (type.fields.length > 0) {
-          schema.properties = properties;
-          if (required.length > 0) schema.required = required;
+          schema4.properties = properties;
+          if (required.length > 0) schema4.required = required;
         }
-        return schema;
+        return schema4;
       }
       case "array":
         return { type: "array", items: schemaType(type.element, plan, false) };
@@ -34338,14 +42668,14 @@ var JsonTreeKit = (() => {
     const rootType = inferType(value);
     const plan = planTypes(rootType, options && options.name);
     const body = schemaType(rootType, plan, plan.rootIsObject);
-    const schema = { $schema: SCHEMA_DIALECT, title: plan.rootName, ...body };
+    const schema4 = { $schema: SCHEMA_DIALECT, title: plan.rootName, ...body };
     const defs = /* @__PURE__ */ Object.create(null);
     for (const { name, node } of plan.definitions) {
       if (node === rootType && plan.rootIsObject) continue;
       defs[name] = schemaType(node, plan, true);
     }
-    if (Object.keys(defs).length > 0) schema.$defs = defs;
-    return JSON.stringify(schema, null, 2) + "\n";
+    if (Object.keys(defs).length > 0) schema4.$defs = defs;
+    return JSON.stringify(schema4, null, 2) + "\n";
   }
 
   // plugins/typegen.js
@@ -34713,6 +43043,440 @@ var JsonTreeKit = (() => {
     }
   };
 
+  // src/models/json-escape-model.js
+  function conversionError(code, message) {
+    const error = new SyntaxError(message);
+    error.code = code;
+    return error;
+  }
+  function assertString(value, name) {
+    if (typeof value !== "string") throw new TypeError(name + " expects a string");
+  }
+  function useQuotes(options) {
+    return !options || options.quotes !== false;
+  }
+  function escapeJsonString(value, options) {
+    assertString(value, "escapeJsonString");
+    const encoded = JSON.stringify(value);
+    return useQuotes(options) ? encoded : encoded.slice(1, -1);
+  }
+  function unescapeJsonString(value, options) {
+    assertString(value, "unescapeJsonString");
+    if (useQuotes(options)) {
+      if (value.length < 2 || value[0] !== '"' || value[value.length - 1] !== '"') {
+        throw conversionError("missing-quotes", "Expected a JSON string surrounded by double quotes");
+      }
+      try {
+        const decoded = JSON.parse(value);
+        if (typeof decoded === "string") return decoded;
+      } catch (error) {
+      }
+      throw conversionError("invalid-json-string", "Expected a complete, valid JSON string literal");
+    }
+    try {
+      return JSON.parse('"' + value + '"');
+    } catch (error) {
+      throw conversionError(
+        "invalid-string-content",
+        "Text contains invalid characters or escape sequences for JSON string content"
+      );
+    }
+  }
+
+  // plugins/escape.js
+  var MESSAGES9 = {
+    en: {
+      esTitle: "JSON escape",
+      esButton: "Escape",
+      esTooltip: "Escape or unescape a JSON string, one layer at a time",
+      esDirection: "Direction",
+      esEscape: "Escape",
+      esUnescape: "Unescape",
+      esQuotes: "Include surrounding double quotes",
+      esQuotesHint: "On: a complete JSON string literal. Off: only the string content.",
+      esInput: "Input",
+      esOutput: "Result",
+      esEscapePlaceholder: "Type or paste text to escape",
+      esUnescapePlaceholder: 'Paste a complete JSON string, for example "line\\nnext"',
+      esUnescapeContentPlaceholder: "Paste escaped string content, for example line\\nnext",
+      esOutputPlaceholder: "The result appears here",
+      esEmptyResult: "The result is an empty string",
+      esUseSelection: "Use selected string",
+      esUseSelectionHint: "Use the currently selected string value as input",
+      esSelectionUnavailable: "Select a string value in the tree first",
+      esOpenTree: "Open in main tree",
+      esCopy: "Copy",
+      esCopied: "Copied to clipboard",
+      esCopyFailed: "Copy failed; select the result manually",
+      esClose: "Close JSON escape",
+      esError: "Could not convert this input",
+      esMissingQuotes: "With surrounding quotes on, the input must be a complete JSON string starting and ending with double quotes",
+      esInvalidString: "This is not a valid complete JSON string literal",
+      esInvalidContent: "This text contains characters or escape sequences that cannot appear after unescaping"
+    },
+    zh: {
+      esTitle: "JSON 转义",
+      esButton: "转义",
+      esTooltip: "单步严格转义或反转义 JSON 字符串",
+      esDirection: "方向",
+      esEscape: "转义",
+      esUnescape: "反转义",
+      esQuotes: "包含外围双引号",
+      esQuotesHint: "开启：完整 JSON 字符串字面量；关闭：仅字符串内容。",
+      esInput: "输入",
+      esOutput: "结果",
+      esEscapePlaceholder: "输入或粘贴要转义的文本",
+      esUnescapePlaceholder: '粘贴完整 JSON 字符串，例如 "line\\nnext"',
+      esUnescapeContentPlaceholder: "粘贴已转义的字符串内容，例如 line\\nnext",
+      esOutputPlaceholder: "结果将在这里显示",
+      esEmptyResult: "结果为空字符串",
+      esUseSelection: "填入选中字符串",
+      esUseSelectionHint: "把当前选中的字符串值填为输入",
+      esSelectionUnavailable: "请先在树中选择字符串值",
+      esOpenTree: "在主树打开",
+      esCopy: "复制",
+      esCopied: "已复制到剪贴板",
+      esCopyFailed: "复制失败，请手动选择结果",
+      esClose: "关闭 JSON 转义",
+      esError: "无法转换这段输入",
+      esMissingQuotes: "开启外围引号时，输入必须是以双引号开始和结束的完整 JSON 字符串",
+      esInvalidString: "输入不是合法的完整 JSON 字符串字面量",
+      esInvalidContent: "输入包含不能作为反转义结果出现的字符，或非法转义序列"
+    }
+  };
+  var ERROR_KEYS = {
+    "missing-quotes": "esMissingQuotes",
+    "invalid-json-string": "esInvalidString",
+    "invalid-string-content": "esInvalidContent"
+  };
+  function convert(input, direction, quotes) {
+    if (!input) return { entered: false, ok: false, text: "" };
+    try {
+      const text2 = direction === "unescape" ? unescapeJsonString(input, { quotes }) : escapeJsonString(input, { quotes });
+      return { entered: true, ok: true, text: text2 };
+    } catch (error) {
+      return { entered: true, ok: false, text: "", errorKey: ERROR_KEYS[error && error.code] || "esError" };
+    }
+  }
+  var escape_default = {
+    id: "escape",
+    title: { zh: "JSON 转义", en: "JSON escape" },
+    description: {
+      zh: "严格 JSON 字符串转义与反转义：明确方向和外围引号，支持填入选中字符串、逐字预览与复制，单次只处理一层",
+      en: "Strict JSON string escaping and unescaping with an explicit direction and optional surrounding quotes, selection fill, exact preview and copy, one layer at a time"
+    },
+    activate(core) {
+      const h8 = core.h;
+      const C2 = core.prefix;
+      const React10 = core.React;
+      const { useId, useMemo, useState, useSyncExternalStore } = React10;
+      const disposeLocale = core.locale.add(MESSAGES9);
+      const stopStyles = core.styles.add(`
+.${C2}-es{font-size:11.5px;color:var(--jt-label-primary)}
+.${C2}-resultdock:has(.${C2}-resultpane[data-result-pane="escape"]:not([hidden])){height:clamp(264px,42%,360px)}
+.${C2}-es-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;width:100%;min-width:0}
+.${C2}-es-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;min-width:0}
+.${C2}-es-group{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.${C2}-es-label{color:var(--jt-label-tertiary);font-size:10.5px;white-space:nowrap}
+.${C2}-es-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--jt-border-l1);border-radius:7px;background:var(--jt-bg-layer-2)}
+.${C2}-es-seg button{height:22px;padding:0 8px;border:0;border-radius:5px;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}
+.${C2}-es-seg button:hover{color:var(--jt-label-primary)}
+.${C2}-es-seg button[data-active="true"]{background:color-mix(in srgb,var(--jt-brand-primary) 15%,var(--jt-bg-base));color:var(--jt-brand-primary);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.${C2}-es-opt{display:inline-flex;align-items:center;gap:5px;color:var(--jt-label-secondary);font-size:11px;cursor:pointer;white-space:nowrap}
+.${C2}-es-opt input{margin:0;accent-color:var(--jt-brand-primary)}
+.${C2}-es-hint{color:var(--jt-label-tertiary);font-size:10.5px;line-height:1.45}
+.${C2}-es-body{padding:8px 10px}
+.${C2}-es-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.${C2}-es-field{min-width:0}
+.${C2}-es-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;min-height:24px;margin-bottom:4px}
+.${C2}-es-caption{color:var(--jt-label-secondary);font-size:10.5px;font-weight:600}
+.${C2}-es-action{display:inline-flex;align-items:center;justify-content:center;min-height:24px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:10.5px;white-space:nowrap;cursor:pointer}
+.${C2}-es-action:hover:not(:disabled){border-color:var(--jt-border-l2);background:var(--jt-bg-layer-2)}
+.${C2}-es-action:disabled{opacity:.45;cursor:not-allowed}
+.${C2}-es-input,.${C2}-es-output{box-sizing:border-box;width:100%;min-height:88px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:11.5px/1.5 var(--jt-font-mono,ui-monospace,monospace);tab-size:2}
+.${C2}-es-input{padding:8px 9px;resize:vertical}
+.${C2}-es-output{margin:0;padding:8px 9px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;cursor:text}
+.${C2}-es-output:empty::before{content:attr(data-placeholder);color:var(--jt-label-tertiary);pointer-events:none}
+.${C2}-es-output[data-error="true"]{color:var(--jt-state-error-primary)}
+.${C2}-es-input:focus-visible,.${C2}-es-output:focus-visible,.${C2}-es-action:focus-visible,.${C2}-es-seg button:focus-visible,.${C2}-es-opt input:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-es .${C2}-resultstatus[data-error="false"]{color:var(--jt-state-success-primary)}
+@media (max-width:620px){.${C2}-es-grid{grid-template-columns:minmax(0,1fr)}}
+`);
+      function ToggleButton() {
+        const state = useSyncExternalStore(core.results.subscribe, core.results.getState, core.results.getState);
+        const isOpen = state.activeId === "escape" && !state.collapsed;
+        const t = core.translate;
+        return h8(
+          "button",
+          {
+            type: "button",
+            className: C2 + "-btn",
+            "data-escape-toggle": "true",
+            "aria-pressed": isOpen ? "true" : "false",
+            "aria-expanded": isOpen ? "true" : "false",
+            "aria-controls": C2 + "-escape-panel",
+            "data-active": isOpen ? "true" : "false",
+            title: t("esTooltip"),
+            onClick: () => {
+              if (isOpen) core.results.collapse();
+              else core.results.activate("escape");
+            }
+          },
+          h8(
+            "span",
+            { "aria-hidden": "true", style: { color: isOpen ? "inherit" : "var(--jt-brand-primary)", fontWeight: 700 } },
+            '\\"'
+          ),
+          h8("span", { className: C2 + "-btn-label" }, t("esButton"))
+        );
+      }
+      function EscapeEditor({ context }) {
+        const t = core.translate;
+        const [direction, setDirection] = useState("escape");
+        const [quotes, setQuotes] = useState(true);
+        const [input, setInput] = useState("");
+        const [notice, setNotice] = useState(null);
+        const uid = useId();
+        const inputId = C2 + "-escape-" + uid + "-input";
+        const quotesHintId = C2 + "-escape-" + uid + "-quotes";
+        const outputId = C2 + "-escape-" + uid + "-output";
+        const selectedNode = context.selectedNode || null;
+        const selectedText = selectedNode && typeof selectedNode.value === "string" ? selectedNode.value : null;
+        const conversion = useMemo(() => convert(input, direction, quotes), [input, direction, quotes]);
+        const errorKey = conversion.ok ? null : conversion.errorKey || null;
+        const emptyResult = conversion.ok && conversion.text === "";
+        const status = errorKey ? t(errorKey) : notice ? t(notice.key) : emptyResult ? t("esEmptyResult") : "";
+        const outputText = errorKey ? t(errorKey) : conversion.ok ? conversion.text : "";
+        const canOpenInTree = useMemo(() => {
+          if (!conversion.ok) return false;
+          try {
+            const value = JSON.parse(conversion.text);
+            return value !== null && typeof value === "object";
+          } catch (error) {
+            return false;
+          }
+        }, [conversion]);
+        const outputPlaceholder = !conversion.entered || emptyResult ? t("esOutputPlaceholder") : "";
+        const placeholder = direction === "escape" ? t("esEscapePlaceholder") : quotes ? t("esUnescapePlaceholder") : t("esUnescapeContentPlaceholder");
+        const changeInput = (value) => {
+          setInput(value);
+          setNotice(null);
+        };
+        const chooseDirection = (value) => {
+          setDirection(value);
+          setNotice(null);
+        };
+        const changeQuotes = (value) => {
+          setQuotes(value);
+          setNotice(null);
+        };
+        const useSelection = () => {
+          if (selectedText == null) return;
+          changeInput(selectedText);
+        };
+        const handleCopy = () => {
+          if (!conversion.ok) return;
+          let ok;
+          try {
+            ok = !!core.copy(conversion.text);
+          } catch (copyError) {
+            ok = false;
+          }
+          setNotice({ key: ok ? "esCopied" : "esCopyFailed", error: !ok });
+        };
+        const handleOpenTree = () => {
+          if (!canOpenInTree) return;
+          let opened;
+          try {
+            opened = !!core.openJson(conversion.text, { label: t("esTitle") });
+          } catch (openError) {
+            opened = false;
+          }
+          setNotice(opened ? null : { key: "esError", error: true });
+        };
+        const directionButton = (value, key2) => h8(
+          "button",
+          {
+            key: value,
+            type: "button",
+            "data-escape-mode": value,
+            "aria-pressed": direction === value ? "true" : "false",
+            "data-active": direction === value ? "true" : "false",
+            onClick: () => chooseDirection(value)
+          },
+          t(key2)
+        );
+        return h8(
+          ResultPanel,
+          {
+            id: "escape",
+            className: C2 + "-es",
+            title: t("esTitle"),
+            icon: "\\",
+            toolbar: h8(
+              "div",
+              { className: C2 + "-es-bar" },
+              h8(
+                "div",
+                { className: C2 + "-es-controls" },
+                h8(
+                  "div",
+                  { className: C2 + "-es-group", role: "group", "aria-label": t("esDirection") },
+                  h8("span", { className: C2 + "-es-label" }, t("esDirection")),
+                  h8(
+                    "div",
+                    { className: C2 + "-es-seg" },
+                    directionButton("escape", "esEscape"),
+                    directionButton("unescape", "esUnescape")
+                  )
+                ),
+                h8(
+                  "label",
+                  { className: C2 + "-es-opt" },
+                  h8("input", {
+                    type: "checkbox",
+                    "data-escape-quotes": "true",
+                    checked: quotes,
+                    "aria-describedby": quotesHintId,
+                    onChange: (event) => changeQuotes(event.target.checked)
+                  }),
+                  h8("span", null, t("esQuotes"))
+                )
+              ),
+              h8("span", { id: quotesHintId, className: C2 + "-es-hint" }, t("esQuotesHint"))
+            ),
+            onClose: () => core.results.collapse(),
+            closeAttrs: {
+              "data-escape-close": "true",
+              title: t("esClose"),
+              "aria-label": t("esClose")
+            },
+            status,
+            statusError: !!errorKey || !!(notice && notice.error),
+            statusAttrs: { "data-escape-status": "true" },
+            bodyClassName: C2 + "-es-body",
+            panelAttrs: {
+              id: C2 + "-escape-panel",
+              "data-escape-panel": "true",
+              "aria-label": t("esTitle")
+            }
+          },
+          h8(
+            "div",
+            { className: C2 + "-es-grid" },
+            h8(
+              "section",
+              { className: C2 + "-es-field" },
+              h8(
+                "div",
+                { className: C2 + "-es-head" },
+                h8("label", { className: C2 + "-es-caption", htmlFor: inputId }, t("esInput")),
+                h8(
+                  "button",
+                  {
+                    type: "button",
+                    className: C2 + "-es-action",
+                    "data-escape-use-selection": "true",
+                    disabled: selectedText == null,
+                    title: selectedText == null ? t("esSelectionUnavailable") : t("esUseSelectionHint"),
+                    onClick: useSelection
+                  },
+                  t("esUseSelection")
+                )
+              ),
+              h8("textarea", {
+                id: inputId,
+                className: C2 + "-es-input",
+                "data-escape-input": "true",
+                value: input,
+                placeholder,
+                spellCheck: false,
+                autoComplete: "off",
+                autoCapitalize: "off",
+                onChange: (event) => changeInput(event.target.value)
+              })
+            ),
+            h8(
+              "section",
+              { className: C2 + "-es-field" },
+              h8(
+                "div",
+                { className: C2 + "-es-head" },
+                h8("span", { id: outputId, className: C2 + "-es-caption" }, t("esOutput")),
+                canOpenInTree ? h8(
+                  "button",
+                  {
+                    type: "button",
+                    className: C2 + "-es-action",
+                    "data-escape-open-tree": "true",
+                    title: t("esOpenTree"),
+                    onClick: handleOpenTree
+                  },
+                  t("esOpenTree")
+                ) : null,
+                h8(
+                  "button",
+                  {
+                    type: "button",
+                    className: C2 + "-es-action",
+                    "data-escape-copy": "true",
+                    disabled: !conversion.ok,
+                    onClick: handleCopy
+                  },
+                  t("esCopy")
+                )
+              ),
+              h8(
+                "pre",
+                {
+                  className: C2 + "-es-output",
+                  "data-escape-output": "true",
+                  "data-error": errorKey ? "true" : "false",
+                  "data-placeholder": outputPlaceholder,
+                  "aria-labelledby": outputId,
+                  tabIndex: 0,
+                  spellCheck: false
+                },
+                outputText
+              )
+            )
+          )
+        );
+      }
+      const stopToolbar = core.toolbar.add({
+        id: "escape-toggle",
+        group: "more",
+        order: 25,
+        collapsible: true,
+        render: () => h8(ToggleButton)
+      });
+      const stopPanel = core.results.add({
+        id: "escape",
+        order: 35,
+        title: () => core.translate("esTitle"),
+        render: (context) => h8(EscapeEditor, { context })
+      });
+      return () => {
+        try {
+          stopPanel();
+        } catch (error) {
+        }
+        try {
+          stopToolbar();
+        } catch (error) {
+        }
+        try {
+          stopStyles();
+        } catch (error) {
+        }
+        try {
+          disposeLocale();
+        } catch (error) {
+        }
+      };
+    }
+  };
+
   // src/client/bundled-plugins.js
   var BUNDLED_PLUGINS = Object.freeze([
     table_view_default,
@@ -34731,7 +43495,8 @@ var JsonTreeKit = (() => {
     strings_default,
     diff_default,
     schema_default,
-    typegen_default
+    typegen_default,
+    escape_default
   ]);
 
   // src/client/plugin-common.js
@@ -34779,15 +43544,17 @@ var JsonTreeKit = (() => {
     addLocale = addLocaleMessages,
     version = DEFAULT_VERSION,
     apiVersion = DEFAULT_API_VERSION,
-    storagePrefix = "json-tree-kit:"
+    storagePrefix = "json-tree-kit:",
+    jsonPathFunctions = null
   }) {
     const session = { active: /* @__PURE__ */ new Map(), lists: {}, seq: 0, filters: [] };
     for (const name of PLUGIN_NAMES) session.lists[name] = [];
+    const jsonPath = createJsonPathFunctionRegistry(jsonPathFunctions);
     const errors = {};
     let flushScheduled = false;
     let selectionHandlers = [];
     const resultSubscribers = /* @__PURE__ */ new Set();
-    const resultState = { activeId: null, collapsed: false, height: null };
+    const resultState = { activeId: null, collapsed: false, height: null, pinned: false };
     let resultSnapshot = Object.assign({}, resultState);
     let resultPinned = false;
     const getResultEntries = () => session.lists.results.slice().sort((a, b) => {
@@ -34831,7 +43598,7 @@ var JsonTreeKit = (() => {
       activate(id) {
         if (typeof id !== "string" || !session.lists.results.some((entry) => entry.id === id)) return false;
         resultPinned = true;
-        patchResultState({ activeId: id, collapsed: false });
+        patchResultState({ activeId: id, collapsed: false, pinned: true });
         return true;
       },
       collapse() {
@@ -34865,7 +43632,7 @@ var JsonTreeKit = (() => {
           activeId = preferred ? preferred.id : null;
           resultPinned = false;
         }
-        return patchResultState({ activeId });
+        return patchResultState({ activeId, pinned: resultPinned });
       },
       getEntries: getResultEntries
     };
@@ -35058,6 +43825,22 @@ var JsonTreeKit = (() => {
         h: h8,
         prefix: classPrefix,
         classOf: (name) => classPrefix + "-" + String(name == null ? "" : name),
+        jsonpath: {
+          evaluate: (root, expression, options) => jsonPath.evaluate(root, expression, options),
+          parse: (expression) => jsonPath.parse(expression),
+          registerFunction: (name, definition) => {
+            const remove = jsonPath.registerFunction(name, definition);
+            activation.removers.push(remove);
+            return remove;
+          },
+          listFunctions: () => jsonPath.listFunctions(),
+          getRevision: () => jsonPath.getRevision(),
+          subscribe: (listener) => {
+            const remove = jsonPath.subscribe(listener);
+            activation.removers.push(remove);
+            return remove;
+          }
+        },
         translate: (key2) => {
           const current = live();
           return current && typeof current.t === "function" ? current.t(key2) : EN[key2] || key2;
@@ -35069,6 +43852,10 @@ var JsonTreeKit = (() => {
         getTree: () => {
           const current = live();
           return current ? current.tree : null;
+        },
+        openJson: (input, options) => {
+          const current = live();
+          return !!(current && typeof current.openJson === "function" && current.openJson(input, options));
         },
         getSelectedNode: () => {
           const current = live();
@@ -35340,9 +44127,11 @@ var JsonTreeKit = (() => {
       resultState.activeId = null;
       resultState.collapsed = false;
       resultState.height = null;
+      resultState.pinned = false;
       resultSnapshot = Object.assign({}, resultState);
       resultPinned = false;
       selectionHandlers = [];
+      jsonPath.dispose();
     };
     const dispatchSelection = (snapshot) => {
       if (selectionHandlers.length === 0) return;
@@ -35501,8 +44290,8 @@ var JsonTreeKit = (() => {
     function notifyPluginChange(kind) {
       pluginState.revision += 1;
       const event = { kind: kind || "features", revision: pluginState.revision };
-      const listeners = Array.from(pluginState.listeners);
-      for (const listener of listeners) {
+      const listeners2 = Array.from(pluginState.listeners);
+      for (const listener of listeners2) {
         try {
           listener(event);
         } catch (error) {
@@ -35831,17 +44620,17 @@ var JsonTreeKit = (() => {
   }
   function createThemeController(initialTheme) {
     let theme = normalizeTheme(initialTheme);
-    const listeners = /* @__PURE__ */ new Set();
+    const listeners2 = /* @__PURE__ */ new Set();
     const media = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
-    const notify = () => {
-      for (const listener of Array.from(listeners)) {
+    const notify2 = () => {
+      for (const listener of Array.from(listeners2)) {
         try {
           listener();
         } catch (ignored) {
         }
       }
     };
-    const onMediaChange = () => notify();
+    const onMediaChange = () => notify2();
     if (media) {
       if (typeof media.addEventListener === "function") media.addEventListener("change", onMediaChange);
       else if (typeof media.addListener === "function") media.addListener(onMediaChange);
@@ -35854,9 +44643,9 @@ var JsonTreeKit = (() => {
       const [, force] = import_react3.default.useState(0);
       import_react3.default.useEffect(() => {
         const listener = () => force((value) => value + 1);
-        listeners.add(listener);
+        listeners2.add(listener);
         return () => {
-          listeners.delete(listener);
+          listeners2.delete(listener);
         };
       }, []);
       return resolvedTheme();
@@ -35865,14 +44654,14 @@ var JsonTreeKit = (() => {
       const normalized = normalizeTheme(next);
       if (theme === normalized) return;
       theme = normalized;
-      notify();
+      notify2();
     }
     function dispose() {
       if (media) {
         if (typeof media.removeEventListener === "function") media.removeEventListener("change", onMediaChange);
         else if (typeof media.removeListener === "function") media.removeListener(onMediaChange);
       }
-      listeners.clear();
+      listeners2.clear();
     }
     return { useResolvedTheme, setTheme, dispose, resolvedTheme };
   }
@@ -36469,11 +45258,12 @@ var JsonTreeKit = (() => {
   // src/client/app-paste.js
   var import_react7 = __toESM(require_react(), 1);
   var h6 = import_react7.default.createElement;
-  var PASTE_FORMATS = ["json", "jsonc", "json5", "jsonl"];
-  var PASTE_FORMAT_ORDER = ["json", "jsonl", "jsonc", "json5"];
+  var PASTE_FORMATS = ["json", "jsonc", "json5", "jsonl", "yaml"];
+  var PASTE_FORMAT_ORDER = ["json", "jsonl", "jsonc", "json5", "yaml"];
   function parsesAsFormat(text2, format2) {
     if (format2 === "jsonl") return !!parseJsonl(text2, false).ok;
     if (format2 === "jsonc") return isValidJsonc(text2);
+    if (format2 === "yaml") return isStructuredYaml(text2);
     const checked = parseDocument(text2, format2 === "json5");
     return !!(checked && checked.ok);
   }
@@ -36493,7 +45283,7 @@ var JsonTreeKit = (() => {
   function createPastedEntry(text2, format2) {
     if (typeof text2 !== "string" || !text2.trim()) return { ok: false, message: "" };
     const selected = PASTE_FORMATS.includes(format2) ? format2 : "json";
-    const checked = selected === "jsonl" ? parseJsonl(text2, false) : parseDocument(text2, selected === "jsonc" || selected === "json5");
+    const checked = selected === "jsonl" ? parseJsonl(text2, false) : selected === "yaml" ? parseYaml(text2) : parseDocument(text2, selected === "jsonc" || selected === "json5");
     if (!checked || !checked.ok) {
       return { ok: false, message: checked && checked.message ? checked.message : "" };
     }
@@ -36574,7 +45364,8 @@ var JsonTreeKit = (() => {
               h6("option", { key: "json", value: "json" }, "JSON"),
               h6("option", { key: "jsonc", value: "jsonc" }, "JSONC"),
               h6("option", { key: "json5", value: "json5" }, "JSON5"),
-              h6("option", { key: "jsonl", value: "jsonl" }, "JSONL / NDJSON")
+              h6("option", { key: "jsonl", value: "jsonl" }, "JSONL / NDJSON"),
+              h6("option", { key: "yaml", value: "yaml" }, "YAML")
             ]
           )
         ),
@@ -36771,6 +45562,7 @@ var JsonTreeKit = (() => {
       Array.isArray(options.excludePlugins) ? options.excludePlugins.filter((id) => typeof id === "string") : []
     );
     if (options.locale) setLocale(options.locale);
+    if (options.jsonPathFunctions != null) validateJsonPathFunctions(options.jsonPathFunctions);
     const pluginStore = createPluginStore({
       bundledPlugins: BUNDLED_PLUGINS.filter((plugin) => !excludePlugins.has(plugin.id)).concat(extraPlugins),
       win: typeof window !== "undefined" ? window : void 0,
@@ -36817,7 +45609,8 @@ var JsonTreeKit = (() => {
           writeState: writeTreeState,
           version: VERSION,
           apiVersion: API_VERSION,
-          storagePrefix
+          storagePrefix,
+          jsonPathFunctions: options.jsonPathFunctions
         });
       }
       const session = sessionRef.current;
@@ -36909,14 +45702,22 @@ var JsonTreeKit = (() => {
         () => typeof direct === "string" ? direct : decodeContent(props.content),
         [direct, props.content]
       );
-      const text2 = sourceText;
+      const [openedJson, setOpenedJson] = useState(null);
+      const activeOpened = openedJson && openedJson.sourceText === sourceText ? openedJson : null;
+      const text2 = activeOpened ? activeOpened.text : sourceText;
+      useEffect(() => {
+        setOpenedJson(null);
+      }, [sourceText]);
       const size = props.content && props.content.kind === "bytes" ? props.content.data.byteLength : typeof props.size === "number" ? props.size : null;
       const tolerant = /\.(jsonc|json5)$/i.test(typeof props.path === "string" ? props.path : "");
       const isJsonl = /\.(jsonl|ndjson)$/i.test(typeof props.path === "string" ? props.path : "");
-      const parsed = useMemo(
-        () => text2 == null ? null : isJsonl ? parseJsonl(text2, tolerant) : parseDocument(text2, tolerant),
-        [text2, tolerant, isJsonl]
-      );
+      const isYaml = /\.(ya?ml)$/i.test(typeof props.path === "string" ? props.path : "");
+      const parsed = useMemo(() => {
+        if (activeOpened) return { ok: true, value: activeOpened.value };
+        if (text2 == null) return null;
+        if (isYaml) return parseYaml(text2);
+        return isJsonl ? parseJsonl(text2, tolerant) : parseDocument(text2, tolerant);
+      }, [activeOpened, text2, tolerant, isJsonl, isYaml]);
       const baseTree = useMemo(() => parsed && parsed.ok ? buildTree(parsed.value) : null, [parsed]);
       const [treeVersion, setTreeVersion] = useState(0);
       const treeTransformsRef = useRef([]);
@@ -37300,7 +46101,9 @@ var JsonTreeKit = (() => {
         return out.reverse();
       }, [tree, chosen]);
       const locateChosenSource = useCallback(() => {
-        if (!tree || !chosen || text2 == null || typeof props.onLocateSource !== "function") return false;
+        if (activeOpened || isYaml || !tree || !chosen || text2 == null || typeof props.onLocateSource !== "function") {
+          return false;
+        }
         let cache = sourceMapRef.current;
         if (cache.text !== text2 || cache.jsonl !== isJsonl) {
           cache = { text: text2, jsonl: isJsonl, offsets: /* @__PURE__ */ new Map(), map: null };
@@ -37326,7 +46129,7 @@ var JsonTreeKit = (() => {
           reportHostError("locate-source callback failed", error);
           return false;
         }
-      }, [tree, chosen, chosenPath, text2, isJsonl, props.onLocateSource]);
+      }, [activeOpened, isYaml, tree, chosen, chosenPath, text2, isJsonl, props.onLocateSource]);
       const applyPluginFilter = useCallback((filter) => {
         if (!filter || !filter.matches) {
           setPluginFilter(null);
@@ -37357,6 +46160,22 @@ var JsonTreeKit = (() => {
         el.scrollTop = 0;
         computeRange();
       }, [computeRange]);
+      const openJson = useCallback(
+        (input, options2) => {
+          if (typeof input !== "string") return false;
+          const checked = parseDocument(input, false);
+          if (!checked.ok) return false;
+          const value = checked.value;
+          if (value === null || typeof value !== "object") return false;
+          const label = options2 && typeof options2.label === "string" ? options2.label.trim().slice(0, 120) : "";
+          setOpenedJson({ sourceText, text: input, value, label });
+          setActiveViewId(null);
+          setPluginFilter(null);
+          setExpansion((previous) => resetFilterOverrides(previous));
+          return true;
+        },
+        [sourceText]
+      );
       const liveObject = {
         _token: bodyTokenRef.current,
         t,
@@ -37370,10 +46189,12 @@ var JsonTreeKit = (() => {
         selectPath(path) {
           const live = pluginLiveRef.current;
           if (!live || !live.tree || typeof path !== "string") return false;
+          const leaveView = activeViewId != null;
           let normalized = path;
           if (normalized === "$") {
             const id2 = live.tree.rootId;
             live.revealNode(id2, true, true);
+            if (leaveView) setActiveViewId(null);
             return true;
           }
           if (normalized.startsWith("$.")) normalized = normalized.slice(2);
@@ -37381,9 +46202,11 @@ var JsonTreeKit = (() => {
           const id = findNodeByPath(live.tree, normalized);
           if (id < 0) return false;
           live.revealNode(id, true, true);
+          if (leaveView) setActiveViewId(null);
           return true;
         },
         scrollToTop,
+        openJson,
         setFilter: applyPluginFilter,
         resetFilterOpen,
         expandAll,
@@ -37440,7 +46263,7 @@ var JsonTreeKit = (() => {
           setFindModeState(next);
           return true;
         },
-        canLocateSource: () => !!(tree && chosen && text2 != null && typeof props.onLocateSource === "function"),
+        canLocateSource: () => !!(!activeOpened && !isYaml && tree && chosen && text2 != null && typeof props.onLocateSource === "function"),
         locateSource: locateChosenSource
       };
       if (pluginLiveRef) pluginLiveRef.current = liveObject;
@@ -37482,12 +46305,16 @@ var JsonTreeKit = (() => {
       const hostSourceActive = props.hostMode === "source" && typeof props.onHostModeChange === "function";
       const treeVisible = !viewActive && !hostSourceActive;
       const pluginPanels = (hostSourceActive ? [] : viewActive ? pluginUi.panels.filter((item) => item && Array.isArray(item.views) && item.views.includes(activeViewId)) : pluginUi.panels).map((item) => renderPluginPanel(item, itemContext));
-      const resultDock = treeVisible && pluginHost && pluginHost.results && pluginUi.results && pluginUi.results.length > 0 ? h8(ResultDock, {
+      const resultDock = !hostSourceActive && pluginHost && pluginHost.results && pluginUi.results && pluginUi.results.length > 0 ? h8(ResultDock, {
         controller: pluginHost.results,
         entries: pluginUi.results,
         context: itemContext,
         t,
-        classNamePrefix: C
+        classNamePrefix: C,
+        /* Inside a view mode the dock only shows once a pane was explicitly
+           activated (e.g. typing a JSONPath query), so the default pane
+           never shrinks table/diff views on its own. */
+        explicitOnly: viewActive
       }) : null;
       const crumbs = !treeVisible ? null : h8(
         "div",
@@ -37803,6 +46630,29 @@ var JsonTreeKit = (() => {
         },
         onSubmit: submitPaste
       });
+      const openedBanner = activeOpened ? h8(
+        "div",
+        {
+          className: C + "-pastebar " + C + "-openedbar",
+          "data-opened-json": "true",
+          role: "status"
+        },
+        h8(
+          "span",
+          { className: C + "-pastehead", style: { flex: "1 1 auto", justifyContent: "flex-start" } },
+          t("openedInTree") + (activeOpened.label ? " · " + activeOpened.label : "")
+        ),
+        h8(
+          "button",
+          {
+            type: "button",
+            className: C + "-btn",
+            "data-opened-back": "true",
+            onClick: () => setOpenedJson(null)
+          },
+          t("pasteBackFile")
+        )
+      ) : null;
       let panel;
       if (hostSourceActive) {
         panel = props.hostPanel ? h8("div", { className: C + "-hostpanel" }, props.hostPanel) : h8("div", { className: C + "-empty" }, t("empty"));
@@ -37967,6 +46817,7 @@ var JsonTreeKit = (() => {
         props.styleOwnedByParent ? null : h8("style", null, pluginHost && pluginHost.styleText ? pluginHost.styleText : CSS2),
         pluginPanel,
         toolbar,
+        openedBanner,
         pasteModal,
         pluginPanels,
         panel,

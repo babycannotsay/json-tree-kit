@@ -2,9 +2,9 @@
 
 English | [简体中文](README.md)
 
-An embeddable JSON / JSONC / JSON5 / JSONL viewer for any page, with a plugin kernel and 17 built-in feature plugins.
+An embeddable JSON / JSONC / JSON5 / JSONL viewer for any page with safe-subset YAML import, a plugin kernel and 18 built-in feature plugins.
 
-- Version `0.1.4`, plugin API version `API_VERSION = 3`
+- Version `0.1.5`, plugin API version `API_VERSION = 3`
 - Styles are injected with the component as `<style>`; there is no separate CSS file
 - ESM / CJS requires React 19 from the host; the IIFE bundles React and can be loaded with a `<script>` tag
 - Full type declarations are in [`types/api.d.ts`](types/api.d.ts)
@@ -13,9 +13,9 @@ An embeddable JSON / JSONC / JSON5 / JSONL viewer for any page, with a plugin ke
 
 - **Views**: tree, table, source editor and JSON diff.
 - **Find**: filtering and JSONPath queries, plus copy and generate JSONPath.
-- **Shared results dock**: value analysis, JSONPath results, filter results and type generation share tabs below the tree; the dock can be resized or collapsed.
+- **Shared results dock**: value analysis, JSONPath results, filter results, type generation and JSON escaping share tabs below the tree; the dock can be resized or collapsed.
 - **Export**: whole document, selected subtree, JSONPath results or current table results → JSON, JSONL / NDJSON, YAML, CSV / TSV.
-- **Utilities**: TypeScript / JSON Schema generation, string decoding and analysis, JSON Schema validation and key info summaries.
+- **Utilities**: TypeScript / JSON Schema generation, JSON string escaping, string decoding and analysis, JSON Schema validation and key info summaries.
 - **Extensibility**: plugin toggles and local scripts, `extraPlugins` and a global registration API.
 
 ## Quick Start
@@ -97,7 +97,7 @@ The UI ships with Chinese and English. Plugins can add dictionaries with `core.l
 | `setTheme(theme)`                    | Set the theme for this instance; not persisted                                |
 | `dispose()`                          | Remove theme listeners; does not unmount the React root                       |
 | `pluginStore`                        | Plugin kernel store                                                           |
-| `version` / `apiVersion`             | `'0.1.4'` / `3`                                                               |
+| `version` / `apiVersion`             | `'0.1.5'` / `3`                                                               |
 
 ### Component Props
 
@@ -116,7 +116,7 @@ Text source order: `text` → `content` string → `content.kind === 'text'` →
 
 `JsonTreeBody` additionally accepts `hidden`, `hidePaste`, `hidePluginUi`, `styleOwnedByParent`, `t` and `pluginHost` / `pluginLiveRef` for host embedding, hiding parts of the UI or taking over styles.
 
-**Paste viewing**: the toolbar "Paste JSON" action supports JSON / JSONC / JSON5 / JSONL and automatically switches to a format that can parse the current text as you type; the format can also be chosen manually. Content is kept in memory only. `JsonPasteTab` is a standalone paste tab that takes no props.
+**Paste viewing**: the toolbar "Paste JSON" action supports JSON / JSONC / JSON5 / JSONL / YAML and automatically switches to a format that can parse the current text as you type; the format can also be chosen manually. YAML is auto-detected only for a root object or array in the safe subset; plain scalars can be imported by selecting YAML manually. Content is kept in memory only. `JsonPasteTab` is a standalone paste tab that takes no props.
 
 ### Named Exports
 
@@ -124,21 +124,25 @@ Text source order: `text` → `content` string → `content.kind === 'text'` →
 
 - `createJsonTree` (default export); `createPluginStore`, `createViewSession`
 - `parseDocument(text, tolerant?)`, `parseJsonl(text, tolerant?)`
+- `parseYaml(text)`, `isStructuredYaml(text)`
 - `buildTree`, `computeRows`, `defaultExpanded`, `nodePath`, `findNodeByPath`
 - `inferType`, `mergeTypes`, `generateTypeScript`, `generateJsonSchema`
+- `escapeJsonString(value, options?)`, `unescapeJsonString(value, options?)`
 - `CSS`, `EN`, `ZH`, `PLUGIN_NAMES`, `setLocaleService`, `resolveText`
 - `VERSION`, `API_VERSION`, `DEF_ID`, `NS`, `EXTENSIONS`
 
 ## Built-in Features
 
-All 17 plugins are enabled by default and can be disabled under "More tools → Plugins".
+All 18 plugins are enabled by default and can be disabled under "More tools → Plugins".
 
 ### Tree View (core)
 
-- `.json` uses strict parsing, `.jsonc` / `.json5` use tolerant parsing, and `.jsonl` / `.ndjson` parse one value per line. Parse failures show the message, line/column and error position.
+- `.json` uses strict parsing, `.jsonc` / `.json5` use tolerant parsing, `.jsonl` / `.ndjson` parse one value per line, and `.yaml` / `.yml` use the safe YAML → JSON subset. Parse failures show the message, line/column and error position.
+- YAML import accepts JSON-compatible mappings, sequences, strings, numbers, booleans and null (not date / binary types recognized by importers); plain scalars in `.yaml` / `.yml` files can also be imported by selecting YAML manually. It rejects aliases / anchors, non-JSON tags (including binary, sets and timestamps), non-finite numbers, duplicate keys, non-string keys, multiple documents and excessive nesting. Empty or comment-only documents produce `null`.
 - Virtual scrolling, type-based colors, indentation guides, closing-bracket rows and container previews.
 - Click a node to select it and show the breadcrumb; the root is expanded by default and the first level is also expanded when there are at most 400 nodes.
 - The footer shows node count, document size and version.
+- An object / array inside a decoded value or unescaped JSON result can be opened in the main tree by clicking "Open in main tree" in the results dock. The tree is temporarily replaced with that JSON and "Back to original document" appears at the top; the original document is never modified. Source location is disabled while a JSON or YAML document is opened temporarily.
 
 ### Source Editing (`source-editor`)
 
@@ -147,10 +151,11 @@ All 17 plugins are enabled by default and can be disabled under "More tools → 
 
 ### Table View (`table-view`)
 
-- Available when the selected node (falling back to the root) is a non-empty array of objects. Object fields are recursively expanded into dot-separated columns (up to 4 levels and 100 columns).
-- Click a header to cycle ascending / descending / original order; header funnels filter individual columns. Supports pinned columns, dragging or `Alt+←/→` to reorder, and dragging to resize.
+- Available when the selected node (falling back to the root) is a non-empty array of objects. Nested objects start collapsed as one dot-separated column; click an object header or ▸ to expand it in place into child columns (pure-object parents are replaced, mixed columns stay). Expanded columns can be collapsed from the chips above the table; there is no depth or column-count cap.
+- Click a scalar header or the separate sort button to cycle ascending / descending / original order; click an object header or ▸ to expand / collapse it. Header funnels filter individual columns. Supports pinned columns, dragging or `Alt+←/→` to reorder, and dragging to resize.
+- The "Columns" menu lists columns according to the current expansion state; search, expand / collapse object columns, show / hide columns, and copy full column names. Searching also lists ancestor paths alongside matches.
 - Renders the first 200 rows by default and can load more. Click a row number to copy the full row as JSON. Object-array cells can drill down into a subtable; other containers open a detail dialog.
-- Optional "Remember column layout" saves column order, pinned columns and widths per file; sorting and filters are not persisted.
+- Optional "Remember column layout" saves column order, pinned columns, widths, hidden columns and expansion state per file; sorting and filters are not persisted.
 - Copy or download all rows after the current filter, search and sort; see [Export / Convert](#export--convert-export).
 
 ### JSON Diff (`diff`)
@@ -170,11 +175,12 @@ All 17 plugins are enabled by default and can be disabled under "More tools → 
 
 ### JSONPath Query (`query`)
 
-- Switch the toolbar find slot to "JSONPath". Supports `$`, `.key`, `['key']`, `*`, array indexes and slices, unions, recursive descent (`..` can be followed directly by filters, indexes, slices, unions or keys) and filter expressions: comparisons (including regex `=~` / `!~`), logical operators, literals, plus `@` for the current node and `$` for the document root. Functions `length` / `size` / `count` and `match` / `search` are available as `length(@.tags)` or `@.tags.length()`.
-- The `?` button at the right of the query box opens a syntax & features panel: the top lists supported syntax, and the bottom shows examples of extended syntax and edge notes (see [Limitations](#limitations)).
-- Results appear in the shared dock's "Query" tab. Array matches can switch to a table, and every row can be clicked to locate it. See [Limitations](#limitations) for caps and unsupported syntax.
-- Copy a normalized JSONPath from the selected node. Scalars inside arrays can also generate a filter expression by choosing an operator and comparison value.
-- Queries always evaluate against the current document root; the query is kept in memory per file.
+- Switch the toolbar find slot to "JSONPath". Supports `$`, `.key`, `['key']`, `*`, array indexes and slices, unions, recursive descent (`..` can be followed directly by filters, indexes, slices, unions or keys) and filter expressions: comparisons (including regex `=~` / `!~`), logical operators, literals, plus `@` for the current node and `$` for the query root (document root in the tree view, current table node in the table view). Set membership via `in` is also available, for example `@.name in ["alpha","beta"]` or `@.name in $.allowed`, with strict value and type comparison. Functions `length` / `size` / `count`, `match` / `search`, `value`, and numeric aggregates `sum` / `min` / `max` / `avg` are available as `sum(@.prices)` or `@.tags.length()`; custom functions can also be registered (see [Plugin Development](#plugin-development)).
+- The `?` button at the right of the query box opens a syntax & features panel: the top lists supported syntax, and the bottom lists built-in functions, usage and edge notes, including custom functions from plugins or `jsonPathFunctions` immediately (see [Limitations](#limitations)).
+- Results appear in the shared dock's "Query" tab. Array matches can switch to a table that uses the same column tree as table view: object columns are collapsed by default, expand in place from the header, and the column manager supports search, show/hide and copying column names; expanded columns can be collapsed individually. There is no column cap; only the first 200 rows are shown with a note. Every row can be clicked to locate it. See [Limitations](#limitations) for caps and unsupported syntax.
+- Queries also work while a table view (including a drilled-down subtable) is active: `$` is the table node currently shown (the drilled subtable when nested), results appear in the dock below the table, and result paths stay document-root based; clicking a result returns to the tree view at the matched node.
+- Copy a normalized JSONPath from the selected node. Scalars inside arrays can also open the "Generate JSONPath" panel to choose an operator and enter comparison values: strings / numbers support `>` / `>=` / `<` / `<=` / `==` / `!=` / `in`, and strings also support regex `=~` / `!~` (`/pattern/flags`; a bare pattern is wrapped as `/pattern/`). The comparison can switch to a field reference (such as `$.maxPrice`, `@.alias`; `config.allowed` gets a `$.` prefix automatically); `in` uses a multi-line input with one value per line, parsing remaining array values as the same type and comparing strictly. Recursive descendants can be searched (`..[?(...)]`). The return can be the value only, the whole array element, or a custom relative field (such as `sub.x`); invalid syntax shows no preview and disables Apply. Preview before applying the query.
+- The query root follows the active view: `$` is the document root in the tree view and the currently shown table node in a table view (including subtables); the query panel states the active root. The query is kept in memory per file.
 
 ### Export / Convert (`export`)
 
@@ -183,7 +189,7 @@ The "Export" dropdown provides scope, format and copy / download:
 - **Scope**: whole document, selected subtree, JSONPath query results, or the table's current filtered / sorted results (including the current subtable, ignoring the render-row limit).
 - **Formats**: pretty or compact JSON, JSONL, NDJSON, YAML; CSV / TSV only for array or table-shaped scopes. Use Type Generation for TypeScript types.
 - CSV offers "Flatten nested objects into columns": nested objects become dot-separated columns and object arrays expand into multiple rows. CSV / TSV from a table uses its current filters, sort and column order.
-- JSONL / NDJSON writes each array item as one compact JSON line. YAML is a built-in simplified emitter (double-quoted strings, 2-space indentation; no comments, anchors and similar features).
+- JSONL / NDJSON writes each array item as one compact JSON line (an empty array produces empty text). Open a `.jsonl` / `.ndjson` file, or manually choose JSONL / NDJSON in "Paste JSON", to parse the lines into a JSON array for the main tree; exporting that as pretty JSON gives back a JSON array. Automatic paste detection tries whole-document JSON first and only tries JSONL after that fails, so choose the format explicitly when line-by-line parsing is required. YAML export is a built-in simplified emitter (double-quoted strings, 2-space indentation); YAML import uses the separate `yaml` dependency and accepts only the JSON-compatible subset above, and does not reuse the simplified export emitter.
 - Downloaded files use the document name plus the format extension; if browser download fails it falls back to copying to the clipboard.
 
 ### Type Generation (`typegen`)
@@ -192,11 +198,18 @@ The "Export" dropdown provides scope, format and copy / download:
 - Object arrays merge fields, and fields present in only some samples become optional. `null` is preserved with union types; a non-object root produces a type alias.
 - Describes only the current sample shape: no `enum` / `const`, `format` / `pattern` or range constraints. The Schema is not a full business validation ruleset.
 
+### JSON Escape (`escape`)
+
+- "More tools → Escape" opens the shared results dock's "JSON escape" tab with an explicit Escape / Unescape direction. "Include surrounding double quotes" switches between a complete JSON string literal and only the string content.
+- Strictly follows JSON string syntax: escaping uses `JSON.stringify`, and unescaping uses standard JSON parsing (supports `\uXXXX` and surrogate pairs; rejects raw line breaks, unescaped quotes and invalid escapes). It converts exactly one layer and does not perform recursive decoding or Java, HTML, URL or SQL escaping.
+- With a string node selected, "Use selected string" fills in its decoded value. Results are previewed and copied only and never written back to the document. Empty input is a no-op; a valid empty string `""` explicitly reports an empty result.
+- When the unescaped result is an object or array (valid JSON text), "Open in main tree" temporarily shows it; "Back to original document" at the top restores the original tree without renaming or saving the original document.
+
 ### String Decoders (`strings`)
 
 Selecting a string or number analyzes it automatically and shows results in the shared dock's "Value analysis" tab:
 
-- Handles escape sequences, HTML entities, Base64 / Base64URL, Hex, URL encoding, query parameters, Data URIs, JWT, Unix timestamps (seconds / milliseconds / microseconds / nanoseconds) and common ISO dates. JSON inside a decoded value is shown as an embedded tree.
+- Handles escape sequences, HTML entities, Base64 / Base64URL, Hex, URL encoding, query parameters, Data URIs, JWT, Unix timestamps (seconds / milliseconds / microseconds / nanoseconds) and common ISO dates. JSON inside a decoded value is shown as an embedded tree, with "Open in main tree" to temporarily replace the main tree with that object / array and "Back to original document" at the top to restore the original tree.
 - Decoded output is analyzed recursively (up to 3 levels) and duplicates are shown once. Plain text previews are capped at 400 characters; copying gives the full text.
 - JWT shows the payload plus `exp` / `iat` / `nbf` information, does not show the header and **does not verify signatures**. String decoders are best-effort identification, not a semantic guarantee.
 
@@ -213,6 +226,8 @@ Selecting a string or number analyzes it automatically and shows results in the 
 - Summaries are evaluated only while the key-info tab is actually on screen (cached per tree and rule set); switching tabs or folding the dock does not scan large trees. Rules use regexes (against keys or full paths) or path expressions to extract fields, then aggregate them at the lowest common ancestor into a collapsible JSON tree; paths can be clicked to locate.
 - Built-in templates cover general key fields, API responses, list fields and configuration summaries, matched automatically by file name and root shape. Templates can be switched, added, saved, deleted, reset, imported and exported.
 - Each file can override rules or choose a template; configuration is saved in `localStorage`, and rules are edited through the Configure action in the key-info dock header.
+- Path expressions: the `$` root is optional; join keys with `.`, use `[*]` (or `.*`) for every child of the current node and `[0]` for an array index. Brackets `[a,b]` use commas to list same-level selections (nested paths allowed); parentheses `(pathA|pathB)` use pipes to separate path alternatives, which may have different depths; hits are unioned, and the path may continue after the group, e.g. `(businessDataDTO.expBillInsDto|expBillInsDto).[eventType,billId]`. Brackets can contain nested paths, e.g. `expenseList[*].[businessDataDTO.expBodyInsDto.[expNam,belongDstntFromUser],values]`. A pipe is only valid inside parentheses and a comma only inside brackets; mixing them is rejected. Quote keys containing `.`, `,`, `|` or brackets, e.g. `["a,b"]`.
+- Leaf-field summaries: when all hits of a rule are leaf values of the same field, the summary is a flat value array, e.g. `typInfSnapList[*].expNam` → `["Lodging","Transport"]`; selecting multiple fields at once (such as `typInfSnapList[*].[expNam,expCode]`) keeps an array of objects so each value stays paired with its field.
 
 ### Browsing Assistance Plugins
 
@@ -268,16 +283,40 @@ const countPlugin = {
 const app = createJsonTree({ extraPlugins: [countPlugin] });
 ```
 
+### Registering JSONPath Functions
+
+Register functions inside `activate(core)` with `core.jsonpath.registerFunction`. They are removed when the plugin is disabled or the viewer is disposed; built-ins cannot be replaced, and async return values raise an error. The same definition map can be supplied with `createJsonTree({ jsonPathFunctions })` and shared by the viewer and all plugins.
+
+```js
+const prefixPlugin = {
+  id: 'jsonpath-prefix',
+  activate(core) {
+    core.jsonpath.registerFunction('startsWith', {
+      minArgs: 2,
+      maxArgs: 2,
+      description: { en: 'Prefix match', zh: '前缀匹配' },
+      example: 'startsWith(@.name, "A")',
+      fn([text, prefix]) {
+        return typeof text === 'string' && text.startsWith(prefix);
+      },
+    });
+  },
+};
+```
+
+`fn(args, context)` receives evaluated arguments (a missing path is `undefined`) and `{ root, current }`. Returning `undefined` marks the result as missing. `core.jsonpath` also provides `evaluate`, `parse`, `listFunctions`, `getRevision` and `subscribe` for refreshing custom UI when registrations change.
+
 ### `core` API
 
-| Category          | Members                                                                                                                                                                                                         | Description                                                                        |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Identity          | `apiVersion`, `version`, `owner`, `storagePrefix`, `prefix`, `classOf(name)`, `React`, `h`                                                                                                                      | `h` is `React.createElement`                                                       |
-| Data              | `getText()`, `getTree()`, `getSelectedNode()`, `getSelectedPath()`, `getVisibleNodeIds()`, `isNodeOpen(id)`                                                                                                     | `getTree()` returns `{ nodes, rootId }`                                            |
-| Selection / views | `selectNode(id, focus?)`, `selectPath(path)`, `toggleNode(id)`, `enterView(viewId, targetNodeId?)`, `setFindMode('search' \| 'query')`, `refreshTree()`, `expandAll()`, `collapseAll()`, `expandToLevel(level)` | Change selection, expansion and views; `setFindMode` switches the shared find slot |
-| Interaction       | `copy(value)`, `scrollToTop()`, `canLocateSource()`, `locateSource()`, `onSelection(handler)`, `translate(key)`, `reportError(error)`                                                                           | `copy` returns success; `onSelection` returns an unsubscribe function              |
-| State             | `getStorageKey()`, `getPluginStorageKey(name)`, `getSavedState()`, `patchState(patch)`                                                                                                                          | Per-file in-memory state; `getStorageKey` is the expansion-state key               |
-| Results dock      | `results.add(entry)`, `activate(id)`, `collapse()`, `expand()`, `toggle()`, `setHeight(px \| null)`, `reconcile(ids?)`, `getState()`, `subscribe(fn)`, `getEntries()`                                           | `activate` activates and expands; height is limited to 96–900px                    |
+| Category          | Members                                                                                                                                                                                                         | Description                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Identity          | `apiVersion`, `version`, `owner`, `storagePrefix`, `prefix`, `classOf(name)`, `React`, `h`                                                                                                                      | `h` is `React.createElement`                                                         |
+| Data              | `getText()`, `getTree()`, `openJson(input, { label? })`, `getSelectedNode()`, `getSelectedPath()`, `getVisibleNodeIds()`, `isNodeOpen(id)`                                                                      | `getTree()` returns `{ nodes, rootId }`; `openJson` accepts object / array JSON only |
+| JSONPath          | `jsonpath.evaluate(root, expr, options?)`, `jsonpath.parse(expr)`, `jsonpath.registerFunction(name, definition)`, `jsonpath.listFunctions()`, `jsonpath.getRevision()`, `jsonpath.subscribe(fn)`                | Registered functions and subscriptions are removed with the plugin                   |
+| Selection / views | `selectNode(id, focus?)`, `selectPath(path)`, `toggleNode(id)`, `enterView(viewId, targetNodeId?)`, `setFindMode('search' \| 'query')`, `refreshTree()`, `expandAll()`, `collapseAll()`, `expandToLevel(level)` | Change selection, expansion and views; `setFindMode` switches the shared find slot   |
+| Interaction       | `copy(value)`, `scrollToTop()`, `canLocateSource()`, `locateSource()`, `onSelection(handler)`, `translate(key)`, `reportError(error)`                                                                           | `copy` returns success; `onSelection` returns an unsubscribe function                |
+| State             | `getStorageKey()`, `getPluginStorageKey(name)`, `getSavedState()`, `patchState(patch)`                                                                                                                          | Per-file in-memory state; `getStorageKey` is the expansion-state key                 |
+| Results dock      | `results.add(entry)`, `activate(id)`, `collapse()`, `expand()`, `toggle()`, `setHeight(px \| null)`, `reconcile(ids?)`, `getState()`, `subscribe(fn)`, `getEntries()`                                           | `activate` activates and expands; height is limited to 96–900px                      |
 
 **Extension points**: register with `core.<point>.add(item)`, which returns an unregister function. See [`types/api.d.ts`](types/api.d.ts) for all fields.
 
@@ -298,7 +337,7 @@ View and toolbar buttons without an `icon` keep their text label in compact layo
 
 ## Persistence
 
-Stored in `localStorage` (keys begin with `storageKeyPrefix`): expansion state, built-in plugin toggles, local plugin scripts, key-summary configuration and templates, and table column order / pinned columns / widths when "Remember column layout" is checked.
+Stored in `localStorage` (keys begin with `storageKeyPrefix`): expansion state, built-in plugin toggles, local plugin scripts, key-summary configuration and templates, and table column order / pinned columns / widths / hidden columns / expanded objects when "Remember column layout" is checked.
 
 In memory only and lost on refresh: selected node, scroll position, current view, search query and options, JSONPath query, diff content and options, Schema text, theme and manual locale. Document source is not saved automatically; hosts should persist it in `onChange`.
 
@@ -308,23 +347,25 @@ This package is the host-agnostic viewer and plugin kernel and contains no DSH d
 
 ## Limitations
 
-- Format is chosen from the `path` extension: `.jsonc` / `.json5` are tolerant, everything else uses strict JSON; the format chosen while pasting becomes the temporary extension. `bytes` supports UTF-8 only.
+- Format is chosen from the `path` extension: `.jsonc` / `.json5` are tolerant, `.jsonl` / `.ndjson` are line-delimited, `.yaml` / `.yml` use the safe YAML → JSON subset, and everything else uses strict JSON (including the strict / tolerant distinction between `.json` and `.jsonc` / `.json5`, and line delimiting for `.jsonl` / `.ndjson`). The format chosen while pasting becomes the temporary extension. `bytes` supports UTF-8 only.
+- YAML import is not a full YAML 1.1 / 1.2 implementation: to guarantee lossless representation as JSON it rejects aliases, anchors, merge keys, explicit or implicit non-JSON tags, timestamps, binary data, non-finite numbers, duplicate keys, non-string keys and multiple documents, and it does not preserve comments, style or formatting. Ordinary unquoted scalars follow YAML core schema resolution (for example `yes` is a string and `0x10` is a number), and numbers outside the safe integer range keep JavaScript `Number` precision. YAML export is a separate simplified output implementation and does not emit all structures accepted by import.
 - Parsing, tree building and table sorting / filtering happen in memory without streaming. Virtual scrolling only optimizes rendering; very large or deeply nested documents can still be slow or memory-heavy.
 - Only Chinese and English are built in; other language tags fall back to English.
 - The built-in source editor is a plain textarea without syntax highlighting; saving to disk is up to the host.
-- JSONPath supports `$`, `.key`, `['key']`, `*`, array indexes and slices, unions, `..` recursive descent, and filter expressions with comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=`, `=~`, `!~`), logical operators (`&&`, `||`, `!`), parentheses and literals:
+- JSONPath supports `$`, `.key`, `['key']`, `*`, array indexes and slices, unions, `..` recursive descent, and filter expressions with comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=`, `=~`, `!~`), logical operators (`&&`, `||`, `!`), parentheses and literals (plus extensions such as `in`, listed below):
   - **Regex operators**: `=~` matches and `!~` does not; the right-hand side is `/pattern/flags` or a string. Flags `i`, `m`, `s`, `u` are supported; `g` / `y` raise an error. Only string values can match; `match` is a whole-string match and `search` finds a substring, e.g. `$..book[?(@.title =~ /^A/)]`.
-  - **Functions**: `length`, `size` and `count` return the length / member count of a string (counted in Unicode characters), array or plain object. `match(@.name, /^A.*/)` matches the whole string, `search(@.name, /Ada/)` matches a substring; method forms `@.name.match(...)` and `@.tags.length()` also work. Unknown functions, wrong argument counts and invalid regexes raise an error.
+  - **Set membership (extension)**: `@.name in ["alpha","beta"]`, `@.name in $.allowed`, `@.id in @.tags`. A missing left side does not match. The right side must be an array: an array literal accepts only strings, numbers, booleans and `null` (no objects, arrays or expressions inside), while a referenced right side is evaluated during filtering and errors immediately if missing or not an array. Comparison is strict on value and type (`1` does not equal `"1"`); array and object elements compare recursively by content, so `@.tags in $.sets` works. Use `!(@.name in [...])` for "not in the set".
+  - **Functions**: `length`, `size` and `count` return the length / member count of a string (counted in Unicode characters), array or plain object. `match(@.name, /^A.*/)` matches the whole string, `search(@.name, /Ada/)` matches a substring; method forms `@.name.match(...)` and `@.tags.length()` also work. `value(x)` returns its argument unchanged, and a missing path stays missing; `==` / `!=` compare arrays and objects structurally. `sum` / `min` / `max` / `avg` accept numbers, numeric arrays (including nested arrays), or several numeric arguments; `sum` returns 0 for an empty array, while the other aggregates are missing for an empty array or any non-numeric input. For custom functions see [Plugin Development](#plugin-development) and `jsonPathFunctions`. Unknown functions, wrong argument counts, async return values and invalid regexes raise an error.
   - **`$` root references inside filters**: `$..book[?(@.price < $.maxPrice)]`. Paths may use `.key`, `['key']`, `[0]` and so on, and can appear in comparisons, logical expressions and function arguments.
   - **Filters / slices / indexes / unions directly after recursive descent**: `$..[?(@.price < 10)]`, `$..[0]`, `$..[0:2]`, `$..[0,2]`, `$..['a','b']`. Recursion applies the selector to the current node itself first, then to every descendant in pre-order, so arrays / objects and their children can both be returned (for example `$..[0]` returns the first item of the root array and the first item of every nested array).
-  - `===`, arithmetic and custom functions are not supported; filters only support the operators and functions above.
-  - Limits are 2000 results / 50000 visits; the result list shows at most 200 entries.
+  - `===`, arithmetic, extra built-ins such as date functions, and arbitrary script expressions are not supported; custom functions are available only through `jsonPathFunctions` or the plugin `core.jsonpath` API described above.
+  - Limits are 2000 results / 50000 visits; the result list shows at most 200 entries. The query table likewise shows only the first 200 rows with a note, but does not cap columns (wide tables can hide columns through the manager, whose list loads on demand).
 - JSON diff in text mode is line-based: when either side exceeds 1500 lines, "Full range" falls back to differences only; patches over 3000 lines are not rendered in detail. Tree mode lists at most 1000 changes and falls back to index pairing for very large arrays.
 - Schema validation is a built-in simplified implementation supporting boolean schemas, type / enum, common numeric / string / array / object constraints, composition and conditionals, and local `$ref`. Known limits and their workarounds:
   - **Remote `$ref`**: `{"$ref": "https://example.com/user.json"}` or `{"$ref": "common.json#/definitions/address"}` requires network access or another file, and validation reports `cannot resolve reference`. Copy the definition into `$defs` (or `definitions`) of the same Schema and reference it locally as `#/$defs/name`.
   - **`unevaluatedProperties` / `unevaluatedItems`**: listed as unknown-keyword warnings and ignored. Unlike `additionalProperties`, they also count fields already validated by `allOf` / `if` / `$ref`: for example `{"allOf": [{"properties": {"name": {"type": "string"}}}], "unevaluatedProperties": false}` should allow only `name`, but the current implementation will not reject extra fields. Merge the rules into one object schema and use `properties` + `additionalProperties: false` to forbid extra fields (arrays: `prefixItems` + `items: false`). `additionalProperties` only sees fields declared in the same schema object; fields defined by other `allOf` branches count as extra fields to it, so do not put it only in one branch.
   - Only JSON Schema is accepted; YAML Schemas are not supported.
-- Validation reports at most 200 errors and 50 unknown-keyword warnings. CSV / TSV, YAML export and type generation are also built-in simplified implementations.
+- Validation reports at most 200 errors and 50 unknown-keyword warnings. CSV / TSV, YAML export and type generation are also built-in simplified implementations; YAML import uses the `yaml` package but accepts only the JSON-compatible subset described here.
 - Local plugin scripts and `extraPlugins` run with page privileges; only load trusted code.
 - ESM / CJS needs React 19 from the host; only the IIFE is a zero-dependency single file.
 
@@ -333,7 +374,7 @@ This package is the host-agnostic viewer and plugin kernel and contains no DSH d
 ```bash
 pnpm install
 pnpm run build         # rebuild unminified and minified dist bundles plus sourcemaps
-pnpm test              # Node unit / component / contract tests (223 tests)
+pnpm test              # Node unit / component / contract tests (266 tests)
 pnpm run test:browser  # Playwright browser smoke and axe accessibility (3 tests)
 pnpm run test:coverage # coverage thresholds: lines 85 / branches 75 / functions 80
 pnpm run lint          # ESLint
@@ -343,4 +384,4 @@ pnpm run verify        # build, licenses, docs, lint, format, coverage tests and
 pnpm run licenses      # regenerate THIRD-PARTY-LICENSES.md after dependency changes
 ```
 
-After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 226 tests (223 Node tests and 3 real-browser smoke tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.
+After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 269 tests (266 Node tests and 3 real-browser smoke tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.

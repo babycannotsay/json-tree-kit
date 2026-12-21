@@ -19,9 +19,9 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function mount(content, props = {}) {
+function mount(content, props = {}, options) {
   mountSeq += 1;
-  const viewer = createViewer(createJsonTree);
+  const viewer = createViewer(createJsonTree, options);
   disposeViewer = viewer.dispose;
   const View = viewer.SidebarJsonViewer;
   return render(
@@ -134,7 +134,10 @@ test('query toolbar evaluates a JSONPath query and renders path/value pairs as a
     assert.ok(tree.textContent.includes('"value"'));
     assert.ok(tree.textContent.includes('"b"'));
     assert.equal(Boolean(panel.querySelector('[data-query-path]')), false);
-    assert.equal(panel.querySelectorAll('button').length, 0);
+    assert.deepEqual(
+      Array.from(panel.querySelectorAll('button')).map((button) => button.getAttribute('data-json-tree-query-view')),
+      ['tree', 'table'],
+    );
   });
 });
 
@@ -299,7 +302,7 @@ test('a single array match expands into one table row per element with indexed p
   );
 });
 
-test('scalar and empty query results do not offer a table view', async () => {
+test('scalar query results offer a value column table while empty results stay message-only', async () => {
   const { container } = mount({
     items: [
       { name: 'a', price: 5 },
@@ -310,7 +313,48 @@ test('scalar and empty query results do not offer a table view', async () => {
   fireEvent.change(input, { target: { value: '$.items[*].name' } });
   await waitFor(() => assert.ok(container.querySelector('[data-json-tree-query-tree]')));
   let panel = container.querySelector('[data-json-tree-query]');
-  assert.equal(Boolean(panel.querySelector('[data-json-tree-query-view]')), false);
+  assert.equal(panel.getAttribute('data-query-view'), 'tree');
+  const tableButton = panel.querySelector('[data-json-tree-query-view="table"]');
+  const treeButton = panel.querySelector('[data-json-tree-query-view="tree"]');
+  assert.ok(tableButton);
+  assert.ok(treeButton);
+  assert.equal(tableButton.getAttribute('aria-pressed'), 'false');
+  assert.equal(Boolean(panel.querySelector('[data-json-tree-query-table]')), false);
+
+  fireEvent.click(tableButton);
+  const table = await waitFor(() => {
+    const element = panel.querySelector('[data-json-tree-query-table] table');
+    assert.ok(element);
+    return element;
+  });
+  assert.equal(panel.getAttribute('data-query-view'), 'table');
+  assert.equal(Boolean(panel.querySelector('[data-json-tree-query-tree]')), false);
+  assert.equal(tableButton.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(
+    Array.from(table.querySelectorAll('thead th')).map((th) => th.getAttribute('data-query-table-column')),
+    [null, 'value'],
+  );
+  const rows = Array.from(table.querySelectorAll('tbody tr'));
+  assert.deepEqual(
+    rows.map((row) => row.children[0].textContent),
+    ['$.items[0].name', '$.items[1].name'],
+  );
+  assert.deepEqual(
+    rows.map((row) => row.children[1].textContent),
+    ['"a"', '"b"'],
+  );
+  assert.deepEqual(
+    rows.map((row) => row.children[1].getAttribute('data-kind')),
+    ['string', 'string'],
+  );
+  assert.equal(rows[0].children[1].getAttribute('data-missing'), null);
+  assert.equal(
+    rows[0].children[0].querySelector('[data-query-path]').getAttribute('data-query-path'),
+    '$.items[0].name',
+  );
+
+  fireEvent.click(treeButton);
+  await waitFor(() => assert.ok(panel.querySelector('[data-json-tree-query-tree]')));
   assert.equal(Boolean(panel.querySelector('[data-json-tree-query-table]')), false);
 
   fireEvent.change(input, { target: { value: '$.items[?(@.price > 100)]' } });
@@ -320,7 +364,7 @@ test('scalar and empty query results do not offer a table view', async () => {
   assert.equal(Boolean(panel.querySelector('[data-json-tree-query-table]')), false);
 });
 
-test('query table reports capped rows and columns instead of rendering everything', async () => {
+test('query table caps only displayed rows and keeps wide nested columns collapsed', async () => {
   const items = Array.from({ length: 205 }, (_, i) => ({
     index: i,
     wide: Object.fromEntries(Array.from({ length: 120 }, (__, j) => ['k' + j, j])),
@@ -340,11 +384,11 @@ test('query table reports capped rows and columns instead of rendering everythin
     return element;
   });
   assert.equal(table.querySelectorAll('tbody tr').length, 200);
-  assert.equal(table.querySelectorAll('thead th').length, 101);
+  assert.equal(table.querySelectorAll('thead th').length, 3);
   const note = panel.querySelector('[data-query-table-truncated]');
   assert.ok(note);
   assert.match(note.textContent, /rows are shown/);
-  assert.match(note.textContent, /columns are shown/);
+  assert.doesNotMatch(note.textContent, /columns are shown/);
   assert.match(panel.querySelector('[data-query-table-rows]').textContent, /^205\b/);
 });
 
@@ -399,7 +443,7 @@ test('query syntax help opens from the rightmost ? icon and Escape closes only t
   const extendedIds = Array.from(extended.querySelectorAll('[data-query-help-ext]')).map((item) =>
     item.getAttribute('data-query-help-ext'),
   );
-  assert.deepEqual(extendedIds, ['regex', 'function', 'root-ref', 'recursive']);
+  assert.deepEqual(extendedIds, ['regex', 'function', 'root-ref', 'in', 'recursive']);
   const samples = (id) =>
     Array.from(extended.querySelectorAll('[data-query-help-ext="' + id + '"] [data-query-help-example]')).map(
       (item) => item.textContent,
@@ -410,15 +454,30 @@ test('query syntax help opens from the rightmost ? icon and Escape closes only t
     '@.tags.length()',
     'match(@.name, /^A.*/)',
     'search(@.name, /Ada/)',
+    'value(@.tags) == value($.expected)',
+    'sum(@.prices) >= 100',
+    'avg(@.scores) > 60',
   ]);
   assert.deepEqual(samples('root-ref'), ['@.price < $.maxPrice']);
+  assert.deepEqual(samples('in'), ['@.name in ["alpha","beta"]', '@.id in $.allowedIds']);
   assert.deepEqual(samples('recursive'), ['$..[?(@.price < 10)]', '$..[0]', '$..[0:2]']);
   assert.equal(extended.querySelectorAll('[data-query-help-bad], [data-query-help-good]').length, 0);
   for (const sample of extended.querySelectorAll('[data-query-help-example]')) {
     assert.equal(sample.getAttribute('title'), 'Supported');
     assert.equal(sample.getAttribute('aria-label'), 'Supported: ' + sample.textContent);
   }
-  assert.match(panel.textContent, /supported/i);
+  assert.match(panel.textContent, /JSONPath syntax & features/i);
+  const functions = panel.querySelector('[data-json-tree-query-help-functions="true"]');
+  assert.ok(functions, 'help lists available functions');
+  assert.deepEqual(
+    Array.from(functions.querySelectorAll('[data-query-help-function]')).map((item) =>
+      item.getAttribute('data-query-help-function'),
+    ),
+    ['length', 'size', 'count', 'match', 'search', 'value', 'sum', 'min', 'max', 'avg'],
+  );
+  assert.match(functions.textContent, /sum\(1\+\)/);
+  assert.match(functions.textContent, /Numeric sum/);
+  assert.match(functions.textContent, /built-in/);
   fireEvent.keyDown(document, { key: 'Escape' });
   await waitFor(() => assert.equal(Boolean(container.querySelector('[data-json-tree-query-help-panel]')), false));
   assert.equal(input.value, '$.items[*].name');
@@ -481,6 +540,60 @@ test('query panel evaluates regex filters, functions, root references and recurs
     assert.ok(error);
     assert.match(error.textContent, /flag "g"/);
   });
+});
+
+test('query help lists built-in and custom functions and the query panel evaluates registered functions', async () => {
+  const { container } = mount(
+    {
+      rows: [
+        { name: 'Ada', score: 2 },
+        { name: 'Bob', score: 3 },
+      ],
+    },
+    {},
+    {
+      jsonPathFunctions: {
+        startsWith: {
+          fn: ([text, prefix]) => typeof text === 'string' && text.startsWith(prefix),
+          minArgs: 2,
+          maxArgs: 2,
+          description: { en: 'Prefix test', zh: '前缀测试' },
+          example: 'startsWith(@.name, "A")',
+        },
+        double: { fn: ([value]) => value * 2, minArgs: 1, maxArgs: 1, description: 'Double a number' },
+      },
+    },
+  );
+  const input = await waitFor(() => container.querySelector('[data-json-tree-query-input]'));
+  fireEvent.change(input, { target: { value: '$.rows[?(startsWith(@.name, "A"))].name' } });
+  await waitFor(() => {
+    const tree = container.querySelector('[data-json-tree-query-tree]');
+    assert.ok(tree);
+    assert.deepEqual(
+      JSON.parse(tree.getAttribute('data-json')).map((row) => row.value),
+      ['Ada'],
+    );
+  });
+  fireEvent.click(container.querySelector('[data-json-tree-query-help]'));
+  const panel = await waitFor(() => {
+    const element = container.querySelector('[data-json-tree-query-help-panel]');
+    assert.ok(element);
+    return element;
+  });
+  assert.equal(panel.querySelectorAll('[data-query-help-function]').length, 12);
+  const startsWith = panel.querySelector('[data-query-help-function="startsWith"]');
+  assert.ok(startsWith);
+  assert.match(startsWith.textContent, /startsWith\(2\)/);
+  assert.match(startsWith.textContent, /custom/);
+  assert.match(startsWith.textContent, /Prefix test/);
+  assert.equal(startsWith.querySelector('[data-query-help-function-example]').textContent, 'startsWith(@.name, "A")');
+  const double = panel.querySelector('[data-query-help-function="double"]');
+  assert.ok(double);
+  assert.match(double.textContent, /double\(1\)/);
+  assert.match(double.textContent, /Double a number/);
+  const sum = panel.querySelector('[data-query-help-function="sum"]');
+  assert.match(sum.textContent, /sum\(1\+\)/);
+  assert.match(sum.textContent, /built-in/);
 });
 
 test('selecting a node shows a Copy JSONPath footer action', async () => {
@@ -587,7 +700,7 @@ test('Generate JSONPath adapts to string, boolean and null values, including nes
   });
   const options = (root) =>
     Array.from(root.querySelectorAll('[data-json-tree-generate-op] option')).map((el) => el.value);
-  assert.deepEqual(options(panel), ['>', '>=', '<', '<=', '==', '!=']);
+  assert.deepEqual(options(panel), ['>', '>=', '<', '<=', '==', '!=', '=~', '!~', 'in']);
   assert.equal(panel.querySelector('[data-json-tree-generate-op]').value, '==');
   let value = panel.querySelector('[data-json-tree-generate-value]');
   assert.ok(value);
@@ -630,6 +743,273 @@ test('Generate JSONPath adapts to string, boolean and null values, including nes
   assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-value]')), false);
   assert.equal(panel.querySelector('[data-json-tree-generate-preview]').textContent, '$.items[?(@.note == null)].note');
   assert.equal(panel.querySelector('[data-json-tree-generate-apply]').disabled, false);
+});
+
+test('Generate JSONPath builds set membership filters and custom return fields', async () => {
+  const { container } = mount({
+    items: [
+      { name: 'alpha', sub: { x: 1 } },
+      { name: 'beta', sub: { x: 2 } },
+      { name: 'gamma', sub: { x: 3 } },
+      { name: 'alpha', sub: { x: 4 } },
+    ],
+  });
+  const tree = await screen.findByRole('tree');
+  const index = Array.from(tree.querySelectorAll('.json-tree-kit-index')).find((el) => el.textContent === '0');
+  assert.ok(index);
+  fireEvent.click(index.closest('[role="treeitem"]'));
+  await waitFor(() => assert.ok(within(tree).getByText('"name"')));
+  fireEvent.click(within(tree).getByText('"name"'));
+  const generate = await waitFor(() => {
+    const button = container.querySelector('[data-json-tree-generate-jsonpath]');
+    assert.ok(button);
+    return button;
+  });
+  fireEvent.click(generate);
+  const panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  const operator = panel.querySelector('[data-json-tree-generate-op]');
+  assert.deepEqual(
+    Array.from(operator.options).map((el) => el.value),
+    ['>', '>=', '<', '<=', '==', '!=', '=~', '!~', 'in'],
+  );
+  fireEvent.change(operator, { target: { value: 'in' } });
+  const values = await waitFor(() => {
+    const el = panel.querySelector('[data-json-tree-generate-values]');
+    assert.ok(el);
+    return el;
+  });
+  assert.equal(values.tagName, 'TEXTAREA');
+  assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-value]')), false);
+  const preview = () => panel.querySelector('[data-json-tree-generate-preview]').textContent;
+  const apply = panel.querySelector('[data-json-tree-generate-apply]');
+  assert.equal(preview(), '—');
+  assert.equal(apply.disabled, true);
+  fireEvent.change(values, { target: { value: ' alpha \nbeta\n\nalpha\n' } });
+  await waitFor(() => assert.equal(preview(), '$.items[?(@.name in ["alpha","beta"])].name'));
+  assert.equal(apply.disabled, false);
+  assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-values-error]')), false);
+  fireEvent.click(panel.querySelector('[data-json-tree-generate-mode="custom"]'));
+  const returnInput = await waitFor(() => {
+    const el = panel.querySelector('[data-json-tree-generate-return-input]');
+    assert.ok(el);
+    return el;
+  });
+  assert.equal(returnInput.value, 'name');
+  assert.equal(preview(), '$.items[?(@.name in ["alpha","beta"])].name');
+  fireEvent.change(returnInput, { target: { value: 'sub.x' } });
+  await waitFor(() => assert.equal(preview(), '$.items[?(@.name in ["alpha","beta"])].sub.x'));
+  assert.equal(apply.disabled, false);
+  fireEvent.change(returnInput, { target: { value: 'sub[x]' } });
+  await waitFor(() => {
+    assert.equal(preview(), '—');
+    assert.ok(panel.querySelector('[data-json-tree-generate-return-error]'));
+    assert.equal(returnInput.getAttribute('aria-invalid'), 'true');
+    assert.equal(apply.disabled, true);
+  });
+  fireEvent.change(returnInput, { target: { value: 'sub.x' } });
+  await waitFor(() => {
+    assert.equal(preview(), '$.items[?(@.name in ["alpha","beta"])].sub.x');
+    assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-return-error]')), false);
+    assert.equal(returnInput.getAttribute('aria-invalid'), 'false');
+    assert.equal(apply.disabled, false);
+  });
+  fireEvent.click(apply);
+  await waitFor(() => {
+    const queryTree = container.querySelector('[data-json-tree-query-tree]');
+    assert.ok(queryTree);
+    assert.deepEqual(JSON.parse(queryTree.getAttribute('data-json')), [
+      { path: '$.items[0].sub.x', value: 1 },
+      { path: '$.items[1].sub.x', value: 2 },
+      { path: '$.items[3].sub.x', value: 4 },
+    ]);
+  });
+});
+
+test('Generate JSONPath validates numeric values for set membership', async () => {
+  const { container } = mount([{ taxFreeAmount: 5 }, { taxFreeAmount: 15 }]);
+  const tree = await screen.findByRole('tree');
+  fireEvent.click(within(tree).getAllByText('"taxFreeAmount"')[0]);
+  fireEvent.click(
+    await waitFor(() => {
+      const button = container.querySelector('[data-json-tree-generate-jsonpath]');
+      assert.ok(button);
+      return button;
+    }),
+  );
+  const panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  fireEvent.change(panel.querySelector('[data-json-tree-generate-op]'), { target: { value: 'in' } });
+  const values = await waitFor(() => {
+    const el = panel.querySelector('[data-json-tree-generate-values]');
+    assert.ok(el);
+    return el;
+  });
+  const preview = () => panel.querySelector('[data-json-tree-generate-preview]').textContent;
+  const apply = panel.querySelector('[data-json-tree-generate-apply]');
+  fireEvent.change(values, { target: { value: '5\nabc' } });
+  await waitFor(() => {
+    assert.equal(preview(), '—');
+    assert.ok(panel.querySelector('[data-json-tree-generate-values-error]'));
+    assert.equal(apply.disabled, true);
+  });
+  fireEvent.change(values, { target: { value: '5\n10.5\n5' } });
+  await waitFor(() => {
+    assert.equal(preview(), '$[?(@.taxFreeAmount in [5,10.5])].taxFreeAmount');
+    assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-values-error]')), false);
+    assert.equal(apply.disabled, false);
+  });
+  fireEvent.click(apply);
+  await waitFor(() => {
+    const queryTree = container.querySelector('[data-json-tree-query-tree]');
+    assert.ok(queryTree);
+    assert.deepEqual(JSON.parse(queryTree.getAttribute('data-json')), [{ path: '$[0].taxFreeAmount', value: 5 }]);
+  });
+});
+
+test('Generate JSONPath supports regex operators with validation', async () => {
+  const { container } = mount([{ name: 'Ada' }, { name: 'adams' }, { name: 'Bob' }]);
+  const tree = await screen.findByRole('tree');
+  fireEvent.click(within(tree).getAllByText('"name"')[0]);
+  fireEvent.click(
+    await waitFor(() => {
+      const button = container.querySelector('[data-json-tree-generate-jsonpath]');
+      assert.ok(button);
+      return button;
+    }),
+  );
+  const panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  const operator = panel.querySelector('[data-json-tree-generate-op]');
+  const preview = () => panel.querySelector('[data-json-tree-generate-preview]').textContent;
+  const apply = panel.querySelector('[data-json-tree-generate-apply]');
+  fireEvent.change(operator, { target: { value: '=~' } });
+  const value = await waitFor(() => {
+    const el = panel.querySelector('[data-json-tree-generate-value]');
+    assert.ok(el);
+    return el;
+  });
+  assert.equal(value.placeholder, 'e.g. /^Ada/i or ^Ada');
+  fireEvent.change(value, { target: { value: '^A' } });
+  await waitFor(() => assert.equal(preview(), '$[?(@.name =~ /^A/)].name'));
+  assert.equal(apply.disabled, false);
+  fireEvent.change(value, { target: { value: '/(/' } });
+  await waitFor(() => {
+    assert.equal(preview(), '—');
+    assert.ok(panel.querySelector('[data-json-tree-generate-pattern-error]'));
+    assert.equal(value.getAttribute('aria-invalid'), 'true');
+    assert.equal(apply.disabled, true);
+  });
+  fireEvent.change(value, { target: { value: '/^a/i' } });
+  await waitFor(() => {
+    assert.equal(preview(), '$[?(@.name =~ /^a/i)].name');
+    assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-pattern-error]')), false);
+    assert.equal(value.getAttribute('aria-invalid'), 'false');
+    assert.equal(apply.disabled, false);
+  });
+  fireEvent.change(operator, { target: { value: '!~' } });
+  await waitFor(() => assert.equal(preview(), '$[?(@.name !~ /^a/i)].name'));
+  fireEvent.click(apply);
+  await waitFor(() => {
+    const queryTree = container.querySelector('[data-json-tree-query-tree]');
+    assert.ok(queryTree);
+    assert.deepEqual(JSON.parse(queryTree.getAttribute('data-json')), [{ path: '$[2].name', value: 'Bob' }]);
+  });
+});
+
+test('Generate JSONPath compares against field references and searches recursive descendants', async () => {
+  const { container } = mount({
+    items: [
+      { name: 'alpha', sub: { x: 1 }, parts: [{ name: 'gamma', sub: { x: 3 } }] },
+      { name: 'beta', sub: { x: 2 }, parts: [{ name: 'alpha', sub: { x: 4 } }] },
+    ],
+    config: { allowed: ['alpha', 'gamma'] },
+  });
+  const tree = await screen.findByRole('tree');
+  const index = Array.from(tree.querySelectorAll('.json-tree-kit-index')).find((el) => el.textContent === '0');
+  assert.ok(index);
+  fireEvent.click(index.closest('[role="treeitem"]'));
+  await waitFor(() => assert.ok(within(tree).getByText('"name"')));
+  fireEvent.click(within(tree).getByText('"name"'));
+  fireEvent.click(
+    await waitFor(() => {
+      const button = container.querySelector('[data-json-tree-generate-jsonpath]');
+      assert.ok(button);
+      return button;
+    }),
+  );
+  const panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  const preview = () => panel.querySelector('[data-json-tree-generate-preview]').textContent;
+  const apply = panel.querySelector('[data-json-tree-generate-apply]');
+  fireEvent.change(panel.querySelector('[data-json-tree-generate-op]'), { target: { value: 'in' } });
+  fireEvent.click(
+    await waitFor(() => {
+      const button = panel.querySelector('[data-json-tree-generate-source="reference"]');
+      assert.ok(button);
+      return button;
+    }),
+  );
+  const reference = await waitFor(() => {
+    const input = panel.querySelector('[data-json-tree-generate-reference]');
+    assert.ok(input);
+    return input;
+  });
+  assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-values]')), false);
+  fireEvent.change(reference, { target: { value: 'config.allowed' } });
+  await waitFor(() => assert.equal(preview(), '$.items[?(@.name in $.config.allowed)].name'));
+  assert.equal(apply.disabled, false);
+  fireEvent.click(panel.querySelector('[data-json-tree-generate-recursive="true"]'));
+  await waitFor(() => {
+    assert.equal(preview(), '$.items..[?(@.name in $.config.allowed)].name');
+    assert.equal(
+      panel.querySelector('[data-json-tree-generate-recursive="true"]').getAttribute('aria-pressed'),
+      'true',
+    );
+  });
+  fireEvent.change(reference, { target: { value: 'items[' } });
+  await waitFor(() => {
+    assert.equal(preview(), '—');
+    assert.ok(panel.querySelector('[data-json-tree-generate-reference-error]'));
+    assert.equal(reference.getAttribute('aria-invalid'), 'true');
+    assert.equal(apply.disabled, true);
+  });
+  fireEvent.change(reference, { target: { value: 'config.allowed' } });
+  await waitFor(() => {
+    assert.equal(preview(), '$.items..[?(@.name in $.config.allowed)].name');
+    assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-reference-error]')), false);
+    assert.equal(reference.getAttribute('aria-invalid'), 'false');
+  });
+  fireEvent.click(panel.querySelector('[data-json-tree-generate-mode="custom"]'));
+  const returnInput = await waitFor(() => {
+    const input = panel.querySelector('[data-json-tree-generate-return-input]');
+    assert.ok(input);
+    return input;
+  });
+  fireEvent.change(returnInput, { target: { value: 'sub.x' } });
+  await waitFor(() => assert.equal(preview(), '$.items..[?(@.name in $.config.allowed)].sub.x'));
+  fireEvent.click(apply);
+  await waitFor(() => {
+    const queryTree = container.querySelector('[data-json-tree-query-tree]');
+    assert.ok(queryTree);
+    assert.deepEqual(JSON.parse(queryTree.getAttribute('data-json')), [
+      { path: '$.items[0].sub.x', value: 1 },
+      { path: '$.items[0].parts[0].sub.x', value: 3 },
+      { path: '$.items[1].parts[0].sub.x', value: 4 },
+    ]);
+  });
 });
 
 test('export bar offers all scopes and formats, with CSV flattening opt-in for arrays', async () => {

@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDocument, parseJsonl, buildTree, findNodeByPath, nodePath } from '../src/models/tree-model.js';
-import { evaluateJsonPath, parseQueryAst, parseLooseDocument } from '../src/client/query-model.js';
+import {
+  absoluteQueryPath,
+  createJsonPathFunctionRegistry,
+  evaluateJsonPath,
+  parseQueryAst,
+  parseLooseDocument,
+  rebaseQueryPath,
+} from '../src/client/query-model.js';
 import { toCsv, toTsv, toJsonl, toYaml, serializeForExport } from '../src/client/export-model.js';
 import {
   analyzeLiteral,
@@ -89,6 +96,38 @@ test('JSONPath filters support comparisons, boolean logic and existence checks',
   assert.deepEqual(names('$.rows[?(@.s != "a" && (@.n == 2 || @.n == 3))].n'), [2, 3]);
 });
 
+test('JSONPath in operator matches literal arrays and document arrays with strict types', () => {
+  const doc = {
+    allowed: ['alpha', 'beta'],
+    ids: [1, 3],
+    sets: [[1, 2], [5]],
+    rows: [
+      { name: 'alpha', id: 1, flag: true, tags: [1, 2], sub: { x: 1 } },
+      { name: 'beta', id: 2, flag: false, tags: [3], sub: { x: 2 } },
+      { name: 'alpha', id: 3, tags: [1, 2], sub: { x: 3 } },
+      { name: 'gamma', id: 4, sub: { x: 4 } },
+      { name: null, id: 5 },
+      { id: 6 },
+    ],
+  };
+  const ids = (expr) => evaluateJsonPath(doc, expr).matches.map((m) => m.value.id);
+  assert.deepEqual(ids('$.rows[?(@.name in ["alpha","beta"])]'), [1, 2, 3]);
+  assert.deepEqual(ids('$.rows[?(@.name in $.allowed) && @.sub]'), [1, 2, 3]);
+  assert.deepEqual(ids('$.rows[?(@.id in $.ids)]'), [1, 3]);
+  assert.deepEqual(ids('$.rows[?(@.id in $.ids && @.name != "alpha")]'), []);
+  assert.deepEqual(ids('$.rows[?(@.id in [1, 2.0, "4"])]'), [1, 2]);
+  assert.deepEqual(ids('$.rows[?(@.flag in [true])]'), [1]);
+  assert.deepEqual(ids('$.rows[?(@.name in [null])]'), [5]);
+  assert.deepEqual(ids('$.rows[?(@.name in [])]'), []);
+  assert.deepEqual(ids('$.rows[?(!(@.name in ["alpha"]))]'), [2, 4, 5, 6]);
+  assert.deepEqual(ids('$.rows[?(@.missing in ["alpha"])]'), []);
+  assert.deepEqual(ids('$.rows[?(@.tags in $.sets)]'), [1, 3]);
+  assert.match(evaluateJsonPath(doc, '$.rows[?(@.name in "alpha")]').error, /needs an array on the right/);
+  assert.match(evaluateJsonPath(doc, '$.rows[?(@.name in $.missing)]').error, /needs an array on the right/);
+  assert.equal(evaluateJsonPath(doc, '$.rows[?(@.name in ["alpha",])]').ok, false);
+  assert.equal(evaluateJsonPath(doc, '$.rows[?(@.name in [{"a":1}])]').ok, false);
+});
+
 test('JSONPath rejects malformed queries with readable errors', () => {
   const doc = { a: 1 };
   assert.equal(evaluateJsonPath(doc, '').ok, false);
@@ -169,6 +208,152 @@ test('JSONPath functions and method calls support length, size, count, match and
     assert.equal(result.ok, false, expr);
     assert.match(result.error, pattern, expr);
   }
+});
+
+test('JSONPath value, aggregates and structural equality handle missing values and numeric arrays', () => {
+  const doc = {
+    expected: ['x', 'y'],
+    matrix: [
+      [1, 2],
+      [3, 4],
+    ],
+    rows: [
+      { id: 'a', tags: ['x', 'y'], scores: [10, 20], flag: true },
+      { id: 'b', tags: ['x', 'y'], scores: [], flag: false },
+      { id: 'c', tags: ['y', 'x'], scores: [5, 'x'], flag: true },
+    ],
+  };
+  const ids = (expr, root = doc) =>
+    evaluateJsonPath(root, expr, { functions: root.functions }).matches.map((m) => m.value.id);
+
+  assert.deepEqual(
+    evaluateJsonPath(doc, '$.rows[?(value(@.tags) == value($.expected))].id').matches.map((m) => m.value),
+    ['a', 'b'],
+  );
+  assert.deepEqual(
+    evaluateJsonPath(doc, '$.rows[?(@.tags != value($.expected))].id').matches.map((m) => m.value),
+    ['c'],
+  );
+  assert.deepEqual(
+    evaluateJsonPath(doc, '$.rows[?(@.tags.value() == $.expected)].id').matches.map((m) => m.value),
+    ['a', 'b'],
+  );
+  assert.deepEqual(ids('$.rows[?(sum(@.scores) > 1)]'), ['a']);
+  assert.deepEqual(ids('$.rows[?(sum(@.scores) == 0)]'), ['b']);
+  assert.deepEqual(ids('$.rows[?(sum(@.scores[0], @.scores[1]) == 30)]'), ['a']);
+  assert.deepEqual(ids('$.rows[?(sum(1, 2, 3) == 6)]'), ['a', 'b', 'c']);
+  assert.deepEqual(ids('$.rows[?(sum($.matrix) == 10)]'), ['a', 'b', 'c']);
+  assert.deepEqual(ids('$.rows[?(min(@.scores) >= 10)]'), ['a']);
+  assert.deepEqual(ids('$.rows[?(max(@.scores) <= 20)]'), ['a']);
+  assert.deepEqual(ids('$.rows[?(avg(@.scores) == 15)]'), ['a']);
+  assert.deepEqual(ids('$.rows[?(min(@.scores[0], 15) == 10)]'), ['a']);
+  assert.deepEqual(ids('$.rows[?(sum(@.scores) == @.missing)]'), []);
+  assert.deepEqual(ids('$.rows[?(value(@.missing) == value(@.alsoMissing))]'), []);
+  assert.deepEqual(ids('$.rows[?(value(@.missing) == null)]'), []);
+  assert.deepEqual(ids('$.rows[?(value(@.missing) != null)]'), ['a', 'b', 'c']);
+  assert.deepEqual(ids('$.rows[?(value(@.flag) && @.id == "a")]'), ['a']);
+
+  const arity = evaluateJsonPath(doc, '$.rows[?(sum())]');
+  assert.equal(arity.ok, false);
+  assert.match(arity.error, /expects at least 1 argument/);
+  const unknown = evaluateJsonPath(doc, '$.rows[?(value(1, 2))]');
+  assert.equal(unknown.ok, false);
+  assert.match(unknown.error, /expects 1 argument/);
+});
+
+test('JSONPath custom function registry validates, lists, evaluates and rolls back functions', () => {
+  const calls = [];
+  const registry = createJsonPathFunctionRegistry({
+    startsWith: {
+      fn: ([text, prefix], context) => {
+        calls.push(context.root.label);
+        return typeof text === 'string' && typeof prefix === 'string' && text.startsWith(prefix);
+      },
+      minArgs: 2,
+      maxArgs: 2,
+      description: { en: 'Prefix test', zh: '前缀测试' },
+      example: 'startsWith(@.name, "A")',
+    },
+  });
+  const doc = {
+    label: 'doc',
+    rows: [
+      { name: 'Ada', score: 2 },
+      { name: 'Bob', score: 3 },
+    ],
+  };
+  const names = (expr, options = {}) => registry.evaluate(doc, expr, options).matches.map((match) => match.value);
+
+  assert.deepEqual(names('$.rows[?(startsWith(@.name, "A"))].name'), ['Ada']);
+  assert.deepEqual(names('$.rows[?(@.name.startsWith("B"))].name'), ['Bob']);
+  assert.deepEqual(calls, ['doc', 'doc', 'doc', 'doc']);
+
+  let notifications = 0;
+  const unsubscribe = registry.subscribe(() => {
+    notifications += 1;
+  });
+  const offDouble = registry.registerFunction('double', {
+    fn: ([value]) => value * 2,
+    minArgs: 1,
+    maxArgs: 1,
+    description: 'Double a number',
+  });
+  registry.registerFunction('total', {
+    fn: ([...values]) => values.reduce((sum, value) => sum + value, 0),
+    minArgs: 1,
+    maxArgs: Infinity,
+  });
+  assert.equal(notifications, 2);
+  assert.equal(registry.getRevision(), 2);
+  assert.deepEqual(names('$.rows[?(double(@.score) == 4)].name'), ['Ada']);
+  assert.deepEqual(names('$.rows[?(total(@.score, 1) > 3)].name'), ['Bob']);
+
+  const listed = registry.listFunctions();
+  const custom = listed.filter((fn) => !fn.builtin);
+  assert.deepEqual(
+    custom.map((fn) => [fn.name, fn.minArgs, fn.maxArgs]),
+    [
+      ['startsWith', 2, 2],
+      ['double', 1, 1],
+      ['total', 1, null],
+    ],
+  );
+  custom[0].description.en = 'changed';
+  assert.equal(registry.listFunctions().find((fn) => fn.name === 'startsWith').description.en, 'Prefix test');
+  assert.deepEqual(registry.parse('$.rows[?(double(@.score) == 4)]').ok, true);
+
+  offDouble();
+  offDouble();
+  assert.equal(registry.getRevision(), 3);
+  assert.equal(registry.evaluate(doc, '$.rows[?(double(@.score) == 4)]').ok, false);
+  registry.dispose();
+  assert.equal(registry.listFunctions().filter((fn) => !fn.builtin).length, 0);
+  unsubscribe();
+
+  assert.throws(() => registry.registerFunction('length', () => 1), /built in/);
+  assert.throws(() => registry.registerFunction('bad-name', () => 1), /Invalid JSONPath function name/);
+  assert.throws(() => registry.registerFunction('badArgs', { fn: () => 1, minArgs: -1 }), /minArgs/);
+  assert.throws(
+    () => registry.registerFunction('badArgs', { fn: () => 1, minArgs: 2, maxArgs: 1 }),
+    /at least|maxArgs/,
+  );
+  assert.throws(() => registry.registerFunction('badFn', { fn: 'nope' }), /needs a fn function/);
+  assert.throws(() => createJsonPathFunctionRegistry({ wrong: { fn: () => 1, maxArgs: -1 } }), /maxArgs/);
+
+  const errors = createJsonPathFunctionRegistry({
+    boom: () => {
+      throw new Error('boom');
+    },
+    asyncFn: async () => 1,
+    nothing: () => undefined,
+    always: { fn: () => 42, minArgs: 0, maxArgs: 0 },
+  });
+  assert.match(errors.evaluate(doc, '$.rows[?(boom())]').error, /Function "boom" failed: boom/);
+  assert.match(errors.evaluate(doc, '$.rows[?(asyncFn())]').error, /synchronously/);
+  assert.match(errors.evaluate(doc, '$.rows[?(always(1))]').error, /expects 0 argument/);
+  const nothing = errors.evaluate(doc, '$.rows[?(nothing())]');
+  assert.equal(nothing.ok, true);
+  assert.equal(nothing.matches.length, 0);
 });
 
 test('JSONPath filters can read the document root with $', () => {
@@ -722,4 +907,25 @@ test('tree helpers used by query/diff navigation stay compatible', () => {
   const found = findNodeByPath(tree, '[1].user.name');
   assert.ok(found);
   assert.equal(tree.nodes[found].value, 'b');
+});
+
+test('query result paths rebase from a table scope onto the document root', () => {
+  assert.equal(absoluteQueryPath('$'), '$');
+  assert.equal(absoluteQueryPath('items'), '$.items');
+  assert.equal(absoluteQueryPath('[0].tags'), '$[0].tags');
+  assert.equal(absoluteQueryPath('$.items[0]'), '$.items[0]');
+  assert.equal(rebaseQueryPath('$', '$[0].label'), '$[0].label');
+  assert.equal(rebaseQueryPath('$.items[0].tags', '$'), '$.items[0].tags');
+  assert.equal(rebaseQueryPath('$.items[0].tags', '$[1].label'), '$.items[0].tags[1].label');
+  assert.equal(rebaseQueryPath('$[0].tags', '$[0].label'), '$[0].tags[0].label');
+
+  const table = [{ label: 'x' }, { label: 'y' }];
+  const result = evaluateJsonPath(table, '$[*].label');
+  assert.deepEqual(
+    result.matches.map((match) => ({ path: rebaseQueryPath('$.items[0].tags', match.path), value: match.value })),
+    [
+      { path: '$.items[0].tags[0].label', value: 'x' },
+      { path: '$.items[0].tags[1].label', value: 'y' },
+    ],
+  );
 });
