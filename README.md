@@ -209,9 +209,10 @@ function Preview({ text, path, onChange }) {
 
 ### 关键信息摘要（`key-summary`）
 
-- 工具栏“更多工具 → 关键信息”打开按需面板；摘要只在面板可见时计算（结果按树和规则缓存），关闭面板不会扫描大树；用正则（键名或完整路径）或路径表达式规则抽取字段，并聚合到最近公共祖先形成可折叠 JSON 树，点击路径可定位。
+- 工具栏“更多工具 → 关键信息”把摘要切入底部结果坞，与过滤结果、JSONPath 等共用标签栏、折叠按钮和可拖动高度；摘要和规则编辑器只在坞内滚动，不再取代或遮住上方的 JSON 树，拖动坞高也会为树保留操作空间。
+- 摘要只在关键信息标签实际显示时计算（结果按树和规则缓存），切换标签或收起结果坞都不会扫描大树；用正则（键名或完整路径）或路径表达式规则抽取字段，并聚合到最近公共祖先形成可折叠 JSON 树，点击路径可定位。
 - 内置通用、接口响应、列表字段、配置摘要模板，可按文件名和根结构自动匹配；支持切换、新增、保存、删除和重置模板，以及导入 / 导出。
-- 每个文件可覆盖规则或选择模板，配置保存在 `localStorage`，规则通过面板中的配置入口编辑。
+- 每个文件可覆盖规则或选择模板，配置保存在 `localStorage`，规则通过坞内关键信息标题栏的“配置”入口编辑。
 
 ### 浏览辅助插件
 
@@ -331,8 +332,8 @@ const app = createJsonTree({ extraPlugins: [countPlugin] });
 ```bash
 pnpm install
 pnpm run build        # 重建 dist 下的未压缩/压缩产物与 sourcemap
-pnpm test             # Node 单元 / 组件 / 契约测试（222 项）
-pnpm run test:browser # Playwright 真实浏览器冒烟与 axe 可访问性检查（2 项）
+pnpm test             # Node 单元 / 组件 / 契约测试（223 项）
+pnpm run test:browser # Playwright 真实浏览器冒烟与 axe 可访问性检查（3 项）
 pnpm run test:coverage # 覆盖率门槛：行 85 / 分支 75 / 函数 80
 pnpm run lint         # ESLint
 pnpm run format:check # Prettier 检查（pnpm run format 自动格式化）
@@ -341,4 +342,4 @@ pnpm run verify       # 构建、许可、文档一致性、lint、格式、覆�
 pnpm run licenses     # 依赖变化后重新生成 THIRD-PARTY-LICENSES.md
 ```
 
-修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 224 项（Node 测试 222 项，真实浏览器冒烟 2 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。
+修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 226 项（Node 测试 223 项，真实浏览器冒烟 3 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。

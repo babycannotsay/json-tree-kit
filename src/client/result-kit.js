@@ -165,6 +165,28 @@ export function ResultDock(props) {
     if (!state.activeId && activeId) controller.activate(activeId);
     else controller.toggle();
   };
+  /* Keep the JSON tree usable at every container height: toolbars, crumbs
+     and the dock itself must leave room for the scrolling tree, not just
+     for the container's outer edge. */
+  const maxDockHeight = () => {
+    const dock = dockRef.current;
+    const root = dock && dock.parentElement;
+    if (!root || !root.clientHeight) return 900;
+    const treeScroll = Array.from(root.children).find((child) => child.classList.contains(C + '-scroll'));
+    if (!treeScroll) return Math.max(120, root.clientHeight - 120);
+    let chromeHeight = 0;
+    for (const child of Array.from(root.children)) {
+      if (child === dock || child === treeScroll || child.tagName === 'STYLE') continue;
+      const childStyle = window.getComputedStyle(child);
+      if (childStyle.position === 'absolute' || childStyle.position === 'fixed' || childStyle.display === 'none')
+        continue;
+      chromeHeight +=
+        child.getBoundingClientRect().height +
+        (parseFloat(childStyle.marginTop) || 0) +
+        (parseFloat(childStyle.marginBottom) || 0);
+    }
+    return Math.max(120, Math.floor(root.clientHeight - chromeHeight - 120));
+  };
   const onResizeStart = (event) => {
     if (event.button != null && event.button !== 0) return;
     const dock = dockRef.current;
@@ -173,8 +195,7 @@ export function ResultDock(props) {
     const startY = event.clientY;
     let startHeight = dock.getBoundingClientRect ? dock.getBoundingClientRect().height : 0;
     if (!startHeight) startHeight = dock.clientHeight || state.height || 220;
-    const root = dock.parentElement;
-    const maxHeight = root && root.clientHeight ? Math.max(120, root.clientHeight - 120) : 900;
+    const maxHeight = maxDockHeight();
     const move = (moveEvent) => {
       const next = startHeight + (startY - moveEvent.clientY);
       controller.setHeight(Math.max(96, Math.min(maxHeight, next)));
@@ -201,10 +222,11 @@ export function ResultDock(props) {
       (dock && (dock.clientHeight || (dock.getBoundingClientRect && dock.getBoundingClientRect().height))) ||
       state.height ||
       220;
-    if (key === 'ArrowUp') controller.setHeight(current + 24);
+    const maxHeight = maxDockHeight();
+    if (key === 'ArrowUp') controller.setHeight(Math.min(maxHeight, current + 24));
     else if (key === 'ArrowDown') controller.setHeight(current <= 120 ? 96 : current - 24);
     else if (key === 'Home') controller.setHeight(96);
-    else if (key === 'End') controller.setHeight(900);
+    else if (key === 'End') controller.setHeight(maxHeight);
   };
   const onTabKeyDown = (event, index) => {
     let next = -1;

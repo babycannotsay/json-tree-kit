@@ -341,25 +341,33 @@ test('keeps expanded branches and selection when returning from source mode', as
   }
 });
 
-test('key info panel and rule sections start collapsed, show JSON and reveal a hit', async () => {
+test('key info opens in the result dock, keeps the tree visible and shows JSON after expanding rules', async () => {
   const { container } = mount({
     user: { name: 'Ann', id: 7 },
     items: [{ price: 10 }, { price: 20 }],
     secret: 'hidden',
   });
   await screen.findByRole('tree');
+  openToolbarMenu();
+  const toggle = container.querySelector('[data-key-summary-toggle]');
+  assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+  assert.equal(
+    Boolean(container.querySelector('.json-tree-kit-ks')),
+    false,
+    'closed key info should not mount or scan the tree',
+  );
+  fireEvent.click(toggle);
   const card = await waitFor(() => {
     const element = container.querySelector('.json-tree-kit-ks');
     assert.ok(element, 'key info panel should render');
     return element;
   });
-  const title = card.querySelector('.json-tree-kit-ks-title');
-  assert.equal(title.getAttribute('aria-expanded'), 'false', 'the panel should start collapsed');
-  assert.equal(Boolean(within(card).queryByText('$.user.name')), false);
-  assert.match(title.textContent, /0 matches/, 'hidden panels must not evaluate keys on mount');
-
-  fireEvent.click(title);
-  await waitFor(() => assert.match(title.textContent, /4 matches/));
+  const dock = card.closest('[data-result-dock]');
+  assert.ok(dock, 'key info should live in the shared result dock below the tree');
+  assert.equal(dock.getAttribute('data-active-result'), 'key-summary');
+  assert.equal(dock.querySelector('[data-result-tab="key-summary"]').getAttribute('aria-selected'), 'true');
+  assert.ok(screen.getByRole('tree').isConnected, 'the JSON tree should remain mounted above the dock');
+  assert.match(card.querySelector('.json-tree-kit-ks-count').textContent, /4 matches/);
   const headers = () => Array.from(card.querySelectorAll('.json-tree-kit-ks-rulehead'));
   await waitFor(() => assert.ok(headers().length >= 3));
   assert.ok(headers().every((head) => head.getAttribute('aria-expanded') === 'false'));
@@ -401,15 +409,66 @@ test('key info panel and rule sections start collapsed, show JSON and reveal a h
   await waitFor(() => assert.equal(Boolean(within(card).queryByText('$.user.name')), false));
 });
 
+test('key info toolbar, dock tabs and close control share one open state', async () => {
+  const { container } = mount({ user: { name: 'Ann' }, other: true });
+  const tree = await screen.findByRole('tree');
+  openKeyInfoConfig(container);
+  const card = await waitFor(() => {
+    const element = container.querySelector('[data-key-summary]');
+    assert.ok(element);
+    return element;
+  });
+  const dock = card.closest('[data-result-dock]');
+  assert.equal(dock.getAttribute('data-active-result'), 'key-summary');
+  assert.equal(dock.getAttribute('data-collapsed'), 'false');
+
+  openToolbarMenu();
+  let toggle = container.querySelector('[data-key-summary-toggle]');
+  assert.ok(toggle, 'the toolbar item should render when the more menu opens');
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  fireEvent.click(toggle);
+  await waitFor(() => assert.equal(dock.getAttribute('data-collapsed'), 'true'));
+  assert.equal(tree.isConnected, true);
+  assert.equal(dock.querySelector('[data-result-pane="key-summary"]').hidden, true);
+
+  openToolbarMenu();
+  toggle = container.querySelector('[data-key-summary-toggle]');
+  assert.ok(toggle);
+  assert.equal(toggle.getAttribute('aria-pressed'), 'false', 'the toolbar toggle must follow dock collapse');
+  fireEvent.click(toggle);
+  await waitFor(() => {
+    assert.equal(dock.getAttribute('data-collapsed'), 'false');
+    assert.equal(dock.getAttribute('data-active-result'), 'key-summary');
+    assert.equal(dock.querySelector('[data-result-pane="key-summary"]').hidden, false);
+  });
+
+  fireEvent.click(dock.querySelector('[data-result-tab="strings"]'));
+  await waitFor(() => {
+    assert.equal(dock.getAttribute('data-active-result'), 'strings');
+    assert.equal(dock.querySelector('[data-result-pane="key-summary"]').hidden, true);
+  });
+  assert.ok(dock.querySelector('[data-key-summary]'), 'its pane should stay mounted while another tab is active');
+
+  fireEvent.click(dock.querySelector('[data-result-tab="key-summary"]'));
+  await waitFor(() => {
+    assert.equal(dock.getAttribute('data-active-result'), 'key-summary');
+    assert.equal(dock.querySelector('[data-result-pane="key-summary"]').hidden, false);
+  });
+  fireEvent.click(dock.querySelector('[data-key-summary-close]'));
+  await waitFor(() => assert.equal(dock.getAttribute('data-collapsed'), 'true'));
+  assert.equal(tree.isConnected, true, 'closing key info must leave the JSON tree in place');
+});
+
 test('key info rule summaries render structured JSON for matched containers', async () => {
   const { container } = mount({ user: { name: 'Ann', id: 7 }, other: true });
   await screen.findByRole('tree');
+  openKeyInfoConfig(container);
   const card = await waitFor(() => {
     const element = container.querySelector('.json-tree-kit-ks');
     assert.ok(element);
     return element;
   });
-  fireEvent.click(card.querySelector('.json-tree-kit-ks-title'));
   fireEvent.click(within(card).getByRole('button', { name: 'Configure' }));
   const rows = () => Array.from(container.querySelectorAll('.json-tree-kit-ks-rule'));
   await waitFor(() => assert.ok(rows().length > 0));
@@ -463,13 +522,13 @@ test('editing key info rules updates the summary, flags invalid regex and persis
   fireEvent.change(pattern(), { target: { value: 'secret' } });
   const second = remount(content);
   await screen.findByRole('tree');
+  openKeyInfoConfig(second.container);
   const reloaded = await waitFor(() => {
     const element = second.container.querySelector('.json-tree-kit-ks');
     assert.ok(element);
     return element;
   });
-  assert.equal(reloaded.querySelector('.json-tree-kit-ks-title').getAttribute('aria-expanded'), 'false');
-  fireEvent.click(reloaded.querySelector('.json-tree-kit-ks-title'));
+  assert.ok(reloaded.closest('[data-result-dock]'));
   fireEvent.click(within(reloaded).getByRole('button', { name: /标识/ }));
   await waitFor(() => {
     assert.ok(within(reloaded).getByText('$.secret'), 'custom rules should survive a remount');
@@ -486,12 +545,12 @@ test('key info panel auto-applies structure templates and allows template switch
     { path: 'D:/tmp/list.json' },
   );
   await screen.findByRole('tree');
+  openKeyInfoConfig(container);
   const card = await waitFor(() => {
     const element = container.querySelector('.json-tree-kit-ks');
     assert.ok(element);
     return element;
   });
-  fireEvent.click(card.querySelector('.json-tree-kit-ks-title'));
   fireEvent.click(within(card).getByRole('button', { name: /标识\/名称/ }));
   fireEvent.click(within(card).getByRole('button', { name: /数值/ }));
   await waitFor(() => {
@@ -551,8 +610,9 @@ test('key info supports path expressions and aggregated JSON', async () => {
     ],
   });
   await screen.findByRole('tree');
+  openKeyInfoConfig(container);
   const card = () => container.querySelector('.json-tree-kit-ks');
-  fireEvent.click(card().querySelector('.json-tree-kit-ks-title'));
+  await waitFor(() => assert.ok(card()));
   fireEvent.click(within(card()).getByRole('button', { name: 'Configure' }));
   const rows = () => Array.from(container.querySelectorAll('.json-tree-kit-ks-rule'));
   await waitFor(() => assert.ok(rows().length >= 6));

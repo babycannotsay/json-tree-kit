@@ -209,9 +209,10 @@ Selecting a string or number analyzes it automatically and shows results in the 
 
 ### Key Info Summary (`key-summary`)
 
-- "More tools → Key info" opens an on-demand panel. Summaries are evaluated only while the panel is visible (cached per tree and rule set), so a closed panel does not scan large trees. Rules use regexes (against keys or full paths) or path expressions to extract fields, then aggregate them at the lowest common ancestor into a collapsible JSON tree; paths can be clicked to locate.
+- "More tools → Key info" switches the bottom result dock to the key-info tab, sharing its tab bar, fold control and draggable height with filter results, JSONPath and the other tools. Summaries and the rule editor scroll inside the dock instead of replacing or covering the JSON tree above, and the dock's resize limit keeps the tree usable.
+- Summaries are evaluated only while the key-info tab is actually on screen (cached per tree and rule set); switching tabs or folding the dock does not scan large trees. Rules use regexes (against keys or full paths) or path expressions to extract fields, then aggregate them at the lowest common ancestor into a collapsible JSON tree; paths can be clicked to locate.
 - Built-in templates cover general key fields, API responses, list fields and configuration summaries, matched automatically by file name and root shape. Templates can be switched, added, saved, deleted, reset, imported and exported.
-- Each file can override rules or choose a template; configuration is saved in `localStorage`, and rules are edited through the panel's settings entry.
+- Each file can override rules or choose a template; configuration is saved in `localStorage`, and rules are edited through the Configure action in the key-info dock header.
 
 ### Browsing Assistance Plugins
 
@@ -332,8 +333,8 @@ This package is the host-agnostic viewer and plugin kernel and contains no DSH d
 ```bash
 pnpm install
 pnpm run build         # rebuild unminified and minified dist bundles plus sourcemaps
-pnpm test              # Node unit / component / contract tests (222 tests)
-pnpm run test:browser  # Playwright browser smoke and axe accessibility (2 tests)
+pnpm test              # Node unit / component / contract tests (223 tests)
+pnpm run test:browser  # Playwright browser smoke and axe accessibility (3 tests)
 pnpm run test:coverage # coverage thresholds: lines 85 / branches 75 / functions 80
 pnpm run lint          # ESLint
 pnpm run format:check  # Prettier check (pnpm run format rewrites files)
@@ -342,4 +343,4 @@ pnpm run verify        # build, licenses, docs, lint, format, coverage tests and
 pnpm run licenses      # regenerate THIRD-PARTY-LICENSES.md after dependency changes
 ```
 
-After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 224 tests (222 Node tests and 2 real-browser smoke tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.
+After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 226 tests (223 Node tests and 3 real-browser smoke tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.

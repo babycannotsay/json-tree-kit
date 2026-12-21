@@ -4,14 +4,18 @@ import { KEY_SUMMARY_STORE, normalizeStore } from '../../src/models/key-summary-
 function featureCss(C) {
   const p = '.' + C + '-ks';
   return [
-    p +
-      '{border-bottom:1px solid var(--jt-border-l1,rgba(127,127,127,.2));background:var(--jt-bg-layer-1,transparent);font-size:12px;line-height:1.5}',
-    p + '-head{display:flex;align-items:center;gap:6px;padding:6px 10px}',
-    p +
-      '-title{flex:1;display:flex;align-items:center;gap:6px;min-width:0;border:0;background:transparent;color:var(--jt-label-primary,#222);font:inherit;font-weight:600;text-align:left;padding:0;cursor:pointer}',
+    p + '{font-size:12px;line-height:1.5}',
     p + '-count{font-weight:400;color:var(--jt-label-tertiary,#888)}',
     p +
       '-configbtn{border:1px solid var(--jt-border-l1,#ccc);background:transparent;color:var(--jt-label-secondary,#555);border-radius:4px;padding:1px 8px;font:inherit;cursor:pointer;white-space:nowrap}',
+    p + '-configbtn:hover{color:var(--jt-label-primary,#222);border-color:var(--jt-border-l2,#aaa)}',
+    p +
+      '-configbtn[aria-expanded="true"]{color:var(--jt-brand-primary,#2563eb);border-color:var(--jt-brand-primary,#2563eb);background:color-mix(in srgb,var(--jt-brand-primary,#2563eb) 12%,transparent)}',
+    p +
+      '-configbtn:focus-visible,' +
+      p +
+      '-btn:focus-visible{' +
+      'outline:2px solid var(--jt-brand-primary,#2563eb);outline-offset:1px}',
     p + '-body{padding:0 10px 8px;display:flex;flex-direction:column;gap:6px}',
     p + '-group{display:flex;flex-direction:column;gap:1px}',
     p +
@@ -59,6 +63,7 @@ function featureCss(C) {
       '-matchvalue{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--jt-label-primary,#222);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}',
     p +
       '-btn{border:1px solid var(--jt-border-l1,#ccc);background:transparent;color:var(--jt-label-secondary,#555);border-radius:4px;padding:1px 8px;font:inherit;cursor:pointer}',
+    p + '-btn:hover:not(:disabled){color:var(--jt-label-primary,#222);border-color:var(--jt-border-l2,#aaa)}',
     p + '-btn:disabled{opacity:.45;cursor:default}',
     p +
       '-iconbtn{border:0;background:transparent;color:var(--jt-label-tertiary,#888);font:inherit;font-size:14px;line-height:1;padding:1px 4px;cursor:pointer}',

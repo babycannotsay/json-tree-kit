@@ -21273,6 +21273,22 @@ var JsonTreeKit = (() => {
       if (!state.activeId && activeId) controller.activate(activeId);
       else controller.toggle();
     };
+    const maxDockHeight = () => {
+      const dock = dockRef.current;
+      const root = dock && dock.parentElement;
+      if (!root || !root.clientHeight) return 900;
+      const treeScroll = Array.from(root.children).find((child) => child.classList.contains(C2 + "-scroll"));
+      if (!treeScroll) return Math.max(120, root.clientHeight - 120);
+      let chromeHeight = 0;
+      for (const child of Array.from(root.children)) {
+        if (child === dock || child === treeScroll || child.tagName === "STYLE") continue;
+        const childStyle = window.getComputedStyle(child);
+        if (childStyle.position === "absolute" || childStyle.position === "fixed" || childStyle.display === "none")
+          continue;
+        chromeHeight += child.getBoundingClientRect().height + (parseFloat(childStyle.marginTop) || 0) + (parseFloat(childStyle.marginBottom) || 0);
+      }
+      return Math.max(120, Math.floor(root.clientHeight - chromeHeight - 120));
+    };
     const onResizeStart = (event) => {
       if (event.button != null && event.button !== 0) return;
       const dock = dockRef.current;
@@ -21281,8 +21297,7 @@ var JsonTreeKit = (() => {
       const startY = event.clientY;
       let startHeight = dock.getBoundingClientRect ? dock.getBoundingClientRect().height : 0;
       if (!startHeight) startHeight = dock.clientHeight || state.height || 220;
-      const root = dock.parentElement;
-      const maxHeight = root && root.clientHeight ? Math.max(120, root.clientHeight - 120) : 900;
+      const maxHeight = maxDockHeight();
       const move = (moveEvent) => {
         const next = startHeight + (startY - moveEvent.clientY);
         controller.setHeight(Math.max(96, Math.min(maxHeight, next)));
@@ -21306,10 +21321,11 @@ var JsonTreeKit = (() => {
       }
       const dock = dockRef.current;
       const current = dock && (dock.clientHeight || dock.getBoundingClientRect && dock.getBoundingClientRect().height) || state.height || 220;
-      if (key2 === "ArrowUp") controller.setHeight(current + 24);
+      const maxHeight = maxDockHeight();
+      if (key2 === "ArrowUp") controller.setHeight(Math.min(maxHeight, current + 24));
       else if (key2 === "ArrowDown") controller.setHeight(current <= 120 ? 96 : current - 24);
       else if (key2 === "Home") controller.setHeight(96);
-      else if (key2 === "End") controller.setHeight(900);
+      else if (key2 === "End") controller.setHeight(maxHeight);
     };
     const onTabKeyDown = (event, index) => {
       let next = -1;
@@ -23890,11 +23906,12 @@ var JsonTreeKit = (() => {
   function featureCss(C2) {
     const p = "." + C2 + "-ks";
     return [
-      p + "{border-bottom:1px solid var(--jt-border-l1,rgba(127,127,127,.2));background:var(--jt-bg-layer-1,transparent);font-size:12px;line-height:1.5}",
-      p + "-head{display:flex;align-items:center;gap:6px;padding:6px 10px}",
-      p + "-title{flex:1;display:flex;align-items:center;gap:6px;min-width:0;border:0;background:transparent;color:var(--jt-label-primary,#222);font:inherit;font-weight:600;text-align:left;padding:0;cursor:pointer}",
+      p + "{font-size:12px;line-height:1.5}",
       p + "-count{font-weight:400;color:var(--jt-label-tertiary,#888)}",
       p + "-configbtn{border:1px solid var(--jt-border-l1,#ccc);background:transparent;color:var(--jt-label-secondary,#555);border-radius:4px;padding:1px 8px;font:inherit;cursor:pointer;white-space:nowrap}",
+      p + "-configbtn:hover{color:var(--jt-label-primary,#222);border-color:var(--jt-border-l2,#aaa)}",
+      p + '-configbtn[aria-expanded="true"]{color:var(--jt-brand-primary,#2563eb);border-color:var(--jt-brand-primary,#2563eb);background:color-mix(in srgb,var(--jt-brand-primary,#2563eb) 12%,transparent)}',
+      p + "-configbtn:focus-visible," + p + "-btn:focus-visible{outline:2px solid var(--jt-brand-primary,#2563eb);outline-offset:1px}",
       p + "-body{padding:0 10px 8px;display:flex;flex-direction:column;gap:6px}",
       p + "-group{display:flex;flex-direction:column;gap:1px}",
       p + "-grouplabel{display:flex;gap:6px;align-items:baseline;padding-top:4px;color:var(--jt-label-secondary,#555);font-weight:600}",
@@ -23930,6 +23947,7 @@ var JsonTreeKit = (() => {
       p + "-matchlabel{flex:0 0 auto;white-space:nowrap;color:var(--jt-label-tertiary,#888)}",
       p + "-matchvalue{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--jt-label-primary,#222);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}",
       p + "-btn{border:1px solid var(--jt-border-l1,#ccc);background:transparent;color:var(--jt-label-secondary,#555);border-radius:4px;padding:1px 8px;font:inherit;cursor:pointer}",
+      p + "-btn:hover:not(:disabled){color:var(--jt-label-primary,#222);border-color:var(--jt-border-l2,#aaa)}",
       p + "-btn:disabled{opacity:.45;cursor:default}",
       p + "-iconbtn{border:0;background:transparent;color:var(--jt-label-tertiary,#888);font:inherit;font-size:14px;line-height:1;padding:1px 4px;cursor:pointer}"
     ].join("\n");
@@ -23999,7 +24017,7 @@ var JsonTreeKit = (() => {
   // plugins/key-summary/controller.js
   function createController(core) {
     const listeners = /* @__PURE__ */ new Set();
-    const state = { config: loadConfig(core), settingsOpen: false, collapsed: true, visible: false, status: null };
+    const state = { config: loadConfig(core), settingsOpen: false, status: null };
     let ruleSeq = 0;
     const getState = () => state;
     const subscribe = (listener) => {
@@ -24060,24 +24078,8 @@ var JsonTreeKit = (() => {
     return {
       getState,
       subscribe,
-      setVisible(visible) {
-        state.visible = !!visible;
-        emit();
-      },
-      openPanel() {
-        state.visible = true;
-        state.collapsed = false;
-        emit();
-      },
       setSettingsOpen(open) {
-        state.visible = true;
         state.settingsOpen = !!open;
-        if (state.settingsOpen) state.collapsed = false;
-        emit();
-      },
-      setCollapsed(collapsed) {
-        state.visible = true;
-        state.collapsed = !!collapsed;
         emit();
       },
       applyTemplate(fileKey, templateId) {
@@ -24311,7 +24313,8 @@ var JsonTreeKit = (() => {
       ksExportedCopy: "Template configuration copied to clipboard",
       ksExportFailed: "Export failed",
       ksStorageError: "Could not save configuration to browser storage",
-      ksReveal: "Click to reveal in tree"
+      ksReveal: "Click to reveal in tree",
+      ksClose: "Collapse key info"
     },
     zh: {
       ksTitle: "关键信息",
@@ -24382,7 +24385,8 @@ var JsonTreeKit = (() => {
       ksExportedCopy: "已复制模板配置到剪贴板",
       ksExportFailed: "导出失败",
       ksStorageError: "无法保存配置到浏览器存储",
-      ksReveal: "点击在树中定位"
+      ksReveal: "点击在树中定位",
+      ksClose: "收起关键信息"
     }
   };
   var key_summary_default = {
@@ -24519,9 +24523,10 @@ var JsonTreeKit = (() => {
         const resolved = useMemo(() => resolveFileConfig(state.config, fileKey, meta), [state.config, fileKey, meta]);
         const rules = resolved.rules;
         const effectiveTemplateId = resolved.template ? resolved.template.id : "";
+        const active = !!(context && context.resultActive);
         const evaluation = useMemo(
-          () => state.visible ? cachedEvaluation(tree, rules) : EMPTY_EVALUATION,
-          [tree, rules, state.visible]
+          () => active ? cachedEvaluation(tree, rules) : EMPTY_EVALUATION,
+          [tree, rules, active]
         );
         const fileInputRef = useRef(null);
         const [openRules, setOpenRules] = useState({});
@@ -24601,35 +24606,6 @@ var JsonTreeKit = (() => {
           }
           return h8("div", { className: C2 + "-ks-rulebody" }, nodes);
         };
-        const header = h8(
-          "div",
-          { className: C2 + "-ks-head" },
-          h8(
-            "button",
-            {
-              type: "button",
-              className: C2 + "-ks-title",
-              "aria-expanded": state.collapsed ? "false" : "true",
-              onClick: () => controller2.setCollapsed(!state.collapsed)
-            },
-            h8("span", { "aria-hidden": "true" }, state.collapsed ? "▸" : "▾"),
-            h8("span", null, core.translate("ksTitle")),
-            h8("span", { className: C2 + "-ks-count" }, core.translate("ksHits").replace("{n}", evaluation.totalHits))
-          ),
-          h8(
-            "button",
-            {
-              type: "button",
-              className: C2 + "-ks-configbtn",
-              "aria-expanded": state.settingsOpen ? "true" : "false",
-              onClick: () => controller2.setSettingsOpen(!state.settingsOpen)
-            },
-            core.translate("ksConfigure")
-          )
-        );
-        if (state.collapsed && !state.settingsOpen) {
-          return h8("section", { className: C2 + "-ks", "data-key-summary": "true", hidden: !state.visible }, header);
-        }
         const statusNode = state.status ? h8(
           "div",
           {
@@ -24957,7 +24933,7 @@ var JsonTreeKit = (() => {
             open ? renderRuleBody(rule, index) : null
           );
         };
-        const summary = state.collapsed || state.settingsOpen ? null : h8(
+        const summaryView = state.settingsOpen ? null : h8(
           "div",
           { className: C2 + "-ks-summary" },
           evaluation.invalid.length > 0 ? h8(
@@ -24968,29 +24944,62 @@ var JsonTreeKit = (() => {
           rules.length === 0 ? h8("div", { className: C2 + "-ks-empty" }, core.translate("ksNoRules")) : h8("div", { className: C2 + "-ks-rulelist" }, rules.map(renderRuleSection))
         );
         return h8(
-          "section",
-          { className: C2 + "-ks", "data-key-summary": "true", hidden: !state.visible },
-          header,
-          h8("div", { className: C2 + "-ks-body" }, statusNode, editor, summary)
+          ResultPanel,
+          {
+            id: "key-summary",
+            className: C2 + "-ks",
+            title: core.translate("ksTitle"),
+            summary: active ? h8("span", { className: C2 + "-ks-count" }, core.translate("ksHits").replace("{n}", evaluation.totalHits)) : null,
+            actions: h8(
+              "button",
+              {
+                type: "button",
+                className: C2 + "-ks-configbtn",
+                "aria-expanded": state.settingsOpen ? "true" : "false",
+                "data-key-summary-configure": "true",
+                onClick: () => controller2.setSettingsOpen(!state.settingsOpen)
+              },
+              core.translate("ksConfigure")
+            ),
+            onClose: () => core.results.collapse(),
+            closeAttrs: {
+              title: core.translate("ksClose"),
+              "aria-label": core.translate("ksClose"),
+              "data-key-summary-close": "true"
+            },
+            bodyClassName: C2 + "-ks-body",
+            panelAttrs: { id: C2 + "-key-summary-panel", "data-key-summary": "true" }
+          },
+          statusNode,
+          editor,
+          summaryView
         );
       }
       const controller = createController(core);
       core.locale.add(MESSAGES2);
       core.styles.add(featureCss(C2));
-      core.panels.add({
+      core.results.add({
         id: "key-summary",
+        order: 50,
+        title: () => core.translate("ksTitle"),
         render: (context) => h8(KeySummaryPanel, { controller, context })
       });
       function KeySummaryButton({ context }) {
         const state = useController(controller);
+        const dockState = React10.useSyncExternalStore(
+          core.results.subscribe,
+          core.results.getState,
+          core.results.getState
+        );
+        const isOpen = dockState.activeId === "key-summary" && !dockState.collapsed;
         const tree = context && context.tree ? context.tree : core.getTree();
         const storageKey = context && typeof context.storageKey === "string" ? context.storageKey : core.getStorageKey();
         const fileKey = fileKeyFromStorageKey(storageKey, core.storagePrefix || void 0);
         const meta = useMemo(() => fileMeta(fileKey, tree), [fileKey, tree]);
         const resolved = useMemo(() => resolveFileConfig(state.config, fileKey, meta), [state.config, fileKey, meta]);
         const evaluation = useMemo(
-          () => state.visible ? cachedEvaluation(tree, resolved.rules) : null,
-          [tree, resolved.rules, state.visible]
+          () => isOpen ? cachedEvaluation(tree, resolved.rules) : null,
+          [tree, resolved.rules, isOpen]
         );
         const hits = evaluation ? evaluation.totalHits : 0;
         const label = core.translate("ksTitle");
@@ -25002,12 +25011,14 @@ var JsonTreeKit = (() => {
             className: C2 + "-btn",
             title: count ? label + " · " + count : label,
             "aria-label": count ? label + " · " + count : label,
-            "aria-pressed": state.visible ? "true" : "false",
-            "data-active": state.visible ? "true" : "false",
+            "aria-pressed": isOpen ? "true" : "false",
+            "aria-expanded": isOpen ? "true" : "false",
+            "aria-controls": C2 + "-key-summary-panel",
+            "data-active": isOpen ? "true" : "false",
             "data-key-summary-toggle": "true",
             onClick: () => {
-              if (state.visible) controller.setVisible(false);
-              else controller.openPanel();
+              if (isOpen) core.results.collapse();
+              else core.results.activate("key-summary");
             }
           },
           h8(
