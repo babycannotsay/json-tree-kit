@@ -213,3 +213,119 @@ test('standalone viewer renders, navigates by keyboard, persists expansion and p
     await new Promise((resolveClose) => server.close(resolveClose));
   }
 });
+
+test('key info scrolls inside the result dock and leaves the JSON tree visible', async () => {
+  const server = await startServer();
+  const port = server.address().port;
+  const browser = await launchBrowser();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(String(error && error.message)));
+  try {
+    await page.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'load' });
+    await page.getByRole('tree').waitFor();
+    const readLayout = () =>
+      page.evaluate(() => {
+        const rect = (element) => {
+          if (!element) return null;
+          const box = element.getBoundingClientRect();
+          return { top: box.top, bottom: box.bottom, height: box.height };
+        };
+        const dock = document.querySelector('[data-result-dock]');
+        const body = dock && dock.querySelector('[data-result-pane="key-summary"] [data-result-body]');
+        return {
+          root: rect(document.querySelector('[data-json-tree-root]')),
+          tree: rect(document.querySelector('.json-tree-kit-scroll')),
+          dock: rect(dock),
+          panel: rect(dock && dock.querySelector('[data-result-panel="key-summary"]')),
+          body: body
+            ? {
+                ...rect(body),
+                clientHeight: body.clientHeight,
+                scrollHeight: body.scrollHeight,
+                scrollTop: body.scrollTop,
+                overflowY: getComputedStyle(body).overflowY,
+              }
+            : null,
+          collapsed: dock && dock.getAttribute('data-collapsed'),
+          mounted: document.querySelectorAll('[data-key-summary]').length,
+        };
+      });
+
+    const before = await readLayout();
+    assert.equal(before.mounted, 0, 'key info should stay unmounted until requested');
+    assert.ok(before.tree.height > 200, 'the tree should use the space before the dock is opened');
+    assert.equal(before.collapsed, 'false');
+
+    await page.locator('[data-toolbar-more]').click();
+    await page.locator('[data-key-summary-toggle]').click();
+    await page.locator('[data-result-panel="key-summary"]').waitFor({ state: 'visible' });
+    await page.locator('.json-tree-kit-ks-rulehead').first().waitFor();
+    let layout = await readLayout();
+    assert.equal(layout.collapsed, 'false');
+    assert.equal(layout.mounted, 1);
+    assert.ok(layout.panel, 'key info should render as a ResultPanel');
+    assert.ok(layout.panel.top >= layout.dock.top, 'key info must stay inside the dock');
+    assert.ok(layout.panel.bottom <= layout.dock.bottom + 1, 'key info must not extend past the dock');
+    assert.ok(layout.tree.height >= 160, 'opening key info must leave the JSON tree visibly usable');
+    assert.ok(layout.tree.bottom <= layout.dock.top + 1, 'the dock must stack below the tree rather than cover it');
+    assert.ok(layout.dock.bottom <= layout.root.bottom + 1, 'the dock must stay inside the viewer');
+
+    await page.locator('[data-key-summary-configure]').click();
+    await page.locator('.json-tree-kit-ks-editor').waitFor({ state: 'visible' });
+    const addRule = page.locator('[data-result-pane="key-summary"]').getByRole('button', { name: 'Add rule' });
+    for (let index = 0; index < 20; index += 1) await addRule.click();
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-result-pane="key-summary"] .json-tree-kit-ks-rule').length >= 26,
+    );
+    layout = await readLayout();
+    assert.ok(layout.tree.height >= 160, 'a long rule editor must not push the tree out of view');
+    assert.ok(layout.tree.bottom <= layout.dock.top + 1);
+    assert.ok(layout.body.scrollHeight > layout.body.clientHeight, 'long configuration should scroll inside the dock');
+    assert.ok(
+      ['auto', 'scroll'].includes(layout.body.overflowY),
+      'the dock body should be the vertical scroll container',
+    );
+    await page.evaluate(() => {
+      const body = document.querySelector('[data-result-pane="key-summary"] [data-result-body]');
+      body.scrollTop = body.scrollHeight;
+    });
+    const editorBottom = await page.evaluate(() => {
+      const body = document.querySelector('[data-result-pane="key-summary"] [data-result-body]');
+      const editor = body.querySelector('.json-tree-kit-ks-editor');
+      return {
+        editor: editor.getBoundingClientRect().bottom,
+        body: body.getBoundingClientRect().bottom,
+      };
+    });
+    assert.ok(
+      editorBottom.editor <= editorBottom.body + 1,
+      'scrolling the dock body should reveal the bottom of the rule editor',
+    );
+
+    const resizer = await page.locator('[data-result-resizer]').boundingBox();
+    assert.ok(resizer, 'the dock resizer should be available');
+    await page.mouse.move(resizer.x + resizer.width / 2, resizer.y + resizer.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(resizer.x + resizer.width / 2, 0, { steps: 5 });
+    await page.mouse.up();
+    layout = await readLayout();
+    assert.ok(layout.tree.height >= 100, 'even the tallest dock must keep a readable part of the tree');
+    assert.ok(layout.tree.bottom <= layout.dock.top + 1);
+    assert.ok(layout.dock.bottom <= layout.root.bottom + 1);
+    assert.ok(layout.dock.height < layout.root.height - 100, 'resizing should account for toolbar chrome and the tree');
+
+    await page.locator('[data-result-pane="key-summary"]').getByRole('button', { name: 'Collapse key info' }).click();
+    await page.waitForFunction(
+      () => document.querySelector('[data-result-dock]').getAttribute('data-collapsed') === 'true',
+    );
+    layout = await readLayout();
+    assert.equal(layout.collapsed, 'true');
+    assert.ok(layout.tree.height > before.tree.height, 'collapsing key info should return space to the tree');
+    assert.ok(layout.tree.bottom <= layout.dock.top + 1);
+    assert.equal(pageErrors.length, 0, 'opening, editing and resizing key info must not raise runtime errors');
+  } finally {
+    await browser.close();
+    await new Promise((resolveClose) => server.close(resolveClose));
+  }
+});

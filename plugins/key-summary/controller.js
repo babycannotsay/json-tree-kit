@@ -12,7 +12,7 @@ import { loadConfig, summaryStoreKey, tryDownload } from './helpers.js';
 
 function createController(core) {
   const listeners = new Set();
-  const state = { config: loadConfig(core), settingsOpen: false, collapsed: true, visible: false, status: null };
+  const state = { config: loadConfig(core), settingsOpen: false, status: null };
   let ruleSeq = 0;
 
   const getState = () => state;
@@ -77,24 +77,8 @@ function createController(core) {
   return {
     getState,
     subscribe,
-    setVisible(visible) {
-      state.visible = !!visible;
-      emit();
-    },
-    openPanel() {
-      state.visible = true;
-      state.collapsed = false;
-      emit();
-    },
     setSettingsOpen(open) {
-      state.visible = true;
       state.settingsOpen = !!open;
-      if (state.settingsOpen) state.collapsed = false;
-      emit();
-    },
-    setCollapsed(collapsed) {
-      state.visible = true;
-      state.collapsed = !!collapsed;
       emit();
     },
     applyTemplate(fileKey, templateId) {

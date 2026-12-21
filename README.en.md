@@ -222,9 +222,10 @@ Selecting a string or number analyzes it automatically and shows results in the 
 
 ### Key Info Summary (`key-summary`)
 
-- "More tools → Key info" opens an on-demand panel. Summaries are evaluated only while the panel is visible (cached per tree and rule set), so a closed panel does not scan large trees. Rules use regexes (against keys or full paths) or path expressions to extract fields, then aggregate them at the lowest common ancestor into a collapsible JSON tree; paths can be clicked to locate.
+- "More tools → Key info" switches the bottom result dock to the key-info tab, sharing its tab bar, fold control and draggable height with filter results, JSONPath and the other tools. Summaries and the rule editor scroll inside the dock instead of replacing or covering the JSON tree above, and the dock's resize limit keeps the tree usable.
+- Summaries are evaluated only while the key-info tab is actually on screen (cached per tree and rule set); switching tabs or folding the dock does not scan large trees. Rules use regexes (against keys or full paths) or path expressions to extract fields, then aggregate them at the lowest common ancestor into a collapsible JSON tree; paths can be clicked to locate.
 - Built-in templates cover general key fields, API responses, list fields and configuration summaries, matched automatically by file name and root shape. Templates can be switched, added, saved, deleted, reset, imported and exported.
-- Each file can override rules or choose a template; configuration is saved in `localStorage`, and rules are edited through the panel's settings entry.
+- Each file can override rules or choose a template; configuration is saved in `localStorage`, and rules are edited through the Configure action in the key-info dock header.
 - Path expressions: the `$` root is optional; join keys with `.`, use `[*]` (or `.*`) for every child of the current node and `[0]` for an array index. Brackets `[a,b]` use commas to list same-level selections (nested paths allowed); parentheses `(pathA|pathB)` use pipes to separate path alternatives, which may have different depths; hits are unioned, and the path may continue after the group, e.g. `(businessDataDTO.expBillInsDto|expBillInsDto).[eventType,billId]`. Brackets can contain nested paths, e.g. `expenseList[*].[businessDataDTO.expBodyInsDto.[expNam,belongDstntFromUser],values]`. A pipe is only valid inside parentheses and a comma only inside brackets; mixing them is rejected. Quote keys containing `.`, `,`, `|` or brackets, e.g. `["a,b"]`.
 - Leaf-field summaries: when all hits of a rule are leaf values of the same field, the summary is a flat value array, e.g. `typInfSnapList[*].expNam` → `["Lodging","Transport"]`; selecting multiple fields at once (such as `typInfSnapList[*].[expNam,expCode]`) keeps an array of objects so each value stays paired with its field.
 
@@ -373,8 +374,8 @@ This package is the host-agnostic viewer and plugin kernel and contains no DSH d
 ```bash
 pnpm install
 pnpm run build         # rebuild unminified and minified dist bundles plus sourcemaps
-pnpm test              # Node unit / component / contract tests (265 tests)
-pnpm run test:browser  # Playwright browser smoke and axe accessibility (2 tests)
+pnpm test              # Node unit / component / contract tests (266 tests)
+pnpm run test:browser  # Playwright browser smoke and axe accessibility (3 tests)
 pnpm run test:coverage # coverage thresholds: lines 85 / branches 75 / functions 80
 pnpm run lint          # ESLint
 pnpm run format:check  # Prettier check (pnpm run format rewrites files)
@@ -383,4 +384,4 @@ pnpm run verify        # build, licenses, docs, lint, format, coverage tests and
 pnpm run licenses      # regenerate THIRD-PARTY-LICENSES.md after dependency changes
 ```
 
-After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 267 tests (265 Node tests and 2 real-browser smoke tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.
+After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 269 tests (266 Node tests and 3 real-browser smoke tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.

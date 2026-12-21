@@ -159,7 +159,7 @@ test('result dock renders ordered tabs, starts on strings and keeps query state 
   const tabs = Array.from(dock.querySelectorAll('[role="tab"]'));
   assert.deepEqual(
     tabs.map((tab) => tab.getAttribute('data-result-tab')),
-    ['strings', 'query', 'typegen', 'escape', 'search'],
+    ['strings', 'query', 'typegen', 'escape', 'search', 'key-summary'],
   );
   assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
   assert.equal(tabs[0].tabIndex, 0);
@@ -227,9 +227,9 @@ test('dock tabs support roving selection and resizer pointer, keyboard and reset
   const dock = await waitForElement(() => container.querySelector('[data-result-dock]'));
   const tabs = Array.from(dock.querySelectorAll('[role="tab"]'));
   fireEvent.keyDown(tabs[0], { key: 'End' });
-  await waitFor(() => assert.equal(dock.getAttribute('data-active-result'), 'search'));
-  assert.equal(dock.querySelector('[data-result-tab="search"]').tabIndex, 0);
-  fireEvent.keyDown(dock.querySelector('[data-result-tab="search"]'), { key: 'ArrowRight' });
+  await waitFor(() => assert.equal(dock.getAttribute('data-active-result'), 'key-summary'));
+  assert.equal(dock.querySelector('[data-result-tab="key-summary"]').tabIndex, 0);
+  fireEvent.keyDown(dock.querySelector('[data-result-tab="key-summary"]'), { key: 'ArrowRight' });
   await waitFor(() => assert.equal(dock.getAttribute('data-active-result'), 'strings'));
   const resizer = dock.querySelector('[data-result-resizer]');
   fireEvent.keyDown(resizer, { key: 'ArrowUp' });
@@ -249,7 +249,7 @@ test('filter results live in a permanent dock tab without shifting other tabs', 
   const dock = await waitForElement(() => container.querySelector('[data-result-dock]'), 'result dock');
   const tabIds = () =>
     Array.from(dock.querySelectorAll('[data-result-tab]')).map((tab) => tab.getAttribute('data-result-tab'));
-  assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'escape', 'search']);
+  assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'escape', 'search', 'key-summary']);
   assert.equal(dock.getAttribute('data-active-result'), 'strings');
   const searchTab = dock.querySelector('[data-result-tab="search"]');
   assert.equal(searchTab.textContent, 'Filter results');
@@ -272,7 +272,7 @@ test('filter results live in a permanent dock tab without shifting other tabs', 
     assert.equal(dock.getAttribute('data-active-result'), 'search');
     assert.deepEqual(
       tabIds(),
-      ['strings', 'query', 'typegen', 'escape', 'search'],
+      ['strings', 'query', 'typegen', 'escape', 'search', 'key-summary'],
       'typing must not insert, remove or reorder tabs',
     );
     const tab = dock.querySelector('[data-result-tab="search"]');
@@ -309,7 +309,7 @@ test('filter results live in a permanent dock tab without shifting other tabs', 
     assert.equal(cleared.value, '');
     assert.deepEqual(
       tabIds(),
-      ['strings', 'query', 'typegen', 'escape', 'search'],
+      ['strings', 'query', 'typegen', 'escape', 'search', 'key-summary'],
       'clearing keeps the permanent tab set unchanged',
     );
     const pane = dock.querySelector('[data-result-pane="search"]');
@@ -352,7 +352,7 @@ test('filter results do not steal focus from active JSONPath or typegen tools', 
   const tabIds = () =>
     Array.from(dock.querySelectorAll('[data-result-tab]')).map((tab) => tab.getAttribute('data-result-tab'));
   const initialTabs = tabIds();
-  assert.deepEqual(initialTabs, ['strings', 'query', 'typegen', 'escape', 'search']);
+  assert.deepEqual(initialTabs, ['strings', 'query', 'typegen', 'escape', 'search', 'key-summary']);
 
   fireEvent.click(container.querySelector('[data-find-mode="query"]'));
   const queryInput = await waitForElement(() => container.querySelector('[data-json-tree-query-input]'), 'query input');
@@ -402,7 +402,7 @@ test('filter result tab shows zero-match, regex-error and empty hints in place',
   const input = await waitForElement(() => container.querySelector('[data-json-tree-search="true"]'), 'search input');
   const tabIds = () =>
     Array.from(dock.querySelectorAll('[data-result-tab]')).map((tab) => tab.getAttribute('data-result-tab'));
-  assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'escape', 'search']);
+  assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'escape', 'search', 'key-summary']);
 
   fireEvent.change(input, { target: { value: 'needle' } });
   await waitFor(() => {
@@ -416,7 +416,7 @@ test('filter result tab shows zero-match, regex-error and empty hints in place',
     assert.ok(pane.querySelector('[data-search-no-match]'));
     assert.match(pane.querySelector('[data-search-result-count]').textContent, /0 matches/);
     assert.equal(pane.querySelectorAll('.json-tree-kit-result').length, 0);
-    assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'escape', 'search']);
+    assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'escape', 'search', 'key-summary']);
   });
 
   fireEvent.click(container.querySelector('[data-search-options]'));
@@ -435,7 +435,7 @@ test('filter result tab shows zero-match, regex-error and empty hints in place',
     assert.match(pane.textContent, /Invalid regular expression/);
     assert.equal(Boolean(pane.querySelector('[data-search-result-count]')), false);
     assert.equal(pane.querySelectorAll('.json-tree-kit-result').length, 0);
-    assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'escape', 'search']);
+    assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'escape', 'search', 'key-summary']);
   });
   fireEvent.keyDown(input, { key: 'Escape', code: 'Escape' });
   await waitFor(() => {
@@ -444,6 +444,6 @@ test('filter result tab shows zero-match, regex-error and empty hints in place',
     assert.equal(dock.getAttribute('data-active-result'), 'search');
     assert.ok(dock.querySelector('[data-search-empty]'));
     assert.equal(dock.getAttribute('data-collapsed'), 'false');
-    assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'escape', 'search']);
+    assert.deepEqual(tabIds(), ['strings', 'query', 'typegen', 'escape', 'search', 'key-summary']);
   });
 });

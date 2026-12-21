@@ -111,7 +111,7 @@ test('filter and JSONPath share one slot switch and keep their own inputs', asyn
   const tabIds = () =>
     Array.from(dock.querySelectorAll('[data-result-tab]')).map((tab) => tab.getAttribute('data-result-tab'));
   const tabsBefore = tabIds();
-  assert.deepEqual(tabsBefore, ['strings', 'query', 'typegen', 'escape', 'search']);
+  assert.deepEqual(tabsBefore, ['strings', 'query', 'typegen', 'escape', 'search', 'key-summary']);
   const searchTab = dock.querySelector('[data-result-tab="search"]');
   fireEvent.change(filterSlot.querySelector('input'), { target: { value: 'needle' } });
   await waitFor(() => {

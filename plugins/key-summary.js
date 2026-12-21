@@ -8,6 +8,7 @@ import {
   rulesSignature,
 } from '../src/models/key-summary-model.js';
 import { createCompactJsonTree } from '../src/client/compact-json-tree.js';
+import { ResultPanel } from '../src/client/result-kit.js';
 import { askTemplateName, featureCss, formatProjectedJson, statusText } from './key-summary/helpers.js';
 import { createController } from './key-summary/controller.js';
 
@@ -97,6 +98,7 @@ const MESSAGES = {
     ksExportFailed: 'Export failed',
     ksStorageError: 'Could not save configuration to browser storage',
     ksReveal: 'Click to reveal in tree',
+    ksClose: 'Collapse key info',
   },
   zh: {
     ksTitle: '关键信息',
@@ -168,6 +170,7 @@ const MESSAGES = {
     ksExportFailed: '导出失败',
     ksStorageError: '无法保存配置到浏览器存储',
     ksReveal: '点击在树中定位',
+    ksClose: '收起关键信息',
   },
 };
 
@@ -317,11 +320,12 @@ export default {
       const resolved = useMemo(() => resolveFileConfig(state.config, fileKey, meta), [state.config, fileKey, meta]);
       const rules = resolved.rules;
       const effectiveTemplateId = resolved.template ? resolved.template.id : '';
-      /* The host renders every registered panel even while it is hidden.
-         Evaluating here while hidden was the main mount cost on large trees. */
+      /* Result panes stay mounted across tab switches and while the dock is
+         folded. Only scan the tree while this pane is actually on screen. */
+      const active = !!(context && context.resultActive);
       const evaluation = useMemo(
-        () => (state.visible ? cachedEvaluation(tree, rules) : EMPTY_EVALUATION),
-        [tree, rules, state.visible],
+        () => (active ? cachedEvaluation(tree, rules) : EMPTY_EVALUATION),
+        [tree, rules, active],
       );
       const fileInputRef = useRef(null);
       const [openRules, setOpenRules] = useState({});
@@ -406,37 +410,6 @@ export default {
         }
         return h('div', { className: C + '-ks-rulebody' }, nodes);
       };
-
-      const header = h(
-        'div',
-        { className: C + '-ks-head' },
-        h(
-          'button',
-          {
-            type: 'button',
-            className: C + '-ks-title',
-            'aria-expanded': state.collapsed ? 'false' : 'true',
-            onClick: () => controller.setCollapsed(!state.collapsed),
-          },
-          h('span', { 'aria-hidden': 'true' }, state.collapsed ? '▸' : '▾'),
-          h('span', null, core.translate('ksTitle')),
-          h('span', { className: C + '-ks-count' }, core.translate('ksHits').replace('{n}', evaluation.totalHits)),
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: C + '-ks-configbtn',
-            'aria-expanded': state.settingsOpen ? 'true' : 'false',
-            onClick: () => controller.setSettingsOpen(!state.settingsOpen),
-          },
-          core.translate('ksConfigure'),
-        ),
-      );
-
-      if (state.collapsed && !state.settingsOpen) {
-        return h('section', { className: C + '-ks', 'data-key-summary': 'true', hidden: !state.visible }, header);
-      }
 
       const statusNode = state.status
         ? h(
@@ -797,52 +770,86 @@ export default {
         );
       };
 
-      const summary =
-        state.collapsed || state.settingsOpen
-          ? null
-          : h(
-              'div',
-              { className: C + '-ks-summary' },
-              evaluation.invalid.length > 0
-                ? h(
-                    'div',
-                    { className: C + '-ks-warn', role: 'note' },
-                    core.translate('ksInvalidRules').replace('{n}', evaluation.invalid.length),
-                  )
-                : null,
-              rules.length === 0
-                ? h('div', { className: C + '-ks-empty' }, core.translate('ksNoRules'))
-                : h('div', { className: C + '-ks-rulelist' }, rules.map(renderRuleSection)),
-            );
+      const summaryView = state.settingsOpen
+        ? null
+        : h(
+            'div',
+            { className: C + '-ks-summary' },
+            evaluation.invalid.length > 0
+              ? h(
+                  'div',
+                  { className: C + '-ks-warn', role: 'note' },
+                  core.translate('ksInvalidRules').replace('{n}', evaluation.invalid.length),
+                )
+              : null,
+            rules.length === 0
+              ? h('div', { className: C + '-ks-empty' }, core.translate('ksNoRules'))
+              : h('div', { className: C + '-ks-rulelist' }, rules.map(renderRuleSection)),
+          );
 
       return h(
-        'section',
-        { className: C + '-ks', 'data-key-summary': 'true', hidden: !state.visible },
-        header,
-        h('div', { className: C + '-ks-body' }, statusNode, editor, summary),
+        ResultPanel,
+        {
+          id: 'key-summary',
+          className: C + '-ks',
+          title: core.translate('ksTitle'),
+          summary: active
+            ? h('span', { className: C + '-ks-count' }, core.translate('ksHits').replace('{n}', evaluation.totalHits))
+            : null,
+          actions: h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-ks-configbtn',
+              'aria-expanded': state.settingsOpen ? 'true' : 'false',
+              'data-key-summary-configure': 'true',
+              onClick: () => controller.setSettingsOpen(!state.settingsOpen),
+            },
+            core.translate('ksConfigure'),
+          ),
+          onClose: () => core.results.collapse(),
+          closeAttrs: {
+            title: core.translate('ksClose'),
+            'aria-label': core.translate('ksClose'),
+            'data-key-summary-close': 'true',
+          },
+          bodyClassName: C + '-ks-body',
+          panelAttrs: { id: C + '-key-summary-panel', 'data-key-summary': 'true' },
+        },
+        statusNode,
+        editor,
+        summaryView,
       );
     }
 
     const controller = createController(core);
     core.locale.add(MESSAGES);
     core.styles.add(featureCss(C));
-    core.panels.add({
+    core.results.add({
       id: 'key-summary',
+      order: 50,
+      title: () => core.translate('ksTitle'),
       render: (context) => h(KeySummaryPanel, { controller, context }),
     });
 
     function KeySummaryButton({ context }) {
       const state = useController(controller);
+      const dockState = React.useSyncExternalStore(
+        core.results.subscribe,
+        core.results.getState,
+        core.results.getState,
+      );
+      const isOpen = dockState.activeId === 'key-summary' && !dockState.collapsed;
       const tree = context && context.tree ? context.tree : core.getTree();
       const storageKey = context && typeof context.storageKey === 'string' ? context.storageKey : core.getStorageKey();
       const fileKey = fileKeyFromStorageKey(storageKey, core.storagePrefix || undefined);
       const meta = useMemo(() => fileMeta(fileKey, tree), [fileKey, tree]);
       const resolved = useMemo(() => resolveFileConfig(state.config, fileKey, meta), [state.config, fileKey, meta]);
-      /* Closed-panel renders must stay cheap on large trees: the count badge
-         is derived from the panel evaluation only while the panel is open. */
+      /* Closed or folded docks must stay cheap on large trees: the count badge
+         is derived from the panel evaluation only while the pane is on screen. */
       const evaluation = useMemo(
-        () => (state.visible ? cachedEvaluation(tree, resolved.rules) : null),
-        [tree, resolved.rules, state.visible],
+        () => (isOpen ? cachedEvaluation(tree, resolved.rules) : null),
+        [tree, resolved.rules, isOpen],
       );
       const hits = evaluation ? evaluation.totalHits : 0;
       const label = core.translate('ksTitle');
@@ -854,12 +861,14 @@ export default {
           className: C + '-btn',
           title: count ? label + ' · ' + count : label,
           'aria-label': count ? label + ' · ' + count : label,
-          'aria-pressed': state.visible ? 'true' : 'false',
-          'data-active': state.visible ? 'true' : 'false',
+          'aria-pressed': isOpen ? 'true' : 'false',
+          'aria-expanded': isOpen ? 'true' : 'false',
+          'aria-controls': C + '-key-summary-panel',
+          'data-active': isOpen ? 'true' : 'false',
           'data-key-summary-toggle': 'true',
           onClick: () => {
-            if (state.visible) controller.setVisible(false);
-            else controller.openPanel();
+            if (isOpen) core.results.collapse();
+            else core.results.activate('key-summary');
           },
         },
         h(
