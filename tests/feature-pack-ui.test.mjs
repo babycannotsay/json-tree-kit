@@ -1012,6 +1012,225 @@ test('Generate JSONPath compares against field references and searches recursive
   });
 });
 
+test('Generate JSONPath applies built-in functions with result-aware inputs', async () => {
+  const { container } = mount({
+    items: [
+      { name: 'Ada', active: true },
+      { name: 'Bo', active: false },
+      { name: 'adam', active: true },
+    ],
+  });
+  const tree = await screen.findByRole('tree');
+  const index = Array.from(tree.querySelectorAll('.json-tree-kit-index')).find((el) => el.textContent === '0');
+  assert.ok(index);
+  fireEvent.click(index.closest('[role="treeitem"]'));
+  await waitFor(() => assert.ok(within(tree).getByText('"name"')));
+  fireEvent.click(within(tree).getByText('"name"'));
+  fireEvent.click(
+    await waitFor(() => {
+      const button = container.querySelector('[data-json-tree-generate-jsonpath]');
+      assert.ok(button);
+      return button;
+    }),
+  );
+  const panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  const preview = () => panel.querySelector('[data-json-tree-generate-preview]').textContent;
+  const apply = panel.querySelector('[data-json-tree-generate-apply]');
+  const fn = panel.querySelector('[data-json-tree-generate-function]');
+  assert.ok(fn);
+  assert.equal(fn.value, '');
+  assert.deepEqual(
+    Array.from(fn.options).map((el) => el.value),
+    ['', 'length', 'size', 'count', 'match', 'search', 'value'],
+  );
+  assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-function-hint]')), false);
+  fireEvent.change(fn, { target: { value: 'value' } });
+  await waitFor(() =>
+    assert.equal(
+      panel.querySelector('[data-json-tree-generate-function-hint]').textContent,
+      'Returns the argument value unchanged; a missing path stays missing. == / != compare arrays and objects structurally.',
+    ),
+  );
+  let value = panel.querySelector('[data-json-tree-generate-value]');
+  assert.equal(value.type, 'text');
+  fireEvent.change(value, { target: { value: 'Ada' } });
+  await waitFor(() => assert.equal(preview(), '$.items[?(value(@.name) == "Ada")].name'));
+  fireEvent.change(fn, { target: { value: 'length' } });
+  await waitFor(() => {
+    value = panel.querySelector('[data-json-tree-generate-value]');
+    assert.equal(value.type, 'number');
+    assert.equal(value.value, '');
+    assert.equal(panel.querySelector('[data-json-tree-generate-op]').value, '==');
+    assert.deepEqual(
+      Array.from(panel.querySelector('[data-json-tree-generate-op]').options).map((el) => el.value),
+      ['>', '>=', '<', '<=', '==', '!=', 'in'],
+    );
+    assert.equal(preview(), '—');
+  });
+  fireEvent.change(value, { target: { value: '3' } });
+  await waitFor(() => assert.equal(preview(), '$.items[?(length(@.name) == 3)].name'));
+  assert.equal(apply.disabled, false);
+  fireEvent.click(apply);
+  await waitFor(() => {
+    const queryTree = container.querySelector('[data-json-tree-query-tree]');
+    assert.ok(queryTree);
+    assert.deepEqual(JSON.parse(queryTree.getAttribute('data-json')), [{ path: '$.items[0].name', value: 'Ada' }]);
+  });
+});
+
+test('Generate JSONPath builds match and search predicates with regex validation', async () => {
+  const { container } = mount([{ name: 'Ada' }, { name: 'adams' }, { name: 'Bob' }]);
+  const tree = await screen.findByRole('tree');
+  fireEvent.click(within(tree).getAllByText('"name"')[0]);
+  fireEvent.click(
+    await waitFor(() => {
+      const button = container.querySelector('[data-json-tree-generate-jsonpath]');
+      assert.ok(button);
+      return button;
+    }),
+  );
+  const panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  const preview = () => panel.querySelector('[data-json-tree-generate-preview]').textContent;
+  const apply = panel.querySelector('[data-json-tree-generate-apply]');
+  const fn = panel.querySelector('[data-json-tree-generate-function]');
+  fireEvent.change(fn, { target: { value: 'match' } });
+  await waitFor(() => {
+    assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-op]')), false);
+    assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-source]')), false);
+  });
+  const value = panel.querySelector('[data-json-tree-generate-value]');
+  assert.equal(value.type, 'text');
+  assert.equal(value.placeholder, 'e.g. /^Ada/i or ^Ada');
+  assert.equal(preview(), '—');
+  assert.equal(apply.disabled, true);
+  fireEvent.change(value, { target: { value: '^A.*' } });
+  await waitFor(() => assert.equal(preview(), '$[?(match(@.name, /^A.*/))].name'));
+  assert.equal(apply.disabled, false);
+  fireEvent.change(value, { target: { value: '/(/' } });
+  await waitFor(() => {
+    assert.equal(preview(), '—');
+    assert.ok(panel.querySelector('[data-json-tree-generate-pattern-error]'));
+    assert.equal(apply.disabled, true);
+  });
+  fireEvent.change(fn, { target: { value: 'search' } });
+  await waitFor(() => assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-op]')), false));
+  fireEvent.change(value, { target: { value: 'da' } });
+  await waitFor(() => assert.equal(preview(), '$[?(search(@.name, /da/))].name'));
+  assert.equal(apply.disabled, false);
+  fireEvent.click(apply);
+  await waitFor(() => {
+    const queryTree = container.querySelector('[data-json-tree-query-tree]');
+    assert.ok(queryTree);
+    assert.deepEqual(JSON.parse(queryTree.getAttribute('data-json')), [
+      { path: '$[0].name', value: 'Ada' },
+      { path: '$[1].name', value: 'adams' },
+    ]);
+  });
+});
+
+test('Generate JSONPath applies length and aggregate functions to container nodes', async () => {
+  const { container } = mount({
+    items: [
+      { name: 'Ada', tags: ['a', 'b'], scores: [10, 20], meta: { x: 1, y: 2 } },
+      { name: 'Bo', tags: ['a'], scores: [5, 5], meta: { x: 1 } },
+      { name: 'adam', tags: ['a', 'b', 'c'], scores: [3, 4], meta: { x: 1 } },
+    ],
+  });
+  const tree = await screen.findByRole('tree');
+  const index = Array.from(tree.querySelectorAll('.json-tree-kit-index')).find((el) => el.textContent === '0');
+  assert.ok(index);
+  fireEvent.click(index.closest('[role="treeitem"]'));
+  await waitFor(() => assert.ok(within(tree).getByText('"tags"')));
+  fireEvent.click(within(tree).getByText('"tags"'));
+  fireEvent.click(
+    await waitFor(() => {
+      const button = container.querySelector('[data-json-tree-generate-jsonpath]');
+      assert.ok(button);
+      return button;
+    }),
+  );
+  let panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  const preview = () => panel.querySelector('[data-json-tree-generate-preview]').textContent;
+  let fn = panel.querySelector('[data-json-tree-generate-function]');
+  assert.equal(fn.value, 'length');
+  assert.deepEqual(
+    Array.from(fn.options).map((el) => el.value),
+    ['length', 'size', 'count'],
+  );
+  assert.equal(panel.querySelector('[data-json-tree-generate-op]').value, '>');
+  let value = panel.querySelector('[data-json-tree-generate-value]');
+  assert.equal(value.type, 'number');
+  fireEvent.change(value, { target: { value: '1' } });
+  await waitFor(() => assert.equal(preview(), '$.items[?(length(@.tags) > 1)].tags'));
+  fireEvent.click(panel.querySelector('[data-json-tree-generate-recursive="true"]'));
+  await waitFor(() => assert.equal(preview(), '$.items..[?(length(@.tags) > 1)].tags'));
+  fireEvent.click(panel.querySelector('[data-json-tree-generate-recursive="false"]'));
+  await waitFor(() => assert.equal(preview(), '$.items[?(length(@.tags) > 1)].tags'));
+  fireEvent.click(panel.querySelector('[data-json-tree-generate-apply]'));
+  await waitFor(() => {
+    const queryTree = container.querySelector('[data-json-tree-query-tree]');
+    assert.ok(queryTree);
+    assert.deepEqual(JSON.parse(queryTree.getAttribute('data-json')), [
+      { path: '$.items[0].tags', value: ['a', 'b'] },
+      { path: '$.items[2].tags', value: ['a', 'b', 'c'] },
+    ]);
+  });
+  fireEvent.click(within(tree).getByText('"scores"'));
+  await waitFor(() => assert.equal(Boolean(container.querySelector('[data-json-tree-generate-panel]')), false));
+  fireEvent.click(container.querySelector('[data-json-tree-generate-jsonpath]'));
+  panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  fn = panel.querySelector('[data-json-tree-generate-function]');
+  assert.equal(fn.value, 'length');
+  assert.deepEqual(
+    Array.from(fn.options).map((el) => el.value),
+    ['length', 'size', 'count', 'sum', 'min', 'max', 'avg'],
+  );
+  fireEvent.change(fn, { target: { value: 'sum' } });
+  value = panel.querySelector('[data-json-tree-generate-value]');
+  assert.equal(value.value, '');
+  fireEvent.change(value, { target: { value: '20' } });
+  await waitFor(() => assert.equal(preview(), '$.items[?(sum(@.scores) > 20)].scores'));
+  fireEvent.click(panel.querySelector('[data-json-tree-generate-apply]'));
+  await waitFor(() => {
+    const queryTree = container.querySelector('[data-json-tree-query-tree]');
+    assert.ok(queryTree);
+    assert.deepEqual(JSON.parse(queryTree.getAttribute('data-json')), [{ path: '$.items[0].scores', value: [10, 20] }]);
+  });
+  fireEvent.click(within(tree).getByText('"meta"'));
+  await waitFor(() => assert.equal(Boolean(container.querySelector('[data-json-tree-generate-panel]')), false));
+  fireEvent.click(container.querySelector('[data-json-tree-generate-jsonpath]'));
+  panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  fn = panel.querySelector('[data-json-tree-generate-function]');
+  assert.equal(fn.value, 'length');
+  assert.deepEqual(
+    Array.from(fn.options).map((el) => el.value),
+    ['length', 'size', 'count'],
+  );
+  value = panel.querySelector('[data-json-tree-generate-value]');
+  fireEvent.change(value, { target: { value: '1' } });
+  await waitFor(() => assert.equal(preview(), '$.items[?(length(@.meta) > 1)].meta'));
+});
+
 test('export bar offers all scopes and formats, with CSV flattening opt-in for arrays', async () => {
   const { container } = mount([
     { a: 1, b: { c: 'x' } },
