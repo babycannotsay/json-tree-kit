@@ -373,6 +373,23 @@ function ksSetItem(card, index, label, path) {
   fireEvent.change(row.querySelector('[data-ks-path-input]'), { target: { value: path } });
 }
 
+function ksDetailText(card) {
+  const tree = card.querySelector('[data-ks-detail] [data-ks-tree]');
+  return tree ? tree.textContent : '';
+}
+
+function ksLocatePaths(card) {
+  return Array.from(card.querySelectorAll('[data-ks-detail] [data-locate-path]')).map((el) =>
+    el.getAttribute('data-locate-path'),
+  );
+}
+
+function ksSelectLabel(card, index) {
+  const tabs = card.querySelectorAll('[data-ks-result]');
+  assert.ok(tabs[index], 'label tab ' + index + ' should exist');
+  fireEvent.click(tabs[index]);
+}
+
 test('key info opens in the result dock, creates a template from the data and shows label → value rows', async () => {
   const restorePrompt = ksStubPrompt('Orders');
   try {
@@ -428,12 +445,15 @@ test('key info opens in the result dock, creates a template from the data and sh
       const rows = card.querySelectorAll('[data-ks-result]');
       assert.equal(rows.length, 1);
       assert.equal(rows[0].querySelector('[data-ks-row-label]').textContent, 'Name');
-      assert.equal(rows[0].querySelector('[data-ks-value]').textContent, 'Ann');
+      assert.equal(rows[0].getAttribute('aria-selected'), 'true');
       assert.equal(rows[0].getAttribute('data-ks-path'), '$.user.name');
+      assert.equal(card.querySelector('[data-ks-agg-path]').textContent, '$.user.name');
+      assert.match(ksDetailText(card), /Ann/);
+      assert.deepEqual(ksLocatePaths(card), ['$.user.name']);
       assert.match(card.querySelector('[data-ks-count]').textContent, /Orders · 1 matches/);
     });
 
-    const tree = screen.getByRole('tree');
+    const tree = screen.getAllByRole('tree')[0];
     fireEvent.click(within(tree).getByText('"secret"'));
     await waitFor(() => {
       const crumbs = Array.from(document.querySelectorAll('.json-tree-kit-crumb')).map((el) => el.textContent);
@@ -446,26 +466,32 @@ test('key info opens in the result dock, creates a template from the data and sh
       assert.equal(rows[1].querySelector('[data-ks-label-input]').value, 'secret');
       assert.equal(rows[1].querySelector('[data-ks-path-input]').value, '$.secret');
     });
+    await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-result]').length, 2));
+    ksSelectLabel(card, 1);
     await waitFor(() => {
-      const rows = card.querySelectorAll('[data-ks-result]');
-      assert.equal(rows.length, 2);
-      assert.equal(rows[1].querySelector('[data-ks-value]').textContent, 'hidden');
+      assert.equal(card.querySelectorAll('[data-ks-result]')[1].getAttribute('aria-selected'), 'true');
+      assert.match(ksDetailText(card), /hidden/);
+      assert.equal(card.querySelector('[data-ks-agg-path]').textContent, '$.secret');
     });
     stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
     assert.deepEqual(
-      stored.templates[0].items.map((item) => ({ label: item.label, path: item.path })),
+      stored.templates[0].items.map((item) => ({ label: item.label, paths: item.paths })),
       [
-        { label: 'Name', path: '$.user.name' },
-        { label: 'secret', path: '$.secret' },
+        { label: 'Name', paths: ['$.user.name'] },
+        { label: 'secret', paths: ['$.secret'] },
       ],
     );
 
-    fireEvent.click(card.querySelector('[data-ks-result] [data-ks-value]'));
+    ksSelectLabel(card, 0);
+    await waitFor(() =>
+      assert.equal(card.querySelectorAll('[data-ks-result]')[0].getAttribute('aria-selected'), 'true'),
+    );
+    fireEvent.click(card.querySelector('[data-ks-detail] [data-locate-path="$.user.name"]'));
     await waitFor(() => {
       const crumbs = Array.from(document.querySelectorAll('.json-tree-kit-crumb')).map((el) => el.textContent);
       assert.deepEqual(crumbs, ['$', 'user', 'name']);
     });
-    assert.ok(screen.getByRole('tree').isConnected);
+    assert.ok(screen.getAllByRole('tree')[0].isConnected);
     assert.equal(card.closest('[data-result-dock]').getAttribute('data-active-result'), 'key-summary');
   } finally {
     restorePrompt();
@@ -534,13 +560,13 @@ test('key info auto-applies a signature template to later documents with fresh v
     fireEvent.click(card.querySelector('[data-ks-add]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
     ksSetItem(card, 0, 'Name', '$.data.name');
-    await waitFor(() => assert.equal(card.querySelector('[data-ks-result] [data-ks-value]').textContent, 'Ann'));
+    await waitFor(() => assert.match(ksDetailText(card), /Ann/));
 
     const second = remount({ data: { name: 'Bob', note: 'y' }, items: [{ price: 99 }] }, { path: 'D:/tmp/other.json' });
     await screen.findByRole('tree');
     const card2 = await ksOpen(second.container);
     await waitFor(() => {
-      assert.equal(card2.querySelector('[data-ks-result] [data-ks-value]').textContent, 'Bob');
+      assert.match(ksDetailText(card2), /Bob/);
       assert.match(card2.querySelector('[data-ks-count]').textContent, /Orders · 1 matches/);
     });
     assert.equal(
@@ -558,7 +584,7 @@ test('key info auto-applies a signature template to later documents with fresh v
     const fourth = remount({ data: { name: 'Dora' }, items: [] }, { path: 'D:/tmp/fourth.json' });
     await screen.findByRole('tree');
     const card4 = await ksOpen(fourth.container);
-    await waitFor(() => assert.equal(card4.querySelector('[data-ks-result] [data-ks-value]').textContent, 'Dora'));
+    await waitFor(() => assert.match(ksDetailText(card4), /Dora/));
   } finally {
     restorePrompt();
   }
@@ -575,24 +601,28 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
     fireEvent.click(card.querySelector('[data-ks-add]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
     ksSetItem(card, 0, 'Name', '$.user.name');
-    await waitFor(() => assert.equal(card.querySelector('[data-ks-result] [data-ks-value]').textContent, 'Ann'));
+    await waitFor(() => assert.match(ksDetailText(card), /Ann/));
 
     fireEvent.click(card.querySelector('[data-ks-add]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 2));
     ksSetItem(card, 1, 'Prices', '$.items[*].price');
+    await waitFor(() => assert.match(card.querySelector('[data-ks-count]').textContent, /3 matches/));
+    ksSelectLabel(card, 1);
     await waitFor(() => {
       const rows = card.querySelectorAll('[data-ks-result]');
       assert.equal(rows.length, 2);
-      const values = Array.from(rows[1].querySelectorAll('[data-ks-value]'));
-      assert.deepEqual(
-        values.map((el) => el.textContent),
-        ['10', '20'],
-      );
-      assert.deepEqual(
-        values.map((el) => el.getAttribute('data-path')),
-        ['$.items[0].price', '$.items[1].price'],
-      );
-      assert.match(card.querySelector('[data-ks-count]').textContent, /3 matches/);
+      assert.equal(rows[1].getAttribute('aria-selected'), 'true');
+      assert.equal(rows[1].querySelector('[data-ks-label-count]').textContent, '2');
+      assert.equal(card.querySelector('[data-ks-agg-path]').textContent, '$.items');
+      assert.match(ksDetailText(card), /10/);
+      assert.match(ksDetailText(card), /20/);
+      assert.ok(ksLocatePaths(card).includes('$.items[0].price'));
+      assert.ok(ksLocatePaths(card).includes('$.items[1].price'));
+    });
+    fireEvent.click(card.querySelector('[data-ks-detail] [data-locate-path="$.items[1].price"]'));
+    await waitFor(() => {
+      const crumbs = Array.from(document.querySelectorAll('.json-tree-kit-crumb')).map((el) => el.textContent);
+      assert.deepEqual(crumbs, ['$', 'items', '[1]', 'price']);
     });
 
     const pathInput = () => card.querySelectorAll('[data-ks-item]')[1].querySelector('[data-ks-path-input]');
@@ -600,10 +630,15 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
     await waitFor(() => {
       const rows = card.querySelectorAll('[data-ks-result]');
       assert.equal(rows.length, 2, 'the valid row must stay visible next to an invalid one');
-      assert.match(rows[1].querySelector('[data-ks-error]').textContent, /Invalid JSONPath/);
-      assert.equal(Boolean(rows[1].querySelector('[data-ks-value]')), false);
-      assert.equal(rows[0].querySelector('[data-ks-value]').textContent, 'Ann');
+      assert.equal(rows[1].querySelector('[data-ks-label-count]').textContent, '!');
+      assert.match(card.querySelector('[data-ks-detail] [data-ks-error]').textContent, /Invalid JSONPath/);
+      assert.equal(Boolean(card.querySelector('[data-ks-detail] [data-ks-tree]')), false);
       assert.match(card.querySelector('[data-ks-count]').textContent, /1 matches/);
+    });
+    ksSelectLabel(card, 0);
+    await waitFor(() => {
+      assert.match(ksDetailText(card), /Ann/);
+      assert.equal(card.querySelectorAll('[data-ks-result]')[0].getAttribute('aria-selected'), 'true');
     });
 
     fireEvent.change(pathInput(), { target: { value: '   ' } });
@@ -614,15 +649,20 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
     await waitFor(() => {
       const rows = card.querySelectorAll('[data-ks-result]');
       assert.equal(rows.length, 2);
-      assert.ok(rows[1].querySelector('[data-ks-miss]'));
-      assert.equal(rows[1].querySelector('[data-ks-miss]').textContent, '—');
+      assert.equal(rows[1].querySelector('[data-ks-label-count]').textContent, '—');
+    });
+    ksSelectLabel(card, 1);
+    await waitFor(() => {
+      assert.ok(card.querySelector('[data-ks-detail] [data-ks-miss]'));
+      assert.match(card.querySelector('[data-ks-miss]').textContent, /No matches|未命中/);
+      assert.equal(Boolean(card.querySelector('[data-ks-detail] [data-ks-tree]')), false);
     });
 
     fireEvent.change(card.querySelector('[data-ks-template-name]'), { target: { value: 'Renamed' } });
     await waitFor(() => assert.match(card.querySelector('[data-ks-count]').textContent, /^Renamed · 1 matches$/));
     let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
     assert.equal(stored.templates[0].name, 'Renamed');
-    assert.equal(stored.templates[0].items[1].path, '$.nope');
+    assert.deepEqual(stored.templates[0].items[1].paths, ['$.nope']);
 
     fireEvent.click(card.querySelectorAll('[data-ks-item]')[1].querySelector('[data-ks-remove-item]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
@@ -631,8 +671,8 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
     assert.equal(card.querySelectorAll('[data-ks-result]').length, 0);
     stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
     assert.deepEqual(
-      stored.templates[0].items.map((item) => item.path),
-      [''],
+      stored.templates[0].items.map((item) => item.paths),
+      [['']],
     );
   } finally {
     restorePrompt();
@@ -650,7 +690,7 @@ test('key info template selection is remembered per structure, and templates can
     fireEvent.click(card.querySelector('[data-ks-add]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
     ksSetItem(card, 0, 'Name', '$.data.name');
-    await waitFor(() => assert.equal(card.querySelector('[data-ks-result] [data-ks-value]').textContent, 'Ann'));
+    await waitFor(() => assert.match(ksDetailText(card), /Ann/));
 
     let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
     const orders = stored.templates[0];
@@ -671,7 +711,7 @@ test('key info template selection is remembered per structure, and templates can
       stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
       assert.equal(stored.files['D:/tmp/sample.json'].templateId, orders.id);
       assert.equal(card.querySelector('[data-ks-template-name]').value, 'Orders');
-      assert.equal(card.querySelector('[data-ks-result] [data-ks-value]').textContent, 'Ann');
+      assert.match(ksDetailText(card), /Ann/);
     });
 
     fireEvent.click(card.querySelector('[data-ks-delete-template]'));
@@ -701,7 +741,7 @@ test('key info can adopt the current structure signature and then auto-match tha
     fireEvent.click(card.querySelector('[data-ks-add]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
     ksSetItem(card, 0, 'Name', '$.data.name');
-    await waitFor(() => assert.equal(card.querySelector('[data-ks-result] [data-ks-value]').textContent, 'Ann'));
+    await waitFor(() => assert.match(ksDetailText(card), /Ann/));
     let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
     const templateId = stored.templates[0].id;
     assert.equal(stored.templates[0].signature, '{"data":object,"extra":number}');
@@ -721,7 +761,7 @@ test('key info can adopt the current structure signature and then auto-match tha
     await waitFor(() => {
       assert.equal(card2.querySelector('[data-ks-template-name]').value, 'Shape');
       assert.ok(card2.querySelector('[data-ks-use-signature]'));
-      assert.equal(card2.querySelector('[data-ks-result] [data-ks-value]').textContent, 'Bob');
+      assert.match(ksDetailText(card2), /Bob/);
     });
     fireEvent.click(card2.querySelector('[data-ks-use-signature]'));
     await waitFor(() => {
@@ -733,11 +773,182 @@ test('key info can adopt the current structure signature and then auto-match tha
     const third = remount({ data: { name: 'Cara' } }, { path: 'D:/tmp/third.json' });
     await screen.findByRole('tree');
     const card3 = await ksOpen(third.container);
-    await waitFor(() => assert.equal(card3.querySelector('[data-ks-result] [data-ks-value]').textContent, 'Cara'));
+    await waitFor(() => assert.match(ksDetailText(card3), /Cara/));
     assert.equal(Boolean(card3.querySelector('[data-ks-editor]')), false);
   } finally {
     restorePrompt();
   }
+});
+
+test('key info merges several JSONPath lines under one label and shows errors next to valid values', async () => {
+  const restorePrompt = ksStubPrompt('Multi');
+  try {
+    const { container } = mount({
+      user: { name: 'Ann' },
+      items: [{ price: 10 }, { price: 20 }],
+      secret: 'hidden',
+    });
+    await screen.findByRole('tree');
+    const card = await ksOpen(container);
+    fireEvent.click(card.querySelector('[data-ks-new-template]'));
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
+    fireEvent.click(card.querySelector('[data-ks-add]'));
+    await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
+    ksSetItem(card, 0, '关注', '$.user.name\n$.items[*].price\n$.user.name');
+    await waitFor(() => {
+      const rows = card.querySelectorAll('[data-ks-result]');
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].querySelector('[data-ks-row-label]').textContent, '关注');
+      assert.equal(rows[0].querySelector('[data-ks-label-count]').textContent, '3');
+      assert.equal(card.querySelector('[data-ks-agg-path]').textContent, '$');
+      const detail = ksDetailText(card);
+      assert.match(detail, /Ann/);
+      assert.match(detail, /10/);
+      assert.match(detail, /20/);
+      assert.ok(ksLocatePaths(card).includes('$.user.name'));
+      assert.ok(ksLocatePaths(card).includes('$.items[1].price'));
+      assert.match(card.querySelector('[data-ks-count]').textContent, /^Multi · 3 matches$/);
+    });
+    fireEvent.click(card.querySelector('[data-ks-detail] [data-locate-path="$.items[1].price"]'));
+    await waitFor(() => {
+      const crumbs = Array.from(document.querySelectorAll('.json-tree-kit-crumb')).map((el) => el.textContent);
+      assert.deepEqual(crumbs, ['$', 'items', '[1]', 'price']);
+    });
+    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    assert.deepEqual(stored.templates[0].items[0].paths, ['$.user.name', '$.items[*].price', '$.user.name']);
+
+    const textarea = () => card.querySelector('[data-ks-path-input]');
+    assert.equal(textarea().tagName, 'TEXTAREA');
+    fireEvent.change(textarea(), { target: { value: '$.user.name\n$.user[' } });
+    await waitFor(() => {
+      const rows = card.querySelectorAll('[data-ks-result]');
+      assert.equal(rows.length, 1);
+      assert.match(card.querySelector('[data-ks-detail] [data-ks-error]').textContent, /Invalid JSONPath/);
+      assert.match(ksDetailText(card), /Ann/);
+      assert.match(card.querySelector('[data-ks-count]').textContent, /^Multi · 1 matches$/);
+    });
+
+    fireEvent.change(textarea(), { target: { value: '   ' } });
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-empty]')));
+    assert.equal(card.querySelectorAll('[data-ks-result]').length, 0);
+    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    assert.deepEqual(stored.templates[0].items[0].paths, ['   ']);
+  } finally {
+    restorePrompt();
+  }
+});
+
+test('key info imports a Zipkin path-query config, including visible:false entries', async () => {
+  const { container } = mount({
+    data: {
+      businessDataDTO: { expBillInsDto: { eventType: 'COMMON_REIM', aplSeqId: 7 } },
+      values: {
+        TripReimburseExpense: {
+          value: {
+            expenseList: [
+              {
+                businessDataDTO: { expBodyInsDto: { expNam: '住宿', reimAmt: 3 } },
+                values: { TripExpReimAmount: { reimAmt: 3 } },
+              },
+            ],
+          },
+        },
+      },
+    },
+    message: null,
+    success: true,
+  });
+  await screen.findByRole('tree');
+  const card = await ksOpen(container);
+  fireEvent.click(card.querySelector('[data-key-summary-configure]'));
+  await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
+  const fileInput = card.querySelector('[data-ks-import-file]');
+  assert.ok(fileInput);
+  const config = {
+    zipkin_replay_config: { enabled: true, rules: [] },
+    zipkin_responsePaths: [
+      {
+        id: 1,
+        name: 'expBillInsDto',
+        path: '(businessDataDTO.expBillInsDto|expBillInsDto).[eventType,aplSeqId]',
+        visible: true,
+      },
+      {
+        id: 2,
+        name: '费用实例',
+        path: 'values.TripReimburseExpense.value.expenseList[number].businessDataDTO.expBodyInsDto.[expNam,reimAmt]',
+        visible: true,
+      },
+      {
+        id: 3,
+        name: '隐藏字段',
+        path: 'businessDataDTO.expBillInsDto.eventType',
+        visible: false,
+      },
+    ],
+  };
+  fireEvent.change(fileInput, {
+    target: {
+      files: [new File([JSON.stringify(config)], 'zipkin-query.json', { type: 'application/json' })],
+    },
+  });
+  await waitFor(() => {
+    const stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    assert.equal(stored.templates.length, 1);
+    const template = stored.templates[0];
+    assert.equal(template.name, 'zipkin-query');
+    assert.equal(template.signature, '{"data":object,"message":null,"success":boolean}');
+    assert.deepEqual(
+      template.items.map((item) => item.label),
+      ['expBillInsDto', '费用实例', '隐藏字段'],
+      'visible:false entries are imported too',
+    );
+    assert.equal(template.items[0].paths.length, 2);
+    assert.deepEqual(stored.files['D:/tmp/sample.json'], {
+      templateId: template.id,
+      signature: template.signature,
+    });
+  });
+  await waitFor(() => {
+    assert.equal(card.querySelectorAll('[data-ks-item]').length, 3);
+    assert.match(card.querySelector('[data-ks-status]').textContent, /Imported template: zipkin-query \(3 items\)/);
+    assert.match(card.querySelector('[data-ks-count]').textContent, /^zipkin-query · 5 matches$/);
+    const rows = Array.from(card.querySelectorAll('[data-ks-result]'));
+    assert.equal(rows.length, 3);
+    assert.equal(rows[0].getAttribute('aria-selected'), 'true');
+    assert.equal(card.querySelector('[data-ks-agg-path]').textContent, '$.data.businessDataDTO.expBillInsDto');
+    assert.match(ksDetailText(card), /COMMON_REIM/);
+    assert.match(ksDetailText(card), /"aplSeqId"\s*:\s*7/);
+    assert.equal(card.querySelector('[data-ks-path-input]').value.split('\n').length, 2);
+    const importButton = card.querySelector('[data-ks-import]');
+    assert.equal(importButton.getAttribute('title'), null);
+    assert.match(importButton.textContent, /^(Import|导入)$/);
+  });
+  ksSelectLabel(card, 1);
+  await waitFor(() => {
+    assert.equal(
+      card.querySelector('[data-ks-agg-path]').textContent,
+      '$.data.values.TripReimburseExpense.value.expenseList[0].businessDataDTO.expBodyInsDto',
+    );
+    assert.match(ksDetailText(card), /住宿/);
+    assert.match(ksDetailText(card), /"reimAmt"\s*:\s*3/);
+  });
+  ksSelectLabel(card, 2);
+  await waitFor(() => {
+    assert.equal(
+      card.querySelector('[data-ks-agg-path]').textContent,
+      '$.data.businessDataDTO.expBillInsDto.eventType',
+    );
+    assert.match(ksDetailText(card), /COMMON_REIM/);
+  });
+
+  fireEvent.change(fileInput, {
+    target: { files: [new File(['not json'], 'bad.json', { type: 'application/json' })] },
+  });
+  await waitFor(() => assert.match(card.querySelector('[data-ks-status]').textContent, /Import failed/));
+  const stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+  assert.equal(stored.templates.length, 1);
+  assert.equal(stored.templates[0].items.length, 3);
 });
 
 test('createJsonTree filters excluded bundled plugins and appends extra plugins', () => {

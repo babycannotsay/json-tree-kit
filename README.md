@@ -222,9 +222,12 @@ function Preview({ text, path, onChange }) {
 
 ### 关键信息（`key-summary`）
 
-- 工具栏“更多工具 → 关键信息”在底部结果坞打开一张信息清单：左侧是标签、右侧是值；一个路径命中多个节点时并排显示多个值，未命中显示 `—`，非法 JSONPath 在对应行就地报错。点击值会在上方树中定位节点。摘要只在关键信息页签实际显示时计算，收起或切换页签不会求值。
+- 工具栏“更多工具 → 关键信息”在底部结果坞打开一张信息清单：左侧是一列标签；点选标签后，右侧把该标签命中的节点重组成一份只读 JSON 并用树形视图展示——标量直接显示值，对象和数组可以展开，只看当前标签命中的数据。原文档不会被改动。
+- 右侧每一行都有定位按钮，点击后在上方原树中选中并展开对应节点。聚合 JSON 会剥离命中节点的公共路径前缀并压缩数组空洞，定位时会自动把聚合后的下标映射回原文档；整体命中的对象保持原样。标签未命中时右侧提示“未命中”，非法 JSONPath 在标签上显示 `!` 并在右侧列出错误，正常结果与错误可以同时出现。摘要只在关键信息页签实际显示时计算，收起或切换页签不会求值。
+- 一个标签下可以写多条 JSONPath（每行一条），各行的命中结果按顺序合并在同一份聚合 JSON 里，同一节点只计一次。
 - 一个模板 = 一个**结构签名** + 一组「标签 → JSONPath」。结构签名取根类型、根层字段名及值类型；根是数组时取第一个非空元素的字段。数据加载后按签名自动套用模板；同一结构命中多个模板时优先使用最近手动选过的那个。
-- 在结果坞“配置”里可以给模板改名、添加 / 删除条目、修改标签与 JSONPath。“从选中节点添加”会把树中当前选中的节点转成绝对 JSONPath，并默认用键名作标签。“用当前结构”可把模板签名更新为当前数据结构；模板可删除。没有匹配模板时显示引导，可用当前数据新建模板。配置保存在 `localStorage`，按文件路径与该文件的结构签名记住手动选择。
+- 在结果坞“配置”里可以给模板改名、添加 / 删除条目、修改标签与 JSONPath（文本框每行一条路径）。“从选中节点添加”会把树中当前选中的节点转成绝对 JSONPath，并默认用键名作标签。“用当前结构”可把模板签名更新为当前数据结构；模板可删除。没有匹配模板时显示引导，可用当前数据新建模板。配置保存在 `localStorage`，按文件路径与该文件的结构签名记住手动选择。
+- “导入”支持 JSON 文件：Zipkin 路径查询配置（含 `zipkin_responsePaths` 的 `{ name, path, visible }` 列表）会按标签转成模板，`visible: false` 的条目同样导入；`[number]` 转为 `[*]`，`(a|b)` 备选、`;`/`,` 并列字段和方括号内嵌路径会展开为多条标准 JSONPath 并合并在同一标签下（不靠递归，不会误捞同名节点）。Zipkin 路径默认相对响应的 `data` 节点，因此统一加 `$.data` 前缀。也接受 `{ name, items: [{ label, path 或 paths }] }` 形式的关键信息模板 JSON。导入的模板使用当前数据的结构签名并绑定到当前文件。
 - 路径就是普通 JSONPath，直接复用现有 JSONPath 引擎：`$..field` 递归匹配任意深度的同名字段（会命中所有同名节点），`['a','b']` / `[0,1]` 并列，`[*]` 通配，过滤与函数同样可用；`$` 必填。
 
 ### 浏览辅助插件
@@ -371,7 +374,7 @@ const prefixPlugin = {
 ```bash
 pnpm install
 pnpm run build        # 重建 dist 下的未压缩/压缩产物与 sourcemap
-pnpm test             # Node 单元 / 组件 / 契约测试（266 项）
+pnpm test             # Node 单元 / 组件 / 契约测试（274 项）
 pnpm run test:browser # Playwright 真实浏览器冒烟与 axe 可访问性检查（3 项）
 pnpm run test:coverage # 覆盖率门槛：行 85 / 分支 75 / 函数 80
 pnpm run lint         # ESLint
@@ -381,4 +384,4 @@ pnpm run verify       # 构建、许可、文档一致性、lint、格式、覆�
 pnpm run licenses     # 依赖变化后重新生成 THIRD-PARTY-LICENSES.md
 ```
 
-修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 265 项（Node 测试 262 项，真实浏览器冒烟 3 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。
+修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 277 项（Node 测试 274 项，真实浏览器冒烟 3 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。

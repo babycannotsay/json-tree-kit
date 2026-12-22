@@ -6,7 +6,25 @@ import {
   normalizeStore,
   normalizeTemplate,
 } from '../../src/models/key-summary-model.js';
+import { templateFromImportData } from '../../src/models/zipkin-path-import.js';
 import { loadConfig, summaryStoreKey } from './helpers.js';
+
+function readFileText(file) {
+  try {
+    if (file && typeof file.text === 'function') return Promise.resolve(file.text());
+    if (typeof FileReader !== 'undefined') {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(file);
+      });
+    }
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  return Promise.reject(new Error('FileReader unavailable'));
+}
 
 function createController(core) {
   const listeners = new Set();
@@ -57,6 +75,53 @@ function createController(core) {
     if (!changed) return;
     commit({ templates, files: state.config.files, recent: state.config.recent });
   };
+  const importText = (fileKey, text, signature, fallbackName) => {
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (error) {
+      state.status = { kind: 'error', key: 'ksImportFailed', params: null };
+      emit();
+      return null;
+    }
+    const parsed = templateFromImportData(data, { name: fallbackName });
+    if (!parsed.ok) {
+      state.status = { kind: 'error', key: 'ksImportFailed', params: null };
+      emit();
+      return null;
+    }
+    const used = new Set(state.config.templates.map((template) => template.id));
+    const id = nextTemplateId(used);
+    const template = normalizeTemplate(
+      {
+        id,
+        name: parsed.name || core.translate('ksNewTemplateDefault'),
+        signature: typeof signature === 'string' ? signature : '',
+        items: parsed.items,
+      },
+      state.config.templates.length,
+    );
+    const files = Object.assign({}, state.config.files, {
+      [fileKey]: { templateId: id, signature: template.signature },
+    });
+    const recent = Object.assign({}, state.config.recent);
+    if (template.signature) recent[template.signature] = id;
+    const warnings = Array.isArray(parsed.warnings) ? parsed.warnings : [];
+    const status =
+      warnings.length > 0
+        ? {
+            kind: 'ok',
+            key: 'ksImportedTemplateSkipped',
+            params: { name: template.name, n: template.items.length, skipped: warnings.length },
+          }
+        : {
+            kind: 'ok',
+            key: 'ksImportedTemplate',
+            params: { name: template.name, n: template.items.length },
+          };
+    commit({ templates: state.config.templates.concat([template]), files, recent }, status);
+    return template;
+  };
 
   return {
     getState,
@@ -104,7 +169,7 @@ function createController(core) {
       itemSeq += 1;
       const item = normalizeItem(
         Object.assign(
-          { id: 'item-' + Date.now().toString(36) + '-' + itemSeq, label: '', path: '' },
+          { id: 'item-' + Date.now().toString(36) + '-' + itemSeq, label: '', paths: [] },
           preset && typeof preset === 'object' ? preset : {},
         ),
       );
@@ -144,6 +209,21 @@ function createController(core) {
       const result = deleteTemplateFromStore(state.config, templateId);
       if (!result.ok) return;
       commit(result.store, { kind: 'ok', key: 'ksDeletedTemplate', params: null });
+    },
+    importText,
+    importFile(fileKey, file, signature) {
+      if (!file) return Promise.resolve(null);
+      const fallbackName = String(file.name || '')
+        .replace(/\.[^.\\/]+$/, '')
+        .trim();
+      return readFileText(file).then(
+        (text) => importText(fileKey, text, signature, fallbackName),
+        () => {
+          state.status = { kind: 'error', key: 'ksImportFailed', params: null };
+          emit();
+          return null;
+        },
+      );
     },
   };
 }

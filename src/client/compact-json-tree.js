@@ -1,6 +1,26 @@
 /* Shared compact interactive JSON tree used by plugin panels. */
 import { buildTree, computeRows, defaultExpanded, isContainer, primitiveText } from '../models/tree-model.js';
 
+const PATH_IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+/* Canonical absolute path (`$.a[0].b`) of a node inside a built tree. */
+function nodeJsonPath(tree, node) {
+  const chain = [];
+  let current = node;
+  while (current && current.parentId >= 0) {
+    chain.push(current);
+    current = tree.nodes[current.parentId] || null;
+  }
+  let path = '$';
+  for (let i = chain.length - 1; i >= 0; i -= 1) {
+    const item = chain[i];
+    if (item.inArray) path += '[' + item.key + ']';
+    else if (PATH_IDENT.test(String(item.key))) path += '.' + item.key;
+    else path += '[' + JSON.stringify(String(item.key)) + ']';
+  }
+  return path;
+}
+
 export function createCompactJsonTree({ h, C, React }) {
   const { useEffect, useMemo, useState } = React;
 
@@ -38,6 +58,9 @@ export function createCompactJsonTree({ h, C, React }) {
     defaultOpenDepth,
     treeAttributes,
     fallbackAttributes,
+    locatePath,
+    onLocate,
+    locateLabel,
   }) {
     const tree = useMemo(() => buildTree(value), [value]);
     const [openIds, setOpenIds] = useState(() => initialOpenIds(tree, defaultOpenDepth));
@@ -149,6 +172,30 @@ export function createCompactJsonTree({ h, C, React }) {
           commaSpan,
         ];
       }
+      let locateButton = null;
+      if (typeof locatePath === 'function' && typeof onLocate === 'function') {
+        const absolutePath = locatePath(nodeJsonPath(tree, node), node, tree);
+        if (absolutePath) {
+          locateButton = h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-rowact ' + C + '-locatebtn',
+              title: locateLabel || '',
+              'aria-label': locateLabel || '',
+              'data-locate-path': absolutePath,
+              onClick: (event) => {
+                event.stopPropagation();
+                onLocate(absolutePath);
+              },
+              onKeyDown: (event) => {
+                if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+              },
+            },
+            h('span', { 'aria-hidden': true }, '↗'),
+          );
+        }
+      }
       return h(
         'div',
         {
@@ -178,6 +225,7 @@ export function createCompactJsonTree({ h, C, React }) {
         h('span', { className: C + '-chev', 'aria-hidden': true }, expandable ? chevron() : null),
         labelNode,
         h('span', { className: C + '-value' }, body),
+        locateButton,
         h('span', { className: C + '-fill' }),
       );
     });
