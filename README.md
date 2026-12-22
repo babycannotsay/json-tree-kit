@@ -170,7 +170,7 @@ function Preview({ text, path, onChange }) {
 
 - 在工具栏查找位切到“筛选”，或按 `Ctrl/Cmd+F`；支持范围 全部 / 键 / 值 / 路径、大小写、正则，非法正则会提示。
 - 树只保留命中节点及祖先，表格和对比视图同步过滤；命中超过 2000 条时不再自动展开全部命中路径，仍可在结果区点击定位（定位会展开该条路径）。
-- 结果在共享结果区的“筛选结果”页签显示，列表最多渲染前 200 条并提示“仅显示前 200 条，共 N 条匹配”；点击定位，`Enter` / `Shift+Enter` 步进全部命中，`Esc` 清空。
+- 结果在共享结果区的“筛选结果”页签显示，列表最多渲染前 200 条并提示“仅显示前 200 条，共 N 条匹配”；点击定位，`Enter` / `Shift+Enter` 步进全部命中，`Esc` 清空。每行优先把可用宽度让给路径，值列只按内容宽度贴右；路径过长时只省略可伸缩的前缀，尾部始终保留叶子键和相邻的数组下标（同列表的兄弟项靠下标区分）。当前命中（或鼠标悬停 / 键盘聚焦的那一行）的完整路径和值显示在结果区底部并自动换行，行上也有完整路径的悬停提示。
 - 搜索词与选项按文件在内存中保留。
 
 ### JSONPath 查询（`query`）
@@ -381,4 +381,4 @@ pnpm run verify       # 构建、许可、文档一致性、lint、格式、覆�
 pnpm run licenses     # 依赖变化后重新生成 THIRD-PARTY-LICENSES.md
 ```
 
-修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 257 项（Node 测试 254 项，真实浏览器冒烟 3 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。
+修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 262 项（Node 测试 259 项，真实浏览器冒烟 3 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。

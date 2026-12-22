@@ -18,7 +18,7 @@ export default {
       return node.kind === 'object' || node.kind === 'array';
     }
 
-    function nodePath(tree, node) {
+    function pathTokens(tree, node) {
       const chain = [];
       let current = node;
       while (current && current.parentId >= 0) {
@@ -26,18 +26,58 @@ export default {
         current = tree.nodes[current.parentId];
       }
       chain.reverse();
-      let out = '';
+      const tokens = [];
       for (let i = 0; i < chain.length; i++) {
         const item = chain[i];
         if (item.inArray) {
-          out += '[' + item.key + ']';
+          tokens.push('[' + item.key + ']');
         } else {
           const key = String(item.key);
-          if (/^[A-Za-z_$][\w$]*$/.test(key)) out += (out ? '.' : '') + key;
-          else out += '[' + JSON.stringify(key) + ']';
+          if (/^[A-Za-z_$][\w$]*$/.test(key)) tokens.push((tokens.length ? '.' : '') + key);
+          else tokens.push('[' + JSON.stringify(key) + ']');
         }
       }
-      return out || '$';
+      return tokens;
+    }
+
+    function nodePath(tree, node) {
+      return pathTokens(tree, node).join('') || '$';
+    }
+
+    /* Long result paths keep their leaf end on screen: only the head is
+       allowed to ellipsize, while the tail keeps the last few segments
+       (at most RESULT_TAIL_CHARS characters / RESULT_TAIL_SEGMENTS segments).
+       An array index near the leaf is pulled into the tail as well (up to
+       RESULT_TAIL_MAX_CHARS), because sibling rows only differ by that index. */
+    const RESULT_TAIL_CHARS = 32;
+    const RESULT_TAIL_MAX_CHARS = 56;
+    const RESULT_TAIL_SEGMENTS = 4;
+    const ARRAY_INDEX_TOKEN = /^\[\d+\]$/;
+    function splitResultPath(tokens, path) {
+      if (tokens.length < 2) return { head: path, tail: '' };
+      let count = 1;
+      let size = tokens[tokens.length - 1].length;
+      while (count < tokens.length - 1 && count < RESULT_TAIL_SEGMENTS) {
+        const next = tokens[tokens.length - count - 1];
+        if (size + next.length > RESULT_TAIL_CHARS) break;
+        size += next.length;
+        count += 1;
+      }
+      if (count < tokens.length - 1) {
+        let extra = 0;
+        const limit = Math.min(tokens.length - 1, RESULT_TAIL_SEGMENTS);
+        for (let i = count + 1; i <= limit; i += 1) {
+          const token = tokens[tokens.length - i];
+          extra += token.length;
+          if (size + extra > RESULT_TAIL_MAX_CHARS) break;
+          if (ARRAY_INDEX_TOKEN.test(token)) {
+            count = i;
+            break;
+          }
+        }
+      }
+      const tail = tokens.slice(-count).join('');
+      return { head: path.slice(0, path.length - tail.length), tail };
     }
 
     function primitiveText(node) {
@@ -116,9 +156,14 @@ export default {
               found.add(node.id);
               matchIds.push(node.id);
               if (resultRows.length < 200) {
+                const tokens = pathTokens(tree, node);
+                const path = tokens.join('') || '$';
+                const split = splitResultPath(tokens, path);
                 resultRows.push({
                   id: node.id,
-                  path: nodePath(tree, node),
+                  path,
+                  head: split.head,
+                  tail: split.tail,
                   value: isContainer(node)
                     ? node.preview || (node.kind === 'array' ? '[]' : '{}')
                     : primitiveText(node),
@@ -560,6 +605,10 @@ export default {
 
     function SearchResultsPanel({ core, controller }) {
       const state = usePluginStore(controller);
+      /* Hover / focus previews one row; otherwise the footer follows the
+         active match. It carries the full path and value, so a clipped row
+         never hides where it leads. */
+      const [peekId, setPeekId] = useState(null);
       const title = core.translate('searchResults');
       const className = C + '-searchresultpanel';
       const panelAttrs = { 'data-json-tree-search-results': 'true' };
@@ -584,6 +633,12 @@ export default {
         });
       }
       const count = state.matches ? state.matches.size : state.resultRows.length;
+      const peekRow =
+        state.resultRows.find((item) => item.id === peekId) ||
+        state.resultRows.find((item) => item.id === state.activeId) ||
+        null;
+      const peekOn = (id) => () => setPeekId(id);
+      const peekOff = (id) => () => setPeekId((current) => (current === id ? null : current));
       return h(
         ResultPanel,
         {
@@ -596,6 +651,16 @@ export default {
           ),
           className,
           panelAttrs,
+          status: peekRow
+            ? h(
+                'span',
+                { className: C + '-searchpeek', 'data-search-peek': 'true', 'data-peek-id': String(peekRow.id) },
+                h('span', { className: C + '-peek-label' }, core.translate('fullPath')),
+                h('span', { className: C + '-peek-path' }, peekRow.path),
+                h('span', { className: C + '-peek-val' }, '= ' + peekRow.value),
+              )
+            : undefined,
+          statusAttrs: { 'aria-hidden': 'true' },
         },
         state.resultRows.length === 0
           ? h('div', { className: C + '-searchmsg', 'data-search-no-match': 'true' }, core.translate('noMatch'))
@@ -610,12 +675,26 @@ export default {
                     type: 'button',
                     className: C + '-result',
                     'data-active': item.id === state.activeId ? 'true' : 'false',
+                    title: item.path,
+                    onMouseEnter: peekOn(item.id),
+                    onMouseLeave: peekOff(item.id),
+                    onFocus: peekOn(item.id),
+                    onBlur: peekOff(item.id),
                     onClick: () => {
                       controller.setActiveId(item.id);
                       core.selectPath(item.path);
                     },
                   },
-                  h('span', { className: C + '-result-path' }, item.path),
+                  h(
+                    'span',
+                    { className: C + '-result-path' },
+                    item.tail
+                      ? [
+                          h('span', { key: 'head', className: C + '-result-head' }, item.head),
+                          h('span', { key: 'tail', className: C + '-result-tail' }, item.tail),
+                        ]
+                      : h('span', { className: C + '-result-head' }, item.path),
+                  ),
                   h('span', { className: C + '-result-val' }, item.value),
                 ),
               ),
@@ -658,11 +737,18 @@ export default {
 .${C}-searchoptions{position:absolute;top:calc(100% + 6px);right:0;z-index:45;display:flex;align-items:center;gap:4px;padding:6px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);white-space:nowrap}
 .${C}-results{display:flex;flex-direction:column;gap:1px;min-width:0}
 .${C}-searchmore{flex:none;border-top:1px solid var(--jt-border-l1);color:var(--jt-label-tertiary);padding:4px 6px}
-.${C}-result{display:flex;align-items:baseline;gap:8px;width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:11px;padding:2px 6px;border-radius:4px;cursor:pointer;text-align:left}
+.${C}-result{display:flex;align-items:baseline;gap:10px;box-sizing:border-box;width:100%;min-width:0;border:0;background:transparent;color:inherit;font:inherit;font-size:11px;padding:2px 6px;border-radius:4px;cursor:pointer;text-align:left}
 .${C}-result:hover{background:var(--jt-bg-layer-2)}
+.${C}-result:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:-2px}
 .${C}-result[data-active="true"]{background:var(--jt-interactive-bg-active)}
-.${C}-result-path{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-brand-primary)}
-.${C}-result-val{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-label-secondary)}
+.${C}-result-path{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;overflow:hidden;white-space:nowrap;color:var(--jt-brand-primary)}
+.${C}-result-head{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.${C}-result-tail{flex:0 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.${C}-result-val{flex:0 0 auto;min-width:0;max-width:38%;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:var(--jt-label-secondary)}
+.${C}-searchpeek{display:block;min-width:0;max-width:100%;max-height:56px;overflow-x:hidden;overflow-y:auto;white-space:normal;overflow-wrap:anywhere;line-height:16px}
+.${C}-peek-label{color:var(--jt-label-tertiary);font-size:10px;margin-right:6px;white-space:nowrap}
+.${C}-peek-path{color:var(--jt-label-primary);overflow-wrap:anywhere}
+.${C}-peek-val{color:var(--jt-label-secondary);margin-left:6px;white-space:nowrap}
 .${C}-searchmsg{color:var(--jt-label-secondary);font-size:11px;line-height:1.5;padding:4px 2px}
 .${C}-count{flex:none;padding:0 4px;color:var(--jt-label-secondary);font-size:11px;font-variant-numeric:tabular-nums}
 `;
