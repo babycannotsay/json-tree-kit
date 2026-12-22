@@ -15481,10 +15481,11 @@ function nextTemplateId(used) {
 function normalizeItem(raw, index = 0) {
   const item = raw && typeof raw === "object" ? raw : {};
   const id = typeof item.id === "string" && item.id ? item.id : "item-" + (index + 1);
+  const paths = Array.isArray(item.paths) ? item.paths.filter((value) => typeof value === "string") : typeof item.path === "string" ? [item.path] : [];
   return {
     id,
     label: typeof item.label === "string" ? item.label : "",
-    path: typeof item.path === "string" ? item.path : ""
+    paths
   };
 }
 function normalizeTemplate(raw, index = 0) {
@@ -15585,48 +15586,61 @@ function pickAutoTemplate(templates, recent, signature) {
   const preferred = recent[signature];
   return matching.find((template) => template.id === preferred) || matching[0];
 }
+function itemPaths(item) {
+  if (Array.isArray(item.paths)) return item.paths.filter((value) => typeof value === "string");
+  if (typeof item.path === "string") return [item.path];
+  return [];
+}
 function evaluateTemplate(rootValue, template, evaluate) {
   const items = template && Array.isArray(template.items) ? template.items : [];
   const rows = [];
   let totalHits = 0;
   for (let index = 0; index < items.length; index += 1) {
     const item = items[index];
-    const path = typeof item.path === "string" ? item.path.trim() : "";
+    const paths = itemPaths(item);
     const label = typeof item.label === "string" ? item.label.trim() : "";
     const row = {
       index,
       id: item.id,
       label,
-      path,
+      paths,
       status: "blank",
-      error: "",
+      errors: [],
       matches: [],
       truncated: false
     };
-    if (!path) {
+    let evaluated = false;
+    const seen = /* @__PURE__ */ new Set();
+    for (const rawPath of paths) {
+      const path = rawPath.trim();
+      if (!path) continue;
+      evaluated = true;
+      let result;
+      try {
+        if (typeof evaluate !== "function") throw new Error("JSONPath evaluator unavailable");
+        result = evaluate(rootValue, path);
+      } catch (error) {
+        result = { ok: false, error: error && error.message ? error.message : String(error) };
+      }
+      if (!result || result.ok === false) {
+        row.errors.push({ path, error: result && result.error || "Invalid JSONPath" });
+        continue;
+      }
+      const matches = Array.isArray(result.matches) ? result.matches : [];
+      for (const match of matches) {
+        const matchPath = typeof match.path === "string" ? match.path : "";
+        if (matchPath && seen.has(matchPath)) continue;
+        if (matchPath) seen.add(matchPath);
+        row.matches.push({ value: match.value, path: matchPath });
+        totalHits += 1;
+      }
+      row.truncated = row.truncated || !!result.truncated;
+    }
+    if (!evaluated) {
       rows.push(row);
       continue;
     }
-    let result;
-    try {
-      if (typeof evaluate !== "function") throw new Error("JSONPath evaluator unavailable");
-      result = evaluate(rootValue, path);
-    } catch (error) {
-      result = { ok: false, error: error && error.message ? error.message : String(error) };
-    }
-    if (!result || result.ok === false) {
-      row.status = "invalid";
-      row.error = result && result.error || "Invalid JSONPath";
-    } else {
-      const matches = Array.isArray(result.matches) ? result.matches : [];
-      row.matches = matches.map((match) => ({
-        value: match.value,
-        path: typeof match.path === "string" ? match.path : ""
-      }));
-      row.truncated = !!result.truncated;
-      row.status = row.matches.length > 0 ? "ok" : "empty";
-      totalHits += row.matches.length;
-    }
+    row.status = row.matches.length > 0 ? "ok" : row.errors.length > 0 ? "invalid" : "empty";
     rows.push(row);
   }
   return { rows, totalHits };
@@ -15646,7 +15660,7 @@ function featureCss(C2) {
     p + "-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center}",
     p + "-select," + p + "-input{font:inherit;color:var(--jt-label-primary,#222);background:var(--jt-bg-base,transparent);border:1px solid var(--jt-border-l1,#ccc);border-radius:4px;padding:2px 6px;min-width:0}",
     p + "-input{width:110px}",
-    p + "-path{flex:1 1 200px;width:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}",
+    p + "-path{flex:1 1 200px;width:auto;min-height:22px;line-height:1.45;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}",
     p + "-editor{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:6px;background:var(--jt-bg-layer-2,transparent)}",
     p + "-items{display:flex;flex-direction:column;gap:4px;min-width:0}",
     p + "-item{display:flex;gap:4px;align-items:center;min-width:0}",
@@ -15706,7 +15720,219 @@ function statusText(core, status) {
   return text2;
 }
 
+// src/models/zipkin-path-import.js
+var PATH_STOP = /* @__PURE__ */ new Set([".", "[", "]", "(", ")", ",", ";", "|"]);
+var IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+function parseSteps(source) {
+  let i = 0;
+  const n = source.length;
+  const fail = (message) => {
+    const error = new Error(message + " at " + (i + 1));
+    error.zipkinPath = true;
+    throw error;
+  };
+  const skipSpaces = () => {
+    while (i < n && /\s/.test(source[i])) i += 1;
+  };
+  const readStep = () => {
+    skipSpaces();
+    if (i >= n) fail("unexpected end");
+    const ch = source[i];
+    if (ch === "(") {
+      i += 1;
+      const branches = [];
+      while (true) {
+        const branch = readSteps(/* @__PURE__ */ new Set(["|", ")"]));
+        if (branch.length === 0) fail("empty group branch");
+        branches.push(branch);
+        skipSpaces();
+        if (source[i] === "|") {
+          i += 1;
+          continue;
+        }
+        if (source[i] === ")") {
+          i += 1;
+          break;
+        }
+        fail("unclosed (");
+      }
+      return { kind: "group", branches };
+    }
+    if (ch === "[") {
+      i += 1;
+      skipSpaces();
+      if (source.slice(i, i + 6) === "number" && (i + 6 >= n || /[\s\]]/.test(source[i + 6]))) {
+        i += 6;
+        skipSpaces();
+        if (source[i] !== "]") fail("expected ] after number");
+        i += 1;
+        return { kind: "wildcard" };
+      }
+      const branches = [];
+      while (true) {
+        const branch = readSteps(/* @__PURE__ */ new Set([",", ";", "]"]));
+        if (branch.length === 0) fail("empty bracket item");
+        branches.push(branch);
+        skipSpaces();
+        if (source[i] === "," || source[i] === ";") {
+          i += 1;
+          continue;
+        }
+        if (source[i] === "]") {
+          i += 1;
+          break;
+        }
+        fail("unclosed [");
+      }
+      return { kind: "bracket", branches };
+    }
+    if (PATH_STOP.has(ch)) fail('unexpected "' + ch + '"');
+    const start = i;
+    while (i < n && !PATH_STOP.has(source[i]) && !/\s/.test(source[i])) i += 1;
+    const key2 = source.slice(start, i);
+    if (!key2) fail("expected key");
+    return { kind: "key", key: key2 };
+  };
+  const readSteps = (stops) => {
+    const steps = [];
+    skipSpaces();
+    while (i < n && !stops.has(source[i])) {
+      if (source[i] === ".") {
+        i += 1;
+        skipSpaces();
+        continue;
+      }
+      steps.push(readStep());
+      skipSpaces();
+    }
+    return steps;
+  };
+  return readSteps(/* @__PURE__ */ new Set());
+}
+function expandSteps(steps) {
+  let sequences = [[]];
+  for (const step of steps) {
+    let options;
+    if (step.kind === "key") options = [[{ type: "key", key: step.key }]];
+    else if (step.kind === "wildcard") options = [[{ type: "wildcard" }]];
+    else if (step.kind === "group") {
+      options = [];
+      for (const branch of step.branches) options.push(...expandSteps(branch));
+    } else {
+      const keys = [];
+      const complex = [];
+      for (const branch of step.branches) {
+        if (branch.length === 1 && branch[0].kind === "key") keys.push(branch[0].key);
+        else complex.push(...expandSteps(branch));
+      }
+      options = [];
+      if (keys.length > 0) options.push([{ type: "keys", keys }]);
+      options.push(...complex);
+    }
+    const next = [];
+    for (const sequence of sequences) for (const option of options) next.push(sequence.concat(option));
+    sequences = next;
+  }
+  return sequences;
+}
+function tokensToJsonPath(tokens, root) {
+  let out = root;
+  for (const token of tokens) {
+    if (token.type === "key") out += IDENT.test(token.key) ? "." + token.key : "[" + JSON.stringify(token.key) + "]";
+    else if (token.type === "wildcard") out += "[*]";
+    else if (token.type === "keys") {
+      if (token.keys.length === 1 && IDENT.test(token.keys[0])) out += "." + token.keys[0];
+      else out += "[" + token.keys.map((key2) => JSON.stringify(key2)).join(",") + "]";
+    }
+  }
+  return out;
+}
+function convertZipkinPath(expression, options = {}) {
+  const raw = typeof expression === "string" ? expression.trim() : "";
+  if (!raw) return { ok: false, error: "empty path" };
+  if (raw.startsWith("$")) return { ok: false, error: "expected a Zipkin path, not a JSONPath" };
+  const root = typeof options.root === "string" && options.root.trim() ? options.root.trim() : "$";
+  try {
+    const steps = parseSteps(raw);
+    if (steps.length === 0) return { ok: false, error: "empty path" };
+    const seen = /* @__PURE__ */ new Set();
+    const paths = [];
+    for (const sequence of expandSteps(steps)) {
+      const jsonPath = tokensToJsonPath(sequence, root);
+      if (seen.has(jsonPath)) continue;
+      seen.add(jsonPath);
+      paths.push(jsonPath);
+    }
+    if (paths.length === 0) return { ok: false, error: "no path produced" };
+    return { ok: true, paths };
+  } catch (error) {
+    return { ok: false, error: error && error.message ? error.message : String(error) };
+  }
+}
+function zipkinConfigToTemplate(raw, options = {}) {
+  const entries = raw && typeof raw === "object" && !Array.isArray(raw) && Array.isArray(raw.zipkin_responsePaths) ? raw.zipkin_responsePaths : null;
+  if (!entries) return { ok: false, error: "zipkin_responsePaths not found" };
+  const root = typeof options.root === "string" && options.root.trim() ? options.root.trim() : "$.data";
+  const name = typeof options.name === "string" && options.name.trim() ? options.name.trim() : "Zipkin paths";
+  const items = [];
+  const warnings = [];
+  entries.forEach((entry, index) => {
+    const source = entry && typeof entry === "object" ? entry : {};
+    const label = typeof source.name === "string" ? source.name.trim() : "";
+    const rawPath = typeof source.path === "string" ? source.path.trim() : "";
+    if (!rawPath) {
+      warnings.push({ index, name: label, error: "empty path" });
+      return;
+    }
+    const converted = convertZipkinPath(rawPath, { root });
+    if (!converted.ok) {
+      warnings.push({ index, name: label, error: converted.error });
+      return;
+    }
+    items.push({ label: label || rawPath, paths: converted.paths });
+  });
+  if (items.length === 0) {
+    return { ok: false, error: warnings[0] ? warnings[0].error : "no paths to import", warnings };
+  }
+  return { ok: true, name, items, warnings, total: entries.length };
+}
+function templateFromImportData(raw, options = {}) {
+  if (raw && typeof raw === "object" && !Array.isArray(raw) && Array.isArray(raw.zipkin_responsePaths)) {
+    return zipkinConfigToTemplate(raw, options);
+  }
+  if (raw && typeof raw === "object" && !Array.isArray(raw) && Array.isArray(raw.items)) {
+    const items = [];
+    for (const entry of raw.items) {
+      const source = entry && typeof entry === "object" ? entry : {};
+      const label = typeof source.label === "string" ? source.label : "";
+      const paths = Array.isArray(source.paths) ? source.paths.filter((value) => typeof value === "string").map((value) => value.trim()).filter(Boolean) : typeof source.path === "string" && source.path.trim() ? [source.path.trim()] : [];
+      if (!label.trim() && paths.length === 0) continue;
+      items.push({ label, paths });
+    }
+    if (items.length === 0) return { ok: false, error: "no template items to import" };
+    const name = typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : typeof options.name === "string" && options.name.trim() ? options.name.trim() : "Imported";
+    return { ok: true, name, items, warnings: [] };
+  }
+  return { ok: false, error: "Unsupported template JSON" };
+}
+
 // plugins/key-summary/controller.js
+function readFileText(file) {
+  try {
+    if (file && typeof file.text === "function") return Promise.resolve(file.text());
+    if (typeof FileReader !== "undefined") {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(file);
+      });
+    }
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  return Promise.reject(new Error("FileReader unavailable"));
+}
 function createController(core) {
   const listeners2 = /* @__PURE__ */ new Set();
   const state = { config: loadConfig(core), settingsOpen: false, status: null };
@@ -15755,6 +15981,50 @@ function createController(core) {
     if (!changed) return;
     commit({ templates, files: state.config.files, recent: state.config.recent });
   };
+  const importText = (fileKey, text2, signature, fallbackName) => {
+    let data;
+    try {
+      data = JSON.parse(text2);
+    } catch (error) {
+      state.status = { kind: "error", key: "ksImportFailed", params: null };
+      emit();
+      return null;
+    }
+    const parsed = templateFromImportData(data, { name: fallbackName });
+    if (!parsed.ok) {
+      state.status = { kind: "error", key: "ksImportFailed", params: null };
+      emit();
+      return null;
+    }
+    const used = new Set(state.config.templates.map((template2) => template2.id));
+    const id = nextTemplateId(used);
+    const template = normalizeTemplate(
+      {
+        id,
+        name: parsed.name || core.translate("ksNewTemplateDefault"),
+        signature: typeof signature === "string" ? signature : "",
+        items: parsed.items
+      },
+      state.config.templates.length
+    );
+    const files = Object.assign({}, state.config.files, {
+      [fileKey]: { templateId: id, signature: template.signature }
+    });
+    const recent = Object.assign({}, state.config.recent);
+    if (template.signature) recent[template.signature] = id;
+    const warnings = Array.isArray(parsed.warnings) ? parsed.warnings : [];
+    const status = warnings.length > 0 ? {
+      kind: "ok",
+      key: "ksImportedTemplateSkipped",
+      params: { name: template.name, n: template.items.length, skipped: warnings.length }
+    } : {
+      kind: "ok",
+      key: "ksImportedTemplate",
+      params: { name: template.name, n: template.items.length }
+    };
+    commit({ templates: state.config.templates.concat([template]), files, recent }, status);
+    return template;
+  };
   return {
     getState,
     subscribe,
@@ -15801,7 +16071,7 @@ function createController(core) {
       itemSeq += 1;
       const item = normalizeItem(
         Object.assign(
-          { id: "item-" + Date.now().toString(36) + "-" + itemSeq, label: "", path: "" },
+          { id: "item-" + Date.now().toString(36) + "-" + itemSeq, label: "", paths: [] },
           preset && typeof preset === "object" ? preset : {}
         )
       );
@@ -15841,6 +16111,19 @@ function createController(core) {
       const result = deleteTemplateFromStore(state.config, templateId);
       if (!result.ok) return;
       commit(result.store, { kind: "ok", key: "ksDeletedTemplate", params: null });
+    },
+    importText,
+    importFile(fileKey, file, signature) {
+      if (!file) return Promise.resolve(null);
+      const fallbackName = String(file.name || "").replace(/\.[^.\\/]+$/, "").trim();
+      return readFileText(file).then(
+        (text2) => importText(fileKey, text2, signature, fallbackName),
+        () => {
+          state.status = { kind: "error", key: "ksImportFailed", params: null };
+          emit();
+          return null;
+        }
+      );
     }
   };
 }
@@ -15889,7 +16172,14 @@ var MESSAGES2 = {
     ksNeedSelection: "Select a node in the tree first",
     ksItemLabel: "Label",
     ksItemPath: "JSONPath",
+    ksItemPathHint: "One JSONPath per line",
     ksRemoveItem: "Remove item",
+    ksImport: "Import",
+    ksImportHint: "Import a Zipkin path-query config or a key-info template JSON",
+    ksImportFile: "Choose a JSON file to import",
+    ksImportedTemplate: "Imported template: {name} ({n} items)",
+    ksImportedTemplateSkipped: "Imported template: {name} ({n} items, {skipped} paths skipped)",
+    ksImportFailed: "Import failed: could not read the template JSON",
     ksInvalidPath: "Invalid JSONPath",
     ksNoHits: "No matches",
     ksReveal: "Click to reveal in tree",
@@ -15927,7 +16217,14 @@ var MESSAGES2 = {
     ksNeedSelection: "请先在树中选中一个节点",
     ksItemLabel: "标签",
     ksItemPath: "JSONPath",
+    ksItemPathHint: "每行一条 JSONPath",
     ksRemoveItem: "删除条目",
+    ksImport: "导入",
+    ksImportHint: "导入 Zipkin 路径查询配置或关键信息模板 JSON",
+    ksImportFile: "选择要导入的 JSON 文件",
+    ksImportedTemplate: "已导入模板：{name}（{n} 条）",
+    ksImportedTemplateSkipped: "已导入模板：{name}（{n} 条，跳过 {skipped} 条路径）",
+    ksImportFailed: "导入失败：无法读取模板 JSON",
     ksInvalidPath: "无效的 JSONPath",
     ksNoHits: "未命中",
     ksReveal: "点击在树中定位",
@@ -15951,7 +16248,7 @@ var key_summary_default = {
     const h8 = core.h;
     const C2 = core.prefix;
     const React10 = core.React;
-    const { useState, useEffect, useMemo } = React10;
+    const { useState, useEffect, useMemo, useRef } = React10;
     function useController(controller2) {
       const [, force] = useState(0);
       useEffect(() => {
@@ -15979,6 +16276,7 @@ var key_summary_default = {
         [state.config, fileKey, signature]
       );
       const template = resolved.template;
+      const fileInputRef = useRef(null);
       const active = !!(context && context.resultActive);
       const evaluation = useMemo(() => {
         if (!active || !template || !rootNode) return EMPTY_EVALUATION;
@@ -16001,7 +16299,7 @@ var key_summary_default = {
         }
         controller2.addItem(template.id, {
           label: selectionLabel(node, core),
-          path: toJsonPath(rawPath)
+          paths: [toJsonPath(rawPath)]
         });
       };
       const statusNode = state.status ? h8(
@@ -16062,7 +16360,34 @@ var key_summary_default = {
               }
             },
             core.translate("ksDeleteTemplate")
-          )
+          ),
+          h8(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-ks-btn",
+              "data-ks-import": "true",
+              title: core.translate("ksImportHint"),
+              onClick: () => {
+                if (fileInputRef.current) fileInputRef.current.click();
+              }
+            },
+            core.translate("ksImport")
+          ),
+          h8("input", {
+            ref: fileInputRef,
+            type: "file",
+            accept: ".json,application/json",
+            "aria-label": core.translate("ksImportFile"),
+            "data-ks-import-file": "true",
+            style: { display: "none" },
+            onChange: (event) => {
+              const input = event.target;
+              const file = input.files && input.files[0];
+              if (file) controller2.importFile(fileKey, file, signature);
+              input.value = "";
+            }
+          })
         ),
         !template ? h8("div", { className: C2 + "-ks-guide", "data-ks-guide": "true" }, core.translate("ksNoTemplate")) : h8(
           React10.Fragment,
@@ -16123,16 +16448,18 @@ var key_summary_default = {
                   "data-ks-label-input": "true",
                   onChange: (event) => controller2.updateItem(template.id, index, { label: event.target.value })
                 }),
-                h8("input", {
-                  type: "text",
+                h8("textarea", {
                   className: C2 + "-ks-input " + C2 + "-ks-path",
-                  value: item.path,
+                  value: item.paths.join("\n"),
                   placeholder: "$.data.orderId",
-                  title: core.translate("ksItemPath"),
+                  title: core.translate("ksItemPathHint"),
                   "aria-label": core.translate("ksItemPath"),
                   spellCheck: false,
+                  rows: 1,
                   "data-ks-path-input": "true",
-                  onChange: (event) => controller2.updateItem(template.id, index, { path: event.target.value })
+                  onChange: (event) => controller2.updateItem(template.id, index, {
+                    paths: event.target.value.split(/\r?\n/)
+                  })
                 }),
                 h8(
                   "button",
@@ -16176,39 +16503,40 @@ var key_summary_default = {
         )
       ) : null;
       const renderRow = (row) => {
-        const labelText = row.label || row.path || core.translate("ksUntitledItem");
-        let valueNodes;
-        if (row.status === "invalid") {
-          valueNodes = h8(
-            "span",
-            { className: C2 + "-ks-error", role: "alert", "data-ks-error": "true" },
-            core.translate("ksInvalidPath") + (row.error ? ": " + row.error : "")
-          );
-        } else if (row.status === "empty") {
-          valueNodes = h8(
-            "span",
-            { className: C2 + "-ks-miss", "data-ks-miss": "true", title: core.translate("ksNoHits") },
-            "—"
-          );
-        } else {
-          const shown = row.matches.slice(0, MAX_VISIBLE_MATCHES);
-          valueNodes = shown.map(
-            (match, index) => h8(
-              "button",
-              {
-                key: "value-" + index,
-                type: "button",
-                className: C2 + "-ks-value",
-                "data-ks-value": "true",
-                "data-path": match.path,
-                title: match.path + "\n" + core.translate("ksReveal"),
-                onClick: () => core.selectPath(match.path)
-              },
-              valueText(core, match.value)
+        const labelText = row.label || row.paths[0] || core.translate("ksUntitledItem");
+        const valueNodes = [];
+        for (let errorIndex = 0; errorIndex < row.errors.length; errorIndex += 1) {
+          const error = row.errors[errorIndex];
+          valueNodes.push(
+            h8(
+              "span",
+              { key: "error-" + errorIndex, className: C2 + "-ks-error", role: "alert", "data-ks-error": "true" },
+              core.translate("ksInvalidPath") + (error.error ? ": " + error.error : "")
             )
           );
+        }
+        if (row.matches.length > 0) {
+          const shown = row.matches.slice(0, MAX_VISIBLE_MATCHES);
+          for (let matchIndex = 0; matchIndex < shown.length; matchIndex += 1) {
+            const match = shown[matchIndex];
+            valueNodes.push(
+              h8(
+                "button",
+                {
+                  key: "value-" + matchIndex,
+                  type: "button",
+                  className: C2 + "-ks-value",
+                  "data-ks-value": "true",
+                  "data-path": match.path,
+                  title: match.path + "\n" + core.translate("ksReveal"),
+                  onClick: () => core.selectPath(match.path)
+                },
+                valueText(core, match.value)
+              )
+            );
+          }
           if (row.matches.length > shown.length) {
-            valueNodes = valueNodes.concat(
+            valueNodes.push(
               h8(
                 "span",
                 { key: "more", className: C2 + "-ks-more", "data-ks-more": "true" },
@@ -16216,6 +16544,14 @@ var key_summary_default = {
               )
             );
           }
+        } else if (row.errors.length === 0) {
+          valueNodes.push(
+            h8(
+              "span",
+              { key: "miss", className: C2 + "-ks-miss", "data-ks-miss": "true", title: core.translate("ksNoHits") },
+              "—"
+            )
+          );
         }
         return h8(
           "div",
@@ -16226,7 +16562,7 @@ var key_summary_default = {
             "data-ks-result": "true",
             "data-ks-index": String(row.index),
             "data-ks-label": labelText,
-            "data-ks-path": row.path
+            "data-ks-path": row.paths.join("\n")
           },
           h8("span", { className: C2 + "-ks-label", "data-ks-row-label": "true" }, labelText),
           h8("div", { className: C2 + "-ks-values", "data-ks-values": "true" }, valueNodes)
@@ -16350,7 +16686,7 @@ var key_summary_default = {
 
 // src/client/query-model.js
 var import_json52 = __toESM(require_dist(), 1);
-var IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+var IDENT2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 var MAX_RESULTS = 2e3;
 var MAX_VISITS = 5e4;
 function parseLooseDocument(text2) {
@@ -16381,7 +16717,7 @@ function parseLooseDocument(text2) {
   return { ok: false, error: "Unable to parse this document as JSON, JSONC, JSON5 or JSONL" };
 }
 function appendKey(base, key2) {
-  return base + (IDENT.test(key2) ? "." + key2 : "[" + JSON.stringify(key2) + "]");
+  return base + (IDENT2.test(key2) ? "." + key2 : "[" + JSON.stringify(key2) + "]");
 }
 function appendIndex(base, index) {
   return base + "[" + index + "]";
@@ -16524,7 +16860,7 @@ function normalizeFunctionDescription(description, name) {
   return normalized;
 }
 function normalizeCustomFunction(name, definition) {
-  if (typeof name !== "string" || !IDENT.test(name) || RESERVED_FUNCTION_NAMES.has(name)) {
+  if (typeof name !== "string" || !IDENT2.test(name) || RESERVED_FUNCTION_NAMES.has(name)) {
     throw new TypeError('Invalid JSONPath function name "' + name + '"');
   }
   if (BUILTIN_FUNCTIONS.includes(name)) {
@@ -16618,7 +16954,7 @@ function createJsonPathFunctionRegistry(initialFunctions) {
   };
   const registry = {
     registerFunction(name, definition) {
-      if (typeof name !== "string" || !IDENT.test(name) || RESERVED_FUNCTION_NAMES.has(name)) {
+      if (typeof name !== "string" || !IDENT2.test(name) || RESERVED_FUNCTION_NAMES.has(name)) {
         throw new TypeError('Invalid JSONPath function name "' + String(name) + '"');
       }
       if (BUILTIN_FUNCTIONS.includes(name)) {
@@ -24727,9 +25063,9 @@ function html(diffInput, configuration = {}) {
 var DIFF2HTML_CSS = ':host,:root{--d2h-bg-color:#fff;--d2h-border-color:#ddd;--d2h-dim-color:rgba(0,0,0,.3);--d2h-line-border-color:#eee;--d2h-file-header-bg-color:#f7f7f7;--d2h-file-header-border-color:#d8d8d8;--d2h-empty-placeholder-bg-color:#f1f1f1;--d2h-empty-placeholder-border-color:#e1e1e1;--d2h-selected-color:#c8e1ff;--d2h-ins-bg-color:#dfd;--d2h-ins-border-color:#b4e2b4;--d2h-ins-highlight-bg-color:#97f295;--d2h-ins-label-color:#399839;--d2h-del-bg-color:#fee8e9;--d2h-del-border-color:#e9aeae;--d2h-del-highlight-bg-color:#ffb6ba;--d2h-del-label-color:#c33;--d2h-change-del-color:#fdf2d0;--d2h-change-ins-color:#ded;--d2h-info-bg-color:#f8fafd;--d2h-info-border-color:#d5e4f2;--d2h-change-label-color:#d0b44c;--d2h-moved-label-color:#3572b0;--d2h-dark-color:#e6edf3;--d2h-dark-bg-color:#0d1117;--d2h-dark-border-color:#30363d;--d2h-dark-dim-color:#6e7681;--d2h-dark-line-border-color:#21262d;--d2h-dark-file-header-bg-color:#161b22;--d2h-dark-file-header-border-color:#30363d;--d2h-dark-empty-placeholder-bg-color:hsla(215,8%,47%,.1);--d2h-dark-empty-placeholder-border-color:#30363d;--d2h-dark-selected-color:rgba(56,139,253,.1);--d2h-dark-ins-bg-color:rgba(46,160,67,.15);--d2h-dark-ins-border-color:rgba(46,160,67,.4);--d2h-dark-ins-highlight-bg-color:rgba(46,160,67,.4);--d2h-dark-ins-label-color:#3fb950;--d2h-dark-del-bg-color:rgba(248,81,73,.1);--d2h-dark-del-border-color:rgba(248,81,73,.4);--d2h-dark-del-highlight-bg-color:rgba(248,81,73,.4);--d2h-dark-del-label-color:#f85149;--d2h-dark-change-del-color:rgba(210,153,34,.2);--d2h-dark-change-ins-color:rgba(46,160,67,.25);--d2h-dark-info-bg-color:rgba(56,139,253,.1);--d2h-dark-info-border-color:rgba(56,139,253,.4);--d2h-dark-change-label-color:#d29922;--d2h-dark-moved-label-color:#3572b0}.d2h-wrapper{text-align:left}.d2h-file-header{display:-webkit-box;display:-ms-flexbox;display:flex;height:35px;padding:5px 10px;border-bottom:1px solid #d8d8d8;border-bottom:1px solid var(--d2h-file-header-border-color);background-color:#f7f7f7;background-color:var(--d2h-file-header-bg-color);font-family:Source Sans Pro,Helvetica Neue,Helvetica,Arial,sans-serif}.d2h-file-header.d2h-sticky-header{position:sticky;top:0;z-index:1}.d2h-file-stats{display:-webkit-box;display:-ms-flexbox;display:flex;margin-left:auto;font-size:14px}.d2h-lines-added{text-align:right;border:1px solid #b4e2b4;border:1px solid var(--d2h-ins-border-color);border-radius:5px 0 0 5px;color:#399839;color:var(--d2h-ins-label-color);padding:2px;vertical-align:middle}.d2h-lines-deleted{text-align:left;border:1px solid #e9aeae;border:1px solid var(--d2h-del-border-color);border-radius:0 5px 5px 0;color:#c33;color:var(--d2h-del-label-color);padding:2px;vertical-align:middle;margin-left:1px}.d2h-file-name-wrapper{display:-webkit-box;display:-ms-flexbox;display:flex;-webkit-box-align:center;-ms-flex-align:center;align-items:center;width:100%;font-size:15px}.d2h-file-name{white-space:nowrap;text-overflow:ellipsis;overflow-x:hidden}.d2h-file-wrapper{position:relative;margin-bottom:1em}.d2h-file-collapse,.d2h-file-wrapper{border:1px solid #ddd;border:1px solid var(--d2h-border-color);border-radius:3px}.d2h-file-collapse{-webkit-box-pack:end;-ms-flex-pack:end;justify-content:flex-end;display:none;cursor:pointer;font-size:12px;-webkit-box-align:center;-ms-flex-align:center;align-items:center;padding:4px 8px}.d2h-file-collapse.d2h-selected{background-color:#c8e1ff;background-color:var(--d2h-selected-color)}.d2h-file-collapse-input{margin:0 4px 0 0}.d2h-diff-table{width:100%;border-collapse:collapse;font-family:Menlo,Consolas,monospace;font-size:13px}.d2h-files-diff{display:-webkit-box;display:-ms-flexbox;display:flex;width:100%}.d2h-file-diff{overflow-y:hidden}.d2h-file-diff.d2h-d-none,.d2h-files-diff.d2h-d-none{display:none}.d2h-file-side-diff{display:inline-block;overflow-x:scroll;overflow-y:hidden;width:50%}.d2h-code-line{width:calc(100% - 16em);padding:0 8em}.d2h-code-line,.d2h-code-side-line{display:inline-block;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.d2h-code-side-line{width:calc(100% - 9em);padding:0 4.5em}.d2h-code-line-ctn{display:inline-block;background:none;padding:0;word-wrap:normal;white-space:pre;-webkit-user-select:text;-moz-user-select:text;-ms-user-select:text;user-select:text;width:100%;vertical-align:middle}.d2h-code-line del,.d2h-code-side-line del{display:inline-block;margin-top:-1px;text-decoration:none;background-color:#ffb6ba;background-color:var(--d2h-del-highlight-bg-color);border-radius:.2em}.d2h-code-line ins,.d2h-code-side-line ins{display:inline-block;margin-top:-1px;text-decoration:none;background-color:#97f295;background-color:var(--d2h-ins-highlight-bg-color);border-radius:.2em;text-align:left}.d2h-code-line-prefix{display:inline;background:none;padding:0;word-wrap:normal;white-space:pre}.line-num1{float:left}.line-num1,.line-num2{-webkit-box-sizing:border-box;box-sizing:border-box;width:3.5em;overflow:hidden;text-overflow:ellipsis;padding:0 .5em}.line-num2{float:right}.d2h-code-linenumber{-webkit-box-sizing:border-box;box-sizing:border-box;width:7.5em;position:absolute;display:inline-block;background-color:#fff;background-color:var(--d2h-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);text-align:right;border:solid #eee;border:solid var(--d2h-line-border-color);border-width:0 1px 0 1px;cursor:pointer}.d2h-code-linenumber:after,.d2h-code-side-linenumber:after{content:"\\200b"}.d2h-code-side-linenumber{position:absolute;display:inline-block;-webkit-box-sizing:border-box;box-sizing:border-box;width:4em;background-color:#fff;background-color:var(--d2h-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);text-align:right;border:solid #eee;border:solid var(--d2h-line-border-color);border-width:0 1px 0 1px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;padding:0 .5em}.d2h-code-side-emptyplaceholder,.d2h-emptyplaceholder{background-color:#f1f1f1;background-color:var(--d2h-empty-placeholder-bg-color);border-color:#e1e1e1;border-color:var(--d2h-empty-placeholder-border-color)}.d2h-code-line-prefix,.d2h-code-linenumber,.d2h-code-side-linenumber,.d2h-emptyplaceholder{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.d2h-code-linenumber,.d2h-code-side-linenumber{direction:rtl}.d2h-del{background-color:#fee8e9;background-color:var(--d2h-del-bg-color);border-color:#e9aeae;border-color:var(--d2h-del-border-color)}.d2h-ins{background-color:#dfd;background-color:var(--d2h-ins-bg-color);border-color:#b4e2b4;border-color:var(--d2h-ins-border-color)}.d2h-info{background-color:#f8fafd;background-color:var(--d2h-info-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);border-color:#d5e4f2;border-color:var(--d2h-info-border-color)}.d2h-file-diff .d2h-del.d2h-change{background-color:#fdf2d0;background-color:var(--d2h-change-del-color)}.d2h-file-diff .d2h-ins.d2h-change{background-color:#ded;background-color:var(--d2h-change-ins-color)}.d2h-wrap-lines>.d2h-code-wrapper{width:100%;overflow-x:auto}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table{table-layout:fixed;min-width:16em}.d2h-files-diff.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table{min-width:24em}.d2h-files-diff.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>colgroup>col:nth-child(odd){width:4em}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td{vertical-align:top}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>.d2h-code-linenumber,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>.d2h-code-side-linenumber{position:static;display:table-cell}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line{display:block;width:auto;padding:0 .5em;white-space:break-spaces;word-wrap:anywhere}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td:not(.d2h-info)>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td:not(.d2h-info)>.d2h-code-side-line{display:-webkit-box;display:-ms-flexbox;display:flex;gap:1ch}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn{display:block;-webkit-box-flex:1;-ms-flex:1;flex:1;width:auto;min-width:0;white-space:inherit;word-wrap:inherit}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn>del,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn>ins,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn>del,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn>ins{display:inline}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line{white-space:normal}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line .d2h-file-list-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line .d2h-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line .d2h-file-list-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line .d2h-wrapper{white-space:normal;word-wrap:normal}.d2h-file-list-wrapper{margin-bottom:10px}.d2h-file-list-wrapper a{text-decoration:none}.d2h-file-list-wrapper a,.d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-moved-label-color)}.d2h-file-list-header{text-align:left}.d2h-file-list-title{font-weight:700}.d2h-file-list-line{display:-webkit-box;display:-ms-flexbox;display:flex;text-align:left}.d2h-file-list{display:block;list-style:none;padding:0;margin:0}.d2h-file-list>li{border-bottom:1px solid #ddd;border-bottom:var(--d2h-border-color) solid 1px;padding:5px 10px;margin:0}.d2h-file-list>li:last-child{border-bottom:none}.d2h-file-switch{display:none;font-size:10px;cursor:pointer}.d2h-icon{vertical-align:middle;margin-right:10px;fill:currentColor}.d2h-deleted{color:#c33;color:var(--d2h-del-label-color)}.d2h-added{color:#399839;color:var(--d2h-ins-label-color)}.d2h-changed{color:#d0b44c;color:var(--d2h-change-label-color)}.d2h-moved{color:#3572b0;color:var(--d2h-moved-label-color)}.d2h-tag{display:-webkit-box;display:-ms-flexbox;display:flex;font-size:10px;margin-left:5px;padding:0 2px;background-color:#fff;background-color:var(--d2h-bg-color)}.d2h-deleted-tag{border:1px solid #c33;border:var(--d2h-del-label-color) 1px solid}.d2h-added-tag{border:1px solid #399839;border:var(--d2h-ins-label-color) 1px solid}.d2h-changed-tag{border:1px solid #d0b44c;border:var(--d2h-change-label-color) 1px solid}.d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-moved-label-color) 1px solid}.d2h-file-viewer-files .d2h-file-list{max-height:40vh;overflow-y:auto}.d2h-file-viewer-files .d2h-file-list-line{cursor:pointer}.d2h-file-viewer-files .d2h-file-viewer-active{background-color:#c8e1ff;background-color:var(--d2h-selected-color)}.d2h-file-viewer-status{margin-bottom:10px;font-family:Source Sans Pro,Helvetica Neue,Helvetica,Arial,sans-serif;font-size:14px}.d2h-file-viewer-status:empty{display:none}.d2h-invisible{color:rgba(0,0,0,.3);color:var(--d2h-dim-color)}.d2h-dark-color-scheme{color:#e6edf3;color:var(--d2h-dark-color);background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-header{background-color:#161b22;background-color:var(--d2h-dark-file-header-bg-color);border-bottom:#30363d;border-bottom:var(--d2h-dark-file-header-border-color)}.d2h-dark-color-scheme .d2h-lines-added{border:1px solid rgba(46,160,67,.4);border:1px solid var(--d2h-dark-ins-border-color);color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-dark-color-scheme .d2h-lines-deleted{border:1px solid rgba(248,81,73,.4);border:1px solid var(--d2h-dark-del-border-color);color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-dark-color-scheme .d2h-code-line del,.d2h-dark-color-scheme .d2h-code-side-line del{background-color:rgba(248,81,73,.4);background-color:var(--d2h-dark-del-highlight-bg-color)}.d2h-dark-color-scheme .d2h-code-line ins,.d2h-dark-color-scheme .d2h-code-side-line ins{background-color:rgba(46,160,67,.4);background-color:var(--d2h-dark-ins-highlight-bg-color)}.d2h-dark-color-scheme .d2h-diff-tbody{border-color:#30363d;border-color:var(--d2h-dark-border-color)}.d2h-dark-color-scheme .d2h-code-side-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#6e7681;color:var(--d2h-dark-dim-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-dark-color-scheme .d2h-code-linenumber,.d2h-dark-color-scheme .d2h-info,.d2h-dark-color-scheme .d2h-invisible{color:#6e7681;color:var(--d2h-dark-dim-color)}.d2h-dark-color-scheme .d2h-files-diff .d2h-code-side-emptyplaceholder,.d2h-dark-color-scheme .d2h-files-diff .d2h-emptyplaceholder{--d2h-line-number-tint:var(--d2h-dark-empty-placeholder-bg-color);background-color:hsla(215,8%,47%,.1);background-color:var(--d2h-dark-empty-placeholder-bg-color);border-color:#30363d;border-color:var(--d2h-dark-empty-placeholder-border-color)}.d2h-dark-color-scheme .d2h-code-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-dark-color-scheme .d2h-del{--d2h-line-number-tint:var(--d2h-dark-del-bg-color);background-color:rgba(248,81,73,.1);background-color:var(--d2h-dark-del-bg-color);border-color:rgba(248,81,73,.4);border-color:var(--d2h-dark-del-border-color)}.d2h-dark-color-scheme .d2h-ins{--d2h-line-number-tint:var(--d2h-dark-ins-bg-color);background-color:rgba(46,160,67,.15);background-color:var(--d2h-dark-ins-bg-color);border-color:rgba(46,160,67,.4);border-color:var(--d2h-dark-ins-border-color)}.d2h-dark-color-scheme .d2h-info{--d2h-line-number-tint:var(--d2h-dark-info-bg-color);background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-info-bg-color);border-color:rgba(56,139,253,.4);border-color:var(--d2h-dark-info-border-color)}.d2h-dark-color-scheme .d2h-file-diff .d2h-del.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-del-color);background-color:rgba(210,153,34,.2);background-color:var(--d2h-dark-change-del-color)}.d2h-dark-color-scheme .d2h-file-diff .d2h-ins.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-ins-color);background-color:rgba(46,160,67,.25);background-color:var(--d2h-dark-change-ins-color)}.d2h-dark-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-linenumber,.d2h-dark-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-side-linenumber{background:-webkit-gradient(linear,left top,left bottom,from(transparent),to(transparent)),#0d1117;background:linear-gradient(transparent,transparent),#0d1117;background:linear-gradient(var(--d2h-line-number-tint,transparent),var(--d2h-line-number-tint,transparent)),var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-wrapper{border:1px solid #30363d;border:1px solid var(--d2h-dark-border-color)}.d2h-dark-color-scheme .d2h-file-collapse{border:1px solid #0d1117;border:1px solid var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-collapse.d2h-selected{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}.d2h-dark-color-scheme .d2h-file-list-wrapper a,.d2h-dark-color-scheme .d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-dark-color-scheme .d2h-file-list>li{border-bottom:1px solid #0d1117;border-bottom:var(--d2h-dark-bg-color) solid 1px}.d2h-dark-color-scheme .d2h-deleted{color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-dark-color-scheme .d2h-added{color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-dark-color-scheme .d2h-changed{color:#d29922;color:var(--d2h-dark-change-label-color)}.d2h-dark-color-scheme .d2h-moved{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-dark-color-scheme .d2h-tag{background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-deleted-tag{border:1px solid #f85149;border:var(--d2h-dark-del-label-color) 1px solid}.d2h-dark-color-scheme .d2h-added-tag{border:1px solid #3fb950;border:var(--d2h-dark-ins-label-color) 1px solid}.d2h-dark-color-scheme .d2h-changed-tag{border:1px solid #d29922;border:var(--d2h-dark-change-label-color) 1px solid}.d2h-dark-color-scheme .d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-dark-moved-label-color) 1px solid}.d2h-dark-color-scheme .d2h-file-viewer-files .d2h-file-viewer-active{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}@media(prefers-color-scheme:dark){.d2h-auto-color-scheme{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#e6edf3;color:var(--d2h-dark-color)}.d2h-auto-color-scheme .d2h-file-header{background-color:#161b22;background-color:var(--d2h-dark-file-header-bg-color);border-bottom:#30363d;border-bottom:var(--d2h-dark-file-header-border-color)}.d2h-auto-color-scheme .d2h-lines-added{border:1px solid rgba(46,160,67,.4);border:1px solid var(--d2h-dark-ins-border-color);color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-auto-color-scheme .d2h-lines-deleted{border:1px solid rgba(248,81,73,.4);border:1px solid var(--d2h-dark-del-border-color);color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-auto-color-scheme .d2h-code-line del,.d2h-auto-color-scheme .d2h-code-side-line del{background-color:rgba(248,81,73,.4);background-color:var(--d2h-dark-del-highlight-bg-color)}.d2h-auto-color-scheme .d2h-code-line ins,.d2h-auto-color-scheme .d2h-code-side-line ins{background-color:rgba(46,160,67,.4);background-color:var(--d2h-dark-ins-highlight-bg-color)}.d2h-auto-color-scheme .d2h-diff-tbody{border-color:#30363d;border-color:var(--d2h-dark-border-color)}.d2h-auto-color-scheme .d2h-code-side-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#6e7681;color:var(--d2h-dark-dim-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-auto-color-scheme .d2h-code-linenumber,.d2h-auto-color-scheme .d2h-info,.d2h-auto-color-scheme .d2h-invisible{color:#6e7681;color:var(--d2h-dark-dim-color)}.d2h-auto-color-scheme .d2h-files-diff .d2h-code-side-emptyplaceholder,.d2h-auto-color-scheme .d2h-files-diff .d2h-emptyplaceholder{--d2h-line-number-tint:var(--d2h-dark-empty-placeholder-bg-color);background-color:hsla(215,8%,47%,.1);background-color:var(--d2h-dark-empty-placeholder-bg-color);border-color:#30363d;border-color:var(--d2h-dark-empty-placeholder-border-color)}.d2h-auto-color-scheme .d2h-code-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-auto-color-scheme .d2h-del{--d2h-line-number-tint:var(--d2h-dark-del-bg-color);background-color:rgba(248,81,73,.1);background-color:var(--d2h-dark-del-bg-color);border-color:rgba(248,81,73,.4);border-color:var(--d2h-dark-del-border-color)}.d2h-auto-color-scheme .d2h-ins{--d2h-line-number-tint:var(--d2h-dark-ins-bg-color);background-color:rgba(46,160,67,.15);background-color:var(--d2h-dark-ins-bg-color);border-color:rgba(46,160,67,.4);border-color:var(--d2h-dark-ins-border-color)}.d2h-auto-color-scheme .d2h-info{--d2h-line-number-tint:var(--d2h-dark-info-bg-color);background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-info-bg-color);border-color:rgba(56,139,253,.4);border-color:var(--d2h-dark-info-border-color)}.d2h-auto-color-scheme .d2h-file-diff .d2h-del.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-del-color);background-color:rgba(210,153,34,.2);background-color:var(--d2h-dark-change-del-color)}.d2h-auto-color-scheme .d2h-file-diff .d2h-ins.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-ins-color);background-color:rgba(46,160,67,.25);background-color:var(--d2h-dark-change-ins-color)}.d2h-auto-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-linenumber,.d2h-auto-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-side-linenumber{background:-webkit-gradient(linear,left top,left bottom,from(transparent),to(transparent)),#0d1117;background:linear-gradient(transparent,transparent),#0d1117;background:linear-gradient(var(--d2h-line-number-tint,transparent),var(--d2h-line-number-tint,transparent)),var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-file-wrapper{border:1px solid #30363d;border:1px solid var(--d2h-dark-border-color)}.d2h-auto-color-scheme .d2h-file-collapse{border:1px solid #0d1117;border:1px solid var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-file-collapse.d2h-selected{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}.d2h-auto-color-scheme .d2h-file-list-wrapper a,.d2h-auto-color-scheme .d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-auto-color-scheme .d2h-file-list>li{border-bottom:1px solid #0d1117;border-bottom:var(--d2h-dark-bg-color) solid 1px}.d2h-dark-color-scheme .d2h-deleted{color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-auto-color-scheme .d2h-added{color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-auto-color-scheme .d2h-changed{color:#d29922;color:var(--d2h-dark-change-label-color)}.d2h-auto-color-scheme .d2h-moved{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-auto-color-scheme .d2h-tag{background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-deleted-tag{border:1px solid #f85149;border:var(--d2h-dark-del-label-color) 1px solid}.d2h-auto-color-scheme .d2h-added-tag{border:1px solid #3fb950;border:var(--d2h-dark-ins-label-color) 1px solid}.d2h-auto-color-scheme .d2h-changed-tag{border:1px solid #d29922;border:var(--d2h-dark-change-label-color) 1px solid}.d2h-auto-color-scheme .d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-dark-moved-label-color) 1px solid}.d2h-auto-color-scheme .d2h-file-viewer-files .d2h-file-viewer-active{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}}';
 
 // src/client/diff-model.js
-var IDENT2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+var IDENT3 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 function appendKey2(base, key2) {
-  return base + (IDENT2.test(key2) ? "." + key2 : "[" + JSON.stringify(key2) + "]");
+  return base + (IDENT3.test(key2) ? "." + key2 : "[" + JSON.stringify(key2) + "]");
 }
 function appendIndex2(base, index) {
   return base + "[" + index + "]";
@@ -25108,7 +25444,7 @@ function baseName(path) {
   const parts = path.split(/[\\/]/);
   return parts[parts.length - 1] || "document.json";
 }
-function readFileText(file, done) {
+function readFileText2(file, done) {
   if (!file) return;
   if (typeof file.text === "function") {
     Promise.resolve(file.text()).then(
@@ -25295,7 +25631,7 @@ var diff_default = {
       };
       const loadFile = (file) => {
         if (!file) return;
-        readFileText(file, (text2, error) => {
+        readFileText2(file, (text2, error) => {
           if (error || text2 == null) {
             setFileError(t("dfFileError"));
             return;
@@ -26621,7 +26957,7 @@ var SCHEMA_HELP_LIMITS = [
 function isUnresolvedRefError(error) {
   return Boolean(error) && /^cannot resolve reference\b/.test(String(error.message || ""));
 }
-function readFileText2(file, done) {
+function readFileText3(file, done) {
   if (!file) return;
   if (typeof file.text === "function") {
     Promise.resolve(file.text()).then(
@@ -26770,7 +27106,7 @@ var schema_default = {
       core.patchState({ schemaText: trimmed });
     };
     const readSchemaFile = (file, t) => {
-      readFileText2(file, (text2, error) => {
+      readFileText3(file, (text2, error) => {
         if (error || text2 == null) {
           setState({ schemaError: t("scFileError"), result: null });
           return;

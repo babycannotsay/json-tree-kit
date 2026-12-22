@@ -57,7 +57,14 @@ const MESSAGES = {
     ksNeedSelection: 'Select a node in the tree first',
     ksItemLabel: 'Label',
     ksItemPath: 'JSONPath',
+    ksItemPathHint: 'One JSONPath per line',
     ksRemoveItem: 'Remove item',
+    ksImport: 'Import',
+    ksImportHint: 'Import a Zipkin path-query config or a key-info template JSON',
+    ksImportFile: 'Choose a JSON file to import',
+    ksImportedTemplate: 'Imported template: {name} ({n} items)',
+    ksImportedTemplateSkipped: 'Imported template: {name} ({n} items, {skipped} paths skipped)',
+    ksImportFailed: 'Import failed: could not read the template JSON',
     ksInvalidPath: 'Invalid JSONPath',
     ksNoHits: 'No matches',
     ksReveal: 'Click to reveal in tree',
@@ -95,7 +102,14 @@ const MESSAGES = {
     ksNeedSelection: '请先在树中选中一个节点',
     ksItemLabel: '标签',
     ksItemPath: 'JSONPath',
+    ksItemPathHint: '每行一条 JSONPath',
     ksRemoveItem: '删除条目',
+    ksImport: '导入',
+    ksImportHint: '导入 Zipkin 路径查询配置或关键信息模板 JSON',
+    ksImportFile: '选择要导入的 JSON 文件',
+    ksImportedTemplate: '已导入模板：{name}（{n} 条）',
+    ksImportedTemplateSkipped: '已导入模板：{name}（{n} 条，跳过 {skipped} 条路径）',
+    ksImportFailed: '导入失败：无法读取模板 JSON',
     ksInvalidPath: '无效的 JSONPath',
     ksNoHits: '未命中',
     ksReveal: '点击在树中定位',
@@ -120,7 +134,7 @@ export default {
     const h = core.h;
     const C = core.prefix;
     const React = core.React;
-    const { useState, useEffect, useMemo } = React;
+    const { useState, useEffect, useMemo, useRef } = React;
 
     function useController(controller) {
       const [, force] = useState(0);
@@ -150,6 +164,7 @@ export default {
         [state.config, fileKey, signature],
       );
       const template = resolved.template;
+      const fileInputRef = useRef(null);
       /* Evaluating paths only happens while this pane is on screen. */
       const active = !!(context && context.resultActive);
       const evaluation = useMemo(() => {
@@ -175,7 +190,7 @@ export default {
         }
         controller.addItem(template.id, {
           label: selectionLabel(node, core),
-          path: toJsonPath(rawPath),
+          paths: [toJsonPath(rawPath)],
         });
       };
 
@@ -246,6 +261,33 @@ export default {
                 },
                 core.translate('ksDeleteTemplate'),
               ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: C + '-ks-btn',
+                  'data-ks-import': 'true',
+                  title: core.translate('ksImportHint'),
+                  onClick: () => {
+                    if (fileInputRef.current) fileInputRef.current.click();
+                  },
+                },
+                core.translate('ksImport'),
+              ),
+              h('input', {
+                ref: fileInputRef,
+                type: 'file',
+                accept: '.json,application/json',
+                'aria-label': core.translate('ksImportFile'),
+                'data-ks-import-file': 'true',
+                style: { display: 'none' },
+                onChange: (event) => {
+                  const input = event.target;
+                  const file = input.files && input.files[0];
+                  if (file) controller.importFile(fileKey, file, signature);
+                  input.value = '';
+                },
+              }),
             ),
             !template
               ? h('div', { className: C + '-ks-guide', 'data-ks-guide': 'true' }, core.translate('ksNoTemplate'))
@@ -310,16 +352,19 @@ export default {
                           'data-ks-label-input': 'true',
                           onChange: (event) => controller.updateItem(template.id, index, { label: event.target.value }),
                         }),
-                        h('input', {
-                          type: 'text',
+                        h('textarea', {
                           className: C + '-ks-input ' + C + '-ks-path',
-                          value: item.path,
+                          value: item.paths.join('\n'),
                           placeholder: '$.data.orderId',
-                          title: core.translate('ksItemPath'),
+                          title: core.translate('ksItemPathHint'),
                           'aria-label': core.translate('ksItemPath'),
                           spellCheck: false,
+                          rows: 1,
                           'data-ks-path-input': 'true',
-                          onChange: (event) => controller.updateItem(template.id, index, { path: event.target.value }),
+                          onChange: (event) =>
+                            controller.updateItem(template.id, index, {
+                              paths: event.target.value.split(/\r?\n/),
+                            }),
                         }),
                         h(
                           'button',
@@ -365,39 +410,40 @@ export default {
         : null;
 
       const renderRow = (row) => {
-        const labelText = row.label || row.path || core.translate('ksUntitledItem');
-        let valueNodes;
-        if (row.status === 'invalid') {
-          valueNodes = h(
-            'span',
-            { className: C + '-ks-error', role: 'alert', 'data-ks-error': 'true' },
-            core.translate('ksInvalidPath') + (row.error ? ': ' + row.error : ''),
-          );
-        } else if (row.status === 'empty') {
-          valueNodes = h(
-            'span',
-            { className: C + '-ks-miss', 'data-ks-miss': 'true', title: core.translate('ksNoHits') },
-            '—',
-          );
-        } else {
-          const shown = row.matches.slice(0, MAX_VISIBLE_MATCHES);
-          valueNodes = shown.map((match, index) =>
+        const labelText = row.label || row.paths[0] || core.translate('ksUntitledItem');
+        const valueNodes = [];
+        for (let errorIndex = 0; errorIndex < row.errors.length; errorIndex += 1) {
+          const error = row.errors[errorIndex];
+          valueNodes.push(
             h(
-              'button',
-              {
-                key: 'value-' + index,
-                type: 'button',
-                className: C + '-ks-value',
-                'data-ks-value': 'true',
-                'data-path': match.path,
-                title: match.path + '\n' + core.translate('ksReveal'),
-                onClick: () => core.selectPath(match.path),
-              },
-              valueText(core, match.value),
+              'span',
+              { key: 'error-' + errorIndex, className: C + '-ks-error', role: 'alert', 'data-ks-error': 'true' },
+              core.translate('ksInvalidPath') + (error.error ? ': ' + error.error : ''),
             ),
           );
+        }
+        if (row.matches.length > 0) {
+          const shown = row.matches.slice(0, MAX_VISIBLE_MATCHES);
+          for (let matchIndex = 0; matchIndex < shown.length; matchIndex += 1) {
+            const match = shown[matchIndex];
+            valueNodes.push(
+              h(
+                'button',
+                {
+                  key: 'value-' + matchIndex,
+                  type: 'button',
+                  className: C + '-ks-value',
+                  'data-ks-value': 'true',
+                  'data-path': match.path,
+                  title: match.path + '\n' + core.translate('ksReveal'),
+                  onClick: () => core.selectPath(match.path),
+                },
+                valueText(core, match.value),
+              ),
+            );
+          }
           if (row.matches.length > shown.length) {
-            valueNodes = valueNodes.concat(
+            valueNodes.push(
               h(
                 'span',
                 { key: 'more', className: C + '-ks-more', 'data-ks-more': 'true' },
@@ -405,6 +451,14 @@ export default {
               ),
             );
           }
+        } else if (row.errors.length === 0) {
+          valueNodes.push(
+            h(
+              'span',
+              { key: 'miss', className: C + '-ks-miss', 'data-ks-miss': 'true', title: core.translate('ksNoHits') },
+              '—',
+            ),
+          );
         }
         return h(
           'div',
@@ -415,7 +469,7 @@ export default {
             'data-ks-result': 'true',
             'data-ks-index': String(row.index),
             'data-ks-label': labelText,
-            'data-ks-path': row.path,
+            'data-ks-path': row.paths.join('\n'),
           },
           h('span', { className: C + '-ks-label', 'data-ks-row-label': 'true' }, labelText),
           h('div', { className: C + '-ks-values', 'data-ks-values': 'true' }, valueNodes),

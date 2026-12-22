@@ -26,7 +26,8 @@ function featureCss(C) {
       p +
       '-input{font:inherit;color:var(--jt-label-primary,#222);background:var(--jt-bg-base,transparent);border:1px solid var(--jt-border-l1,#ccc);border-radius:4px;padding:2px 6px;min-width:0}',
     p + '-input{width:110px}',
-    p + '-path{flex:1 1 200px;width:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}',
+    p +
+      '-path{flex:1 1 200px;width:auto;min-height:22px;line-height:1.45;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}',
     p +
       '-editor{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:6px;background:var(--jt-bg-layer-2,transparent)}',
     p + '-items{display:flex;flex-direction:column;gap:4px;min-width:0}',

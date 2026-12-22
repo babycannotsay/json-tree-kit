@@ -453,10 +453,10 @@ test('key info opens in the result dock, creates a template from the data and sh
     });
     stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
     assert.deepEqual(
-      stored.templates[0].items.map((item) => ({ label: item.label, path: item.path })),
+      stored.templates[0].items.map((item) => ({ label: item.label, paths: item.paths })),
       [
-        { label: 'Name', path: '$.user.name' },
-        { label: 'secret', path: '$.secret' },
+        { label: 'Name', paths: ['$.user.name'] },
+        { label: 'secret', paths: ['$.secret'] },
       ],
     );
 
@@ -622,7 +622,7 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
     await waitFor(() => assert.match(card.querySelector('[data-ks-count]').textContent, /^Renamed · 1 matches$/));
     let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
     assert.equal(stored.templates[0].name, 'Renamed');
-    assert.equal(stored.templates[0].items[1].path, '$.nope');
+    assert.deepEqual(stored.templates[0].items[1].paths, ['$.nope']);
 
     fireEvent.click(card.querySelectorAll('[data-ks-item]')[1].querySelector('[data-ks-remove-item]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
@@ -631,8 +631,8 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
     assert.equal(card.querySelectorAll('[data-ks-result]').length, 0);
     stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
     assert.deepEqual(
-      stored.templates[0].items.map((item) => item.path),
-      [''],
+      stored.templates[0].items.map((item) => item.paths),
+      [['']],
     );
   } finally {
     restorePrompt();
@@ -738,6 +738,154 @@ test('key info can adopt the current structure signature and then auto-match tha
   } finally {
     restorePrompt();
   }
+});
+
+test('key info merges several JSONPath lines under one label and shows errors next to valid values', async () => {
+  const restorePrompt = ksStubPrompt('Multi');
+  try {
+    const { container } = mount({
+      user: { name: 'Ann' },
+      items: [{ price: 10 }, { price: 20 }],
+      secret: 'hidden',
+    });
+    await screen.findByRole('tree');
+    const card = await ksOpen(container);
+    fireEvent.click(card.querySelector('[data-ks-new-template]'));
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
+    fireEvent.click(card.querySelector('[data-ks-add]'));
+    await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
+    ksSetItem(card, 0, '关注', '$.user.name\n$.items[*].price\n$.user.name');
+    await waitFor(() => {
+      const rows = card.querySelectorAll('[data-ks-result]');
+      assert.equal(rows.length, 1);
+      const values = Array.from(rows[0].querySelectorAll('[data-ks-value]'));
+      assert.deepEqual(
+        values.map((el) => el.textContent),
+        ['Ann', '10', '20'],
+        'lines are merged in order and a node reached twice is shown once',
+      );
+      assert.match(card.querySelector('[data-ks-count]').textContent, /^Multi · 3 matches$/);
+    });
+    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    assert.deepEqual(stored.templates[0].items[0].paths, ['$.user.name', '$.items[*].price', '$.user.name']);
+
+    const textarea = () => card.querySelector('[data-ks-path-input]');
+    assert.equal(textarea().tagName, 'TEXTAREA');
+    fireEvent.change(textarea(), { target: { value: '$.user.name\n$.user[' } });
+    await waitFor(() => {
+      const rows = card.querySelectorAll('[data-ks-result]');
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].querySelector('[data-ks-value]').textContent, 'Ann');
+      assert.match(rows[0].querySelector('[data-ks-error]').textContent, /Invalid JSONPath/);
+      assert.match(card.querySelector('[data-ks-count]').textContent, /^Multi · 1 matches$/);
+    });
+
+    fireEvent.change(textarea(), { target: { value: '   ' } });
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-empty]')));
+    assert.equal(card.querySelectorAll('[data-ks-result]').length, 0);
+    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    assert.deepEqual(stored.templates[0].items[0].paths, ['   ']);
+  } finally {
+    restorePrompt();
+  }
+});
+
+test('key info imports a Zipkin path-query config, including visible:false entries', async () => {
+  const { container } = mount({
+    data: {
+      businessDataDTO: { expBillInsDto: { eventType: 'COMMON_REIM', aplSeqId: 7 } },
+      values: {
+        TripReimburseExpense: {
+          value: {
+            expenseList: [
+              {
+                businessDataDTO: { expBodyInsDto: { expNam: '住宿', reimAmt: 3 } },
+                values: { TripExpReimAmount: { reimAmt: 3 } },
+              },
+            ],
+          },
+        },
+      },
+    },
+    message: null,
+    success: true,
+  });
+  await screen.findByRole('tree');
+  const card = await ksOpen(container);
+  fireEvent.click(card.querySelector('[data-key-summary-configure]'));
+  await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
+  const fileInput = card.querySelector('[data-ks-import-file]');
+  assert.ok(fileInput);
+  const config = {
+    zipkin_replay_config: { enabled: true, rules: [] },
+    zipkin_responsePaths: [
+      {
+        id: 1,
+        name: 'expBillInsDto',
+        path: '(businessDataDTO.expBillInsDto|expBillInsDto).[eventType,aplSeqId]',
+        visible: true,
+      },
+      {
+        id: 2,
+        name: '费用实例',
+        path: 'values.TripReimburseExpense.value.expenseList[number].businessDataDTO.expBodyInsDto.[expNam,reimAmt]',
+        visible: true,
+      },
+      {
+        id: 3,
+        name: '隐藏字段',
+        path: 'businessDataDTO.expBillInsDto.eventType',
+        visible: false,
+      },
+    ],
+  };
+  fireEvent.change(fileInput, {
+    target: {
+      files: [new File([JSON.stringify(config)], 'zipkin-query.json', { type: 'application/json' })],
+    },
+  });
+  await waitFor(() => {
+    const stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    assert.equal(stored.templates.length, 1);
+    const template = stored.templates[0];
+    assert.equal(template.name, 'zipkin-query');
+    assert.equal(template.signature, '{"data":object,"message":null,"success":boolean}');
+    assert.deepEqual(
+      template.items.map((item) => item.label),
+      ['expBillInsDto', '费用实例', '隐藏字段'],
+      'visible:false entries are imported too',
+    );
+    assert.equal(template.items[0].paths.length, 2);
+    assert.deepEqual(stored.files['D:/tmp/sample.json'], {
+      templateId: template.id,
+      signature: template.signature,
+    });
+  });
+  await waitFor(() => {
+    assert.equal(card.querySelectorAll('[data-ks-item]').length, 3);
+    assert.match(card.querySelector('[data-ks-status]').textContent, /Imported template: zipkin-query \(3 items\)/);
+    assert.match(card.querySelector('[data-ks-count]').textContent, /^zipkin-query · 5 matches$/);
+    const rows = Array.from(card.querySelectorAll('[data-ks-result]'));
+    assert.equal(rows.length, 3);
+    assert.deepEqual(
+      Array.from(rows[0].querySelectorAll('[data-ks-value]')).map((el) => el.textContent),
+      ['COMMON_REIM', '7'],
+    );
+    assert.deepEqual(
+      Array.from(rows[1].querySelectorAll('[data-ks-value]')).map((el) => el.textContent),
+      ['住宿', '3'],
+    );
+    assert.equal(rows[2].querySelector('[data-ks-value]').textContent, 'COMMON_REIM');
+    assert.equal(card.querySelector('[data-ks-path-input]').value.split('\n').length, 2);
+  });
+
+  fireEvent.change(fileInput, {
+    target: { files: [new File(['not json'], 'bad.json', { type: 'application/json' })] },
+  });
+  await waitFor(() => assert.match(card.querySelector('[data-ks-status]').textContent, /Import failed/));
+  const stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+  assert.equal(stored.templates.length, 1);
+  assert.equal(stored.templates[0].items.length, 3);
 });
 
 test('createJsonTree filters excluded bundled plugins and appends extra plugins', () => {
