@@ -59,17 +59,10 @@ export function nextTemplateId(used) {
 export function normalizeItem(raw, index = 0) {
   const item = raw && typeof raw === 'object' ? raw : {};
   const id = typeof item.id === 'string' && item.id ? item.id : 'item-' + (index + 1);
-  /* `path` is the legacy single-path shape from the first v2 build; it is
-     read as a one-line `paths` list so old saved configs keep working. */
-  const paths = Array.isArray(item.paths)
-    ? item.paths.filter((value) => typeof value === 'string')
-    : typeof item.path === 'string'
-      ? [item.path]
-      : [];
   return {
     id,
     label: typeof item.label === 'string' ? item.label : '',
-    paths,
+    path: typeof item.path === 'string' ? item.path : '',
   };
 }
 
@@ -182,69 +175,52 @@ function pickAutoTemplate(templates, recent, signature) {
   return matching.find((template) => template.id === preferred) || matching[0];
 }
 
-function itemPaths(item) {
-  if (Array.isArray(item.paths)) return item.paths.filter((value) => typeof value === 'string');
-  if (typeof item.path === 'string') return [item.path];
-  return [];
-}
-
 /* Evaluate one template against a document. `evaluate(root, expression)` is
    the host JSONPath evaluator and returns `{ ok, matches, truncated }` or
-   `{ ok: false, error }`. An item may hold several JSONPath lines (for example
-   the expanded branches of one Zipkin path); their matches are merged in path
-   order and the same node is only counted once. Rows keep template order,
-   including blank, empty and invalid rows, so the editor and the result list
-   share one shape. */
+   `{ ok: false, error }`. Rows keep template order, including blank, empty
+   and invalid rows, so the editor and the result list share one shape. */
 export function evaluateTemplate(rootValue, template, evaluate) {
   const items = template && Array.isArray(template.items) ? template.items : [];
   const rows = [];
   let totalHits = 0;
   for (let index = 0; index < items.length; index += 1) {
     const item = items[index];
-    const paths = itemPaths(item);
+    const path = typeof item.path === 'string' ? item.path.trim() : '';
     const label = typeof item.label === 'string' ? item.label.trim() : '';
     const row = {
       index,
       id: item.id,
       label,
-      paths,
+      path,
       status: 'blank',
-      errors: [],
+      error: '',
       matches: [],
       truncated: false,
     };
-    let evaluated = false;
-    const seen = new Set();
-    for (const rawPath of paths) {
-      const path = rawPath.trim();
-      if (!path) continue;
-      evaluated = true;
-      let result;
-      try {
-        if (typeof evaluate !== 'function') throw new Error('JSONPath evaluator unavailable');
-        result = evaluate(rootValue, path);
-      } catch (error) {
-        result = { ok: false, error: error && error.message ? error.message : String(error) };
-      }
-      if (!result || result.ok === false) {
-        row.errors.push({ path, error: (result && result.error) || 'Invalid JSONPath' });
-        continue;
-      }
-      const matches = Array.isArray(result.matches) ? result.matches : [];
-      for (const match of matches) {
-        const matchPath = typeof match.path === 'string' ? match.path : '';
-        if (matchPath && seen.has(matchPath)) continue;
-        if (matchPath) seen.add(matchPath);
-        row.matches.push({ value: match.value, path: matchPath });
-        totalHits += 1;
-      }
-      row.truncated = row.truncated || !!result.truncated;
-    }
-    if (!evaluated) {
+    if (!path) {
       rows.push(row);
       continue;
     }
-    row.status = row.matches.length > 0 ? 'ok' : row.errors.length > 0 ? 'invalid' : 'empty';
+    let result;
+    try {
+      if (typeof evaluate !== 'function') throw new Error('JSONPath evaluator unavailable');
+      result = evaluate(rootValue, path);
+    } catch (error) {
+      result = { ok: false, error: error && error.message ? error.message : String(error) };
+    }
+    if (!result || result.ok === false) {
+      row.status = 'invalid';
+      row.error = (result && result.error) || 'Invalid JSONPath';
+    } else {
+      const matches = Array.isArray(result.matches) ? result.matches : [];
+      row.matches = matches.map((match) => ({
+        value: match.value,
+        path: typeof match.path === 'string' ? match.path : '',
+      }));
+      row.truncated = !!result.truncated;
+      row.status = row.matches.length > 0 ? 'ok' : 'empty';
+      totalHits += row.matches.length;
+    }
     rows.push(row);
   }
   return { rows, totalHits };

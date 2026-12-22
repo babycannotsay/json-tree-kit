@@ -47,30 +47,18 @@ test('normalizeTemplate keeps label/path items and drops malformed input', () =>
     id: 't1',
     name: '  订单  ',
     signature: ' {"a":"number"} ',
-    items: [
-      { label: '金额', path: ' $.amount ' },
-      { label: '多路径', paths: ['$.a', ' $.b ', '$.a', 3] },
-      { label: ' 金额 ', path: '$.amount' },
-      null,
-      { label: 1 },
-    ],
+    items: [{ label: '金额', path: ' $.amount ' }, { label: ' 金额 ', path: '$.amount' }, null, { label: 1 }],
   });
   assert.equal(template.id, 't1');
   assert.equal(template.name, '订单');
   assert.equal(template.signature, '{"a":"number"}');
   assert.deepEqual(template.items, [
-    { id: 'item-1', label: '金额', paths: [' $.amount '] },
-    { id: 'item-2', label: '多路径', paths: ['$.a', ' $.b ', '$.a'] },
-    { id: 'item-3', label: ' 金额 ', paths: ['$.amount'] },
-    { id: 'item-4', label: '', paths: [] },
+    { id: 'item-1', label: '金额', path: ' $.amount ' },
+    { id: 'item-2', label: ' 金额 ', path: '$.amount' },
+    { id: 'item-3', label: '', path: '' },
   ]);
   assert.equal(normalizeItem(null).id, 'item-1');
-  assert.deepEqual(normalizeItem({ id: 'x', label: 'A', path: '$.a' }), { id: 'x', label: 'A', paths: ['$.a'] });
-  assert.deepEqual(normalizeItem({ id: 'y', label: 'A', paths: ['$.a', '$.b', 3] }), {
-    id: 'y',
-    label: 'A',
-    paths: ['$.a', '$.b'],
-  });
+  assert.deepEqual(normalizeItem({ id: 'x', label: 'A', path: '$.a' }), { id: 'x', label: 'A', path: '$.a' });
   assert.equal(nextTemplateId(new Set(['template-1', 'template-2'])), 'template-3');
 });
 
@@ -156,24 +144,22 @@ test('deleteTemplateFromStore removes the template, its file bindings and recent
   assert.equal(deleteTemplateFromStore(result.store, 't1').ok, false);
 });
 
-test('evaluateTemplate evaluates label → JSONPath rows, merges multiple paths and counts unique hits', () => {
+test('evaluateTemplate evaluates label → JSONPath rows, keeps order and counts only hits', () => {
   const doc = { user: { name: 'Ann', id: 7 }, items: [{ price: 10 }, { price: 20 }], secret: 'hidden' };
   const template = {
     items: [
-      { id: 'name', label: '姓名', paths: [' $.user.name '] },
-      { id: 'prices', label: '价格', paths: ['$.items[*].price'] },
-      { id: 'missing', label: '缺失', paths: ['$.nope'] },
-      { id: 'bad', label: '坏路径', paths: ['$.user['] },
-      { id: 'blank', label: '空', paths: ['   ', ''] },
-      { id: 'deep', label: '所有价格', paths: ['$..price', '$.items[0].price'] },
-      { id: 'mixed', label: '姓名与价格', paths: ['$.user.name', '$.items[*].price', '$.user['] },
+      { id: 'name', label: '姓名', path: ' $.user.name ' },
+      { id: 'prices', label: '价格', path: '$.items[*].price' },
+      { id: 'missing', label: '缺失', path: '$.nope' },
+      { id: 'bad', label: '坏路径', path: '$.user[' },
+      { id: 'blank', label: '空', path: '   ' },
+      { id: 'deep', label: '所有价格', path: '$..price' },
     ],
   };
   const result = evaluateTemplate(doc, template, pathEval);
-  assert.equal(result.rows.length, 7);
+  assert.equal(result.rows.length, 6);
   assert.equal(result.rows[0].status, 'ok');
   assert.equal(result.rows[0].label, '姓名');
-  assert.deepEqual(result.rows[0].paths, [' $.user.name ']);
   assert.deepEqual(result.rows[0].matches, [{ value: 'Ann', path: '$.user.name' }]);
   assert.equal(result.rows[1].status, 'ok');
   assert.deepEqual(
@@ -186,27 +172,15 @@ test('evaluateTemplate evaluates label → JSONPath rows, merges multiple paths 
   );
   assert.equal(result.rows[2].status, 'empty');
   assert.deepEqual(result.rows[2].matches, []);
-  assert.deepEqual(result.rows[2].errors, []);
   assert.equal(result.rows[3].status, 'invalid');
-  assert.equal(result.rows[3].matches.length, 0);
-  assert.equal(result.rows[3].errors.length, 1);
-  assert.equal(result.rows[3].errors[0].path, '$.user[');
-  assert.ok(result.rows[3].errors[0].error.length > 0);
+  assert.ok(result.rows[3].error.length > 0);
   assert.equal(result.rows[4].status, 'blank');
-  assert.deepEqual(result.rows[4].matches, []);
   assert.equal(result.rows[5].status, 'ok');
   assert.deepEqual(
     result.rows[5].matches.map((match) => match.value),
     [10, 20],
-    'the same node reached by two lines of one item is counted once',
   );
-  assert.equal(result.rows[6].status, 'ok');
-  assert.deepEqual(
-    result.rows[6].matches.map((match) => match.value),
-    ['Ann', 10, 20],
-  );
-  assert.equal(result.rows[6].errors.length, 1);
-  assert.equal(result.totalHits, 8);
+  assert.equal(result.totalHits, 5);
 });
 
 test('recursive JSONPath finds the same field at any depth, and a throwing evaluator becomes an invalid row', () => {
@@ -223,7 +197,7 @@ test('recursive JSONPath finds the same field at any depth, and a throwing evalu
     throw new Error('boom');
   });
   assert.equal(failed.rows[0].status, 'invalid');
-  assert.equal(failed.rows[0].errors[0].error, 'boom');
+  assert.equal(failed.rows[0].error, 'boom');
   assert.equal(failed.totalHits, 0);
   assert.deepEqual(evaluateTemplate(nested, null, pathEval), { rows: [], totalHits: 0 });
 });
