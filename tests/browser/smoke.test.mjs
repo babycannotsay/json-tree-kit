@@ -260,7 +260,7 @@ test('key info scrolls inside the result dock and leaves the JSON tree visible',
     await page.locator('[data-toolbar-more]').click();
     await page.locator('[data-key-summary-toggle]').click();
     await page.locator('[data-result-panel="key-summary"]').waitFor({ state: 'visible' });
-    await page.locator('.json-tree-kit-ks-rulehead').first().waitFor();
+    await page.locator('[data-result-pane="key-summary"] [data-ks-guide]').waitFor();
     let layout = await readLayout();
     assert.equal(layout.collapsed, 'false');
     assert.equal(layout.mounted, 1);
@@ -271,12 +271,15 @@ test('key info scrolls inside the result dock and leaves the JSON tree visible',
     assert.ok(layout.tree.bottom <= layout.dock.top + 1, 'the dock must stack below the tree rather than cover it');
     assert.ok(layout.dock.bottom <= layout.root.bottom + 1, 'the dock must stay inside the viewer');
 
+    page.once('dialog', (dialog) => dialog.accept('Orders'));
     await page.locator('[data-key-summary-configure]').click();
+    await page.locator('[data-ks-new-template]').click();
     await page.locator('.json-tree-kit-ks-editor').waitFor({ state: 'visible' });
-    const addRule = page.locator('[data-result-pane="key-summary"]').getByRole('button', { name: 'Add rule' });
-    for (let index = 0; index < 20; index += 1) await addRule.click();
+    assert.equal(await page.locator('[data-result-pane="key-summary"] [data-ks-template-name]').inputValue(), 'Orders');
+    const addItem = page.locator('[data-result-pane="key-summary"]').getByRole('button', { name: 'Add item' });
+    for (let index = 0; index < 20; index += 1) await addItem.click();
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-result-pane="key-summary"] .json-tree-kit-ks-rule').length >= 26,
+      () => document.querySelectorAll('[data-result-pane="key-summary"] [data-ks-item]').length >= 20,
     );
     layout = await readLayout();
     assert.ok(layout.tree.height >= 160, 'a long rule editor must not push the tree out of view');

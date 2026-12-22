@@ -1,776 +1,203 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTree, parseDocument } from '../src/models/tree-model.js';
-import { BUILTIN_TEMPLATES } from '../src/models/key-summary-templates.js';
+import { evaluateJsonPath } from '../src/client/query-model.js';
 import {
-  KEY_SUMMARY_FORMAT,
-  allTemplates,
-  buildExportPayload,
-  canonicalPath,
-  compileRule,
+  KEY_SUMMARY_STORE,
   deleteTemplateFromStore,
-  evaluateKeySummary,
+  evaluateTemplate,
   fileKeyFromStorageKey,
-  fileMeta,
-  importIntoStore,
-  normalizeRule,
+  nextTemplateId,
+  normalizeItem,
   normalizeStore,
-  parseImportPayload,
-  resolveFileConfig,
+  normalizeTemplate,
+  resolveConfig,
+  structureSignature,
+  toJsonPath,
 } from '../src/models/key-summary-model.js';
 
-function treeOf(value) {
-  return buildTree(parseDocument(JSON.stringify(value), false).value);
-}
+const pathEval = (root, expression) => evaluateJsonPath(root, expression);
 
-function nodeByPath(tree, path) {
-  return tree.nodes.find((node) => node.parentId >= 0 && canonicalPath(tree, node) === path);
-}
-
-test('canonicalPath adds the $ root and handles special keys', () => {
-  const tree = treeOf({ 'a b': [{ x: 1 }], items: [1] });
-  assert.equal(canonicalPath(tree, nodeByPath(tree, '$.items[0]')), '$.items[0]');
-  assert.equal(canonicalPath(tree, nodeByPath(tree, '$["a b"]')), '$["a b"]');
-  assert.equal(canonicalPath(tree, nodeByPath(tree, '$["a b"][0].x')), '$["a b"][0].x');
+test('structureSignature describes root fields and value types deterministically', () => {
+  assert.equal(
+    structureSignature({ user: { name: 'Ann' }, id: 7, tags: ['a'] }),
+    '{"id":number,"tags":array,"user":object}',
+  );
+  assert.equal(
+    structureSignature({ b: 'text', a: 1 }),
+    structureSignature({ a: 3, b: 'other' }),
+    'key order and actual scalar values must not change the signature',
+  );
+  assert.equal(structureSignature([{ id: 1, name: 'a', extra: null }]), '[{"extra":null,"id":number,"name":string}]');
+  assert.equal(structureSignature(['a', 'b']), '[string]');
+  assert.equal(structureSignature([]), '[]');
+  assert.equal(structureSignature([null, { ok: true }]), '[{"ok":boolean}]');
+  assert.equal(structureSignature([null, null]), '[null]');
+  assert.equal(structureSignature('x'), 'string');
+  assert.equal(structureSignature(42), 'number');
+  assert.equal(structureSignature(null), 'null');
+  assert.equal(
+    structureSignature({ user: { name: 'Ann' } }),
+    structureSignature({ user: { id: 1 } }),
+    'the signature is deliberately only the root type and root field types',
+  );
 });
 
-test('built-in templates all compile and cover the default template', () => {
-  assert.ok(BUILTIN_TEMPLATES.length >= 4);
-  for (const template of BUILTIN_TEMPLATES) {
-    for (const rule of template.rules) {
-      assert.equal(compileRule(rule).error, '', template.id + ' / ' + rule.id);
-    }
-  }
-  const store = normalizeStore(null);
-  assert.equal(allTemplates(store).filter((template) => template.builtin).length, BUILTIN_TEMPLATES.length);
+test('normalizeTemplate keeps label/path items and drops malformed input', () => {
+  const template = normalizeTemplate({
+    id: 't1',
+    name: '  订单  ',
+    signature: ' {"a":"number"} ',
+    items: [{ label: '金额', path: ' $.amount ' }, { label: ' 金额 ', path: '$.amount' }, null, { label: 1 }],
+  });
+  assert.equal(template.id, 't1');
+  assert.equal(template.name, '订单');
+  assert.equal(template.signature, '{"a":"number"}');
+  assert.deepEqual(template.items, [
+    { id: 'item-1', label: '金额', path: ' $.amount ' },
+    { id: 'item-2', label: ' 金额 ', path: '$.amount' },
+    { id: 'item-3', label: '', path: '' },
+  ]);
+  assert.equal(normalizeItem(null).id, 'item-1');
+  assert.deepEqual(normalizeItem({ id: 'x', label: 'A', path: '$.a' }), { id: 'x', label: 'A', path: '$.a' });
+  assert.equal(nextTemplateId(new Set(['template-1', 'template-2'])), 'template-3');
 });
 
-test('normalizeStore skips built-in ids, dedupes user ids and keeps file rules', () => {
+test('normalizeStore filters dangling bindings and recent picks; recent must match the template signature', () => {
+  const sig = '{"id":number}';
   const store = normalizeStore({
     templates: [
-      { id: 'builtin-common', name: 'Spoof', rules: [{ pattern: 'x' }] },
-      { id: 'u1', name: 'A', rules: [{ label: 'X', pattern: 'x' }] },
-      { id: 'u1', name: 'B', rules: [{ label: 'Y', pattern: 'y' }] },
+      { id: 't1', name: 'ID', signature: sig, items: [{ label: 'ID', path: '$.id' }] },
+      { id: 't1', name: 'duplicate', signature: sig, items: [] },
+      null,
     ],
     files: {
-      'a.json': { templateId: 'u1', rules: [{ pattern: 'z', enabled: false }] },
-      bad: null,
+      'doc.json': { templateId: 't1', signature: sig },
+      missing: { templateId: 'gone', signature: sig },
     },
+    recent: { [sig]: 't1', other: 't1' },
   });
-  assert.deepEqual(
-    store.templates.map((template) => template.id),
-    ['u1', 'user-1'],
-  );
-  assert.equal(store.templates[1].name, 'B');
-  assert.equal(store.files['a.json'].templateId, 'u1');
-  assert.equal(store.files['a.json'].rules[0].pattern, 'z');
-  assert.equal(store.files['a.json'].rules[0].enabled, false);
-  assert.equal(store.files.bad, undefined);
+  assert.equal(store.version, 2);
+  assert.equal(store.templates.length, 1);
+  assert.equal(store.templates[0].name, 'ID');
+  assert.deepEqual(store.files, { 'doc.json': { templateId: 't1', signature: sig } });
+  assert.deepEqual(store.recent, { [sig]: 't1' });
+  assert.deepEqual(normalizeStore(null), { version: 2, templates: [], files: {}, recent: {} });
+  assert.equal(KEY_SUMMARY_STORE, 'json-tree-kit:key-summary:v2');
 });
 
-test('built-in templates can be deleted, filtered out, restored and keep deletion across import', () => {
-  const store = normalizeStore({
-    templates: [],
-    files: {
-      'a.json': { templateId: 'builtin-common' },
-    },
-    deletedBuiltins: ['builtin-common', 'nope', 'builtin-common'],
-  });
-  assert.deepEqual(store.deletedBuiltins, ['builtin-common']);
-  const ids = allTemplates(store).map((template) => template.id);
-  assert.equal(ids.includes('builtin-common'), false);
-  assert.equal(ids.length, BUILTIN_TEMPLATES.length - 1);
-  const resolved = resolveFileConfig(store, 'a.json', fileMeta('a.json', treeOf({ foo: 'bar' })));
-  assert.equal(resolved.explicitTemplateId, '');
-  assert.notEqual(resolved.template && resolved.template.id, 'builtin-common');
-
-  const deletedBuiltin = deleteTemplateFromStore(
-    normalizeStore({ templates: [], files: { 'a.json': { templateId: 'builtin-api' } } }),
-    'builtin-api',
-  );
-  assert.equal(deletedBuiltin.ok, true);
-  assert.deepEqual(deletedBuiltin.store.deletedBuiltins, ['builtin-api']);
-  assert.equal(
-    allTemplates(deletedBuiltin.store).some((template) => template.id === 'builtin-api'),
-    false,
-  );
-  assert.equal(deletedBuiltin.store.files['a.json'], undefined);
-
-  const deletedUser = deleteTemplateFromStore(
-    {
-      templates: [{ id: 'user-1', name: 'A', rules: [{ pattern: 'x' }] }],
-      files: { 'b.json': { templateId: 'user-1', rules: [{ pattern: 'y' }] } },
-      deletedBuiltins: ['builtin-common'],
-    },
-    'user-1',
-  );
-  assert.equal(deletedUser.ok, true);
-  assert.equal(deletedUser.store.templates.length, 0);
-  assert.equal(deletedUser.store.files['b.json'].templateId, undefined);
-  assert.equal(deletedUser.store.files['b.json'].rules.length, 1);
-  assert.deepEqual(deletedUser.store.deletedBuiltins, ['builtin-common']);
-  assert.equal(deleteTemplateFromStore(normalizeStore(null), 'missing').ok, false);
-
-  const imported = importIntoStore(store, JSON.stringify({ name: 'X', rules: [{ pattern: 'x' }] }));
-  assert.equal(imported.ok, true);
-  assert.deepEqual(imported.store.deletedBuiltins, ['builtin-common']);
-  assert.equal(
-    allTemplates(normalizeStore({ templates: [], files: {}, deletedBuiltins: [] })).some(
-      (template) => template.id === 'builtin-common',
-    ),
-    true,
-  );
+test('toJsonPath turns tree selection paths into absolute JSONPath', () => {
+  assert.equal(toJsonPath(''), '$');
+  assert.equal(toJsonPath('$'), '$');
+  assert.equal(toJsonPath('items[0].price'), '$.items[0].price');
+  assert.equal(toJsonPath('["a b"].x'), '$["a b"].x');
+  assert.equal(toJsonPath('$.user.name'), '$.user.name');
+  assert.equal(fileKeyFromStorageKey('json-tree-kit:D:/x.json', 'json-tree-kit:'), 'D:/x.json');
+  assert.equal(fileKeyFromStorageKey('', 'json-tree-kit:'), 'untitled');
 });
 
-test('normalizeRule accepts legacy regex field and defaults to enabled path full match', () => {
-  const rule = normalizeRule({ regex: 'price', label: '价格' });
-  assert.equal(rule.pattern, 'price');
-  assert.equal(rule.target, 'path');
-  assert.equal(rule.mode, 'full');
-  assert.equal(rule.enabled, true);
-  assert.equal(normalizeRule({ id: 'keep', pattern: 'x' }).id, 'keep');
-});
-
-test('evaluateKeySummary matches paths, keys, modes and skips invalid/disabled rules', () => {
-  const tree = treeOf({
-    items: [
-      { price: 10, name: 'a' },
-      { price: 20, name: 'b' },
-      { price: 30, name: 'c' },
-    ],
-    secret: 'hide',
-  });
-  const rules = [
-    {
-      id: 'price-path',
-      label: '价格',
-      pattern: '^\\$\\.items\\[\\d+\\]\\.price$',
-      target: 'path',
-      mode: 'full',
-      enabled: true,
-    },
-    { id: 'name-key', label: '名称', pattern: 'name', target: 'key', mode: 'full', enabled: true },
-    { id: 'secret-contains', label: '密文', pattern: 'secret', target: 'path', mode: 'contains', enabled: true },
-    { id: 'bad', label: '坏规则', pattern: '[', target: 'path', mode: 'full', enabled: true },
-    { id: 'off', label: '停用', pattern: '.*', target: 'path', mode: 'full', enabled: false },
-  ];
-  const result = evaluateKeySummary(tree, rules);
-  assert.equal(result.invalid.length, 1);
-  assert.equal(result.invalid[0].ruleId, 'bad');
-  assert.deepEqual(
-    result.groups.map((group) => group.ruleId),
-    ['price-path', 'name-key', 'secret-contains'],
-  );
-  const price = result.groups[0];
-  assert.equal(price.total, 3);
-  assert.deepEqual(
-    price.hits.map((hit) => hit.path),
-    ['$.items[0].price', '$.items[1].price', '$.items[2].price'],
-  );
-  assert.deepEqual(
-    price.hits.map((hit) => hit.preview),
-    ['10', '20', '30'],
-  );
-  assert.equal(price.projection.path, '$.items');
-  assert.deepEqual(price.projection.value, [10, 20, 30]);
-  assert.equal(result.totalHits, 7);
-  assert.equal(result.truncated, false);
-
-  const contains = evaluateKeySummary(tree, [
-    { label: 'p', pattern: 'price', target: 'path', mode: 'full', enabled: true },
-  ]);
-  assert.equal(contains.totalHits, 0);
-  const containsMode = evaluateKeySummary(tree, [
-    { label: 'p', pattern: 'price', target: 'path', mode: 'contains', enabled: true },
-  ]);
-  assert.equal(containsMode.totalHits, 3);
-});
-
-test('evaluateKeySummary limits hits per group but keeps totals', () => {
-  const tree = treeOf({ items: [{ price: 1 }, { price: 2 }, { price: 3 }] });
-  const result = evaluateKeySummary(
-    tree,
-    [{ id: 'p', label: '价格', pattern: 'price', target: 'key', mode: 'full', enabled: true }],
-    { maxHits: 2 },
-  );
-  assert.equal(result.groups[0].total, 3);
-  assert.equal(result.groups[0].hits.length, 2);
-  assert.deepEqual(result.groups[0].projection.value, [1, 2]);
-  assert.equal(result.truncated, true);
-  assert.equal(result.totalHits, 3);
-});
-
-test('path expressions support relative and $ roots, multi-select, wildcards and field order', () => {
-  const tree = treeOf({
-    analysis: { exact_five_arms_present: true, all_context_contracts_passed: true, extra: 1 },
-    items: [
-      { price: 10, size: 'S' },
-      { price: 20, size: 'M' },
-    ],
-    a: { x: 1 },
-    b: { y: 2 },
-    keep: { nested: { z: 3, w: 4 } },
-  });
-  const rule = (pattern) => ({
-    label: pattern,
-    pattern,
-    syntax: 'path',
-    target: 'path',
-    mode: 'full',
-    enabled: true,
-  });
-  assert.equal(compileRule(rule('analysis.[exact_five_arms_present,all_context_contracts_passed]')).error, '');
-  assert.equal(compileRule(rule('$.analysis.[exact_five_arms_present,all_context_contracts_passed]')).error, '');
-  assert.notEqual(compileRule(rule('analysis.[a,b')).error, '');
-  assert.notEqual(compileRule(rule('$')).error, '');
-
-  const relative = evaluateKeySummary(tree, [
-    rule('analysis.[all_context_contracts_passed,missing,exact_five_arms_present]'),
-  ]);
-  assert.equal(relative.invalid.length, 0);
-  assert.equal(relative.groups[0].syntax, 'path');
-  assert.equal(relative.groups[0].total, 2);
-  assert.deepEqual(
-    relative.groups[0].hits.map((hit) => hit.path),
-    ['$.analysis.all_context_contracts_passed', '$.analysis.exact_five_arms_present'],
-  );
-  assert.equal(relative.groups[0].projection.path, '$.analysis');
-  assert.deepEqual(relative.groups[0].projection.value, {
-    all_context_contracts_passed: true,
-    exact_five_arms_present: true,
-  });
-  assert.deepEqual(Object.keys(relative.groups[0].projection.value), [
-    'all_context_contracts_passed',
-    'exact_five_arms_present',
-  ]);
-
-  const absolute = evaluateKeySummary(tree, [
-    rule('$.analysis.[exact_five_arms_present,all_context_contracts_passed]'),
-  ]);
-  assert.equal(absolute.groups[0].total, 2);
-  assert.equal(absolute.groups[0].projection.path, '$.analysis');
-  assert.deepEqual(Object.keys(absolute.groups[0].projection.value), [
-    'exact_five_arms_present',
-    'all_context_contracts_passed',
-  ]);
-
-  const prices = evaluateKeySummary(tree, [rule('items[*].price')]);
-  assert.equal(prices.groups[0].total, 2);
-  assert.equal(prices.groups[0].projection.path, '$.items');
-  assert.deepEqual(prices.groups[0].projection.value, [10, 20]);
-
-  const objects = evaluateKeySummary(tree, [rule('items[*].[price,size]')]);
-  assert.deepEqual(objects.groups[0].projection.value, [
-    { price: 10, size: 'S' },
-    { price: 20, size: 'M' },
-  ]);
-  assert.deepEqual(Object.keys(objects.groups[0].projection.value[0]), ['price', 'size']);
-
-  const singleObject = evaluateKeySummary(tree, [rule('items[0].[price,size]')]);
-  assert.equal(singleObject.groups[0].projection.path, '$.items[0]');
-  assert.deepEqual(singleObject.groups[0].projection.value, { price: 10, size: 'S' });
-
-  const indexList = evaluateKeySummary(tree, [rule('items[0,1].[price,size]')]);
-  assert.equal(indexList.groups[0].projection.path, '$.items');
-  assert.deepEqual(indexList.groups[0].projection.value, [
-    { price: 10, size: 'S' },
-    { price: 20, size: 'M' },
-  ]);
-
-  const upward = evaluateKeySummary(tree, [rule('*.[x,y]')]);
-  assert.equal(upward.groups[0].projection.path, '$');
-  assert.deepEqual(upward.groups[0].projection.value, { a: { x: 1 }, b: { y: 2 } });
-
-  const full = evaluateKeySummary(tree, [rule('keep.nested')]);
-  assert.equal(full.groups[0].projection.path, '$.keep.nested');
-  assert.deepEqual(full.groups[0].projection.value, { z: 3, w: 4 });
-
-  const invalidPath = evaluateKeySummary(tree, [rule('analysis.[a,b')]);
-  assert.equal(invalidPath.invalid.length, 1);
-});
-
-test('path syntax survives normalize, export and import', () => {
-  const rule = normalizeRule({ label: '路径', pattern: 'analysis.[a,b]', syntax: 'path' });
-  assert.equal(rule.syntax, 'path');
-  assert.equal(normalizeRule({ pattern: 'price' }).syntax, 'regex');
-  const exported = buildExportPayload(normalizeStore(null), '路径模板', [rule]);
-  assert.equal(exported.templates[0].rules[0].syntax, 'path');
-  const imported = importIntoStore(normalizeStore(null), JSON.stringify(exported));
-  assert.equal(imported.ok, true);
-  assert.equal(imported.imported[0].rules[0].syntax, 'path');
-});
-
-test('evaluateKeySummary previews containers and truncates long strings', () => {
-  const tree = treeOf({ meta: { label: { a: 1 } }, text: 'x'.repeat(200) });
-  const result = evaluateKeySummary(tree, [
-    { label: '对象', pattern: 'label', target: 'key', mode: 'full', enabled: true },
-    { label: '文本', pattern: 'text', target: 'key', mode: 'full', enabled: true },
-  ]);
-  assert.deepEqual(result.groups[0].hits[0].preview, null);
-  assert.equal(result.groups[0].hits[0].kind, 'object');
-  assert.equal(result.groups[0].hits[0].childCount, 1);
-  assert.ok(result.groups[1].hits[0].preview.length <= 120);
-  assert.ok(result.groups[1].hits[0].preview.endsWith('…'));
-});
-
-test('auto templates match by structure and file name, explicit rules override', () => {
-  const apiTree = treeOf({ code: 0, message: 'ok', data: { items: [{ id: 1 }] }, total: 1 });
-  const apiMeta = fileMeta('D:/tmp/api.json', apiTree);
-  const common = normalizeStore(null);
-  assert.equal(resolveFileConfig(common, 'D:/tmp/api.json', apiMeta).template.id, 'builtin-api');
-
-  const listTree = treeOf([{ name: 'a' }, { name: 'b' }]);
-  assert.equal(resolveFileConfig(common, 'list.json', fileMeta('list.json', listTree)).template.id, 'builtin-list');
-
-  const configTree = treeOf({ name: 'x', version: '1.0.0', scripts: { build: 'node a.js' }, port: 3000 });
-  assert.equal(
-    resolveFileConfig(common, 'package.json', fileMeta('package.json', configTree)).template.id,
-    'builtin-config',
-  );
-  assert.equal(
-    resolveFileConfig(common, 'tsconfig.json', fileMeta('tsconfig.json', configTree)).template.id,
-    'builtin-config',
-  );
-
-  const plainTree = treeOf({ foo: 'bar', baz: 1 });
-  assert.equal(
-    resolveFileConfig(common, 'plain.json', fileMeta('plain.json', plainTree)).template.id,
-    'builtin-common',
-  );
-
-  const explicit = resolveFileConfig(
-    { templates: [], files: { 'plain.json': { templateId: 'builtin-list' } } },
-    'plain.json',
-    fileMeta('plain.json', plainTree),
-  );
-  assert.equal(explicit.template.id, 'builtin-list');
-  assert.equal(explicit.custom, false);
-  assert.equal(explicit.explicitTemplateId, 'builtin-list');
-
-  const customRules = [{ id: 'r1', label: '自定义', pattern: 'baz', target: 'key', mode: 'full', enabled: true }];
-  const custom = resolveFileConfig(
-    { templates: [], files: { 'plain.json': { templateId: 'builtin-config', rules: customRules } } },
-    'plain.json',
-    fileMeta('plain.json', plainTree),
-  );
-  assert.equal(custom.custom, true);
-  assert.deepEqual(custom.rules, customRules);
-  assert.equal(custom.template.id, 'builtin-config');
-
-  const stale = resolveFileConfig(
-    { templates: [], files: { 'plain.json': { templateId: 'missing' } } },
-    'plain.json',
-    fileMeta('plain.json', plainTree),
-  );
-  assert.equal(stale.template.id, 'builtin-common');
-  assert.equal(stale.explicitTemplateId, '');
-  assert.equal(stale.autoMatched, true);
-});
-
-test('fileKeyFromStorageKey strips the shared prefix', () => {
-  assert.equal(fileKeyFromStorageKey('json-tree-kit:D:/tmp/a.json'), 'D:/tmp/a.json');
-  assert.equal(fileKeyFromStorageKey(''), 'untitled');
-  assert.equal(fileKeyFromStorageKey('json-tree-kit:'), 'untitled');
-});
-
-test('export and import round-trip user templates and current rules', () => {
+test('resolveConfig auto-matches by signature, remembers recent picks and scopes explicit picks to that structure', () => {
+  const sig = structureSignature({ id: 1, name: 'a' });
   const store = normalizeStore({
     templates: [
-      {
-        id: 'u1',
-        name: '已有模板',
-        match: { rootKeys: ['orders'] },
-        rules: [{ label: '订单号', pattern: 'orderId', target: 'key' }],
-      },
+      { id: 'a', name: 'A', signature: sig, items: [] },
+      { id: 'b', name: 'B', signature: sig, items: [] },
+      { id: 'c', name: 'C', signature: '{"id":number}', items: [] },
     ],
-    files: {},
+    recent: { [sig]: 'b' },
+    files: { doc: { templateId: 'c', signature: sig } },
   });
-  const currentRules = [{ label: '价格', pattern: 'price', target: 'key', mode: 'full', enabled: true }];
-  const payload = buildExportPayload(store, '价格模板', currentRules);
-  assert.equal(payload.format, KEY_SUMMARY_FORMAT);
-  assert.equal(payload.version, 1);
-  assert.deepEqual(
-    payload.templates.map((template) => template.name),
-    ['已有模板', '价格模板'],
-  );
-  assert.equal(payload.templates[1].rules[0].id, undefined);
-  assert.equal(payload.templates[1].rules[0].pattern, 'price');
+  const docResolved = resolveConfig(store, 'doc', sig);
+  assert.equal(docResolved.autoTemplate.id, 'b');
+  assert.equal(docResolved.explicitTemplateId, 'c', 'an explicit pick overrides the automatic match for this document');
+  assert.equal(docResolved.template.id, 'c');
 
-  const text = JSON.stringify(payload);
-  const parsed = parseImportPayload(text);
-  assert.equal(parsed.ok, true);
-  assert.equal(parsed.templates.length, 2);
+  const other = resolveConfig(store, 'other', sig);
+  assert.equal(other.explicitTemplateId, '');
+  assert.equal(other.template.id, 'b', 'the recently chosen template wins ties between matching signatures');
 
-  const first = importIntoStore(normalizeStore(null), text);
-  assert.equal(first.ok, true);
-  assert.equal(first.imported.length, 2);
-  assert.equal(first.imported[0].id, 'user-1');
-  assert.equal(first.imported[1].id, 'user-2');
-  assert.equal(first.imported[0].builtin, false);
+  const changed = resolveConfig(store, 'doc', '{"id":number}');
+  assert.equal(changed.explicitTemplateId, '', 'an explicit pick from another structure must not leak');
+  assert.equal(changed.template.id, 'c');
 
-  const second = importIntoStore(first.store, text);
-  assert.equal(second.ok, true);
-  assert.equal(second.imported.length, 0);
-  assert.equal(second.skipped, 2);
-  assert.equal(second.store.templates.length, 2);
+  assert.equal(resolveConfig(store, 'other', '{"x":"string"}').template, null);
+  assert.equal(resolveConfig(store, 'doc', '').template, null);
 });
 
-test('import handles arrays, single templates, name collisions and invalid input', () => {
-  const arrayImport = importIntoStore(
-    normalizeStore(null),
-    JSON.stringify([{ name: '模板', rules: [{ pattern: 'a' }] }]),
-  );
-  assert.equal(arrayImport.ok, true);
-  assert.equal(arrayImport.imported.length, 1);
-
-  const single = importIntoStore(arrayImport.store, JSON.stringify({ name: '模板', rules: [{ pattern: 'b' }] }));
-  assert.equal(single.ok, true);
-  assert.equal(single.imported[0].name, '模板 (2)');
-
-  assert.equal(importIntoStore(normalizeStore(null), '{bad').error, 'invalid-json');
-  assert.equal(parseImportPayload({ format: 'other', templates: [] }).error, 'unsupported-format');
-  assert.equal(parseImportPayload({ templates: [{ name: 'x' }] }).error, 'no-templates');
-  assert.equal(parseImportPayload(null).error, 'invalid-format');
-  assert.equal(importIntoStore(normalizeStore(null), '[]').ok, false);
-});
-
-test('buildExportPayload does not duplicate the current rules', () => {
+test('deleteTemplateFromStore removes the template, its file bindings and recent picks', () => {
+  const sig = '{"id":number}';
   const store = normalizeStore({
     templates: [
-      {
-        id: 'u1',
-        name: '同规则',
-        rules: [{ label: '价格', pattern: 'price', target: 'key', mode: 'full', enabled: true }],
-      },
+      { id: 't1', name: 'one', signature: sig, items: [] },
+      { id: 't2', name: 'two', signature: sig, items: [] },
     ],
-    files: {},
+    files: { doc: { templateId: 't1', signature: sig }, other: { templateId: 't2', signature: sig } },
+    recent: { [sig]: 't1' },
   });
-  const payload = buildExportPayload(store, '新名字', [
-    { label: '价格', pattern: 'price', target: 'key', mode: 'full', enabled: true },
-  ]);
-  assert.equal(payload.templates.length, 1);
-  assert.equal(payload.templates[0].name, '同规则');
-  assert.equal(payload.templates[0].rules[0].pattern, 'price');
+  const result = deleteTemplateFromStore(store, 't1');
+  assert.equal(result.ok, true);
+  assert.deepEqual(
+    result.store.templates.map((template) => template.id),
+    ['t2'],
+  );
+  assert.deepEqual(result.store.files, { other: { templateId: 't2', signature: sig } });
+  assert.deepEqual(result.store.recent, {});
+  assert.equal(deleteTemplateFromStore(result.store, 't1').ok, false);
 });
 
-function pathRule(pattern) {
-  return { label: pattern, pattern, syntax: 'path', target: 'path', mode: 'full', enabled: true };
-}
-
-test('path expressions support grouped alternatives with different depths and a shared suffix', () => {
-  const tree = treeOf({
-    wrap: { deep: { bill: { id: 1, type: 'A', extra: 9 } } },
-    bill: { id: 2, type: 'B', extra: 9 },
-    list: [{ wrap: { deep: { bill: { id: 3, type: 'C' } } } }, { bill: { id: 4, type: 'D' } }, { other: { id: 5 } }],
-    directOnly: { id: 6, type: 'F' },
-  });
-
-  const both = evaluateKeySummary(tree, [pathRule('(wrap.deep.bill|bill).[id,type]')]);
-  assert.equal(both.invalid.length, 0);
-  assert.equal(both.groups[0].syntax, 'path');
-  assert.equal(both.groups[0].total, 4);
-  assert.deepEqual(
-    both.groups[0].hits.map((hit) => hit.path),
-    ['$.wrap.deep.bill.id', '$.wrap.deep.bill.type', '$.bill.id', '$.bill.type'],
-  );
-  assert.equal(both.groups[0].projection.path, '$');
-  assert.deepEqual(both.groups[0].projection.value, {
-    wrap: { deep: { bill: { id: 1, type: 'A' } } },
-    bill: { id: 2, type: 'B' },
-  });
-
-  const perItem = evaluateKeySummary(tree, [pathRule('list[*].(wrap.deep.bill|bill).id')]);
-  assert.equal(perItem.groups[0].total, 2);
-  assert.deepEqual(
-    perItem.groups[0].hits.map((hit) => hit.path),
-    ['$.list[0].wrap.deep.bill.id', '$.list[1].bill.id'],
-  );
-  assert.deepEqual(perItem.groups[0].projection.value, [3, 4]);
-
-  const leafGroup = evaluateKeySummary(tree, [pathRule('(wrap.deep.bill.id|directOnly.id)')]);
-  assert.deepEqual(
-    leafGroup.groups[0].hits.map((hit) => hit.path),
-    ['$.wrap.deep.bill.id', '$.directOnly.id'],
-  );
-  assert.deepEqual(leafGroup.groups[0].projection.value, [1, 6]);
-  assert.equal(leafGroup.groups[0].projection.path, '$');
-});
-
-test('path expressions support comma multi-select and nested paths inside brackets', () => {
-  const tree = treeOf({
-    rows: [
-      { meta: { title: 't1', owner: { name: 'n1', age: 30 } }, price: 10 },
-      { meta: { title: 't2', owner: { name: 'n2', age: 40 } }, price: 20 },
-      { price: 30 },
-    ],
-  });
-
-  const nested = evaluateKeySummary(tree, [pathRule('rows[*].[meta.[title,owner.name],price]')]);
-  assert.equal(nested.invalid.length, 0);
-  assert.equal(nested.groups[0].total, 7);
-  assert.deepEqual(
-    nested.groups[0].hits.map((hit) => hit.path),
-    [
-      '$.rows[0].meta.title',
-      '$.rows[0].meta.owner.name',
-      '$.rows[0].price',
-      '$.rows[1].meta.title',
-      '$.rows[1].meta.owner.name',
-      '$.rows[1].price',
-      '$.rows[2].price',
-    ],
-  );
-  assert.equal(nested.groups[0].projection.path, '$.rows');
-  assert.deepEqual(nested.groups[0].projection.value, [
-    { meta: { title: 't1', owner: { name: 'n1' } }, price: 10 },
-    { meta: { title: 't2', owner: { name: 'n2' } }, price: 20 },
-    { price: 30 },
-  ]);
-
-  const mixed = evaluateKeySummary(tree, [pathRule('rows[1].[meta.title,price,meta.owner.age]')]);
-  assert.deepEqual(
-    mixed.groups[0].hits.map((hit) => hit.path),
-    ['$.rows[1].meta.title', '$.rows[1].price', '$.rows[1].meta.owner.age'],
-  );
-  assert.deepEqual(mixed.groups[0].projection.value, {
-    meta: { title: 't2', owner: { age: 40 } },
-    price: 20,
-  });
-
-  const groupedBracket = evaluateKeySummary(tree, [pathRule('rows[0].[(meta|price).title,price]')]);
-  assert.equal(groupedBracket.invalid.length, 0);
-  assert.deepEqual(
-    groupedBracket.groups[0].hits.map((hit) => hit.path),
-    ['$.rows[0].meta.title', '$.rows[0].price'],
-  );
-});
-
-test('path expressions deduplicate alternatives and support quoted keys', () => {
-  const tree = treeOf({
-    'a,b': { 'x|y': 1, 'p.q': { r: 2 } },
-    rows: [{ k: 1 }, { k: 2 }],
-  });
-
-  const quoted = evaluateKeySummary(tree, [pathRule('["a,b"].["x|y","p.q".r]')]);
-  assert.equal(quoted.invalid.length, 0);
-  assert.deepEqual(
-    quoted.groups[0].hits.map((hit) => hit.path),
-    ['$["a,b"]["x|y"]', '$["a,b"]["p.q"].r'],
-  );
-  assert.deepEqual(quoted.groups[0].projection.value, { 'x|y': 1, 'p.q': { r: 2 } });
-
-  const duplicated = evaluateKeySummary(tree, [pathRule('(rows[*].k|rows[*].k)')]);
-  assert.equal(duplicated.groups[0].total, 2);
-  assert.deepEqual(
-    duplicated.groups[0].hits.map((hit) => hit.path),
-    ['$.rows[0].k', '$.rows[1].k'],
-  );
-  assert.deepEqual(duplicated.groups[0].projection.value, [1, 2]);
-
-  const overlapping = evaluateKeySummary(tree, [pathRule('(rows[*]|rows[*].k)')]);
-  assert.equal(overlapping.groups[0].total, 4);
-  assert.deepEqual(overlapping.groups[0].projection.value, [{ k: 1 }, { k: 2 }]);
-});
-
-test('single leaf fields project to value arrays while multiple fields keep object shape', () => {
-  const tree = treeOf({
-    businessConfigDTO: {
-      typInfSnapList: [
-        { expNam: '住宿费', expCode: 'HOTEL', extra: { deep: true } },
-        { expNam: '交通费', expCode: 'TRAVEL' },
-      ],
-    },
+test('evaluateTemplate evaluates label → JSONPath rows, keeps order and counts only hits', () => {
+  const doc = { user: { name: 'Ann', id: 7 }, items: [{ price: 10 }, { price: 20 }], secret: 'hidden' };
+  const template = {
     items: [
-      { price: 10, name: 'pen', meta: { tag: 'x' } },
-      { price: 20, name: 'book', meta: { tag: 'y' } },
+      { id: 'name', label: '姓名', path: ' $.user.name ' },
+      { id: 'prices', label: '价格', path: '$.items[*].price' },
+      { id: 'missing', label: '缺失', path: '$.nope' },
+      { id: 'bad', label: '坏路径', path: '$.user[' },
+      { id: 'blank', label: '空', path: '   ' },
+      { id: 'deep', label: '所有价格', path: '$..price' },
     ],
-  });
-
-  const names = evaluateKeySummary(tree, [
-    pathRule('(businessConfigDTO|body.businessConfigDTO).typInfSnapList[*].expNam'),
-  ]);
-  assert.equal(names.invalid.length, 0);
-  assert.equal(names.groups[0].total, 2);
-  assert.equal(names.groups[0].projection.path, '$.businessConfigDTO.typInfSnapList');
-  assert.deepEqual(names.groups[0].projection.value, ['住宿费', '交通费']);
-
-  const fields = evaluateKeySummary(tree, [pathRule('businessConfigDTO.typInfSnapList[*].[expNam,expCode]')]);
-  assert.equal(fields.invalid.length, 0);
-  assert.equal(fields.groups[0].total, 4);
-  assert.equal(fields.groups[0].projection.path, '$.businessConfigDTO.typInfSnapList');
-  assert.deepEqual(fields.groups[0].projection.value, [
-    { expNam: '住宿费', expCode: 'HOTEL' },
-    { expNam: '交通费', expCode: 'TRAVEL' },
-  ]);
-
-  const nested = evaluateKeySummary(tree, [pathRule('items[*].meta.tag')]);
-  assert.deepEqual(nested.groups[0].projection.value, ['x', 'y']);
-  assert.equal(nested.groups[0].projection.path, '$.items');
-
-  const regexPrice = evaluateKeySummary(tree, [
-    { label: '价格', pattern: 'price', target: 'key', mode: 'full', enabled: true },
-  ]);
-  assert.deepEqual(regexPrice.groups[0].projection.value, [10, 20]);
-  assert.equal(regexPrice.groups[0].projection.path, '$.items');
-
-  const regexFields = evaluateKeySummary(tree, [
-    { label: '字段', pattern: 'price|name', target: 'key', mode: 'full', enabled: true },
-  ]);
-  assert.deepEqual(regexFields.groups[0].projection.value, [
-    { price: 10, name: 'pen' },
-    { price: 20, name: 'book' },
-  ]);
-});
-
-test('path expressions reject malformed grouping and separators', () => {
-  const tree = treeOf({ a: { b: 1 } });
-  const malformed = [
-    '(a|b',
-    '((a|b)',
-    '(a|)',
-    '(|a)',
-    '()',
-    'a.(b|)',
-    'a..b',
-    'a.',
-    '[]',
-    '[a,]',
-    '[,a]',
-    '[a|]',
-    '[a|b]',
-    'a.[x|y]',
-    '[a,b|c]',
-    '(a,b)',
-    'a.(b,c)',
-    'a.[b',
-    'a)',
-    '$',
-    '$.',
-    '(a|b))',
-    '"unclosed',
-  ];
-  for (const pattern of malformed) {
-    assert.notEqual(compileRule(pathRule(pattern)).error, '', pattern);
-    const result = evaluateKeySummary(tree, [pathRule(pattern)]);
-    assert.equal(result.invalid.length, 1, pattern);
-    assert.equal(result.groups.length, 0, pattern);
-  }
-  assert.match(compileRule(pathRule('a.[b|c]')).error, /commas inside/);
-  assert.match(compileRule(pathRule('a.(b,c)')).error, /| inside/);
-  for (const pattern of ['(a)', '(a|b)', '[a,b]', '$[0]', '$["a"]', '"a"', 'a(b|c)']) {
-    assert.equal(compileRule(pathRule(pattern)).error, '', pattern);
-  }
-});
-
-test('converted Zipkin response paths compile and nested projections resolve', () => {
-  // [number] is spelled [*] and the rule-list semicolon typo is corrected to a comma.
-  const zipkinPaths = [
-    'values.TripReimburseExpense.value.expenseList[*].values.TripExpParticipantList.value[*].empNumber',
-    '(businessDataDTO.expBillInsDto|expBillInsDto).[eventType,aplSeqId,expTotalCnt,billComNam,aplNam,wrNam,wrSeqId,comId,billId,eventNam,firstApplyTim]',
-    '(body.values.TripReimburseExpense.value.expenseList[*].businessDataDTO.expBodyInsDto|values.TripReimburseExpense.value.expenseList[*].businessDataDTO.expBodyInsDto|expBodyInsDtoList[*]).[crtMode,expenseTotalAmountDTO,currencyCode,rate,systemRate,originalCurrencyReimAmt,taxPriceSeparationType,taxAutoSeparationState,expTypeVersion,billBodySeqId,taxFreeAmount,belongDstntFromUser,payCity,trainCabin,taxAmount,expNam,relApplyBillId,dstntIndex,expSeqId,taxInvoiceReimType,expRuleSeqId,reimAmt,certificate.invoiceCloudCertificates[*].[buyerName,invoiceAmount,reimTaxAmount],certificate.bizCardCertificates,endTim,bgnTim,wrTim]',
-    '(values.TripReimburseExpense.value.subsidyExpenseList[*].businessDataDTO.expBodyInsDto|subsidyList[*]|subsidyExpenseList[*].businessDataDTO.expBodyInsDto).[crtMode,billBodySeqId,expNam,currencyCode,originalCurrencyReimAmt,reimAmt,certificate,dstntIndex,ssdCclTyp,taxAmount,taxFreeAmount,subsidyCount,policySeqId,dstntSeqId]',
-    '(businessDataDTO.billFurtherData|billFurtherData).expenseFurtherData',
-    '(businessConfigDTO|body.businessConfigDTO).typInfSnapList[*].expNam',
-    '(values.TripReimburseExpense.value.expenseList[*].businessDataDTO.expBodyInsDto|expBodyInsDtoList[*]).certificate.invoiceCloudCertificates[*].[invoiceAmount,invoiceNumber,invoiceCode,reimAmount,zcafAmt,taxRate,deductByException,invoiceType,trafficAmount,selectedInvoiceDetailArray]',
-    'values.TripReimburseExpense.value.expenseList[*].[businessDataDTO.expBodyInsDto.[expNam,belongDstntFromUser],values]',
-    'businessConfigDTO.formSchema.body[*].[name,required,key,code]',
-    '(values.TripTravelInfo.value.dstntList|dstntList).[departDat,arriveDat,seqId]',
-    '(businessConfigDTO.eventRuleConfigDto.travelReimEventTypeRuleConfig|businessConfigDTO.eventRuleConfigDto.commonReimEventTypeRuleConfig).[chooseTimeRangeType]',
-    'values.TripReimburseExpense.value.expenseList[*].values.TripExpReimAmount',
-    '([*]|data[*]).(expTypInfList[*]|expType).[expSeqId,expNam]',
-    'subsidyList[*].expenseDetailList[*].hasModify',
-    '(values.TripReimburseExpense.value.subsidyExpenseList[*]|subsidyList[*]).businessDataDTO.expBodyInsDto.expenseDetailList[*].amount',
-  ];
-  for (const pattern of zipkinPaths) {
-    assert.equal(compileRule(pathRule(pattern)).error, '', pattern);
-  }
-
-  const valuesTree = treeOf({
-    values: {
-      TripReimburseExpense: {
-        value: {
-          expenseList: [
-            {
-              businessDataDTO: { expBodyInsDto: { expNam: '差旅费', belongDstntFromUser: false } },
-              values: { TripExpReimAmount: 100, ignored: 1 },
-            },
-            {
-              businessDataDTO: { expBodyInsDto: { expNam: '餐费', belongDstntFromUser: true } },
-              values: { TripExpReimAmount: 50 },
-            },
-          ],
-        },
-      },
-    },
-  });
-  const values = evaluateKeySummary(valuesTree, [pathRule(zipkinPaths[7])]);
-  assert.equal(values.invalid.length, 0);
-  assert.equal(values.groups[0].total, 6);
+  };
+  const result = evaluateTemplate(doc, template, pathEval);
+  assert.equal(result.rows.length, 6);
+  assert.equal(result.rows[0].status, 'ok');
+  assert.equal(result.rows[0].label, '姓名');
+  assert.deepEqual(result.rows[0].matches, [{ value: 'Ann', path: '$.user.name' }]);
+  assert.equal(result.rows[1].status, 'ok');
   assert.deepEqual(
-    values.groups[0].hits.map((hit) => hit.path),
-    [
-      '$.values.TripReimburseExpense.value.expenseList[0].businessDataDTO.expBodyInsDto.expNam',
-      '$.values.TripReimburseExpense.value.expenseList[0].businessDataDTO.expBodyInsDto.belongDstntFromUser',
-      '$.values.TripReimburseExpense.value.expenseList[0].values',
-      '$.values.TripReimburseExpense.value.expenseList[1].businessDataDTO.expBodyInsDto.expNam',
-      '$.values.TripReimburseExpense.value.expenseList[1].businessDataDTO.expBodyInsDto.belongDstntFromUser',
-      '$.values.TripReimburseExpense.value.expenseList[1].values',
-    ],
+    result.rows[1].matches.map((match) => match.value),
+    [10, 20],
   );
-  assert.equal(values.groups[0].projection.path, '$.values.TripReimburseExpense.value.expenseList');
-  assert.deepEqual(values.groups[0].projection.value, [
-    {
-      businessDataDTO: { expBodyInsDto: { expNam: '差旅费', belongDstntFromUser: false } },
-      values: { TripExpReimAmount: 100, ignored: 1 },
-    },
-    {
-      businessDataDTO: { expBodyInsDto: { expNam: '餐费', belongDstntFromUser: true } },
-      values: { TripExpReimAmount: 50 },
-    },
-  ]);
+  assert.deepEqual(
+    result.rows[1].matches.map((match) => match.path),
+    ['$.items[0].price', '$.items[1].price'],
+  );
+  assert.equal(result.rows[2].status, 'empty');
+  assert.deepEqual(result.rows[2].matches, []);
+  assert.equal(result.rows[3].status, 'invalid');
+  assert.ok(result.rows[3].error.length > 0);
+  assert.equal(result.rows[4].status, 'blank');
+  assert.equal(result.rows[5].status, 'ok');
+  assert.deepEqual(
+    result.rows[5].matches.map((match) => match.value),
+    [10, 20],
+  );
+  assert.equal(result.totalHits, 5);
+});
 
-  const invoiceTree = treeOf({
-    body: {
-      values: {
-        TripReimburseExpense: {
-          value: {
-            expenseList: [
-              {
-                businessDataDTO: {
-                  expBodyInsDto: {
-                    expNam: '差旅费',
-                    reimAmt: 100,
-                    certificate: {
-                      invoiceCloudCertificates: [
-                        { buyerName: 'A公司', invoiceAmount: 10, reimTaxAmount: 1, ignored: true },
-                        { buyerName: 'B公司', invoiceAmount: 20, reimTaxAmount: 2 },
-                      ],
-                    },
-                  },
-                },
-              },
-              { values: 'keep' },
-            ],
-          },
-        },
-      },
-    },
-  });
-  const fees = evaluateKeySummary(invoiceTree, [pathRule(zipkinPaths[2])]);
-  assert.equal(fees.invalid.length, 0);
-  assert.equal(fees.groups[0].total, 8);
-  assert.equal(
-    fees.groups[0].projection.path,
-    '$.body.values.TripReimburseExpense.value.expenseList[0].businessDataDTO.expBodyInsDto',
+test('recursive JSONPath finds the same field at any depth, and a throwing evaluator becomes an invalid row', () => {
+  const nested = { data: { status: 'paid', nested: { status: 'done' } }, status: 'ok' };
+  const template = { items: [{ id: 's', label: '状态', path: '$..status' }] };
+  const result = evaluateTemplate(nested, template, pathEval);
+  assert.equal(result.rows[0].status, 'ok');
+  assert.deepEqual(
+    result.rows[0].matches.map((match) => match.value),
+    ['paid', 'done', 'ok'],
   );
-  assert.deepEqual(fees.groups[0].projection.value, {
-    expNam: '差旅费',
-    reimAmt: 100,
-    certificate: {
-      invoiceCloudCertificates: [
-        { buyerName: 'A公司', invoiceAmount: 10, reimTaxAmount: 1 },
-        { buyerName: 'B公司', invoiceAmount: 20, reimTaxAmount: 2 },
-      ],
-    },
+
+  const failed = evaluateTemplate(nested, template, () => {
+    throw new Error('boom');
   });
+  assert.equal(failed.rows[0].status, 'invalid');
+  assert.equal(failed.rows[0].error, 'boom');
+  assert.equal(failed.totalHits, 0);
+  assert.deepEqual(evaluateTemplate(nested, null, pathEval), { rows: [], totalHits: 0 });
 });

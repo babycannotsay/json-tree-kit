@@ -33,9 +33,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// node_modules/.pnpm/json5@2.2.3/node_modules/json5/dist/index.js
+// ../json-tree-kit/node_modules/.pnpm/json5@2.2.3/node_modules/json5/dist/index.js
 var require_dist = __commonJS({
-  "node_modules/.pnpm/json5@2.2.3/node_modules/json5/dist/index.js"(exports, module2) {
+  "../json-tree-kit/node_modules/.pnpm/json5@2.2.3/node_modules/json5/dist/index.js"(exports, module2) {
     (function(global, factory) {
       typeof exports === "object" && typeof module2 !== "undefined" ? module2.exports = factory() : typeof define === "function" && define.amd ? define(factory) : global.JSON5 = factory();
     })(exports, (function() {
@@ -1415,9 +1415,9 @@ var require_dist = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/compiler.js
+// ../json-tree-kit/node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/compiler.js
 var require_compiler = __commonJS({
-  "node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/compiler.js"(exports) {
+  "../json-tree-kit/node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/compiler.js"(exports) {
     (function(Hogan4) {
       var rIsWhitespace = /\S/, rQuot = /\"/g, rNewline = /\n/g, rCr = /\r/g, rSlash = /\\/g, rLineSep = /\u2028/, rParagraphSep = /\u2029/;
       Hogan4.tags = {
@@ -1743,9 +1743,9 @@ var require_compiler = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/template.js
+// ../json-tree-kit/node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/template.js
 var require_template = __commonJS({
-  "node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/template.js"(exports) {
+  "../json-tree-kit/node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/template.js"(exports) {
     var Hogan4 = {};
     (function(Hogan5) {
       Hogan5.Template = function(codeObj, text2, compiler, options) {
@@ -2005,9 +2005,9 @@ var require_template = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/hogan.js
+// ../json-tree-kit/node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/hogan.js
 var require_hogan = __commonJS({
-  "node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/hogan.js"(exports, module2) {
+  "../json-tree-kit/node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/hogan.js"(exports, module2) {
     var Hogan4 = require_compiler();
     Hogan4.Template = require_template().Template;
     Hogan4.template = Hogan4.Template;
@@ -2639,7 +2639,7 @@ function resolveText(rawT, key2) {
 // src/models/tree-model.js
 var import_json5 = __toESM(require_dist(), 1);
 
-// node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/scanner.js
+// ../json-tree-kit/node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/scanner.js
 function createScanner(text2, ignoreTrivia = false) {
   const len = text2.length;
   let pos = 0, value = "", tokenOffset = 0, token = 16, lineNumber = 0, lineStartOffset = 0, tokenLineStartOffset = 0, prevTokenLineStartOffset = 0, scanError = 0;
@@ -3060,7 +3060,7 @@ var CharacterCodes;
   CharacterCodes2[CharacterCodes2["tab"] = 9] = "tab";
 })(CharacterCodes || (CharacterCodes = {}));
 
-// node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/string-intern.js
+// ../json-tree-kit/node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/string-intern.js
 var cachedSpaces = new Array(20).fill(0).map((_, index) => {
   return " ".repeat(index);
 });
@@ -3090,7 +3090,7 @@ var cachedBreakLinesWithSpaces = {
   }
 };
 
-// node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/parser.js
+// ../json-tree-kit/node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/parser.js
 var ParseOptions;
 (function(ParseOptions2) {
   ParseOptions2.DEFAULT = {
@@ -3524,7 +3524,7 @@ function getNodeType(value) {
   }
 }
 
-// node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/main.js
+// ../json-tree-kit/node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/main.js
 var ScanError;
 (function(ScanError2) {
   ScanError2[ScanError2["None"] = 0] = "None";
@@ -4642,7 +4642,7 @@ function revealExpansion(state, tree, id, filterActive, openSelf) {
   return { userExpanded: state.userExpanded, filterAdded: added, filterClosed: closed };
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/identity.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/identity.js
 var ALIAS = /* @__PURE__ */ Symbol.for("yaml.alias");
 var DOC = /* @__PURE__ */ Symbol.for("yaml.document");
 var MAP = /* @__PURE__ */ Symbol.for("yaml.map");
@@ -4678,7 +4678,7 @@ function isNode(node) {
 }
 var hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/visit.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/visit.js
 var BREAK = /* @__PURE__ */ Symbol("break visit");
 var SKIP = /* @__PURE__ */ Symbol("skip children");
 var REMOVE = /* @__PURE__ */ Symbol("remove node");
@@ -4828,7 +4828,7 @@ function replaceNode(key2, path, node) {
   }
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/directives.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/directives.js
 var escapeChars = {
   "!": "%21",
   ",": "%2C",
@@ -4991,7 +4991,7 @@ var Directives = class _Directives {
 Directives.defaultYaml = { explicit: false, version: "1.2" };
 Directives.defaultTags = { "!!": "tag:yaml.org,2002:" };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/anchors.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/anchors.js
 function anchorIsValid(anchor) {
   if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
     const sa = JSON.stringify(anchor);
@@ -5050,7 +5050,7 @@ function createNodeAnchors(doc, prefix) {
   };
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/applyReviver.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/applyReviver.js
 function applyReviver(reviver, obj, key2, val) {
   if (val && typeof val === "object") {
     if (Array.isArray(val)) {
@@ -5094,7 +5094,7 @@ function applyReviver(reviver, obj, key2, val) {
   return reviver.call(obj, key2, val);
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/toJS.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/toJS.js
 function toJS(value, arg, ctx) {
   if (Array.isArray(value))
     return value.map((v, i) => toJS(v, String(i), ctx));
@@ -5117,7 +5117,7 @@ function toJS(value, arg, ctx) {
   return value;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Node.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Node.js
 var NodeBase = class {
   constructor(type) {
     Object.defineProperty(this, NODE_TYPE, { value: type });
@@ -5149,7 +5149,7 @@ var NodeBase = class {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Alias.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Alias.js
 var Alias = class extends NodeBase {
   constructor(source) {
     super(ALIAS);
@@ -5256,7 +5256,7 @@ function getAliasCount(doc, node, anchors) {
   return 1;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Scalar.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Scalar.js
 var isScalarValue = (value) => !value || typeof value !== "function" && typeof value !== "object";
 var Scalar = class extends NodeBase {
   constructor(value) {
@@ -5276,7 +5276,7 @@ Scalar.PLAIN = "PLAIN";
 Scalar.QUOTE_DOUBLE = "QUOTE_DOUBLE";
 Scalar.QUOTE_SINGLE = "QUOTE_SINGLE";
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/createNode.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/createNode.js
 var defaultTagPrefix = "tag:yaml.org,2002:";
 function findTagObject(value, tagName, tags) {
   if (tagName) {
@@ -5342,7 +5342,7 @@ function createNode(value, tagName, ctx) {
   return node;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Collection.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Collection.js
 function collectionFromPath(schema4, path, value) {
   let v = value;
   for (let i = path.length - 1; i >= 0; --i) {
@@ -5474,7 +5474,7 @@ var Collection = class extends NodeBase {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyComment.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyComment.js
 var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
 function indentComment(comment, indent) {
   if (/^\n+$/.test(comment))
@@ -5483,7 +5483,7 @@ function indentComment(comment, indent) {
 }
 var lineComment = (str, indent, comment) => str.endsWith("\n") ? indentComment(comment, indent) : comment.includes("\n") ? "\n" + indentComment(comment, indent) : (str.endsWith(" ") ? "" : " ") + comment;
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/foldFlowLines.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/foldFlowLines.js
 var FOLD_FLOW = "flow";
 var FOLD_BLOCK = "block";
 var FOLD_QUOTED = "quoted";
@@ -5610,7 +5610,7 @@ function consumeMoreIndentedLines(text2, i, indent) {
   return end;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyString.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyString.js
 var getFoldOptions = (ctx, isBlock2) => ({
   indentAtStart: isBlock2 ? ctx.indent.length : ctx.indentAtStart,
   lineWidth: ctx.options.lineWidth,
@@ -5885,7 +5885,7 @@ function stringifyString(item, ctx, onComment, onChompKeep) {
   return res;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringify.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringify.js
 function createStringifyContext(doc, options) {
   const opt = Object.assign({
     blockQuote: true,
@@ -5998,7 +5998,7 @@ function stringify(item, ctx, onComment, onChompKeep) {
 ${ctx.indent}${str}`;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyPair.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyPair.js
 function stringifyPair({ key: key2, value }, ctx, onComment, onChompKeep) {
   const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
   let keyComment = isNode(key2) && key2.comment || null;
@@ -6121,14 +6121,14 @@ ${ctx.indent}`;
   return str;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/log.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/log.js
 function warn(logLevel, warning) {
   if (logLevel === "debug" || logLevel === "warn") {
     console.warn(warning);
   }
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/merge.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/merge.js
 var MERGE_KEY = "<<";
 var merge = {
   identify: (value) => value === MERGE_KEY || typeof value === "symbol" && value.description === MERGE_KEY,
@@ -6178,7 +6178,7 @@ function resolveAliasValue(ctx, value) {
   return ctx && isAlias(value) ? value.resolve(ctx.doc, ctx) : value;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/addPairToJSMap.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/addPairToJSMap.js
 function addPairToJSMap(ctx, map2, { key: key2, value }) {
   if (isNode(key2) && key2.addToJSMap)
     key2.addToJSMap(ctx, map2, value);
@@ -6231,7 +6231,7 @@ function stringifyKey(key2, jsKey, ctx) {
   return JSON.stringify(jsKey);
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Pair.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Pair.js
 function createPair(key2, value, ctx) {
   const k = createNode(key2, void 0, ctx);
   const v = createNode(value, void 0, ctx);
@@ -6260,7 +6260,7 @@ var Pair = class _Pair {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyCollection.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyCollection.js
 function stringifyCollection(collection, ctx, options) {
   const flow = ctx.inFlow ?? collection.flow;
   const stringify4 = flow ? stringifyFlowCollection : stringifyBlockCollection;
@@ -6402,7 +6402,7 @@ function addCommentBefore({ indent, options: { commentString } }, lines, comment
   }
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLMap.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLMap.js
 function findPair(items, key2) {
   const k = isScalar(key2) ? key2.value : key2;
   for (const it of items) {
@@ -6533,7 +6533,7 @@ var YAMLMap = class extends Collection {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/map.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/map.js
 var map = {
   collection: "map",
   default: true,
@@ -6547,7 +6547,7 @@ var map = {
   createNode: (schema4, obj, ctx) => YAMLMap.from(schema4, obj, ctx)
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLSeq.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLSeq.js
 var YAMLSeq = class extends Collection {
   static get tagName() {
     return "tag:yaml.org,2002:seq";
@@ -6651,7 +6651,7 @@ function asItemIndex(key2) {
   return typeof idx === "number" && Number.isInteger(idx) && idx >= 0 ? idx : null;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/seq.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/seq.js
 var seq = {
   collection: "seq",
   default: true,
@@ -6665,7 +6665,7 @@ var seq = {
   createNode: (schema4, obj, ctx) => YAMLSeq.from(schema4, obj, ctx)
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/string.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/string.js
 var string = {
   identify: (value) => typeof value === "string",
   default: true,
@@ -6677,7 +6677,7 @@ var string = {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/null.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/null.js
 var nullTag = {
   identify: (value) => value == null,
   createNode: () => new Scalar(null),
@@ -6688,7 +6688,7 @@ var nullTag = {
   stringify: ({ source }, ctx) => typeof source === "string" && nullTag.test.test(source) ? source : ctx.options.nullStr
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/bool.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/bool.js
 var boolTag = {
   identify: (value) => typeof value === "boolean",
   default: true,
@@ -6705,7 +6705,7 @@ var boolTag = {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyNumber.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyNumber.js
 function stringifyNumber({ format: format2, minFractionDigits, tag, value }) {
   if (typeof value === "bigint")
     return String(value);
@@ -6726,7 +6726,7 @@ function stringifyNumber({ format: format2, minFractionDigits, tag, value }) {
   return n;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/float.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/float.js
 var floatNaN = {
   identify: (value) => typeof value === "number",
   default: true,
@@ -6762,7 +6762,7 @@ var float = {
   stringify: stringifyNumber
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/int.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/int.js
 var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
 var intResolve = (str, offset, radix, { intAsBigInt }) => intAsBigInt ? BigInt(str) : parseInt(str.substring(offset), radix);
 function intStringify(node, radix, prefix) {
@@ -6798,7 +6798,7 @@ var intHex = {
   stringify: (node) => intStringify(node, 16, "0x")
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/schema.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/schema.js
 var schema = [
   map,
   seq,
@@ -6813,7 +6813,7 @@ var schema = [
   float
 ];
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/json/schema.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/json/schema.js
 function intIdentify2(value) {
   return typeof value === "bigint" || Number.isInteger(value);
 }
@@ -6871,7 +6871,7 @@ var jsonError = {
 };
 var schema2 = [map, seq].concat(jsonScalars, jsonError);
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/binary.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/binary.js
 var binary = {
   identify: (value) => value instanceof Uint8Array,
   // Buffer inherits from Uint8Array
@@ -6924,7 +6924,7 @@ var binary = {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/pairs.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/pairs.js
 function resolvePairs(seq2, onError) {
   if (isSeq(seq2)) {
     for (let i = 0; i < seq2.items.length; ++i) {
@@ -6990,7 +6990,7 @@ var pairs = {
   createNode: createPairs
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/omap.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/omap.js
 var YAMLOMap = class _YAMLOMap extends YAMLSeq {
   constructor() {
     super();
@@ -7056,7 +7056,7 @@ var omap = {
   createNode: (schema4, iterable, ctx) => YAMLOMap.from(schema4, iterable, ctx)
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
 function boolStringify({ value, source }, ctx) {
   const boolObj = value ? trueTag : falseTag;
   if (source && boolObj.test.test(source))
@@ -7080,7 +7080,7 @@ var falseTag = {
   stringify: boolStringify
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/float.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/float.js
 var floatNaN2 = {
   identify: (value) => typeof value === "number",
   default: true,
@@ -7119,7 +7119,7 @@ var float2 = {
   stringify: stringifyNumber
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/int.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/int.js
 var intIdentify3 = (value) => typeof value === "bigint" || Number.isInteger(value);
 function intResolve2(str, offset, radix, { intAsBigInt }) {
   const sign = str[0];
@@ -7188,7 +7188,7 @@ var intHex2 = {
   stringify: (node) => intStringify2(node, 16, "0x")
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/set.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/set.js
 var YAMLSet = class _YAMLSet extends YAMLMap {
   constructor(schema4) {
     super(schema4);
@@ -7267,7 +7267,7 @@ var set = {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/timestamp.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/timestamp.js
 function parseSexagesimal(str, asBigInt) {
   const sign = str[0];
   const parts = sign === "-" || sign === "+" ? str.substring(1) : str;
@@ -7346,7 +7346,7 @@ var timestamp = {
   stringify: ({ value }) => value?.toISOString().replace(/(T00:00:00)?\.000Z$/, "") ?? ""
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/schema.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/schema.js
 var schema3 = [
   map,
   seq,
@@ -7371,7 +7371,7 @@ var schema3 = [
   timestamp
 ];
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/tags.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/tags.js
 var schemas = /* @__PURE__ */ new Map([
   ["core", schema],
   ["failsafe", [map, seq, string]],
@@ -7442,7 +7442,7 @@ function getTags(customTags, schemaName, addMergeTag) {
   }, []);
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/Schema.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/Schema.js
 var sortMapEntriesByKey = (a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 var Schema = class _Schema {
   constructor({ compat, customTags, merge: merge2, resolveKnownTags, schema: schema4, sortMapEntries, toStringDefaults }) {
@@ -7463,7 +7463,7 @@ var Schema = class _Schema {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyDocument.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyDocument.js
 function stringifyDocument(doc, options) {
   const lines = [];
   let hasDirectives = options.directives === true;
@@ -7534,7 +7534,7 @@ function stringifyDocument(doc, options) {
   return lines.join("\n") + "\n";
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/Document.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/Document.js
 var Document = class _Document {
   constructor(value, replacer, options) {
     this.commentBefore = null;
@@ -7826,7 +7826,7 @@ function assertCollection(contents) {
   throw new Error("Expected a YAML collection as document contents");
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/errors.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/errors.js
 var YAMLError = class extends Error {
   constructor(name, pos, code, message) {
     super();
@@ -7882,7 +7882,7 @@ ${pointer}
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-props.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-props.js
 function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
   let spaceBefore = false;
   let atNewline = startOnNewline;
@@ -8010,7 +8010,7 @@ function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIn
   };
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-contains-newline.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-contains-newline.js
 function containsNewline(key2) {
   if (!key2)
     return null;
@@ -8046,7 +8046,7 @@ function containsNewline(key2) {
   }
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-flow-indent-check.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-flow-indent-check.js
 function flowIndentCheck(indent, fc, onError) {
   if (fc?.type === "flow-collection") {
     const end = fc.end[0];
@@ -8057,7 +8057,7 @@ function flowIndentCheck(indent, fc, onError) {
   }
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-map-includes.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-map-includes.js
 function mapIncludes(ctx, items, search) {
   const { uniqueKeys } = ctx.options;
   if (uniqueKeys === false)
@@ -8066,7 +8066,7 @@ function mapIncludes(ctx, items, search) {
   return items.some((pair) => isEqual(pair.key, search));
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-map.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-map.js
 var startColMsg = "All mapping items must start at the same column";
 function resolveBlockMap({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bm, onError, tag) {
   const NodeClass = tag?.nodeClass ?? YAMLMap;
@@ -8162,7 +8162,7 @@ function resolveBlockMap({ composeNode: composeNode2, composeEmptyNode: composeE
   return map2;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-seq.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-seq.js
 function resolveBlockSeq({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bs, onError, tag) {
   const NodeClass = tag?.nodeClass ?? YAMLSeq;
   const seq2 = new NodeClass(ctx.schema);
@@ -8204,7 +8204,7 @@ function resolveBlockSeq({ composeNode: composeNode2, composeEmptyNode: composeE
   return seq2;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-end.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-end.js
 function resolveEnd(end, offset, reqSpace, onError) {
   let comment = "";
   if (end) {
@@ -8241,7 +8241,7 @@ function resolveEnd(end, offset, reqSpace, onError) {
   return { comment, offset };
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-collection.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-collection.js
 var blockMsg = "Block collections are not allowed within flow collections";
 var isBlock = (token) => token && (token.type === "block-map" || token.type === "block-seq");
 function resolveFlowCollection({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, fc, onError, tag) {
@@ -8421,7 +8421,7 @@ function resolveFlowCollection({ composeNode: composeNode2, composeEmptyNode: co
   return coll;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-collection.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-collection.js
 function resolveCollection(CN2, ctx, token, onError, tagName, tag) {
   const coll = token.type === "block-map" ? resolveBlockMap(CN2, ctx, token, onError, tag) : token.type === "block-seq" ? resolveBlockSeq(CN2, ctx, token, onError, tag) : resolveFlowCollection(CN2, ctx, token, onError, tag);
   const Coll = coll.constructor;
@@ -8473,7 +8473,7 @@ function composeCollection(CN2, ctx, token, props, onError) {
   return node;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-scalar.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-scalar.js
 function resolveBlockScalar(ctx, scalar, onError) {
   const start = scalar.offset;
   const header = parseBlockScalarHeader(scalar, ctx.options.strict, onError);
@@ -8649,7 +8649,7 @@ function splitLines(source) {
   return lines;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-scalar.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-scalar.js
 function resolveFlowScalar(scalar, strict, onError) {
   const { offset, type, source, end } = scalar;
   let _type;
@@ -8862,7 +8862,7 @@ function parseCharCode(source, offset, length, onError) {
   }
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-scalar.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-scalar.js
 function composeScalar(ctx, token, tagToken, onError) {
   const { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar(ctx, token, onError) : resolveFlowScalar(token, ctx.options.strict, onError);
   const tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
@@ -8933,7 +8933,7 @@ function findScalarTagByTest({ atKey, directives, schema: schema4 }, value, toke
   return tag;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-empty-scalar-position.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-empty-scalar-position.js
 function emptyScalarPosition(offset, before, pos) {
   if (before) {
     pos ?? (pos = before.length);
@@ -8957,7 +8957,7 @@ function emptyScalarPosition(offset, before, pos) {
   return offset;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-node.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-node.js
 var CN = { composeNode, composeEmptyNode };
 function composeNode(ctx, token, props, onError) {
   const atKey = ctx.atKey;
@@ -9050,7 +9050,7 @@ function composeAlias({ options }, { offset, source, end }, onError) {
   return alias;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-doc.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-doc.js
 function composeDoc(options, directives, { offset, start, value, end }, onError) {
   const opts = Object.assign({ _directives: directives }, options);
   const doc = new Document(void 0, opts);
@@ -9083,7 +9083,7 @@ function composeDoc(options, directives, { offset, start, value, end }, onError)
   return doc;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/composer.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/composer.js
 function getErrorPos(src) {
   if (typeof src === "number")
     return [src, src + 1];
@@ -9276,7 +9276,7 @@ ${end.comment}` : end.comment;
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst-visit.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst-visit.js
 var BREAK2 = /* @__PURE__ */ Symbol("break visit");
 var SKIP2 = /* @__PURE__ */ Symbol("skip children");
 var REMOVE2 = /* @__PURE__ */ Symbol("remove item");
@@ -9332,7 +9332,7 @@ function _visit(path, item, visitor) {
   return typeof ctrl === "function" ? ctrl(item, path) : ctrl;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst.js
 var BOM = "\uFEFF";
 var DOCUMENT = "";
 var FLOW_END = "";
@@ -9397,7 +9397,7 @@ function tokenType(source) {
   return null;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/lexer.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/lexer.js
 function isEmpty(ch) {
   switch (ch) {
     case void 0:
@@ -9979,7 +9979,7 @@ var Lexer = class {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/line-counter.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/line-counter.js
 var LineCounter = class {
   constructor() {
     this.lineStarts = [];
@@ -10004,7 +10004,7 @@ var LineCounter = class {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/parser.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/parser.js
 function includesToken(list, type) {
   for (let i = 0; i < list.length; ++i)
     if (list[i].type === type)
@@ -10867,7 +10867,7 @@ var Parser = class {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/public-api.js
+// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/public-api.js
 function parseOptions(options) {
   const prettyErrors = options.prettyErrors !== false;
   const lineCounter = options.lineCounter || prettyErrors && new LineCounter() || null;
@@ -13948,12 +13948,12 @@ var search_default = {
           index += 1;
           if (node.parentId >= 0) {
             const keyText = String(node.key);
-            const valueText = isContainer3(node) ? null : String(node.value);
+            const valueText2 = isContainer3(node) ? null : String(node.value);
             let hit;
             if (options.scope === "keys") hit = test(keyText);
-            else if (options.scope === "values") hit = valueText !== null ? test(valueText) : false;
+            else if (options.scope === "values") hit = valueText2 !== null ? test(valueText2) : false;
             else if (options.scope === "path") hit = test(nodePath3(tree, node));
-            else hit = test(keyText) || valueText !== null && test(valueText);
+            else hit = test(keyText) || valueText2 !== null && test(valueText2);
             if (hit) {
               found.add(node.id);
               matchIds.push(node.id);
@@ -15258,309 +15258,129 @@ var rainbow_brackets_default = {
   }
 };
 
-// src/models/key-summary-templates.js
-var DEFAULT_TEMPLATE_ID = "builtin-common";
-var BUILTIN_TEMPLATES = [
-  {
-    id: "builtin-common",
-    name: "通用关键字段",
-    builtin: true,
-    default: true,
-    match: { fileName: [], rootKeys: [], rootType: "" },
-    rules: [
-      {
-        id: "common-id",
-        label: "标识",
-        pattern: "id|.*Id|.*_id|.*ID|uuid|guid",
-        target: "key",
-        mode: "full",
-        enabled: true
-      },
-      {
-        id: "common-name",
-        label: "名称/标题",
-        pattern: "name|title|label|displayName|nickname|username|description",
-        target: "key",
-        mode: "full",
-        enabled: true
-      },
-      {
-        id: "common-status",
-        label: "状态/类型",
-        pattern: "status|state|type|kind|mode|stage|result",
-        target: "key",
-        mode: "full",
-        enabled: true
-      },
-      {
-        id: "common-number",
-        label: "数量/金额",
-        pattern: "count|total|amount|price|quantity|sum|balance",
-        target: "key",
-        mode: "full",
-        enabled: true
-      },
-      {
-        id: "common-time",
-        label: "时间",
-        pattern: ".*(?:[Tt]ime|[Dd]ate|At|_at)$",
-        target: "key",
-        mode: "full",
-        enabled: true
-      },
-      {
-        id: "common-message",
-        label: "消息/编码",
-        pattern: "error|errors|message|msg|code",
-        target: "key",
-        mode: "full",
-        enabled: true
-      }
-    ]
-  },
-  {
-    id: "builtin-api",
-    name: "接口响应",
-    builtin: true,
-    match: {
-      fileName: [],
-      rootKeys: ["code", "message", "msg", "data", "success", "status", "error", "errors"],
-      rootType: ""
-    },
-    rules: [
-      {
-        id: "api-code",
-        label: "响应码/状态",
-        pattern: "code|status|success|ok",
-        target: "key",
-        mode: "full",
-        enabled: true
-      },
-      {
-        id: "api-message",
-        label: "提示信息",
-        pattern: "message|msg|error|errors|detail|details",
-        target: "key",
-        mode: "full",
-        enabled: true
-      },
-      {
-        id: "api-page",
-        label: "分页信息",
-        pattern: "total|page|pageSize|pageNum|limit|offset|hasMore|totalCount|totalPages",
-        target: "key",
-        mode: "full",
-        enabled: true
-      },
-      {
-        id: "api-item",
-        label: "数据项关键字段",
-        pattern: "\\[\\d+\\]\\.(?:id|name|title|status|type|count|total|price|amount)$",
-        target: "path",
-        mode: "contains",
-        enabled: true
-      }
-    ]
-  },
-  {
-    id: "builtin-list",
-    name: "列表字段",
-    builtin: true,
-    match: { fileName: [], rootKeys: [], rootType: "array" },
-    rules: [
-      {
-        id: "list-id",
-        label: "标识/名称",
-        pattern: "\\[\\d+\\]\\.(?:id|uuid|key|name|title)$",
-        target: "path",
-        mode: "contains",
-        enabled: true
-      },
-      {
-        id: "list-status",
-        label: "状态/类型",
-        pattern: "\\[\\d+\\]\\.(?:status|state|type|kind)$",
-        target: "path",
-        mode: "contains",
-        enabled: true
-      },
-      {
-        id: "list-number",
-        label: "数值",
-        pattern: "\\[\\d+\\]\\.(?:price|amount|count|total|quantity|value|score)$",
-        target: "path",
-        mode: "contains",
-        enabled: true
-      },
-      {
-        id: "list-time",
-        label: "时间",
-        pattern: "\\[\\d+\\]\\.(?:[A-Za-z_]*(?:[Tt]ime|[Dd]ate)|[A-Za-z_]+At)$",
-        target: "path",
-        mode: "contains",
-        enabled: true
-      }
-    ]
-  },
-  {
-    id: "builtin-config",
-    name: "配置摘要",
-    builtin: true,
-    match: { fileName: ["package.json", "*config*.json", "*.config.*", "tsconfig*.json"], rootKeys: [], rootType: "" },
-    rules: [
-      {
-        id: "config-name",
-        label: "名称/版本",
-        pattern: "name|version|description|type|private|main|module|types|packageManager",
-        target: "key",
-        mode: "full",
-        enabled: true
-      },
-      {
-        id: "config-scripts",
-        label: "脚本",
-        pattern: "^\\$\\.scripts\\.[^.]+$",
-        target: "path",
-        mode: "full",
-        enabled: true
-      },
-      {
-        id: "config-runtime",
-        label: "运行配置",
-        pattern: "port|host|hostname|baseUrl|baseURL|url|env|mode|target|outDir|entry",
-        target: "key",
-        mode: "full",
-        enabled: true
-      }
-    ]
-  }
-];
-
 // src/models/key-summary-model.js
-var KEY_SUMMARY_STORE = "json-tree-kit:key-summary:v1";
-var KEY_SUMMARY_FORMAT = "dsh-json-key-summary";
+var KEY_SUMMARY_STORE = "json-tree-kit:key-summary:v2";
 var FILE_KEY_PREFIX = "json-tree-kit:";
-var DEFAULT_MAX_HITS = 50;
-var BUILTIN_IDS = new Set(BUILTIN_TEMPLATES.map((template) => template.id));
-function canonicalPath(tree, node) {
-  const path = nodePath(tree, node);
-  if (!path || path === "$") return "$";
-  return path.charAt(0) === "[" ? "$" + path : "$." + path;
+function typeName(value) {
+  if (value === null) return "null";
+  if (Array.isArray(value)) return "array";
+  return typeof value;
 }
-function valuePreview(node, maxLength = 120) {
-  if (!node) return "";
-  if (node.kind === "object" || node.kind === "array") return null;
-  let text2;
-  if (node.kind === "string") text2 = JSON.stringify(node.value);
-  else if (node.kind === "null") text2 = "null";
-  else text2 = String(node.value);
-  if (typeof text2 !== "string") text2 = String(text2);
-  if (!Number.isFinite(maxLength) || maxLength < 1) return text2;
-  return text2.length > maxLength ? text2.slice(0, maxLength - 1) + "…" : text2;
+function objectShape(value) {
+  const keys = Object.keys(value).sort();
+  return "{" + keys.map((key2) => JSON.stringify(key2) + ":" + typeName(value[key2])).join(",") + "}";
 }
-function normalizeRule(raw, index = 0) {
-  const rule = raw && typeof raw === "object" ? raw : {};
-  const pattern = typeof rule.pattern === "string" ? rule.pattern : typeof rule.regex === "string" ? rule.regex : "";
+function structureSignature(value) {
+  if (value === null) return "null";
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "[]";
+    let sample;
+    for (const entry of value) {
+      if (entry !== null && entry !== void 0) {
+        sample = entry;
+        break;
+      }
+    }
+    if (sample === void 0) return "[null]";
+    if (Array.isArray(sample)) return "[array]";
+    if (typeof sample === "object") return "[" + objectShape(sample) + "]";
+    if (sample === null) return "[null]";
+    return "[" + typeName(sample) + "]";
+  }
+  if (typeof value === "object") return objectShape(value);
+  return typeName(value);
+}
+function toJsonPath(path) {
+  const raw = typeof path === "string" ? path.trim() : "";
+  if (!raw || raw === "$") return "$";
+  if (raw.startsWith("$")) return raw;
+  return raw.startsWith("[") ? "$" + raw : "$." + raw;
+}
+function nextTemplateId(used) {
+  const taken = used instanceof Set ? used : new Set(used || []);
+  for (let n = 1; ; n += 1) {
+    const id = "template-" + n;
+    if (!taken.has(id)) return id;
+  }
+}
+function normalizeItem(raw, index = 0) {
+  const item = raw && typeof raw === "object" ? raw : {};
+  const id = typeof item.id === "string" && item.id ? item.id : "item-" + (index + 1);
   return {
-    id: typeof rule.id === "string" && rule.id ? rule.id : "rule-" + (index + 1),
-    label: typeof rule.label === "string" ? rule.label : "",
-    pattern,
-    target: rule.target === "key" ? "key" : "path",
-    mode: rule.mode === "contains" ? "contains" : "full",
-    syntax: rule.syntax === "path" ? "path" : "regex",
-    enabled: rule.enabled !== false
+    id,
+    label: typeof item.label === "string" ? item.label : "",
+    path: typeof item.path === "string" ? item.path : ""
   };
 }
 function normalizeTemplate(raw, index = 0) {
   const template = raw && typeof raw === "object" ? raw : {};
-  const match = template.match && typeof template.match === "object" ? template.match : {};
-  const fileName = Array.isArray(match.fileName) ? match.fileName : typeof match.fileName === "string" ? [match.fileName] : [];
-  const rootKeys = Array.isArray(match.rootKeys) ? match.rootKeys : [];
-  const rootType = match.rootType === "array" || match.rootType === "object" ? match.rootType : "";
-  const name = typeof template.name === "string" && template.name.trim() ? template.name.trim() : "Template " + (index + 1);
-  return {
-    id: typeof template.id === "string" && template.id ? template.id : "template-" + (index + 1),
-    name,
-    builtin: false,
-    default: false,
-    match: {
-      fileName: fileName.map(String).map((value) => value.trim()).filter(Boolean),
-      rootKeys: rootKeys.map(String).map((value) => value.trim()).filter(Boolean),
-      rootType
-    },
-    rules: Array.isArray(template.rules) ? template.rules.map(normalizeRule) : []
-  };
-}
-function nextTemplateId(used) {
-  let n = 1;
-  while (used && used.has("user-" + n)) n += 1;
-  return "user-" + n;
+  const id = typeof template.id === "string" && template.id ? template.id : "template-" + (index + 1);
+  const name = typeof template.name === "string" && template.name.trim() ? template.name.trim() : "Template";
+  const signature = typeof template.signature === "string" ? template.signature.trim() : "";
+  const seen = /* @__PURE__ */ new Set();
+  const items = [];
+  if (Array.isArray(template.items)) {
+    for (const entry of template.items) {
+      if (!entry || typeof entry !== "object") continue;
+      const item = normalizeItem(entry, items.length);
+      let uniqueId = item.id;
+      let suffix = 1;
+      while (seen.has(uniqueId)) {
+        suffix += 1;
+        uniqueId = item.id + "-" + suffix;
+      }
+      seen.add(uniqueId);
+      items.push(Object.assign({}, item, { id: uniqueId }));
+    }
+  }
+  return { id, name, signature, items };
 }
 function normalizeStore(raw) {
-  const out = { templates: [], files: {}, deletedBuiltins: [] };
-  if (!raw || typeof raw !== "object") return out;
-  if (Array.isArray(raw.deletedBuiltins)) {
-    const seen = /* @__PURE__ */ new Set();
-    for (const id of raw.deletedBuiltins) {
-      if (typeof id !== "string" || !BUILTIN_IDS.has(id) || seen.has(id)) continue;
-      seen.add(id);
-      out.deletedBuiltins.push(id);
-    }
-  }
-  const used = new Set(BUILTIN_IDS);
-  const templates = Array.isArray(raw.templates) ? raw.templates : [];
-  for (let i = 0; i < templates.length; i += 1) {
-    const source = templates[i];
-    if (!source || typeof source !== "object" || source.builtin === true) continue;
-    const template = normalizeTemplate(source, i);
-    if (BUILTIN_IDS.has(template.id)) continue;
-    if (used.has(template.id)) template.id = nextTemplateId(used);
-    used.add(template.id);
-    out.templates.push(template);
-  }
-  if (raw.files && typeof raw.files === "object") {
-    for (const fileKey of Object.keys(raw.files)) {
-      const entry = raw.files[fileKey];
+  const source = raw && typeof raw === "object" ? raw : {};
+  const templates = [];
+  const seen = /* @__PURE__ */ new Set();
+  if (Array.isArray(source.templates)) {
+    for (const entry of source.templates) {
       if (!entry || typeof entry !== "object") continue;
-      const next = {};
-      if (typeof entry.templateId === "string") next.templateId = entry.templateId;
-      if (Array.isArray(entry.rules)) next.rules = entry.rules.map(normalizeRule);
-      if (next.templateId !== void 0 || next.rules !== void 0) out.files[fileKey] = next;
+      const template = normalizeTemplate(entry, templates.length);
+      if (seen.has(template.id)) continue;
+      seen.add(template.id);
+      templates.push(template);
     }
   }
-  return out;
-}
-function allTemplates(store) {
-  const userTemplates = store && Array.isArray(store.templates) ? store.templates : [];
-  const deleted = new Set(
-    store && Array.isArray(store.deletedBuiltins) ? store.deletedBuiltins.filter((id) => BUILTIN_IDS.has(id)) : []
-  );
-  return BUILTIN_TEMPLATES.filter((template) => !deleted.has(template.id)).concat(userTemplates);
+  const fileSource = source.files && typeof source.files === "object" && !Array.isArray(source.files) ? source.files : {};
+  const files = {};
+  for (const key2 of Object.keys(fileSource)) {
+    const entry = fileSource[key2];
+    if (!entry || typeof entry !== "object") continue;
+    if (typeof entry.templateId !== "string" || !seen.has(entry.templateId)) continue;
+    const signature = typeof entry.signature === "string" ? entry.signature : "";
+    files[key2] = { templateId: entry.templateId, signature };
+  }
+  const recentSource = source.recent && typeof source.recent === "object" && !Array.isArray(source.recent) ? source.recent : {};
+  const recent = {};
+  for (const signature of Object.keys(recentSource)) {
+    const id = recentSource[signature];
+    const template = typeof id === "string" ? templates.find((entry) => entry.id === id) : null;
+    if (template && template.signature === signature) recent[signature] = id;
+  }
+  return { version: 2, templates, files, recent };
 }
 function deleteTemplateFromStore(store, templateId) {
-  const base = normalizeStore(store);
-  const target = allTemplates(base).find((template) => template.id === templateId);
-  if (!target) return { ok: false, store: base };
-  const deletedBuiltins = base.deletedBuiltins.slice();
-  let templates = base.templates;
-  if (target.builtin) {
-    if (!BUILTIN_IDS.has(templateId) || deletedBuiltins.includes(templateId)) return { ok: false, store: base };
-    deletedBuiltins.push(templateId);
-  } else {
-    templates = templates.filter((template) => template.id !== templateId);
+  const current = normalizeStore(store);
+  if (!current.templates.some((template) => template.id === templateId)) {
+    return { ok: false, store: current };
   }
+  const templates = current.templates.filter((template) => template.id !== templateId);
   const files = {};
-  for (const key2 of Object.keys(base.files)) {
-    const entry = base.files[key2];
-    if (entry && entry.templateId === templateId) {
-      const next = Object.assign({}, entry);
-      delete next.templateId;
-      if (next.rules) files[key2] = next;
-      continue;
-    }
-    files[key2] = entry;
+  for (const key2 of Object.keys(current.files)) {
+    if (current.files[key2].templateId !== templateId) files[key2] = current.files[key2];
   }
-  return { ok: true, store: { templates, files, deletedBuiltins } };
+  const recent = {};
+  for (const signature of Object.keys(current.recent)) {
+    if (current.recent[signature] !== templateId) recent[signature] = current.recent[signature];
+  }
+  return { ok: true, store: { version: 2, templates, files, recent } };
 }
 function fileKeyFromStorageKey(storageKey, prefix = FILE_KEY_PREFIX) {
   const key2 = typeof storageKey === "string" ? storageKey : "";
@@ -15568,835 +15388,73 @@ function fileKeyFromStorageKey(storageKey, prefix = FILE_KEY_PREFIX) {
   const stripped = head && key2.indexOf(head) === 0 ? key2.slice(head.length) : key2;
   return stripped || "untitled";
 }
-function fileMeta(fileKey, tree) {
-  const key2 = String(fileKey || "untitled");
-  const parts = key2.split(/[\\/]/);
-  const fileName = parts[parts.length - 1] || "";
-  let rootType = "";
-  let rootKeys = [];
-  const root = tree && Array.isArray(tree.nodes) ? tree.nodes[tree.rootId] : null;
-  if (root) {
-    rootType = root.kind;
-    if (root.kind === "object" && Array.isArray(root.childIds)) {
-      rootKeys = root.childIds.map((id) => String(tree.nodes[id].key));
+function resolveConfig(store, fileKey, signature) {
+  const templates = store.templates || [];
+  const autoTemplate = pickAutoTemplate(templates, store.recent || {}, signature);
+  let explicitTemplateId = "";
+  let template = null;
+  const binding = store.files ? store.files[fileKey] : null;
+  if (binding && binding.signature === signature) {
+    const found = templates.find((entry) => entry.id === binding.templateId);
+    if (found) {
+      explicitTemplateId = found.id;
+      template = found;
     }
   }
-  return { fileName, rootType, rootKeys };
+  return { templates, explicitTemplateId, template: template || autoTemplate, autoTemplate };
 }
-function globToRegExp(glob) {
-  const source = String(glob).trim().replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
-  return new RegExp("^" + source + "$", "i");
+function pickAutoTemplate(templates, recent, signature) {
+  if (!signature) return null;
+  const matching = templates.filter((template) => template.signature === signature);
+  if (matching.length === 0) return null;
+  const preferred = recent[signature];
+  return matching.find((template) => template.id === preferred) || matching[0];
 }
-function matchFileName(patterns, fileName) {
-  if (!patterns || patterns.length === 0) return true;
-  const name = String(fileName || "");
-  return patterns.some((pattern) => {
-    try {
-      return globToRegExp(pattern).test(name);
-    } catch (error) {
-      return false;
-    }
-  });
-}
-function templateScore(template, meta) {
-  const match = template && template.match;
-  if (!match) return 0;
-  let score = 0;
-  const fileName = Array.isArray(match.fileName) ? match.fileName : [];
-  if (fileName.length) {
-    if (!meta || !matchFileName(fileName, meta.fileName)) return -1;
-    score += 3;
-  }
-  const rootKeys = Array.isArray(match.rootKeys) ? match.rootKeys : [];
-  if (rootKeys.length) {
-    const keys = meta && Array.isArray(meta.rootKeys) ? meta.rootKeys : [];
-    if (!rootKeys.some((key2) => keys.indexOf(key2) !== -1)) return -1;
-    score += 2;
-  }
-  if (match.rootType) {
-    if (!meta || meta.rootType !== match.rootType) return -1;
-    score += 1;
-  }
-  return score;
-}
-function hasCriteria(template) {
-  const match = template && template.match;
-  return !!(match && (Array.isArray(match.fileName) && match.fileName.length > 0 || Array.isArray(match.rootKeys) && match.rootKeys.length > 0 || match.rootType));
-}
-function autoTemplate(templates, meta) {
-  const list = Array.isArray(templates) ? templates : [];
-  let best = null;
-  let bestScore = 0;
-  for (const template of list) {
-    if (!hasCriteria(template)) continue;
-    const score = templateScore(template, meta);
-    if (score > bestScore) {
-      best = template;
-      bestScore = score;
-    }
-  }
-  if (best) return best;
-  return list.find((template) => template.default) || list.find((template) => template.id === DEFAULT_TEMPLATE_ID) || list[0] || null;
-}
-function resolveFileConfig(store, fileKey, meta) {
-  const templates = allTemplates(store);
-  const entry = store && store.files ? store.files[fileKey] : null;
-  const explicitTemplateId = entry && typeof entry.templateId === "string" ? entry.templateId : "";
-  const selected = explicitTemplateId ? templates.find((template2) => template2.id === explicitTemplateId) || null : null;
-  const auto = autoTemplate(templates, meta);
-  const custom = !!(entry && Array.isArray(entry.rules));
-  const template = selected || auto;
-  return {
-    templates,
-    custom,
-    explicitTemplateId: selected ? explicitTemplateId : "",
-    template,
-    autoTemplate: auto,
-    autoMatched: !selected,
-    rules: custom ? entry.rules : template ? template.rules : []
-  };
-}
-function compileRule(rule) {
-  const pattern = rule && typeof rule.pattern === "string" ? rule.pattern : "";
-  if (!pattern.trim()) return { regex: null, error: "empty pattern" };
-  if (rule && rule.syntax === "path") {
-    const parsed = parsePathExpression(pattern);
-    if (parsed.error) return { regex: null, segments: null, error: parsed.error };
-    return { regex: null, segments: parsed.segments, error: "" };
-  }
-  const source = rule && rule.mode === "contains" ? pattern : "^(?:" + pattern + ")$";
-  try {
-    return { regex: new RegExp(source), error: "" };
-  } catch (error) {
-    return { regex: null, error: error && error.message ? error.message : "invalid regular expression" };
-  }
-}
-function applyPathStep(tree, step, current) {
-  const next = [];
-  const seen = /* @__PURE__ */ new Set();
-  const push = (id) => {
-    if (!seen.has(id)) {
-      seen.add(id);
-      next.push(id);
-    }
-  };
-  if (step.kind === "group") {
-    for (const id of current) {
-      for (const branch of step.branches) {
-        for (const hit of resolveSteps(tree, branch, [id])) push(hit);
-      }
-    }
-    return next;
-  }
-  for (const id of current) {
-    const node = tree.nodes[id];
-    if (!node || !Array.isArray(node.childIds)) continue;
-    const children = node.childIds.map((childId) => tree.nodes[childId]).filter(Boolean);
-    if (step.kind === "any") {
-      for (const child of children) push(child.id);
-    } else if (step.kind === "key") {
-      for (const name of step.names) {
-        for (const child of children) {
-          if (!child.inArray && String(child.key) === name) push(child.id);
-        }
-      }
-    } else if (step.kind === "index") {
-      const byIndex = /* @__PURE__ */ new Map();
-      for (const child of children) {
-        if (child.inArray) byIndex.set(Number(child.key), child.id);
-      }
-      for (const index of step.indexes) {
-        if (byIndex.has(index)) push(byIndex.get(index));
-      }
-    }
-  }
-  return next;
-}
-function resolveSteps(tree, steps, startIds) {
-  let current = startIds;
-  for (const step of steps) {
-    if (!step || current.length === 0) break;
-    current = applyPathStep(tree, step, current);
-  }
-  return current;
-}
-function resolvePathExpression(tree, segments) {
-  if (!tree || !Array.isArray(tree.nodes) || !Array.isArray(segments) || segments.length === 0) return [];
-  if (tree.nodes[tree.rootId] == null) return [];
-  return resolveSteps(tree, segments, [tree.rootId]);
-}
-function materializePartial(part) {
-  if (!part || !part.partial) return part ? part.value : void 0;
-  if (part.kind === "array") {
-    const keys = Array.from(part.entries.keys()).sort((a, b) => Number(a) - Number(b));
-    return keys.map((key2) => materializePartial(part.entries.get(key2)));
-  }
-  const out = {};
-  for (const [key2, child] of part.entries) out[key2] = materializePartial(child);
-  return out;
-}
-function projectRuleSummary(tree, hits) {
-  if (!tree || !Array.isArray(tree.nodes) || !Array.isArray(hits) || hits.length === 0) return null;
-  const nodes = tree.nodes;
-  const unique = [];
-  const seenIds = /* @__PURE__ */ new Set();
-  for (const hit of hits) {
-    if (!hit || seenIds.has(hit.nodeId)) continue;
-    const node = nodes[hit.nodeId];
-    if (!node) continue;
-    seenIds.add(hit.nodeId);
-    unique.push(node);
-  }
-  if (unique.length === 0) return null;
-  const chains = unique.map((node) => {
-    const chain = [];
-    let current = node;
-    while (current) {
-      chain.push(current);
-      if (current.parentId >= 0) current = nodes[current.parentId];
-      else break;
-    }
-    chain.reverse();
-    return chain;
-  });
-  let common = 0;
-  const minLength = Math.min.apply(
-    null,
-    chains.map((chain) => chain.length)
-  );
-  while (common < minLength && chains.every((chain) => chain[common].id === chains[0][common].id)) common += 1;
-  if (common === 0) return null;
-  const lca = chains[0][common - 1];
-  const path = canonicalPath(tree, lca);
-  const matched = unique.length;
-  const first = unique[0];
-  const singleLeafField = unique.length > 1 && unique.every(
-    (node) => node.inArray !== true && node.kind !== "object" && node.kind !== "array" && String(node.key) === String(first.key)
-  );
-  if (singleLeafField) {
-    return { nodeId: lca.id, path, value: unique.map((node) => node.value), matched };
-  }
-  const selectedIds = new Set(unique.map((node) => node.id));
-  if (selectedIds.has(lca.id) || lca.kind !== "object" && lca.kind !== "array") {
-    return { nodeId: lca.id, path, value: lca.value, matched };
-  }
-  const rootContainer = { partial: true, kind: lca.kind, entries: /* @__PURE__ */ new Map() };
-  for (let i = 0; i < unique.length; i += 1) {
-    const chain = chains[i];
-    let covered = false;
-    for (let k = 0; k < chain.length - 1; k += 1) {
-      if (selectedIds.has(chain[k].id)) {
-        covered = true;
-        break;
-      }
-    }
-    if (covered) continue;
-    const relative = chain.slice(common);
-    if (relative.length === 0) continue;
-    let current = rootContainer;
-    for (let k = 0; k < relative.length; k += 1) {
-      const childNode = relative[k];
-      const key2 = childNode.inArray ? Number(childNode.key) : String(childNode.key);
-      const last = k === relative.length - 1;
-      if (last) {
-        current.entries.set(key2, { partial: false, value: childNode.value });
-      } else {
-        const nextNode = relative[k + 1];
-        const nextKind = nextNode.inArray ? "array" : "object";
-        let entry = current.entries.get(key2);
-        if (!entry || !entry.partial || entry.kind !== nextKind) {
-          entry = { partial: true, kind: nextKind, entries: /* @__PURE__ */ new Map() };
-          current.entries.set(key2, entry);
-        }
-        current = entry;
-      }
-    }
-  }
-  return { nodeId: lca.id, path, value: materializePartial(rootContainer), matched };
-}
-var PATH_BARE_STOPS = /* @__PURE__ */ new Set([".", "[", "]", "(", ")", "|", ","]);
-function parsePathExpression(expression) {
-  const raw = typeof expression === "string" ? expression.trim() : "";
-  if (!raw) return { segments: [], error: "empty path expression" };
-  let i = 0;
-  const skipSpaces = () => {
-    while (i < raw.length && /\s/.test(raw[i])) i += 1;
-  };
-  const fail = (message) => ({ segments: [], error: message });
-  const readQuoted = () => {
-    const quote = raw[i];
-    i += 1;
-    let value = "";
-    let closed = false;
-    while (i < raw.length) {
-      const ch = raw[i];
-      if (ch === "\\" && i + 1 < raw.length) {
-        value += raw[i + 1];
-        i += 2;
-        continue;
-      }
-      if (ch === quote) {
-        i += 1;
-        closed = true;
-        break;
-      }
-      value += ch;
-      i += 1;
-    }
-    if (!closed) return { error: "unterminated quote in path expression" };
-    return { value };
-  };
-  const readStep = () => {
-    skipSpaces();
-    if (i >= raw.length) return { error: "empty path segment" };
-    const ch = raw[i];
-    if (ch === "[") return readBracket();
-    if (ch === "(") return readGroup();
-    if (ch === '"' || ch === "'") {
-      const quoted = readQuoted();
-      if (quoted.error) return quoted;
-      return { step: { kind: "key", names: [quoted.value], quoted: true } };
-    }
-    const start = i;
-    while (i < raw.length && !PATH_BARE_STOPS.has(raw[i])) i += 1;
-    const name = raw.slice(start, i).trim();
-    if (!name) return { error: "empty key in path expression" };
-    if (name === "*") return { step: { kind: "any" } };
-    return { step: { kind: "key", names: [name], quoted: false } };
-  };
-  const finishBracket = (branches) => {
-    const normalized = branches.map((branch) => {
-      if (branch.length === 1) {
-        const only = branch[0];
-        if (only.kind === "key" && only.quoted === false && only.names.length === 1 && /^\d+$/.test(only.names[0])) {
-          return [{ kind: "index", indexes: [Number(only.names[0])] }];
-        }
-      }
-      return branch;
-    });
-    const simples = normalized.map((branch) => branch.length === 1 ? branch[0] : null);
-    if (simples.every((only) => only && only.kind === "key")) {
-      return { step: { kind: "key", names: simples.flatMap((only) => only.names) } };
-    }
-    if (simples.every((only) => only && only.kind === "index")) {
-      return { step: { kind: "index", indexes: simples.flatMap((only) => only.indexes) } };
-    }
-    if (simples.every((only) => only && only.kind === "any")) return { step: { kind: "any" } };
-    return { step: { kind: "group", branches: normalized } };
-  };
-  const readBracket = () => {
-    i += 1;
-    skipSpaces();
-    if (i >= raw.length) return fail("unclosed [ in path expression");
-    if (raw[i] === "]") return fail("empty bracket in path expression");
-    const branches = [];
-    while (true) {
-      skipSpaces();
-      if (i >= raw.length) return fail("unclosed [ in path expression");
-      if (raw[i] === "|") return fail("use commas inside [ ]; | only separates paths inside ( )");
-      if (raw[i] === "," || raw[i] === "]") return fail("empty path alternative");
-      const parsed2 = readSteps([",", "]", "|"]);
-      if (parsed2.error) return fail(parsed2.error);
-      if (parsed2.steps.length === 0) return fail("empty path alternative");
-      branches.push(parsed2.steps);
-      skipSpaces();
-      if (i >= raw.length) return fail("unclosed [ in path expression");
-      if (raw[i] === "]") {
-        i += 1;
-        break;
-      }
-      if (raw[i] === "|") return fail("use commas inside [ ]; | only separates paths inside ( )");
-      if (raw[i] === ",") {
-        i += 1;
-        continue;
-      }
-      return fail("expected , or ] in bracket expression");
-    }
-    return finishBracket(branches);
-  };
-  const readGroup = () => {
-    i += 1;
-    skipSpaces();
-    if (i >= raw.length) return fail("unclosed ( in path expression");
-    if (raw[i] === ")") return fail("empty group in path expression");
-    const branches = [];
-    while (true) {
-      skipSpaces();
-      if (i >= raw.length) return fail("unclosed ( in path expression");
-      if (raw[i] === ",") return fail("use | inside ( ); , only separates keys or paths inside [ ]");
-      if (raw[i] === "|" || raw[i] === ")") return fail("empty path alternative");
-      const parsed2 = readSteps(["|", ")", ","]);
-      if (parsed2.error) return fail(parsed2.error);
-      if (parsed2.steps.length === 0) return fail("empty path alternative");
-      branches.push(parsed2.steps);
-      skipSpaces();
-      if (i >= raw.length) return fail("unclosed ( in path expression");
-      if (raw[i] === ")") {
-        i += 1;
-        break;
-      }
-      if (raw[i] === ",") return fail("use | inside ( ); , only separates keys or paths inside [ ]");
-      if (raw[i] === "|") {
-        i += 1;
-        continue;
-      }
-      return fail("expected | or ) in group expression");
-    }
-    return { step: { kind: "group", branches } };
-  };
-  const readSteps = (terminators) => {
-    const steps = [];
-    skipSpaces();
-    if (raw[i] === "$") {
-      i += 1;
-      skipSpaces();
-      if (i >= raw.length || terminators.includes(raw[i])) return fail("empty path expression");
-      if (raw[i] === ".") {
-        i += 1;
-        skipSpaces();
-        if (i >= raw.length || raw[i] === "." || terminators.includes(raw[i])) return fail("empty path segment");
-      } else if (raw[i] !== "[" && raw[i] !== "(") {
-        return fail("expected . or [ after $");
-      }
-    }
-    while (true) {
-      skipSpaces();
-      if (i >= raw.length) break;
-      const ch = raw[i];
-      if (terminators.includes(ch)) break;
-      if (ch === ".") {
-        if (steps.length === 0) return fail("empty path segment");
-        i += 1;
-        skipSpaces();
-        if (i >= raw.length || raw[i] === "." || terminators.includes(raw[i])) return fail("empty path segment");
-      } else if (steps.length > 0 && ch !== "[" && ch !== "(") {
-        return fail("expected . or [ in path expression");
-      }
-      const parsed2 = readStep();
-      if (parsed2.error) return fail(parsed2.error);
-      steps.push(parsed2.step);
-    }
-    return { steps };
-  };
-  const parsed = readSteps([]);
-  if (parsed.error) return fail(parsed.error);
-  skipSpaces();
-  if (i < raw.length) return fail('unexpected "' + raw[i] + '" in path expression');
-  if (parsed.steps.length === 0) return fail("empty path expression");
-  return { segments: parsed.steps, error: "" };
-}
-function evaluateKeySummary(tree, rules, options = {}) {
-  const list = Array.isArray(rules) ? rules : [];
-  const requested = options && Number.isFinite(options.maxHits) && options.maxHits > 0 ? Math.floor(options.maxHits) : DEFAULT_MAX_HITS;
-  const prepared = list.map((raw, index) => {
-    const rule = raw && typeof raw === "object" ? raw : {};
-    const compiled = rule.enabled === false ? { regex: null, segments: null, error: "" } : compileRule(rule);
-    return {
-      rule,
-      index,
-      syntax: rule.syntax === "path" ? "path" : "regex",
-      regex: compiled.regex,
-      segments: compiled.segments || null,
-      error: compiled.error
-    };
-  });
-  const invalid = [];
-  const groups = prepared.map((entry, index) => ({
-    ruleIndex: index,
-    ruleId: typeof entry.rule.id === "string" && entry.rule.id ? entry.rule.id : "rule-" + (index + 1),
-    label: typeof entry.rule.label === "string" ? entry.rule.label : "",
-    pattern: typeof entry.rule.pattern === "string" ? entry.rule.pattern : "",
-    syntax: entry.syntax,
-    target: entry.rule.target === "key" ? "key" : "path",
-    mode: entry.rule.mode === "contains" ? "contains" : "full",
-    enabled: entry.rule.enabled !== false,
-    hits: [],
-    total: 0
-  }));
-  for (const entry of prepared) {
-    if (entry.error) invalid.push({ index: entry.index, ruleId: groups[entry.index].ruleId, message: entry.error });
-  }
-  const nodes = tree && Array.isArray(tree.nodes) ? tree.nodes : [];
-  const pathCache = /* @__PURE__ */ new Map();
-  const pathOf = (node) => {
-    let path = pathCache.get(node.id);
-    if (path === void 0) {
-      path = canonicalPath(tree, node);
-      pathCache.set(node.id, path);
-    }
-    return path;
-  };
-  const makeHit = (node) => ({
-    nodeId: node.id,
-    path: pathOf(node),
-    key: String(node.key),
-    kind: node.kind,
-    childCount: node.childCount,
-    preview: valuePreview(node)
-  });
-  for (const entry of prepared) {
-    if (entry.error || entry.rule.enabled === false) continue;
-    const group = groups[entry.index];
-    if (entry.syntax === "path") {
-      const ids = resolvePathExpression(tree, entry.segments);
-      group.total = ids.length;
-      for (const id of ids) {
-        if (group.hits.length >= requested) break;
-        const node = nodes[id];
-        if (node) group.hits.push(makeHit(node));
-      }
-      continue;
-    }
-    if (!entry.regex) continue;
-    for (const node of nodes) {
-      if (!node || node.parentId < 0) continue;
-      let candidate;
-      if (entry.rule.target === "key") {
-        if (node.inArray) continue;
-        candidate = String(node.key);
-      } else {
-        candidate = pathOf(node);
-      }
-      if (!entry.regex.test(candidate)) continue;
-      group.total += 1;
-      if (group.hits.length < requested) group.hits.push(makeHit(node));
-    }
-  }
-  const visible = [];
-  for (const group of groups) {
-    if (group.total === 0) continue;
-    const projection = projectRuleSummary(tree, group.hits);
-    visible.push(Object.assign({}, group, { projection }));
-  }
+function evaluateTemplate(rootValue, template, evaluate) {
+  const items = template && Array.isArray(template.items) ? template.items : [];
+  const rows = [];
   let totalHits = 0;
-  for (const group of visible) totalHits += group.total;
-  return {
-    groups: visible,
-    invalid,
-    totalHits,
-    truncated: visible.some((group) => group.total > group.hits.length),
-    maxHits: requested
-  };
-}
-function cleanRule(rule) {
-  const normalized = normalizeRule(rule);
-  return {
-    label: normalized.label,
-    pattern: normalized.pattern,
-    target: normalized.target,
-    mode: normalized.mode,
-    syntax: normalized.syntax,
-    enabled: normalized.enabled
-  };
-}
-function rulesSignature(rules) {
-  const list = Array.isArray(rules) ? rules : [];
-  return JSON.stringify(
-    list.map((rule) => {
-      const normalized = cleanRule(rule);
-      return [
-        normalized.label,
-        normalized.pattern,
-        normalized.target,
-        normalized.mode,
-        normalized.syntax,
-        normalized.enabled
-      ];
-    })
-  );
-}
-function buildExportPayload(store, currentName, currentRules) {
-  const storeTemplates = (store && Array.isArray(store.templates) ? store.templates : []).map((template, index) => {
-    const normalized = normalizeTemplate(template, index);
-    return {
-      name: normalized.name,
-      match: normalized.match,
-      rules: normalized.rules.map(cleanRule)
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
+    const path = typeof item.path === "string" ? item.path.trim() : "";
+    const label = typeof item.label === "string" ? item.label.trim() : "";
+    const row = {
+      index,
+      id: item.id,
+      label,
+      path,
+      status: "blank",
+      error: "",
+      matches: [],
+      truncated: false
     };
-  });
-  const rules = Array.isArray(currentRules) ? currentRules.map(cleanRule) : [];
-  const name = typeof currentName === "string" && currentName.trim() ? currentName.trim() : "Template";
-  const current = {
-    name,
-    match: { fileName: [], rootKeys: [], rootType: "" },
-    rules
-  };
-  const signature = rulesSignature(rules);
-  const duplicate = storeTemplates.some((template) => rulesSignature(template.rules) === signature);
-  const templates = duplicate ? storeTemplates : storeTemplates.concat([current]);
-  return { format: KEY_SUMMARY_FORMAT, version: 1, templates };
-}
-function parseImportPayload(input) {
-  let payload = input;
-  if (typeof input === "string") {
+    if (!path) {
+      rows.push(row);
+      continue;
+    }
+    let result;
     try {
-      payload = JSON.parse(input);
+      if (typeof evaluate !== "function") throw new Error("JSONPath evaluator unavailable");
+      result = evaluate(rootValue, path);
     } catch (error) {
-      return { ok: false, error: "invalid-json", templates: [], skippedEntries: 0 };
+      result = { ok: false, error: error && error.message ? error.message : String(error) };
     }
-  }
-  const entries = [];
-  if (Array.isArray(payload)) {
-    for (const entry of payload) entries.push(entry);
-  } else if (payload && typeof payload === "object") {
-    if (typeof payload.format === "string" && payload.format !== KEY_SUMMARY_FORMAT) {
-      return { ok: false, error: "unsupported-format", templates: [], skippedEntries: 0 };
+    if (!result || result.ok === false) {
+      row.status = "invalid";
+      row.error = result && result.error || "Invalid JSONPath";
+    } else {
+      const matches = Array.isArray(result.matches) ? result.matches : [];
+      row.matches = matches.map((match) => ({
+        value: match.value,
+        path: typeof match.path === "string" ? match.path : ""
+      }));
+      row.truncated = !!result.truncated;
+      row.status = row.matches.length > 0 ? "ok" : "empty";
+      totalHits += row.matches.length;
     }
-    if (Array.isArray(payload.templates)) {
-      for (const entry of payload.templates) entries.push(entry);
-    }
-    if (payload.template && typeof payload.template === "object") entries.push(payload.template);
-    if (Array.isArray(payload.rules)) {
-      entries.push({ name: payload.name, match: payload.match, rules: payload.rules });
-    }
-  } else {
-    return { ok: false, error: "invalid-format", templates: [], skippedEntries: 0 };
+    rows.push(row);
   }
-  const templates = [];
-  let skippedEntries = 0;
-  for (let i = 0; i < entries.length; i += 1) {
-    const entry = entries[i];
-    if (!entry || typeof entry !== "object" || !Array.isArray(entry.rules)) {
-      skippedEntries += 1;
-      continue;
-    }
-    templates.push(normalizeTemplate(entry, i));
-  }
-  if (templates.length === 0) {
-    return { ok: false, error: entries.length ? "no-templates" : "empty", templates: [], skippedEntries };
-  }
-  return { ok: true, templates, skippedEntries };
-}
-function uniqueTemplateName(name, templates) {
-  if (!templates.some((template) => template.name === name)) return name;
-  let n = 2;
-  while (templates.some((template) => template.name === name + " (" + n + ")")) n += 1;
-  return name + " (" + n + ")";
-}
-function importIntoStore(store, input) {
-  const parsed = parseImportPayload(input);
-  if (!parsed.ok) return { ok: false, error: parsed.error, store, imported: [], skipped: 0 };
-  const base = normalizeStore(store);
-  const used = new Set(BUILTIN_IDS);
-  for (const template of base.templates) used.add(template.id);
-  const templates = base.templates.slice();
-  const imported = [];
-  let skipped = parsed.skippedEntries || 0;
-  for (const source of parsed.templates) {
-    const signature = rulesSignature(source.rules);
-    const duplicate = templates.some(
-      (template2) => template2.name === source.name && rulesSignature(template2.rules) === signature
-    );
-    if (duplicate) {
-      skipped += 1;
-      continue;
-    }
-    const id = nextTemplateId(used);
-    used.add(id);
-    const template = {
-      id,
-      name: uniqueTemplateName(source.name, templates),
-      builtin: false,
-      default: false,
-      match: source.match,
-      rules: source.rules
-    };
-    templates.push(template);
-    imported.push(template);
-  }
-  if (imported.length === 0 && skipped === 0) {
-    return { ok: false, error: "empty", store, imported: [], skipped: 0 };
-  }
-  return {
-    ok: true,
-    store: {
-      templates,
-      files: Object.assign({}, base.files),
-      deletedBuiltins: base.deletedBuiltins.slice()
-    },
-    imported,
-    skipped
-  };
-}
-
-// src/client/compact-json-tree.js
-function createCompactJsonTree({ h: h8, C: C2, React: React10 }) {
-  const { useEffect, useMemo, useState } = React10;
-  function chevron2() {
-    return h8(
-      "svg",
-      { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
-      h8("path", {
-        d: "M4.5 2.5 8 6l-3.5 3.5",
-        stroke: "currentColor",
-        strokeWidth: 1.4,
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      })
-    );
-  }
-  function initialOpenIds(tree, depth) {
-    if (depth == null) return defaultExpanded(tree);
-    const next = /* @__PURE__ */ new Set([tree.rootId]);
-    for (let i = 0; i < tree.nodes.length; i++) {
-      const node = tree.nodes[i];
-      if (node.depth <= depth && isContainer(node)) next.add(node.id);
-    }
-    return next;
-  }
-  return function CompactJsonTree({
-    value,
-    ariaLabel,
-    className,
-    fallbackClassName,
-    fallbackText,
-    nodeLimit = 2e3,
-    defaultOpenDepth,
-    treeAttributes,
-    fallbackAttributes
-  }) {
-    const tree = useMemo(() => buildTree(value), [value]);
-    const [openIds, setOpenIds] = useState(() => initialOpenIds(tree, defaultOpenDepth));
-    useEffect(() => {
-      setOpenIds(initialOpenIds(tree, defaultOpenDepth));
-    }, [tree, defaultOpenDepth]);
-    const rows = useMemo(() => computeRows(tree, null, openIds), [tree, openIds]);
-    const plainJson = useMemo(() => {
-      try {
-        const text2 = JSON.stringify(value);
-        return typeof text2 === "string" ? text2 : "";
-      } catch (error) {
-        return "";
-      }
-    }, [value]);
-    if (tree.nodes.length > nodeLimit) {
-      const text2 = typeof fallbackText === "string" ? fallbackText : JSON.stringify(value, null, 2);
-      return h8(
-        "pre",
-        Object.assign({}, fallbackAttributes || {}, {
-          className: fallbackClassName,
-          "data-json": plainJson
-        }),
-        text2
-      );
-    }
-    const toggle = (id) => {
-      setOpenIds((previous) => {
-        const next = new Set(previous);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
-      });
-    };
-    const rendered = rows.map((row) => {
-      if (row.isClose) {
-        const closeOf = row.closeOf;
-        const bracket = (closeOf.kind === "array" ? "]" : "}") + (row.comma ? "," : "");
-        return h8(
-          "div",
-          {
-            key: row.id,
-            className: C2 + "-row",
-            "data-depth": row.depth,
-            "data-branch": "false",
-            "data-close": "true",
-            "aria-hidden": "true",
-            role: "presentation",
-            style: { paddingLeft: 10 + row.depth * 14 + 18 + "px" }
-          },
-          row.depth > 0 ? h8("span", { className: C2 + "-guides", style: { left: "10px", width: row.depth * 14 + "px" } }) : null,
-          h8("span", { className: C2 + "-punct " + C2 + "-brace" }, bracket)
-        );
-      }
-      const node = row;
-      const branch = isContainer(node);
-      const expandable = branch && node.childCount > 0;
-      const open = expandable && openIds.has(node.id);
-      const parent = node.parentId >= 0 ? tree.nodes[node.parentId] : null;
-      const comma = !!parent && parent.childIds[parent.childIds.length - 1] !== node.id;
-      const labelNode = node.parentId < 0 ? null : node.inArray ? [
-        h8("span", { key: "k", className: C2 + "-index" }, String(node.key)),
-        h8("span", { key: "c", className: C2 + "-colon" }, ":")
-      ] : [
-        h8("span", { key: "k", className: C2 + "-key" }, JSON.stringify(node.key)),
-        h8("span", { key: "c", className: C2 + "-colon" }, ":")
-      ];
-      const commaSpan = comma ? h8("span", { key: "m", className: C2 + "-punct" }, ",") : null;
-      let body;
-      if (branch) {
-        const bracket = node.kind === "array" ? ["[", "]"] : ["{", "}"];
-        if (!expandable) {
-          body = [
-            h8("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0]),
-            h8("span", { key: "e", className: C2 + "-punct " + C2 + "-brace" }, bracket[1]),
-            commaSpan
-          ];
-        } else if (open) {
-          body = [h8("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0])];
-        } else {
-          body = [
-            h8("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0]),
-            h8("span", { key: "d", className: C2 + "-punct" }, "…"),
-            h8("span", { key: "e", className: C2 + "-punct " + C2 + "-brace" }, bracket[1]),
-            commaSpan,
-            h8("span", { key: "n", className: C2 + "-count" }, String(node.childCount)),
-            node.childCount > 0 ? h8("span", { key: "p", className: C2 + "-preview" }, node.preview) : null
-          ];
-        }
-      } else {
-        body = [
-          h8(
-            "span",
-            {
-              key: "v",
-              className: C2 + "-prim",
-              "data-kind": node.kind,
-              title: node.kind === "string" ? node.value : void 0
-            },
-            primitiveText(node)
-          ),
-          commaSpan
-        ];
-      }
-      return h8(
-        "div",
-        {
-          key: node.id,
-          className: C2 + "-row",
-          "data-depth": node.depth,
-          "data-branch": expandable ? "true" : "false",
-          "data-open": expandable && open ? "true" : "false",
-          role: "treeitem",
-          "aria-level": node.depth + 1,
-          "aria-expanded": expandable ? open ? "true" : "false" : void 0,
-          tabIndex: expandable ? 0 : -1,
-          style: { paddingLeft: 10 + node.depth * 14 + "px" },
-          onClick: expandable ? () => toggle(node.id) : void 0,
-          onKeyDown: expandable ? (event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              toggle(node.id);
-            }
-          } : void 0
-        },
-        node.depth > 0 ? h8("span", { className: C2 + "-guides", style: { left: "10px", width: node.depth * 14 + "px" } }) : null,
-        h8("span", { className: C2 + "-chev", "aria-hidden": true }, expandable ? chevron2() : null),
-        labelNode,
-        h8("span", { className: C2 + "-value" }, body),
-        h8("span", { className: C2 + "-fill" })
-      );
-    });
-    return h8(
-      "div",
-      Object.assign({}, treeAttributes || {}, {
-        className,
-        "data-json": plainJson,
-        role: "tree",
-        "aria-label": ariaLabel
-      }),
-      rendered
-    );
-  };
+  return { rows, totalHits };
 }
 
 // plugins/key-summary/helpers.js
@@ -16408,67 +15466,40 @@ function featureCss(C2) {
     p + "-configbtn{border:1px solid var(--jt-border-l1,#ccc);background:transparent;color:var(--jt-label-secondary,#555);border-radius:4px;padding:1px 8px;font:inherit;cursor:pointer;white-space:nowrap}",
     p + "-configbtn:hover{color:var(--jt-label-primary,#222);border-color:var(--jt-border-l2,#aaa)}",
     p + '-configbtn[aria-expanded="true"]{color:var(--jt-brand-primary,#2563eb);border-color:var(--jt-brand-primary,#2563eb);background:color-mix(in srgb,var(--jt-brand-primary,#2563eb) 12%,transparent)}',
-    p + "-configbtn:focus-visible," + p + "-btn:focus-visible{outline:2px solid var(--jt-brand-primary,#2563eb);outline-offset:1px}",
+    p + "-configbtn:focus-visible," + p + "-btn:focus-visible," + p + "-value:focus-visible," + p + "-iconbtn:focus-visible{outline:2px solid var(--jt-brand-primary,#2563eb);outline-offset:1px}",
     p + "-body{padding:0 10px 8px;display:flex;flex-direction:column;gap:6px}",
-    p + "-group{display:flex;flex-direction:column;gap:1px}",
-    p + "-grouplabel{display:flex;gap:6px;align-items:baseline;padding-top:4px;color:var(--jt-label-secondary,#555);font-weight:600}",
-    p + "-more{font-weight:400;color:var(--jt-label-tertiary,#888)}",
-    p + "-hit{display:flex;flex-direction:column;gap:2px;padding:2px 0}",
-    p + "-hitpath{border:0;background:transparent;color:var(--jt-brand-primary,#2563eb);font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:left;padding:0;cursor:pointer;overflow-wrap:anywhere}",
-    p + "-hitpath:hover{text-decoration:underline}",
-    p + "-hitjson{margin:0;padding:4px 6px;border:1px solid var(--jt-border-l1,rgba(127,127,127,.2));border-radius:4px;background:var(--jt-bg-layer-2,transparent);color:var(--jt-label-primary,#222);font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}",
-    p + "-rulelist{display:flex;flex-direction:column;gap:2px}",
-    p + "-rulesection{display:flex;flex-direction:column;border-top:1px dashed var(--jt-border-l1,rgba(127,127,127,.2))}",
-    p + "-rulehead{display:flex;align-items:center;gap:6px;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:4px 2px;cursor:pointer}",
-    p + "-rulehead:hover{background:var(--jt-interactive-bg-active,rgba(127,127,127,.12))}",
-    p + "-rulelabel{font-weight:600;color:var(--jt-label-secondary,#555);overflow-wrap:anywhere}",
-    p + "-rulecount{font-weight:400;color:var(--jt-label-tertiary,#888)}",
-    p + "-rulebadge{font-size:11px;font-weight:400;color:#b45309}",
-    p + "-rulebody{display:flex;flex-direction:column;gap:2px;padding:0 4px 6px 16px}",
-    p + "-empty{padding:2px 0;color:var(--jt-label-tertiary,#888)}",
-    p + "-warn{padding:2px 0;color:#b45309}",
-    p + "-editor{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:6px;background:var(--jt-bg-layer-2,transparent)}",
     p + "-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center}",
     p + "-select," + p + "-input{font:inherit;color:var(--jt-label-primary,#222);background:var(--jt-bg-base,transparent);border:1px solid var(--jt-border-l1,#ccc);border-radius:4px;padding:2px 6px;min-width:0}",
     p + "-input{width:110px}",
-    p + "-pattern{flex:1 1 180px;width:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}",
-    p + "-rule{display:flex;flex-direction:column;gap:2px;padding:4px 0;border-top:1px dashed var(--jt-border-l1,rgba(127,127,127,.2))}",
-    p + '-rule[data-invalid="true"] ' + p + "-pattern{border-color:#dc2626}",
-    p + "-error{color:#dc2626;font-size:11px}",
+    p + "-path{flex:1 1 200px;width:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}",
+    p + "-editor{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:6px;background:var(--jt-bg-layer-2,transparent)}",
+    p + "-items{display:flex;flex-direction:column;gap:4px;min-width:0}",
+    p + "-item{display:flex;gap:4px;align-items:center;min-width:0}",
+    p + "-signature{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline;font-size:11px;color:var(--jt-label-tertiary,#888)}",
+    p + "-sigtext{min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--jt-label-secondary,#555);overflow-wrap:anywhere}",
+    p + "-summary{display:flex;flex-direction:column;gap:2px;min-width:0}",
+    p + "-list{display:flex;flex-direction:column;min-width:0}",
+    p + "-line{display:grid;grid-template-columns:minmax(72px,28%) minmax(0,1fr);gap:8px;align-items:baseline;padding:4px 2px;border-top:1px dashed var(--jt-border-l1,rgba(127,127,127,.2))}",
+    p + "-line:first-child{border-top:0}",
+    p + "-label{min-width:0;font-weight:600;color:var(--jt-label-secondary,#555);overflow-wrap:anywhere}",
+    p + "-values{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:baseline;min-width:0}",
+    p + "-value{max-width:100%;border:0;border-radius:3px;background:transparent;color:var(--jt-label-primary,#222);font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:left;padding:0 2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    p + "-value:hover{background:var(--jt-interactive-bg-active,rgba(127,127,127,.12));text-decoration:underline}",
+    p + "-miss{color:var(--jt-label-tertiary,#888)}",
+    p + "-more{font-size:11px;color:var(--jt-label-tertiary,#888)}",
+    p + "-error{color:#dc2626;font-size:11px;overflow-wrap:anywhere}",
+    p + "-empty{padding:2px 0;color:var(--jt-label-tertiary,#888)}",
+    p + "-guide{padding:4px 0;color:var(--jt-label-secondary,#555)}",
     p + '-status[data-kind="error"]{color:#dc2626}',
     p + '-status[data-kind="ok"]{color:var(--jt-label-tertiary,#777)}',
-    p + "-matchhint{font-size:11px;color:var(--jt-label-tertiary,#888)}",
-    p + "-matchinput{width:auto;flex:1 1 160px}",
-    p + "-matchreadonly{display:flex;flex-direction:column;gap:3px;padding:4px 0;min-width:0}",
-    p + "-matchitem{display:flex;gap:6px;align-items:baseline;min-width:0;font-size:12px;line-height:1.5}",
-    p + "-matchlabel{flex:0 0 auto;white-space:nowrap;color:var(--jt-label-tertiary,#888)}",
-    p + "-matchvalue{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--jt-label-primary,#222);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}",
     p + "-btn{border:1px solid var(--jt-border-l1,#ccc);background:transparent;color:var(--jt-label-secondary,#555);border-radius:4px;padding:1px 8px;font:inherit;cursor:pointer}",
     p + "-btn:hover:not(:disabled){color:var(--jt-label-primary,#222);border-color:var(--jt-border-l2,#aaa)}",
     p + "-btn:disabled{opacity:.45;cursor:default}",
     p + "-iconbtn{border:0;background:transparent;color:var(--jt-label-tertiary,#888);font:inherit;font-size:14px;line-height:1;padding:1px 4px;cursor:pointer}"
   ].join("\n");
 }
-function tryDownload(fileName, text2) {
-  try {
-    if (typeof document === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function")
-      return false;
-    const url = URL.createObjectURL(new Blob([text2], { type: "application/json" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = fileName;
-    link.style.display = "none";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    if (typeof URL.revokeObjectURL === "function") setTimeout(() => URL.revokeObjectURL(url), 1e3);
-    return true;
-  } catch (error) {
-    return false;
-  }
-}
 function summaryStoreKey(core) {
-  return core && typeof core.getPluginStorageKey === "function" ? core.getPluginStorageKey("key-summary:v1") : KEY_SUMMARY_STORE;
+  return core && typeof core.getPluginStorageKey === "function" ? core.getPluginStorageKey("key-summary:v2") : KEY_SUMMARY_STORE;
 }
 function loadConfig(core) {
   try {
@@ -16499,23 +15530,12 @@ function statusText(core, status) {
   }
   return text2;
 }
-function formatProjectedJson(projection) {
-  let text2;
-  try {
-    if (projection) text2 = JSON.stringify(projection.value, null, 2);
-  } catch (error) {
-    text2 = void 0;
-  }
-  if (typeof text2 !== "string") text2 = "";
-  const limit = 4e3;
-  return text2.length > limit ? text2.slice(0, limit) + "\n…" : text2;
-}
 
 // plugins/key-summary/controller.js
 function createController(core) {
   const listeners2 = /* @__PURE__ */ new Set();
   const state = { config: loadConfig(core), settingsOpen: false, status: null };
-  let ruleSeq = 0;
+  let itemSeq = 0;
   const getState = () => state;
   const subscribe = (listener) => {
     listeners2.add(listener);
@@ -16530,10 +15550,10 @@ function createController(core) {
         window.localStorage.setItem(
           summaryStoreKey(core),
           JSON.stringify({
-            version: 1,
+            version: 2,
             templates: state.config.templates,
             files: state.config.files,
-            deletedBuiltins: state.config.deletedBuiltins || []
+            recent: state.config.recent
           })
         );
         return true;
@@ -16544,33 +15564,21 @@ function createController(core) {
     return false;
   };
   const commit = (config, status) => {
-    state.config = {
-      templates: Array.isArray(config.templates) ? config.templates : state.config.templates,
-      files: config.files && typeof config.files === "object" ? config.files : state.config.files,
-      deletedBuiltins: Array.isArray(config.deletedBuiltins) ? config.deletedBuiltins : state.config.deletedBuiltins || []
-    };
+    state.config = normalizeStore(config);
     if (!save()) state.status = { kind: "error", key: "ksStorageError", params: null };
     else if (status) state.status = status;
     else state.status = null;
     emit();
   };
-  const writeFileRules = (fileKey, rules, templateId) => {
-    const userTemplateIndex = state.config.templates.findIndex((template) => template.id === templateId);
-    if (userTemplateIndex !== -1) {
-      const templates = state.config.templates.map(
-        (template, index) => index === userTemplateIndex ? normalizeTemplate(Object.assign({}, template, { rules }), index) : template
-      );
-      const files2 = Object.assign({}, state.config.files, { [fileKey]: { templateId } });
-      commit({ templates, files: files2 });
-      return;
-    }
-    const entry = Object.assign({}, state.config.files[fileKey] || {});
-    if (templateId) entry.templateId = templateId;
-    else delete entry.templateId;
-    entry.rules = rules.map(normalizeRule);
-    const files = Object.assign({}, state.config.files);
-    files[fileKey] = entry;
-    commit({ templates: state.config.templates, files });
+  const editTemplate = (templateId, change) => {
+    let changed = false;
+    const templates = state.config.templates.map((template) => {
+      if (template.id !== templateId) return template;
+      changed = true;
+      return normalizeTemplate(change(template));
+    });
+    if (!changed) return;
+    commit({ templates, files: state.config.files, recent: state.config.recent });
   };
   return {
     getState,
@@ -16579,326 +15587,196 @@ function createController(core) {
       state.settingsOpen = !!open;
       emit();
     },
-    applyTemplate(fileKey, templateId) {
+    setStatus(status) {
+      state.status = status;
+      emit();
+    },
+    applyTemplate(fileKey, templateId, signature) {
       const files = Object.assign({}, state.config.files);
-      if (templateId) files[fileKey] = { templateId };
-      else delete files[fileKey];
-      commit({ templates: state.config.templates, files });
-    },
-    updateRule(fileKey, rules, index, patch, templateId) {
-      const next = rules.map((rule, i) => i === index ? Object.assign({}, rule, patch) : rule);
-      writeFileRules(fileKey, next, templateId);
-    },
-    addRule(fileKey, rules, templateId) {
-      ruleSeq += 1;
-      const rule = {
-        id: "rule-" + Date.now().toString(36) + "-" + ruleSeq,
-        label: "",
-        pattern: "",
-        syntax: "regex",
-        target: "path",
-        mode: "full",
-        enabled: true
-      };
-      writeFileRules(fileKey, rules.concat([rule]), templateId);
-    },
-    removeRule(fileKey, rules, index, templateId) {
-      writeFileRules(
-        fileKey,
-        rules.filter((rule, i) => i !== index),
-        templateId
-      );
+      const recent = Object.assign({}, state.config.recent);
+      if (templateId) {
+        const template = state.config.templates.find((entry) => entry.id === templateId);
+        if (!template) return;
+        files[fileKey] = { templateId, signature: typeof signature === "string" ? signature : "" };
+        if (template.signature) recent[template.signature] = templateId;
+      } else {
+        delete files[fileKey];
+      }
+      commit({ templates: state.config.templates, files, recent });
     },
     updateTemplate(templateId, patch) {
-      const templates = state.config.templates.map(
-        (template, index) => template.id === templateId ? normalizeTemplate(Object.assign({}, template, patch), index) : template
-      );
-      commit({ templates, files: state.config.files });
+      editTemplate(templateId, (template) => {
+        const next = Object.assign({}, template, patch);
+        if (Object.prototype.hasOwnProperty.call(patch, "name")) {
+          next.name = String(patch.name == null ? "" : patch.name).trim() || template.name;
+        }
+        if (Object.prototype.hasOwnProperty.call(patch, "signature")) {
+          next.signature = String(patch.signature == null ? "" : patch.signature).trim();
+        }
+        return next;
+      });
     },
-    createTemplate(fileKey, name) {
-      const used = new Set(allTemplates(state.config).map((template2) => template2.id));
+    updateItem(templateId, index, patch) {
+      editTemplate(templateId, (template) => ({
+        ...template,
+        items: template.items.map((item, i) => i === index ? Object.assign({}, item, patch) : item)
+      }));
+    },
+    addItem(templateId, preset) {
+      itemSeq += 1;
+      const item = normalizeItem(
+        Object.assign(
+          { id: "item-" + Date.now().toString(36) + "-" + itemSeq, label: "", path: "" },
+          preset && typeof preset === "object" ? preset : {}
+        )
+      );
+      editTemplate(templateId, (template) => ({ ...template, items: template.items.concat([item]) }));
+      return item;
+    },
+    removeItem(templateId, index) {
+      editTemplate(templateId, (template) => ({
+        ...template,
+        items: template.items.filter((item, i) => i !== index)
+      }));
+    },
+    createTemplate(fileKey, name, signature) {
+      const used = new Set(state.config.templates.map((template2) => template2.id));
       const id = nextTemplateId(used);
       const template = normalizeTemplate(
         {
           id,
           name: name || core.translate("ksNewTemplateDefault"),
-          match: { fileName: [], rootKeys: [], rootType: "" },
-          rules: []
+          signature: typeof signature === "string" ? signature : "",
+          items: []
         },
         state.config.templates.length
       );
-      const files = Object.assign({}, state.config.files, { [fileKey]: { templateId: id } });
+      const files = Object.assign({}, state.config.files, {
+        [fileKey]: { templateId: id, signature: template.signature }
+      });
+      const recent = Object.assign({}, state.config.recent);
+      if (template.signature) recent[template.signature] = id;
       commit(
-        { templates: state.config.templates.concat([template]), files },
+        { templates: state.config.templates.concat([template]), files, recent },
         { kind: "ok", key: "ksCreatedTemplate", params: { name: template.name } }
       );
       return template;
     },
-    saveAsTemplate(fileKey, name, rules) {
-      const used = new Set(allTemplates(state.config).map((template2) => template2.id));
-      const id = nextTemplateId(used);
-      const template = {
-        id,
-        name: name || "Template",
-        builtin: false,
-        default: false,
-        match: { fileName: [], rootKeys: [], rootType: "" },
-        rules: rules.map(normalizeRule)
-      };
-      const files = Object.assign({}, state.config.files, { [fileKey]: { templateId: id } });
-      commit(
-        { templates: state.config.templates.concat([template]), files },
-        { kind: "ok", key: "ksSavedTemplate", params: { name: template.name } }
-      );
-      return template;
-    },
-    deleteTemplate(fileKey, templateId) {
+    deleteTemplate(templateId) {
       const result = deleteTemplateFromStore(state.config, templateId);
       if (!result.ok) return;
       commit(result.store, { kind: "ok", key: "ksDeletedTemplate", params: null });
-    },
-    restoreBuiltins() {
-      if (!Array.isArray(state.config.deletedBuiltins) || state.config.deletedBuiltins.length === 0) return;
-      commit(
-        { templates: state.config.templates, files: state.config.files, deletedBuiltins: [] },
-        { kind: "ok", key: "ksRestoredBuiltins", params: null }
-      );
-    },
-    importText(fileKey, text2) {
-      const result = importIntoStore(state.config, text2);
-      if (!result.ok) {
-        state.status = { kind: "error", key: "ksImportFailed", params: null };
-        emit();
-        return result;
-      }
-      const files = Object.assign({}, result.store.files);
-      if (result.imported.length) files[fileKey] = { templateId: result.imported[0].id };
-      const key2 = result.skipped > 0 ? "ksImportedSkipped" : "ksImported";
-      commit(
-        { templates: result.store.templates, files, deletedBuiltins: result.store.deletedBuiltins },
-        { kind: "ok", key: key2, params: { n: result.imported.length, skipped: result.skipped } }
-      );
-      return result;
-    },
-    importFile(fileKey, file) {
-      if (!file) return Promise.resolve(null);
-      let read;
-      try {
-        if (typeof file.text === "function") {
-          read = file.text();
-        } else if (typeof FileReader !== "undefined") {
-          read = new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result));
-            reader.onerror = () => reject(reader.error);
-            reader.readAsText(file);
-          });
-        } else {
-          state.status = { kind: "error", key: "ksImportFailed", params: null };
-          emit();
-          return Promise.resolve(null);
-        }
-      } catch (error) {
-        state.status = { kind: "error", key: "ksImportFailed", params: null };
-        emit();
-        return Promise.resolve(null);
-      }
-      return Promise.resolve(read).then(
-        (text2) => this.importText(fileKey, text2),
-        () => {
-          state.status = { kind: "error", key: "ksImportFailed", params: null };
-          emit();
-          return null;
-        }
-      );
-    },
-    exportCurrent(currentName, rules) {
-      const payload = buildExportPayload(state.config, currentName, rules);
-      const text2 = JSON.stringify(payload, null, 2);
-      const downloaded = tryDownload("key-summary-templates.json", text2);
-      const copied = downloaded ? false : core.copy(text2);
-      if (!downloaded && !copied) {
-        state.status = { kind: "error", key: "ksExportFailed", params: null };
-        emit();
-        return false;
-      }
-      state.status = { kind: "ok", key: downloaded ? "ksExported" : "ksExportedCopy", params: null };
-      emit();
-      return true;
     }
   };
 }
 
 // plugins/key-summary.js
-var evaluationCache = /* @__PURE__ */ new WeakMap();
-var EMPTY_EVALUATION = { groups: [], invalid: [], totalHits: 0, truncated: false, maxHits: 50 };
-function cachedEvaluation(tree, rules) {
-  const signature = rulesSignature(rules);
-  const cached = evaluationCache.get(tree);
-  if (cached && cached.signature === signature) return cached.value;
-  const value = evaluateKeySummary(tree, rules);
-  evaluationCache.set(tree, { signature, value });
-  return value;
+var MAX_VISIBLE_MATCHES = 50;
+var EMPTY_EVALUATION = { rows: [], totalHits: 0 };
+function valueText(core, value) {
+  if (value === null) return "null";
+  if (Array.isArray(value)) return core.translate("ksArrayValue").replace("{n}", String(value.length));
+  if (typeof value === "object")
+    return core.translate("ksObjectValue").replace("{n}", String(Object.keys(value).length));
+  if (typeof value === "string") return value === "" ? '""' : value;
+  return String(value);
+}
+function selectionLabel(node, core) {
+  if (!node) return "";
+  if (node.parentId === void 0 || node.parentId < 0) return core.translate("ksRootLabel");
+  if (node.inArray) return core.translate("ksArrayItemLabel").replace("{n}", String(node.key));
+  return String(node.key == null ? "" : node.key);
 }
 var MESSAGES2 = {
   en: {
     ksTitle: "Key info",
     ksHits: "{n} matches",
-    ksNoHits: "No key info matched",
     ksConfigure: "Configure",
-    ksItems: "items",
     ksMore: "{n} more not shown",
-    ksInvalidRules: "{n} rule(s) have an invalid matching expression and were skipped",
-    ksRuleHits: "{n} matches",
-    ksToggleSummary: "Toggle summary",
-    ksUntitledRule: "Untitled rule",
-    ksRuleDisabled: "Rule disabled",
     ksTemplate: "Template",
     ksAuto: "Auto-match",
     ksNone: "No template",
-    ksBuiltin: "built-in",
-    ksNewTemplate: "New template",
-    ksNewTemplateDefault: "New template",
+    ksNewTemplate: "New template from this data",
+    ksNewTemplateDefault: "My template",
     ksCreatedTemplate: "Created template: {name}",
-    ksSaveTemplate: "Save as template",
+    ksDeletedTemplate: "Template deleted",
     ksDeleteTemplate: "Delete template",
     ksNoTemplateToDelete: "No template to delete",
-    ksRestoreBuiltins: "Reset built-in templates",
-    ksRestoredBuiltins: "Built-in templates reset",
-    ksResetTemplate: "Reset to template",
-    ksImport: "Import",
-    ksExport: "Export",
-    ksImportFile: "Choose a template JSON file",
-    ksAddRule: "Add rule",
-    ksNoRules: 'No rules yet. Click "Add rule" to start.',
-    ksRuleEnabled: "Enable rule",
-    ksRuleLabel: "Label",
-    ksRulePattern: "Regular expression",
-    ksRulePath: "Path expression",
-    ksRuleSyntax: "Match syntax",
-    ksSyntaxRegex: "Regular expression",
-    ksSyntaxPath: "Path expression",
-    ksRuleTarget: "Match against",
-    ksTargetPath: "Path",
-    ksTargetKey: "Key",
-    ksRuleMode: "Match mode",
-    ksModeFull: "Full match",
-    ksModeContains: "Contains",
-    ksMatchFileNames: "Match file names (comma separated keywords)",
-    ksMatchRootKeys: "Match root keys (comma separated)",
-    ksMatchRootType: "Match root type",
-    ksMatchAny: "Any root type",
-    ksMatchObject: "Object root",
-    ksMatchArray: "Array root",
-    ksMatchFileNamesShort: "Match file names",
-    ksMatchRootKeysShort: "Match root keys",
-    ksMatchRootTypeShort: "Root type",
-    ksUnrestricted: "Any",
-    ksBuiltinMatchHint: "Built-in match conditions (read-only)",
-    ksRemoveRule: "Remove rule",
-    ksInvalidRegex: "Invalid regular expression — skipped",
-    ksInvalidPath: "Invalid path expression — skipped",
     ksTemplateName: "Template name",
-    ksDefaultName: "My template",
-    ksCustomCopySuffix: " (custom)",
-    ksSavedTemplate: "Saved template: {name}",
-    ksDeletedTemplate: "Template deleted",
-    ksImportFailed: "Import failed: could not read template configuration",
-    ksImported: "Imported {n} template(s)",
-    ksImportedSkipped: "Imported {n} template(s), skipped {skipped} duplicate(s)",
-    ksExported: "Template configuration exported",
-    ksExportedCopy: "Template configuration copied to clipboard",
-    ksExportFailed: "Export failed",
-    ksStorageError: "Could not save configuration to browser storage",
+    ksNoTemplate: "No template matches this data structure. Create one, then add the fields you care about.",
+    ksNoItems: 'No items yet. Click "Configure" to add labels and JSONPath expressions.',
+    ksSignature: "Structure signature",
+    ksUseCurrentSignature: "Use current structure",
+    ksUseCurrentSignatureHint: "Make this template match the current data structure",
+    ksEmptySignature: "(none)",
+    ksAddItem: "Add item",
+    ksAddFromSelection: "Add from selection",
+    ksNeedSelection: "Select a node in the tree first",
+    ksItemLabel: "Label",
+    ksItemPath: "JSONPath",
+    ksRemoveItem: "Remove item",
+    ksInvalidPath: "Invalid JSONPath",
+    ksNoHits: "No matches",
     ksReveal: "Click to reveal in tree",
-    ksClose: "Collapse key info"
+    ksClose: "Collapse key info",
+    ksStorageError: "Could not save configuration to browser storage",
+    ksUntitledItem: "Untitled item",
+    ksArrayValue: "[…] {n} items",
+    ksObjectValue: "{…} {n} fields",
+    ksRootLabel: "root",
+    ksArrayItemLabel: "item {n}"
   },
   zh: {
     ksTitle: "关键信息",
     ksHits: "{n} 项命中",
-    ksNoHits: "未命中关键信息",
     ksConfigure: "配置",
-    ksItems: "项",
     ksMore: "另有 {n} 项未显示",
-    ksInvalidRules: "{n} 条规则的匹配表达式无效，已跳过",
-    ksRuleHits: "{n} 项命中",
-    ksToggleSummary: "展开或收起摘要",
-    ksUntitledRule: "未命名规则",
-    ksRuleDisabled: "规则已停用",
     ksTemplate: "模板",
     ksAuto: "自动匹配",
     ksNone: "无模板",
-    ksBuiltin: "内置",
-    ksNewTemplate: "新增模板",
-    ksNewTemplateDefault: "新建模板",
-    ksCreatedTemplate: "已新增模板：{name}",
-    ksSaveTemplate: "保存为模板",
+    ksNewTemplate: "从当前数据新建模板",
+    ksNewTemplateDefault: "我的模板",
+    ksCreatedTemplate: "已新建模板：{name}",
+    ksDeletedTemplate: "已删除模板",
     ksDeleteTemplate: "删除模板",
     ksNoTemplateToDelete: "没有可删除的模板",
-    ksRestoreBuiltins: "重置内置模板",
-    ksRestoredBuiltins: "内置模板已重置",
-    ksResetTemplate: "恢复模板",
-    ksImport: "导入",
-    ksExport: "导出",
-    ksImportFile: "选择模板 JSON 文件",
-    ksAddRule: "添加规则",
-    ksNoRules: "暂无规则，点击“添加规则”开始配置",
-    ksRuleEnabled: "启用规则",
-    ksRuleLabel: "标签",
-    ksRulePattern: "正则表达式",
-    ksRulePath: "路径表达式",
-    ksRuleSyntax: "匹配语法",
-    ksSyntaxRegex: "正则表达式",
-    ksSyntaxPath: "路径表达式",
-    ksRuleTarget: "匹配对象",
-    ksTargetPath: "路径",
-    ksTargetKey: "键名",
-    ksRuleMode: "匹配方式",
-    ksModeFull: "整串匹配",
-    ksModeContains: "包含匹配",
-    ksMatchFileNames: "匹配文件名（逗号分隔的关键词）",
-    ksMatchRootKeys: "匹配顶层键（逗号分隔）",
-    ksMatchRootType: "匹配根类型",
-    ksMatchAny: "任意根类型",
-    ksMatchObject: "对象根",
-    ksMatchArray: "数组根",
-    ksMatchFileNamesShort: "匹配文件名",
-    ksMatchRootKeysShort: "匹配顶层键",
-    ksMatchRootTypeShort: "根类型",
-    ksUnrestricted: "不限",
-    ksBuiltinMatchHint: "内置模板匹配条件（只读）",
-    ksRemoveRule: "删除规则",
-    ksInvalidRegex: "无效正则表达式，已跳过",
-    ksInvalidPath: "无效路径表达式，已跳过",
     ksTemplateName: "模板名称",
-    ksDefaultName: "我的模板",
-    ksCustomCopySuffix: "（自定义）",
-    ksSavedTemplate: "已保存模板：{name}",
-    ksDeletedTemplate: "已删除模板",
-    ksImportFailed: "导入失败：无法读取模板配置",
-    ksImported: "已导入 {n} 个模板",
-    ksImportedSkipped: "已导入 {n} 个模板，跳过 {skipped} 个重复项",
-    ksExported: "已导出模板配置",
-    ksExportedCopy: "已复制模板配置到剪贴板",
-    ksExportFailed: "导出失败",
-    ksStorageError: "无法保存配置到浏览器存储",
+    ksNoTemplate: "当前数据结构没有匹配的模板。新建一个，再添加你要关注的字段。",
+    ksNoItems: "还没有条目。点击“配置”添加标签和 JSONPath。",
+    ksSignature: "结构签名",
+    ksUseCurrentSignature: "用当前结构",
+    ksUseCurrentSignatureHint: "让此模板匹配当前数据结构",
+    ksEmptySignature: "（空）",
+    ksAddItem: "添加条目",
+    ksAddFromSelection: "从选中节点添加",
+    ksNeedSelection: "请先在树中选中一个节点",
+    ksItemLabel: "标签",
+    ksItemPath: "JSONPath",
+    ksRemoveItem: "删除条目",
+    ksInvalidPath: "无效的 JSONPath",
+    ksNoHits: "未命中",
     ksReveal: "点击在树中定位",
-    ksClose: "收起关键信息"
+    ksClose: "收起关键信息",
+    ksStorageError: "无法保存配置到浏览器存储",
+    ksUntitledItem: "未命名条目",
+    ksArrayValue: "[…] {n} 项",
+    ksObjectValue: "{…} {n} 个字段",
+    ksRootLabel: "根",
+    ksArrayItemLabel: "项 {n}"
   }
 };
 var key_summary_default = {
   id: "key-summary",
-  title: { zh: "关键信息摘要", en: "Key info summary" },
+  title: { zh: "关键信息", en: "Key info" },
   description: {
-    zh: "用正则或路径表达式提取 JSON 关键信息并聚合为结构化 JSON 摘要，摘要 JSON 可展开折叠；支持按文件或结构模板、手动新建/保存/删除模板、内置模板删除与重置、导入导出",
-    en: "Extract key information with regex or path expression rules and aggregate matched fields into interactive structured JSON summaries; supports per-file/structure templates, manual template creation, deletion and restoration of built-in templates, and import/export"
+    zh: "用结构签名自动套用「标签 → JSONPath」模板，一眼查看 JSON 中关注的字段值；点击值可定位节点",
+    en: "Auto-apply label → JSONPath templates by data structure signature to glance at the fields worth watching; click a value to reveal its node"
   },
   activate(core) {
     const h8 = core.h;
     const C2 = core.prefix;
     const React10 = core.React;
-    const { useState, useEffect, useMemo, useRef } = React10;
-    const CompactJsonTree = createCompactJsonTree({ h: h8, C: C2, React: React10 });
+    const { useState, useEffect, useMemo } = React10;
     function useController(controller2) {
       const [, force] = useState(0);
       useEffect(() => {
@@ -16913,201 +15791,50 @@ var key_summary_default = {
       }, [controller2]);
       return controller2.getState();
     }
-    function TemplateMatchFields({ template, onChange, readOnly = false }) {
-      const splitList = (value) => String(value || "").split(",").map((part) => part.trim()).filter(Boolean);
-      const [fileNames, setFileNames] = useState((template.match && template.match.fileName || []).join(", "));
-      const [rootKeys, setRootKeys] = useState((template.match && template.match.rootKeys || []).join(", "));
-      useEffect(() => {
-        setFileNames((template.match && template.match.fileName || []).join(", "));
-        setRootKeys((template.match && template.match.rootKeys || []).join(", "));
-      }, [template.id]);
-      if (readOnly) {
-        const rootType = template.match && template.match.rootType || "";
-        const rootTypeText = rootType === "array" ? core.translate("ksMatchArray") : rootType === "object" ? core.translate("ksMatchObject") : core.translate("ksMatchAny");
-        return h8(
-          "div",
-          { className: C2 + "-ks-matchreadonly" },
-          h8(
-            "div",
-            { className: C2 + "-ks-matchitem" },
-            h8("span", { className: C2 + "-ks-matchlabel" }, core.translate("ksMatchFileNamesShort")),
-            h8(
-              "span",
-              { className: C2 + "-ks-matchvalue", "data-match-field": "fileName" },
-              fileNames || core.translate("ksUnrestricted")
-            )
-          ),
-          h8(
-            "div",
-            { className: C2 + "-ks-matchitem" },
-            h8("span", { className: C2 + "-ks-matchlabel" }, core.translate("ksMatchRootKeysShort")),
-            h8(
-              "span",
-              { className: C2 + "-ks-matchvalue", "data-match-field": "rootKeys" },
-              rootKeys || core.translate("ksUnrestricted")
-            )
-          ),
-          h8(
-            "div",
-            { className: C2 + "-ks-matchitem" },
-            h8("span", { className: C2 + "-ks-matchlabel" }, core.translate("ksMatchRootTypeShort")),
-            h8("span", { className: C2 + "-ks-matchvalue", "data-match-field": "rootType" }, rootTypeText)
-          ),
-          h8("span", { className: C2 + "-ks-matchhint" }, core.translate("ksBuiltinMatchHint"))
-        );
-      }
-      return h8(
-        "div",
-        { className: C2 + "-ks-row " + C2 + "-ks-match" },
-        h8("input", {
-          type: "text",
-          className: C2 + "-ks-input " + C2 + "-ks-matchinput",
-          value: fileNames,
-          placeholder: core.translate("ksMatchFileNames"),
-          title: core.translate("ksMatchFileNames"),
-          "aria-label": core.translate("ksMatchFileNames"),
-          spellCheck: false,
-          readOnly,
-          "aria-readonly": readOnly ? "true" : void 0,
-          onChange: (event) => {
-            if (readOnly) return;
-            setFileNames(event.target.value);
-            onChange({ fileName: splitList(event.target.value) });
-          }
-        }),
-        h8("input", {
-          type: "text",
-          className: C2 + "-ks-input " + C2 + "-ks-matchinput",
-          value: rootKeys,
-          placeholder: core.translate("ksMatchRootKeys"),
-          title: core.translate("ksMatchRootKeys"),
-          "aria-label": core.translate("ksMatchRootKeys"),
-          spellCheck: false,
-          readOnly,
-          "aria-readonly": readOnly ? "true" : void 0,
-          onChange: (event) => {
-            if (readOnly) return;
-            setRootKeys(event.target.value);
-            onChange({ rootKeys: splitList(event.target.value) });
-          }
-        }),
-        h8(
-          "select",
-          {
-            className: C2 + "-ks-select",
-            value: template.match && template.match.rootType || "",
-            title: core.translate("ksMatchRootType"),
-            "aria-label": core.translate("ksMatchRootType"),
-            disabled: readOnly,
-            onChange: (event) => {
-              if (readOnly) return;
-              onChange({ rootType: event.target.value });
-            }
-          },
-          h8("option", { value: "" }, core.translate("ksMatchAny")),
-          h8("option", { value: "object" }, core.translate("ksMatchObject")),
-          h8("option", { value: "array" }, core.translate("ksMatchArray"))
-        ),
-        readOnly ? h8("span", { className: C2 + "-ks-matchhint" }, core.translate("ksBuiltinMatchHint")) : null
-      );
-    }
     function KeySummaryPanel({ controller: controller2, context }) {
       const state = useController(controller2);
-      const tree = context && context.tree ? context.tree : core.getTree();
+      const tree = context && context.tree || core.getTree();
       const storageKey = context && typeof context.storageKey === "string" ? context.storageKey : core.getStorageKey();
       const fileKey = fileKeyFromStorageKey(storageKey, core.storagePrefix || void 0);
-      const meta = useMemo(() => fileMeta(fileKey, tree), [fileKey, tree]);
-      const resolved = useMemo(() => resolveFileConfig(state.config, fileKey, meta), [state.config, fileKey, meta]);
-      const rules = resolved.rules;
-      const effectiveTemplateId = resolved.template ? resolved.template.id : "";
-      const active = !!(context && context.resultActive);
-      const evaluation = useMemo(
-        () => active ? cachedEvaluation(tree, rules) : EMPTY_EVALUATION,
-        [tree, rules, active]
+      const rootNode = tree && tree.nodes ? tree.nodes[tree.rootId] : null;
+      const rootValue = rootNode ? rootNode.value : void 0;
+      const signature = useMemo(() => rootNode ? structureSignature(rootValue) : "", [rootNode, rootValue]);
+      const resolved = useMemo(
+        () => resolveConfig(state.config, fileKey, signature),
+        [state.config, fileKey, signature]
       );
-      const fileInputRef = useRef(null);
-      const [openRules, setOpenRules] = useState({});
-      const ruleKeyOf = (rule, index) => rule && rule.id ? String(rule.id) : "rule-index-" + index;
-      const toggleRule = (rule, index) => {
-        const key2 = ruleKeyOf(rule, index);
-        setOpenRules((prev) => Object.assign({}, prev, { [key2]: !prev[key2] }));
+      const template = resolved.template;
+      const active = !!(context && context.resultActive);
+      const evaluation = useMemo(() => {
+        if (!active || !template || !rootNode) return EMPTY_EVALUATION;
+        return evaluateTemplate(rootValue, template, (value, expression) => core.jsonpath.evaluate(value, expression));
+      }, [active, template, rootValue, rootNode]);
+      const createFromCurrent = () => {
+        if (!rootNode) return;
+        const name = askTemplateName(core, core.translate("ksNewTemplateDefault"));
+        if (!name) return;
+        controller2.createTemplate(fileKey, name, signature);
+        controller2.setSettingsOpen(true);
       };
-      const groupByRuleIndex = useMemo(() => {
-        const map2 = /* @__PURE__ */ new Map();
-        for (const group of evaluation.groups) map2.set(group.ruleIndex, group);
-        return map2;
-      }, [evaluation]);
-      const invalidByRuleIndex = useMemo(() => {
-        const map2 = /* @__PURE__ */ new Map();
-        for (const invalid of evaluation.invalid) map2.set(invalid.index, invalid);
-        return map2;
-      }, [evaluation]);
-      const ruleSyntaxOf = (rule) => rule && rule.syntax === "path" ? "path" : "regex";
-      const invalidMessageOf = (rule) => core.translate(ruleSyntaxOf(rule) === "path" ? "ksInvalidPath" : "ksInvalidRegex");
-      const SUMMARY_TREE_NODE_LIMIT = 2e3;
-      function SummaryJsonTree({ value, label }) {
-        return h8(CompactJsonTree, {
-          value,
-          ariaLabel: label || core.translate("ksTitle"),
-          className: C2 + "-ks-hitjson " + C2 + "-ks-summarytree",
-          fallbackClassName: C2 + "-ks-hitjson",
-          fallbackText: formatProjectedJson({ value }),
-          nodeLimit: SUMMARY_TREE_NODE_LIMIT
+      const addFromSelection = () => {
+        if (!template) return;
+        const node = core.getSelectedNode ? core.getSelectedNode() : context && context.selectedNode;
+        const rawPath = core.getSelectedPath ? core.getSelectedPath() : context && context.selectedPath;
+        if (!node || !rawPath) {
+          controller2.setStatus({ kind: "error", key: "ksNeedSelection", params: null });
+          return;
+        }
+        controller2.addItem(template.id, {
+          label: selectionLabel(node, core),
+          path: toJsonPath(rawPath)
         });
-      }
-      const renderRuleBody = (rule, index, includeInvalid = true) => {
-        if (invalidByRuleIndex.has(index)) {
-          return includeInvalid ? h8("div", { className: C2 + "-ks-error", role: "alert" }, invalidMessageOf(rule)) : null;
-        }
-        const group = groupByRuleIndex.get(index);
-        if (!group || group.total === 0) {
-          return h8(
-            "div",
-            { className: C2 + "-ks-empty" },
-            rule.enabled === false ? core.translate("ksRuleDisabled") : core.translate("ksNoHits")
-          );
-        }
-        const projection = group.projection;
-        if (!projection) {
-          return h8("div", { className: C2 + "-ks-empty" }, core.translate("ksNoHits"));
-        }
-        const nodes = [
-          h8(
-            "div",
-            {
-              key: "summary",
-              className: C2 + "-ks-hit",
-              "data-path": projection.path
-            },
-            h8(
-              "button",
-              {
-                type: "button",
-                className: C2 + "-ks-hitpath",
-                title: projection.path + "\n" + core.translate("ksReveal"),
-                onClick: () => core.selectPath(projection.path)
-              },
-              projection.path
-            ),
-            h8(SummaryJsonTree, { value: projection.value, label: projection.path })
-          )
-        ];
-        if (group.total > group.hits.length) {
-          nodes.push(
-            h8(
-              "div",
-              { key: "more", className: C2 + "-ks-more" },
-              core.translate("ksMore").replace("{n}", group.total - group.hits.length)
-            )
-          );
-        }
-        return h8("div", { className: C2 + "-ks-rulebody" }, nodes);
       };
       const statusNode = state.status ? h8(
         "div",
         {
           className: C2 + "-ks-status",
           "data-kind": state.status.kind,
+          "data-ks-status": "true",
           role: state.status.kind === "error" ? "alert" : "status"
         },
         statusText(core, state.status)
@@ -17116,148 +15843,137 @@ var key_summary_default = {
         "select",
         {
           className: C2 + "-ks-select",
+          "data-ks-template-select": "true",
           "aria-label": core.translate("ksTemplate"),
           title: core.translate("ksTemplate"),
           value: resolved.explicitTemplateId,
-          onChange: (event) => controller2.applyTemplate(fileKey, event.target.value)
+          onChange: (event) => controller2.applyTemplate(fileKey, event.target.value, signature)
         },
         h8(
           "option",
           { value: "" },
           core.translate("ksAuto") + " (" + (resolved.autoTemplate ? resolved.autoTemplate.name : core.translate("ksNone")) + ")"
         ),
-        resolved.templates.map(
-          (template) => h8(
-            "option",
-            { key: template.id, value: template.id },
-            template.name + (template.builtin ? " · " + core.translate("ksBuiltin") : "")
-          )
-        )
+        resolved.templates.map((entry) => h8("option", { key: entry.id, value: entry.id }, entry.name))
       );
-      const canDelete = !!resolved.template;
-      const matchTemplate = resolved.template || null;
-      const matchReadOnly = !!(matchTemplate && matchTemplate.builtin);
-      const matchRow = matchTemplate ? h8(TemplateMatchFields, {
-        template: matchTemplate,
-        readOnly: matchReadOnly,
-        onChange: (patch) => {
-          if (matchReadOnly) return;
-          controller2.updateTemplate(matchTemplate.id, {
-            match: Object.assign({}, matchTemplate.match, patch)
-          });
-        }
-      }) : null;
-      const toolbar = h8(
+      const editor = state.settingsOpen ? h8(
         "div",
-        { className: C2 + "-ks-row" },
-        templateSelect,
+        { className: C2 + "-ks-editor", "data-ks-editor": "true" },
         h8(
-          "button",
-          {
-            type: "button",
-            className: C2 + "-ks-btn",
-            onClick: () => {
-              const name = askTemplateName(core, core.translate("ksNewTemplateDefault"));
-              if (name) controller2.createTemplate(fileKey, name);
-            }
-          },
-          core.translate("ksNewTemplate")
-        ),
-        h8(
-          "button",
-          {
-            type: "button",
-            className: C2 + "-ks-btn",
-            onClick: () => {
-              const defaultName = resolved.template ? resolved.template.name + core.translate("ksCustomCopySuffix") : core.translate("ksDefaultName");
-              const name = askTemplateName(core, defaultName);
-              if (name) controller2.saveAsTemplate(fileKey, name, rules);
-            }
-          },
-          core.translate("ksSaveTemplate")
-        ),
-        h8(
-          "button",
-          {
-            type: "button",
-            className: C2 + "-ks-btn",
-            disabled: !canDelete,
-            title: canDelete ? core.translate("ksDeleteTemplate") : core.translate("ksNoTemplateToDelete"),
-            onClick: () => {
-              if (canDelete) controller2.deleteTemplate(fileKey, resolved.template.id);
-            }
-          },
-          core.translate("ksDeleteTemplate")
-        ),
-        h8(
-          "button",
-          {
-            type: "button",
-            className: C2 + "-ks-btn",
-            disabled: !(Array.isArray(state.config.deletedBuiltins) && state.config.deletedBuiltins.length > 0),
-            title: core.translate("ksRestoreBuiltins"),
-            onClick: () => controller2.restoreBuiltins()
-          },
-          core.translate("ksRestoreBuiltins")
-        ),
-        resolved.custom ? h8(
-          "button",
-          {
-            type: "button",
-            className: C2 + "-ks-btn",
-            onClick: () => controller2.applyTemplate(fileKey, resolved.explicitTemplateId || "")
-          },
-          core.translate("ksResetTemplate")
-        ) : null,
-        h8(
-          "button",
-          {
-            type: "button",
-            className: C2 + "-ks-btn",
-            onClick: () => {
-              if (fileInputRef.current) fileInputRef.current.click();
-            }
-          },
-          core.translate("ksImport")
-        ),
-        h8(
-          "button",
-          {
-            type: "button",
-            className: C2 + "-ks-btn",
-            onClick: () => controller2.exportCurrent(resolved.template ? resolved.template.name : "key-summary", rules)
-          },
-          core.translate("ksExport")
-        ),
-        h8("input", {
-          ref: fileInputRef,
-          type: "file",
-          accept: ".json,application/json",
-          className: C2 + "-ks-fileinput",
-          "aria-label": core.translate("ksImportFile"),
-          style: { display: "none" },
-          onChange: (event) => {
-            const input = event.target;
-            const file = input.files && input.files[0];
-            if (file) controller2.importFile(fileKey, file);
-            input.value = "";
-          }
-        })
-      );
-      const ruleRows = rules.length === 0 ? h8("div", { className: C2 + "-ks-empty" }, core.translate("ksNoRules")) : rules.map((rule, index) => {
-        const compiled = rule.enabled === false ? { error: "" } : compileRule(rule);
-        const invalid = !!compiled.error;
-        const open = !!openRules[ruleKeyOf(rule, index)];
-        const syntax = ruleSyntaxOf(rule);
-        const patternLabel = core.translate(syntax === "path" ? "ksRulePath" : "ksRulePattern");
-        return h8(
           "div",
-          {
-            key: rule.id || "rule-" + index,
-            className: C2 + "-ks-rule",
-            "data-invalid": invalid ? "true" : "false",
-            "data-rule-index": index
-          },
+          { className: C2 + "-ks-row" },
+          templateSelect,
+          h8(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-ks-btn",
+              "data-ks-new-template": "true",
+              disabled: !rootNode,
+              onClick: createFromCurrent
+            },
+            core.translate("ksNewTemplate")
+          ),
+          h8(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-ks-btn",
+              "data-ks-delete-template": "true",
+              disabled: !template,
+              title: template ? core.translate("ksDeleteTemplate") : core.translate("ksNoTemplateToDelete"),
+              onClick: () => {
+                if (template) controller2.deleteTemplate(template.id);
+              }
+            },
+            core.translate("ksDeleteTemplate")
+          )
+        ),
+        !template ? h8("div", { className: C2 + "-ks-guide", "data-ks-guide": "true" }, core.translate("ksNoTemplate")) : h8(
+          React10.Fragment,
+          null,
+          h8(
+            "div",
+            { className: C2 + "-ks-row" },
+            h8("input", {
+              type: "text",
+              className: C2 + "-ks-input",
+              value: template.name,
+              placeholder: core.translate("ksTemplateName"),
+              title: core.translate("ksTemplateName"),
+              "aria-label": core.translate("ksTemplateName"),
+              "data-ks-template-name": "true",
+              onChange: (event) => controller2.updateTemplate(template.id, { name: event.target.value })
+            })
+          ),
+          h8(
+            "div",
+            { className: C2 + "-ks-signature" },
+            h8("span", null, core.translate("ksSignature")),
+            h8(
+              "code",
+              { className: C2 + "-ks-sigtext", "data-ks-signature": "true" },
+              template.signature || core.translate("ksEmptySignature")
+            ),
+            template.signature !== signature && signature ? h8(
+              "button",
+              {
+                type: "button",
+                className: C2 + "-ks-btn",
+                "data-ks-use-signature": "true",
+                title: core.translate("ksUseCurrentSignatureHint"),
+                onClick: () => controller2.updateTemplate(template.id, { signature })
+              },
+              core.translate("ksUseCurrentSignature")
+            ) : null
+          ),
+          h8(
+            "div",
+            { className: C2 + "-ks-items" },
+            template.items.map(
+              (item, index) => h8(
+                "div",
+                {
+                  key: item.id || "item-" + index,
+                  className: C2 + "-ks-item",
+                  "data-ks-item": String(index)
+                },
+                h8("input", {
+                  type: "text",
+                  className: C2 + "-ks-input",
+                  value: item.label,
+                  placeholder: core.translate("ksItemLabel"),
+                  title: core.translate("ksItemLabel"),
+                  "aria-label": core.translate("ksItemLabel"),
+                  "data-ks-label-input": "true",
+                  onChange: (event) => controller2.updateItem(template.id, index, { label: event.target.value })
+                }),
+                h8("input", {
+                  type: "text",
+                  className: C2 + "-ks-input " + C2 + "-ks-path",
+                  value: item.path,
+                  placeholder: "$.data.orderId",
+                  title: core.translate("ksItemPath"),
+                  "aria-label": core.translate("ksItemPath"),
+                  spellCheck: false,
+                  "data-ks-path-input": "true",
+                  onChange: (event) => controller2.updateItem(template.id, index, { path: event.target.value })
+                }),
+                h8(
+                  "button",
+                  {
+                    type: "button",
+                    className: C2 + "-ks-iconbtn",
+                    "data-ks-remove-item": "true",
+                    title: core.translate("ksRemoveItem"),
+                    "aria-label": core.translate("ksRemoveItem"),
+                    onClick: () => controller2.removeItem(template.id, index)
+                  },
+                  "×"
+                )
+              )
+            )
+          ),
           h8(
             "div",
             { className: C2 + "-ks-row" },
@@ -17265,188 +15981,120 @@ var key_summary_default = {
               "button",
               {
                 type: "button",
-                className: C2 + "-ks-iconbtn",
-                "aria-expanded": open ? "true" : "false",
-                "aria-label": core.translate("ksToggleSummary"),
-                title: core.translate("ksToggleSummary"),
-                onClick: () => toggleRule(rule, index)
+                className: C2 + "-ks-btn",
+                "data-ks-add": "true",
+                onClick: () => controller2.addItem(template.id)
               },
-              open ? "▾" : "▸"
-            ),
-            h8("input", {
-              type: "checkbox",
-              checked: rule.enabled !== false,
-              title: core.translate("ksRuleEnabled"),
-              "aria-label": core.translate("ksRuleEnabled"),
-              onChange: (event) => controller2.updateRule(
-                fileKey,
-                rules,
-                index,
-                { enabled: event.target.checked },
-                effectiveTemplateId
-              )
-            }),
-            h8("input", {
-              type: "text",
-              className: C2 + "-ks-input",
-              value: rule.label,
-              placeholder: core.translate("ksRuleLabel"),
-              title: core.translate("ksRuleLabel"),
-              "aria-label": core.translate("ksRuleLabel"),
-              onChange: (event) => controller2.updateRule(fileKey, rules, index, { label: event.target.value }, effectiveTemplateId)
-            }),
-            h8(
-              "select",
-              {
-                className: C2 + "-ks-select",
-                value: syntax,
-                title: core.translate("ksRuleSyntax"),
-                "aria-label": core.translate("ksRuleSyntax"),
-                onChange: (event) => {
-                  const nextSyntax = event.target.value === "path" ? "path" : "regex";
-                  const patch = nextSyntax === "path" ? { syntax: nextSyntax, target: "path", mode: "full" } : { syntax: nextSyntax };
-                  controller2.updateRule(fileKey, rules, index, patch, effectiveTemplateId);
-                }
-              },
-              h8("option", { value: "regex" }, core.translate("ksSyntaxRegex")),
-              h8("option", { value: "path" }, core.translate("ksSyntaxPath"))
-            ),
-            h8("input", {
-              type: "text",
-              className: C2 + "-ks-input " + C2 + "-ks-pattern",
-              value: rule.pattern,
-              placeholder: patternLabel,
-              title: patternLabel,
-              "aria-label": patternLabel,
-              spellCheck: false,
-              onChange: (event) => controller2.updateRule(
-                fileKey,
-                rules,
-                index,
-                { pattern: event.target.value },
-                effectiveTemplateId
-              )
-            }),
-            h8(
-              "select",
-              {
-                className: C2 + "-ks-select",
-                value: rule.target,
-                title: core.translate("ksRuleTarget"),
-                "aria-label": core.translate("ksRuleTarget"),
-                disabled: syntax === "path",
-                onChange: (event) => controller2.updateRule(
-                  fileKey,
-                  rules,
-                  index,
-                  { target: event.target.value },
-                  effectiveTemplateId
-                )
-              },
-              h8("option", { value: "path" }, core.translate("ksTargetPath")),
-              h8("option", { value: "key" }, core.translate("ksTargetKey"))
-            ),
-            h8(
-              "select",
-              {
-                className: C2 + "-ks-select",
-                value: rule.mode,
-                title: core.translate("ksRuleMode"),
-                "aria-label": core.translate("ksRuleMode"),
-                disabled: syntax === "path",
-                onChange: (event) => controller2.updateRule(fileKey, rules, index, { mode: event.target.value }, effectiveTemplateId)
-              },
-              h8("option", { value: "full" }, core.translate("ksModeFull")),
-              h8("option", { value: "contains" }, core.translate("ksModeContains"))
+              core.translate("ksAddItem")
             ),
             h8(
               "button",
               {
                 type: "button",
-                className: C2 + "-ks-iconbtn",
-                title: core.translate("ksRemoveRule"),
-                "aria-label": core.translate("ksRemoveRule"),
-                onClick: () => controller2.removeRule(fileKey, rules, index, effectiveTemplateId)
+                className: C2 + "-ks-btn",
+                "data-ks-add-selected": "true",
+                onClick: addFromSelection
               },
-              "×"
+              core.translate("ksAddFromSelection")
             )
-          ),
-          invalid ? h8("div", { className: C2 + "-ks-error", role: "alert" }, invalidMessageOf(rule)) : null,
-          open ? renderRuleBody(rule, index, false) : null
-        );
-      });
-      const editor = state.settingsOpen ? h8(
-        "div",
-        { className: C2 + "-ks-editor" },
-        toolbar,
-        matchRow,
-        ruleRows,
-        h8(
-          "div",
-          { className: C2 + "-ks-row" },
-          h8(
-            "button",
-            {
-              type: "button",
-              className: C2 + "-ks-btn",
-              onClick: () => controller2.addRule(fileKey, rules, effectiveTemplateId)
-            },
-            core.translate("ksAddRule")
           )
         )
       ) : null;
-      const renderRuleSection = (rule, index) => {
-        const key2 = ruleKeyOf(rule, index);
-        const open = !!openRules[key2];
-        const group = groupByRuleIndex.get(index);
-        const total = group ? group.total : 0;
-        const invalid = invalidByRuleIndex.has(index);
+      const renderRow = (row) => {
+        const labelText = row.label || row.path || core.translate("ksUntitledItem");
+        let valueNodes;
+        if (row.status === "invalid") {
+          valueNodes = h8(
+            "span",
+            { className: C2 + "-ks-error", role: "alert", "data-ks-error": "true" },
+            core.translate("ksInvalidPath") + (row.error ? ": " + row.error : "")
+          );
+        } else if (row.status === "empty") {
+          valueNodes = h8(
+            "span",
+            { className: C2 + "-ks-miss", "data-ks-miss": "true", title: core.translate("ksNoHits") },
+            "—"
+          );
+        } else {
+          const shown = row.matches.slice(0, MAX_VISIBLE_MATCHES);
+          valueNodes = shown.map(
+            (match, index) => h8(
+              "button",
+              {
+                key: "value-" + index,
+                type: "button",
+                className: C2 + "-ks-value",
+                "data-ks-value": "true",
+                "data-path": match.path,
+                title: match.path + "\n" + core.translate("ksReveal"),
+                onClick: () => core.selectPath(match.path)
+              },
+              valueText(core, match.value)
+            )
+          );
+          if (row.matches.length > shown.length) {
+            valueNodes = valueNodes.concat(
+              h8(
+                "span",
+                { key: "more", className: C2 + "-ks-more", "data-ks-more": "true" },
+                core.translate("ksMore").replace("{n}", String(row.matches.length - shown.length))
+              )
+            );
+          }
+        }
         return h8(
           "div",
           {
-            key: key2 + "-" + index,
-            className: C2 + "-ks-rulesection",
-            "data-rule-index": index,
-            "data-invalid": invalid ? "true" : "false"
+            key: row.id || "row-" + row.index,
+            className: C2 + "-ks-line",
+            role: "listitem",
+            "data-ks-result": "true",
+            "data-ks-index": String(row.index),
+            "data-ks-label": labelText,
+            "data-ks-path": row.path
           },
-          h8(
-            "button",
-            {
-              type: "button",
-              className: C2 + "-ks-rulehead",
-              "aria-expanded": open ? "true" : "false",
-              onClick: () => toggleRule(rule, index)
-            },
-            h8("span", { "aria-hidden": "true" }, open ? "▾" : "▸"),
-            h8(
-              "span",
-              { className: C2 + "-ks-rulelabel" },
-              rule.label || rule.pattern || core.translate("ksUntitledRule")
-            ),
-            h8("span", { className: C2 + "-ks-rulecount" }, core.translate("ksRuleHits").replace("{n}", total)),
-            invalid ? h8("span", { className: C2 + "-ks-rulebadge" }, invalidMessageOf(rule)) : null,
-            rule.enabled === false ? h8("span", { className: C2 + "-ks-rulebadge" }, core.translate("ksRuleDisabled")) : null
-          ),
-          open ? renderRuleBody(rule, index) : null
+          h8("span", { className: C2 + "-ks-label", "data-ks-row-label": "true" }, labelText),
+          h8("div", { className: C2 + "-ks-values", "data-ks-values": "true" }, valueNodes)
         );
       };
-      const summaryView = state.settingsOpen ? null : h8(
+      const rows = evaluation.rows.filter((row) => row.status !== "blank");
+      const summaryView = template ? h8(
         "div",
-        { className: C2 + "-ks-summary" },
-        evaluation.invalid.length > 0 ? h8(
+        { className: C2 + "-ks-summary", "data-ks-summary": "true" },
+        rows.length === 0 ? h8("div", { className: C2 + "-ks-empty", "data-ks-empty": "true" }, core.translate("ksNoItems")) : h8(
           "div",
-          { className: C2 + "-ks-warn", role: "note" },
-          core.translate("ksInvalidRules").replace("{n}", evaluation.invalid.length)
-        ) : null,
-        rules.length === 0 ? h8("div", { className: C2 + "-ks-empty" }, core.translate("ksNoRules")) : h8("div", { className: C2 + "-ks-rulelist" }, rules.map(renderRuleSection))
-      );
+          { className: C2 + "-ks-list", role: "list", "aria-label": core.translate("ksTitle") },
+          rows.map(renderRow)
+        )
+      ) : !state.settingsOpen ? h8(
+        "div",
+        { className: C2 + "-ks-guide", "data-ks-guide": "true" },
+        h8("span", null, core.translate("ksNoTemplate")),
+        " ",
+        h8(
+          "button",
+          {
+            type: "button",
+            className: C2 + "-ks-btn",
+            "data-ks-new-template": "true",
+            disabled: !rootNode,
+            onClick: createFromCurrent
+          },
+          core.translate("ksNewTemplate")
+        )
+      ) : null;
+      const summary = active && template ? h8(
+        "span",
+        { className: C2 + "-ks-count", "data-ks-count": "true" },
+        template.name + " · " + core.translate("ksHits").replace("{n}", String(evaluation.totalHits))
+      ) : null;
       return h8(
         ResultPanel,
         {
           id: "key-summary",
           className: C2 + "-ks",
           title: core.translate("ksTitle"),
-          summary: active ? h8("span", { className: C2 + "-ks-count" }, core.translate("ksHits").replace("{n}", evaluation.totalHits)) : null,
+          summary,
           actions: h8(
             "button",
             {
@@ -17481,33 +16129,21 @@ var key_summary_default = {
       title: () => core.translate("ksTitle"),
       render: (context) => h8(KeySummaryPanel, { controller, context })
     });
-    function KeySummaryButton({ context }) {
-      const state = useController(controller);
+    function KeySummaryButton() {
       const dockState = React10.useSyncExternalStore(
         core.results.subscribe,
         core.results.getState,
         core.results.getState
       );
       const isOpen = dockState.activeId === "key-summary" && !dockState.collapsed;
-      const tree = context && context.tree ? context.tree : core.getTree();
-      const storageKey = context && typeof context.storageKey === "string" ? context.storageKey : core.getStorageKey();
-      const fileKey = fileKeyFromStorageKey(storageKey, core.storagePrefix || void 0);
-      const meta = useMemo(() => fileMeta(fileKey, tree), [fileKey, tree]);
-      const resolved = useMemo(() => resolveFileConfig(state.config, fileKey, meta), [state.config, fileKey, meta]);
-      const evaluation = useMemo(
-        () => isOpen ? cachedEvaluation(tree, resolved.rules) : null,
-        [tree, resolved.rules, isOpen]
-      );
-      const hits = evaluation ? evaluation.totalHits : 0;
       const label = core.translate("ksTitle");
-      const count = hits > 0 ? core.translate("ksHits").replace("{n}", hits) : "";
       return h8(
         "button",
         {
           type: "button",
           className: C2 + "-btn",
-          title: count ? label + " · " + count : label,
-          "aria-label": count ? label + " · " + count : label,
+          title: label,
+          "aria-label": label,
           "aria-pressed": isOpen ? "true" : "false",
           "aria-expanded": isOpen ? "true" : "false",
           "aria-controls": C2 + "-key-summary-panel",
@@ -17524,8 +16160,7 @@ var key_summary_default = {
           h8("path", { d: "M2 2.5h8M2 6h8M2 9.5h5", stroke: "currentColor", strokeWidth: 1.25, strokeLinecap: "round" }),
           h8("circle", { cx: 9.5, cy: 9.5, r: 1.2, fill: "currentColor" })
         ),
-        h8("span", { className: C2 + "-btn-label" }, label),
-        count ? h8("span", { className: C2 + "-ks-count" }, count) : null
+        h8("span", { className: C2 + "-btn-label" }, label)
       );
     }
     core.toolbar.add({
@@ -17533,7 +16168,7 @@ var key_summary_default = {
       group: "more",
       order: 40,
       collapsible: true,
-      render: (context) => h8(KeySummaryButton, { context })
+      render: () => h8(KeySummaryButton)
     });
   }
 };
@@ -18929,6 +17564,186 @@ function buildQueryTable(matches, options) {
     rowCount,
     truncatedRows: rowCount > maxRows,
     truncatedColumns: false
+  };
+}
+
+// src/client/compact-json-tree.js
+function createCompactJsonTree({ h: h8, C: C2, React: React10 }) {
+  const { useEffect, useMemo, useState } = React10;
+  function chevron2() {
+    return h8(
+      "svg",
+      { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", "aria-hidden": true },
+      h8("path", {
+        d: "M4.5 2.5 8 6l-3.5 3.5",
+        stroke: "currentColor",
+        strokeWidth: 1.4,
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      })
+    );
+  }
+  function initialOpenIds(tree, depth) {
+    if (depth == null) return defaultExpanded(tree);
+    const next = /* @__PURE__ */ new Set([tree.rootId]);
+    for (let i = 0; i < tree.nodes.length; i++) {
+      const node = tree.nodes[i];
+      if (node.depth <= depth && isContainer(node)) next.add(node.id);
+    }
+    return next;
+  }
+  return function CompactJsonTree({
+    value,
+    ariaLabel,
+    className,
+    fallbackClassName,
+    fallbackText,
+    nodeLimit = 2e3,
+    defaultOpenDepth,
+    treeAttributes,
+    fallbackAttributes
+  }) {
+    const tree = useMemo(() => buildTree(value), [value]);
+    const [openIds, setOpenIds] = useState(() => initialOpenIds(tree, defaultOpenDepth));
+    useEffect(() => {
+      setOpenIds(initialOpenIds(tree, defaultOpenDepth));
+    }, [tree, defaultOpenDepth]);
+    const rows = useMemo(() => computeRows(tree, null, openIds), [tree, openIds]);
+    const plainJson = useMemo(() => {
+      try {
+        const text2 = JSON.stringify(value);
+        return typeof text2 === "string" ? text2 : "";
+      } catch (error) {
+        return "";
+      }
+    }, [value]);
+    if (tree.nodes.length > nodeLimit) {
+      const text2 = typeof fallbackText === "string" ? fallbackText : JSON.stringify(value, null, 2);
+      return h8(
+        "pre",
+        Object.assign({}, fallbackAttributes || {}, {
+          className: fallbackClassName,
+          "data-json": plainJson
+        }),
+        text2
+      );
+    }
+    const toggle = (id) => {
+      setOpenIds((previous) => {
+        const next = new Set(previous);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    };
+    const rendered = rows.map((row) => {
+      if (row.isClose) {
+        const closeOf = row.closeOf;
+        const bracket = (closeOf.kind === "array" ? "]" : "}") + (row.comma ? "," : "");
+        return h8(
+          "div",
+          {
+            key: row.id,
+            className: C2 + "-row",
+            "data-depth": row.depth,
+            "data-branch": "false",
+            "data-close": "true",
+            "aria-hidden": "true",
+            role: "presentation",
+            style: { paddingLeft: 10 + row.depth * 14 + 18 + "px" }
+          },
+          row.depth > 0 ? h8("span", { className: C2 + "-guides", style: { left: "10px", width: row.depth * 14 + "px" } }) : null,
+          h8("span", { className: C2 + "-punct " + C2 + "-brace" }, bracket)
+        );
+      }
+      const node = row;
+      const branch = isContainer(node);
+      const expandable = branch && node.childCount > 0;
+      const open = expandable && openIds.has(node.id);
+      const parent = node.parentId >= 0 ? tree.nodes[node.parentId] : null;
+      const comma = !!parent && parent.childIds[parent.childIds.length - 1] !== node.id;
+      const labelNode = node.parentId < 0 ? null : node.inArray ? [
+        h8("span", { key: "k", className: C2 + "-index" }, String(node.key)),
+        h8("span", { key: "c", className: C2 + "-colon" }, ":")
+      ] : [
+        h8("span", { key: "k", className: C2 + "-key" }, JSON.stringify(node.key)),
+        h8("span", { key: "c", className: C2 + "-colon" }, ":")
+      ];
+      const commaSpan = comma ? h8("span", { key: "m", className: C2 + "-punct" }, ",") : null;
+      let body;
+      if (branch) {
+        const bracket = node.kind === "array" ? ["[", "]"] : ["{", "}"];
+        if (!expandable) {
+          body = [
+            h8("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0]),
+            h8("span", { key: "e", className: C2 + "-punct " + C2 + "-brace" }, bracket[1]),
+            commaSpan
+          ];
+        } else if (open) {
+          body = [h8("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0])];
+        } else {
+          body = [
+            h8("span", { key: "b", className: C2 + "-punct " + C2 + "-brace" }, bracket[0]),
+            h8("span", { key: "d", className: C2 + "-punct" }, "…"),
+            h8("span", { key: "e", className: C2 + "-punct " + C2 + "-brace" }, bracket[1]),
+            commaSpan,
+            h8("span", { key: "n", className: C2 + "-count" }, String(node.childCount)),
+            node.childCount > 0 ? h8("span", { key: "p", className: C2 + "-preview" }, node.preview) : null
+          ];
+        }
+      } else {
+        body = [
+          h8(
+            "span",
+            {
+              key: "v",
+              className: C2 + "-prim",
+              "data-kind": node.kind,
+              title: node.kind === "string" ? node.value : void 0
+            },
+            primitiveText(node)
+          ),
+          commaSpan
+        ];
+      }
+      return h8(
+        "div",
+        {
+          key: node.id,
+          className: C2 + "-row",
+          "data-depth": node.depth,
+          "data-branch": expandable ? "true" : "false",
+          "data-open": expandable && open ? "true" : "false",
+          role: "treeitem",
+          "aria-level": node.depth + 1,
+          "aria-expanded": expandable ? open ? "true" : "false" : void 0,
+          tabIndex: expandable ? 0 : -1,
+          style: { paddingLeft: 10 + node.depth * 14 + "px" },
+          onClick: expandable ? () => toggle(node.id) : void 0,
+          onKeyDown: expandable ? (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              toggle(node.id);
+            }
+          } : void 0
+        },
+        node.depth > 0 ? h8("span", { className: C2 + "-guides", style: { left: "10px", width: node.depth * 14 + "px" } }) : null,
+        h8("span", { className: C2 + "-chev", "aria-hidden": true }, expandable ? chevron2() : null),
+        labelNode,
+        h8("span", { className: C2 + "-value" }, body),
+        h8("span", { className: C2 + "-fill" })
+      );
+    });
+    return h8(
+      "div",
+      Object.assign({}, treeAttributes || {}, {
+        className,
+        "data-json": plainJson,
+        role: "tree",
+        "aria-label": ariaLabel
+      }),
+      rendered
+    );
   };
 }
 
@@ -21213,7 +20028,7 @@ function allowsDelimitedScope(scope, rootValue, selectedNode) {
   if (scope === "selection") return Boolean(selectedNode && Array.isArray(selectedNode.value));
   return Array.isArray(rootValue);
 }
-function tryDownload2(fileName, text2, mime) {
+function tryDownload(fileName, text2, mime) {
   try {
     if (typeof document === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function")
       return false;
@@ -21377,7 +20192,7 @@ var export_default = {
         const result = serialize();
         if (!result) return;
         const fileName = fileBase(context, core) + "." + (result.extension || spec.ext);
-        const downloaded = tryDownload2(fileName, result.text, result.mime || spec.mime);
+        const downloaded = tryDownload(fileName, result.text, result.mime || spec.mime);
         if (downloaded) {
           setStatus({ ok: true, key: "expDownloaded" });
           return;
@@ -22518,7 +21333,7 @@ var strings_default = {
   }
 };
 
-// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/base.js
+// ../json-tree-kit/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/base.js
 var Diff = class {
   diff(oldStr, newStr, options = {}) {
     let callback;
@@ -22720,7 +21535,7 @@ var Diff = class {
   }
 };
 
-// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/character.js
+// ../json-tree-kit/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/character.js
 var CharacterDiff = class extends Diff {
 };
 var characterDiff = new CharacterDiff();
@@ -22728,7 +21543,7 @@ function diffChars(oldStr, newStr, options) {
   return characterDiff.diff(oldStr, newStr, options);
 }
 
-// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/util/string.js
+// ../json-tree-kit/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/util/string.js
 function longestCommonPrefix(str1, str2) {
   let i;
   for (i = 0; i < str1.length && i < str2.length; i++) {
@@ -22856,7 +21671,7 @@ function leadingAndTrailingWs(string2, segmenter) {
   return [head, tail];
 }
 
-// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/word.js
+// ../json-tree-kit/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/word.js
 var extendedWordChars = "a-zA-Z0-9_\\u{AD}\\u{C0}-\\u{D6}\\u{D8}-\\u{F6}\\u{F8}-\\u{2C6}\\u{2C8}-\\u{2D7}\\u{2DE}-\\u{2FF}\\u{1E00}-\\u{1EFF}";
 var tokenizeIncludingWhitespace = new RegExp(`[${extendedWordChars}]+|\\s+|[^${extendedWordChars}]`, "ug");
 var WordDiff = class extends Diff {
@@ -22993,7 +21808,7 @@ function diffWordsWithSpace(oldStr, newStr, options) {
   return wordsWithSpaceDiff.diff(oldStr, newStr, options);
 }
 
-// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/line.js
+// ../json-tree-kit/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/line.js
 var LineDiff = class extends Diff {
   constructor() {
     super(...arguments);
@@ -23041,7 +21856,7 @@ function tokenize(value, options) {
   return retLines;
 }
 
-// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/patch/create.js
+// ../json-tree-kit/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/patch/create.js
 function needsQuoting(s) {
   for (let i = 0; i < s.length; i++) {
     if (s[i] < " " || s[i] > "~" || s[i] === '"' || s[i] === "\\") {
@@ -23300,7 +22115,7 @@ function splitLines2(text2) {
   return result;
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff-header-names.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff-header-names.js
 var quotedAtStart = /^"(?:[^"\\]|\\.)*"/;
 var wholeQuoted = /^"(?:[^"\\]|\\.)*"$/;
 var lineTerminator = /[\n\r\u2028\u2029]/;
@@ -23461,7 +22276,7 @@ function stripTimestamp(path) {
   return path.slice(0, start);
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/types.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/types.js
 var LineType;
 (function(LineType2) {
   LineType2["INSERT"] = "insert";
@@ -23488,7 +22303,7 @@ var ColorSchemeType;
   ColorSchemeType2["LIGHT"] = "light";
 })(ColorSchemeType || (ColorSchemeType = {}));
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff-parser.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff-parser.js
 function getExtension(filename, language) {
   const filenameParts = filename.split(".");
   return filenameParts.length > 1 ? filenameParts[filenameParts.length - 1] : language;
@@ -23916,7 +22731,7 @@ function parse4(diffInput, config = {}) {
   return files;
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/utils.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/utils.js
 var specials = [
   "-",
   "[",
@@ -23958,7 +22773,7 @@ function max(arr) {
   return max2;
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/rematch.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/rematch.js
 function levenshtein(a, b) {
   if (a.length === 0) {
     return b.length;
@@ -24042,7 +22857,7 @@ function newMatcherFn(distance2) {
   return group;
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/render-utils.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/render-utils.js
 var CSSLineClass = {
   INSERTS: "d2h-ins",
   DELETES: "d2h-del",
@@ -24303,7 +23118,7 @@ function diffHighlight(diffLine1, diffLine2, isCombined, config = {}, budget = {
   };
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/file-list-renderer.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/file-list-renderer.js
 var baseTemplatesPath = "file-summary";
 var iconsBaseTemplatesPath = "icon";
 var defaultFileListRendererConfig = {
@@ -24333,7 +23148,7 @@ var FileListRenderer = class {
   }
 };
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/line-by-line-renderer.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/line-by-line-renderer.js
 var defaultLineByLineRendererConfig = Object.assign(Object.assign({}, defaultRenderConfig), { renderNothingWhenEmpty: false, matchingMaxComparisons: 2500, maxLineSizeInBlockForComparison: 200 });
 var genericTemplatesPath = "generic";
 var baseTemplatesPath2 = "line-by-line";
@@ -24508,7 +23323,7 @@ var LineByLineRenderer = class {
   }
 };
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/side-by-side-renderer.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/side-by-side-renderer.js
 var defaultSideBySideRendererConfig = Object.assign(Object.assign({}, defaultRenderConfig), { renderNothingWhenEmpty: false, matchingMaxComparisons: 2500, maxLineSizeInBlockForComparison: 200 });
 var genericTemplatesPath2 = "generic";
 var baseTemplatesPath3 = "side-by-side";
@@ -24725,13 +23540,13 @@ var SideBySideRenderer = class {
   }
 };
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/hoganjs-utils.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/hoganjs-utils.js
 var import_hogan2 = __toESM(require_hogan());
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html-templates.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html-templates.js
 var import_hogan = __toESM(require_hogan());
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/template-functions.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/template-functions.js
 var lambdaFound = new Error("A template value is a function, which Hogan renders as a lambda");
 function notLambda(value) {
   if (typeof value === "function")
@@ -24792,7 +23607,7 @@ function renderFunction(render) {
   };
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html-templates.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html-templates.js
 var defaultTemplates = {};
 var renderFunctions = {};
 defaultTemplates["file-summary-line"] = new import_hogan.default.Template({ code: function(c, p, i) {
@@ -25623,7 +24438,7 @@ renderFunctions["tag-file-renamed"] = renderFunction(() => {
   return o;
 });
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/hoganjs-utils.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/hoganjs-utils.js
 var HoganJsUtils = class {
   constructor({ compiledTemplates = {}, rawTemplates = {} }) {
     const compiledRawTemplates = Object.entries(rawTemplates).reduce((previousTemplates, [name, templateString]) => {
@@ -25654,7 +24469,7 @@ var HoganJsUtils = class {
   }
 };
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html.js
+// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html.js
 var defaultDiff2HtmlConfig = Object.assign(Object.assign(Object.assign({}, defaultLineByLineRendererConfig), defaultSideBySideRendererConfig), { outputFormat: OutputFormatType.LINE_BY_LINE, drawFileList: true });
 function html(diffInput, configuration = {}) {
   const config = Object.assign(Object.assign({}, defaultDiff2HtmlConfig), configuration);
@@ -28310,7 +27125,7 @@ var MESSAGES8 = {
     tgError: "生成类型失败"
   }
 };
-function tryDownload3(fileName, text2, mime) {
+function tryDownload2(fileName, text2, mime) {
   try {
     if (typeof document === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function")
       return false;
@@ -28450,7 +27265,7 @@ var typegen_default = {
         }
         const fileName = base + suffix + (format2 === "typescript" ? ".ts" : ".schema.json");
         const mime = format2 === "typescript" ? "text/typescript" : "application/schema+json";
-        if (tryDownload3(fileName, text2, mime)) {
+        if (tryDownload2(fileName, text2, mime)) {
           setNotice({ ok: true, key: "tgDownloaded" });
           return;
         }

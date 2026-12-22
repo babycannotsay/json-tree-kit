@@ -15,7 +15,7 @@
 - **查找**：筛选、JSONPath 查询，支持复制和生成 JSONPath。
 - **共享结果区**：值解析、JSONPath 结果、筛选结果、类型生成和 JSON 转义共用树下方的标签页停靠区，可调高、折叠。
 - **导出**：整份文档、选中子树、JSONPath 结果或表格当前结果 → JSON、JSONL / NDJSON、YAML、CSV / TSV。
-- **辅助**：TypeScript / JSON Schema 类型生成、JSON 字符串转义、字符串解码分析、JSON Schema 校验、关键信息摘要。
+- **辅助**：TypeScript / JSON Schema 类型生成、JSON 字符串转义、字符串解码分析、JSON Schema 校验、关键信息。
 - **扩展**：插件开关与本地脚本、`extraPlugins`、全局注册 API。
 
 ## 快速开始
@@ -220,14 +220,12 @@ function Preview({ text, path, onChange }) {
 - 支持 draft-07 / 2020-12 实用子集：布尔 Schema、类型 / 枚举、数值 / 字符串 / 数组 / 对象常见约束、组合与条件关键字、本地 `$ref`。
 - 错误可点击并定位到树节点；不支持的关键字作为警告列出。远程 `$ref` 的报错旁、`unevaluatedProperties` / `unevaluatedItems` 的警告旁会就地给出替代写法。不支持远程 `$ref`、YAML Schema 或 `unevaluatedProperties` / `unevaluatedItems`；写法示例与替代方式见[限制](#限制)。
 
-### 关键信息摘要（`key-summary`）
+### 关键信息（`key-summary`）
 
-- 工具栏“更多工具 → 关键信息”把摘要切入底部结果坞，与过滤结果、JSONPath 等共用标签栏、折叠按钮和可拖动高度；摘要和规则编辑器只在坞内滚动，不再取代或遮住上方的 JSON 树，拖动坞高也会为树保留操作空间。
-- 摘要只在关键信息标签实际显示时计算（结果按树和规则缓存），切换标签或收起结果坞都不会扫描大树；用正则（键名或完整路径）或路径表达式规则抽取字段，并聚合到最近公共祖先形成可折叠 JSON 树，点击路径可定位。
-- 内置通用、接口响应、列表字段、配置摘要模板，可按文件名和根结构自动匹配；支持切换、新增、保存、删除和重置模板，以及导入 / 导出。
-- 每个文件可覆盖规则或选择模板，配置保存在 `localStorage`，规则通过坞内关键信息标题栏的“配置”入口编辑。
-- 路径表达式：可省略 `$` 根；键用 `.` 连接，`[*]`（或 `.*`）遍历当前节点的所有子项，`[0]` 取数组下标；方括号 `[a,b]` 用逗号列出同级多选（也可写嵌套路径），圆括号 `(路径A|路径B)` 用竖线分隔多个路径备选，备选可以是层数不同的相对路径，命中结果取并集且组后可以继续接路径，例如 `(businessDataDTO.expBillInsDto|expBillInsDto).[eventType,billId]`；方括号内可以嵌套路径，例如 `expenseList[*].[businessDataDTO.expBodyInsDto.[expNam,belongDstntFromUser],values]`；`|` 只用于圆括号，`,` 只用于方括号，混用会被判为无效表达式；含 `.`、`,`、`|` 或括号的键名写成带引号的键，例如 `["a,b"]`。
-- 叶子字段汇总：一条规则命中的都是同一字段的叶子值时，直接显示值数组，例如 `typInfSnapList[*].expNam` → `["住宿费","交通费"]`；一次选择多个字段（如 `typInfSnapList[*].[expNam,expCode]`）时显示对象数组，保留字段对应关系。
+- 工具栏“更多工具 → 关键信息”在底部结果坞打开一张信息清单：左侧是标签、右侧是值；一个路径命中多个节点时并排显示多个值，未命中显示 `—`，非法 JSONPath 在对应行就地报错。点击值会在上方树中定位节点。摘要只在关键信息页签实际显示时计算，收起或切换页签不会求值。
+- 一个模板 = 一个**结构签名** + 一组「标签 → JSONPath」。结构签名取根类型、根层字段名及值类型；根是数组时取第一个非空元素的字段。数据加载后按签名自动套用模板；同一结构命中多个模板时优先使用最近手动选过的那个。
+- 在结果坞“配置”里可以给模板改名、添加 / 删除条目、修改标签与 JSONPath。“从选中节点添加”会把树中当前选中的节点转成绝对 JSONPath，并默认用键名作标签。“用当前结构”可把模板签名更新为当前数据结构；模板可删除。没有匹配模板时显示引导，可用当前数据新建模板。配置保存在 `localStorage`，按文件路径与该文件的结构签名记住手动选择。
+- 路径就是普通 JSONPath，直接复用现有 JSONPath 引擎：`$..field` 递归匹配任意深度的同名字段（会命中所有同名节点），`['a','b']` / `[0,1]` 并列，`[*]` 通配，过滤与函数同样可用；`$` 必填。
 
 ### 浏览辅助插件
 
@@ -383,4 +381,4 @@ pnpm run verify       # 构建、许可、文档一致性、lint、格式、覆�
 pnpm run licenses     # 依赖变化后重新生成 THIRD-PARTY-LICENSES.md
 ```
 
-修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 272 项（Node 测试 269 项，真实浏览器冒烟 3 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。
+修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 257 项（Node 测试 254 项，真实浏览器冒烟 3 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。
