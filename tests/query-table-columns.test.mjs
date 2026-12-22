@@ -196,4 +196,89 @@ test('query table manager lazily lists more than 200 columns without capping the
   fireEvent.click(panel.querySelector('[data-query-col-manager-more]'));
   await waitFor(() => assert.equal(panel.querySelectorAll('[data-query-col-manager-id]').length, 450));
   assert.equal(Boolean(panel.querySelector('[data-query-col-manager-more]')), false);
+
+  fireEvent.click(panel.querySelector('[data-query-col-manager-invert="true"]'));
+  await waitFor(() => assert.deepEqual(headers(table), [null], 'all 450 columns are hidden at once'));
+  fireEvent.click(panel.querySelector('[data-query-col-manager-select-all="true"]'));
+  await waitFor(() => assert.equal(headers(table).length, 451));
+  assert.equal(panel.querySelectorAll('[data-query-col-manager-id]').length, 450);
+});
+
+test('query column manager select all and invert follow the column tree and the active search', async () => {
+  const { container } = mount({
+    items: [
+      { id: 1, profile: { name: 'Ann', address: { city: 'Paris', zip: '75001' } }, mixed: { tag: 'm' } },
+      { id: 2, profile: { name: 'Bob', address: { city: 'Lyon', zip: '69001' } }, mixed: 'plain' },
+    ],
+  });
+  const { panel, table } = await openQueryTable(container, '$.items[*]');
+  fireEvent.click(panel.querySelector('[data-query-table-column-manager]'));
+  const selectAll = () => panel.querySelector('[data-query-col-manager-select-all]');
+  const invert = () => panel.querySelector('[data-query-col-manager-invert]');
+  const checkbox = (label) => managerItem(panel, label).querySelector('input[type="checkbox"]');
+
+  assert.ok(selectAll());
+  assert.equal(selectAll().disabled, true, 'select all is disabled while every listed column is shown');
+  assert.equal(invert().disabled, false);
+
+  fireEvent.click(invert());
+  await waitFor(() => assert.deepEqual(headers(table), [null]));
+  assert.equal(checkbox('id').checked, false);
+  assert.equal(selectAll().disabled, false);
+  fireEvent.click(selectAll());
+  await waitFor(() => assert.deepEqual(headers(table), [null, 'id', 'profile', 'mixed']));
+  assert.equal(selectAll().disabled, true);
+
+  fireEvent.click(managerItem(panel, 'profile').querySelector('[data-query-col-manager-toggle]'));
+  await waitFor(() => assert.ok(managerItem(panel, 'profile.address')));
+  assert.equal(managerItem(panel, 'profile.address.city'), undefined, 'collapsed grandchildren stay unlisted');
+  fireEvent.click(checkbox('profile.address'));
+  await waitFor(() => assert.deepEqual(headers(table), [null, 'id', 'profile.name', 'mixed']));
+
+  fireEvent.click(invert());
+  await waitFor(() => assert.deepEqual(headers(table), [null, 'profile.address']));
+  assert.equal(checkbox('profile').checked, true, 'the parent stays on for the child it had to reveal');
+  assert.equal(checkbox('profile.name').checked, false);
+  assert.equal(checkbox('profile.address').checked, true);
+
+  fireEvent.click(selectAll());
+  await waitFor(() => assert.deepEqual(headers(table), [null, 'id', 'profile.name', 'profile.address', 'mixed']));
+  assert.equal(checkbox('profile.name').checked, true);
+  assert.equal(selectAll().disabled, true);
+
+  const search = (value) =>
+    fireEvent.change(panel.querySelector('[data-query-col-manager-search]'), { target: { value } });
+  search('name');
+  await waitFor(() => assert.ok(managerItem(panel, 'profile.name')));
+  assert.equal(managerItem(panel, 'profile.address'), undefined);
+  assert.equal(selectAll().disabled, true);
+  fireEvent.click(invert());
+  await waitFor(() => assert.deepEqual(headers(table), [null, 'id', 'profile.address', 'mixed']));
+  assert.equal(checkbox('profile').checked, true, 'ancestor context is not part of the inverted matches');
+  assert.equal(checkbox('profile.name').checked, false);
+  assert.equal(selectAll().disabled, false);
+  fireEvent.click(selectAll());
+  await waitFor(() => assert.deepEqual(headers(table), [null, 'id', 'profile.name', 'profile.address', 'mixed']));
+  assert.equal(selectAll().disabled, true);
+
+  search('city');
+  await waitFor(() => assert.ok(managerItem(panel, 'profile.address.city')));
+  assert.equal(checkbox('profile.address.city').checked, false);
+  fireEvent.click(selectAll());
+  await waitFor(() =>
+    assert.deepEqual(headers(table), [
+      null,
+      'id',
+      'profile.name',
+      'profile.address.city',
+      'profile.address.zip',
+      'mixed',
+    ]),
+  );
+  assert.equal(checkbox('profile.address').checked, true);
+  assert.equal(checkbox('profile.address.city').checked, true);
+
+  search('no-such-column');
+  await waitFor(() => assert.equal(Boolean(panel.querySelector('[data-query-col-manager-select-all]')), false));
+  assert.equal(Boolean(panel.querySelector('[data-query-col-manager-invert]')), false);
 });

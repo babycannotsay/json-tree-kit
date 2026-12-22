@@ -3,7 +3,7 @@ import { parseQueryAst, rebaseQueryPath } from '../src/client/query-model.js';
 import { isChineseLocale } from '../src/client/i18n.js';
 import { readViewData, subscribeViewData } from '../src/client/view-bridge.js';
 import { buildQueryTable } from '../src/models/query-table-model.js';
-import { resolveVisibleColumns } from '../src/models/table-model.js';
+import { invertColumnsVisibility, resolveVisibleColumns, showAllColumns } from '../src/models/table-model.js';
 import { nodePath } from '../src/models/tree-model.js';
 import { createCompactJsonTree } from '../src/client/compact-json-tree.js';
 import { ResultPanel } from '../src/client/result-kit.js';
@@ -33,6 +33,8 @@ const MESSAGES = {
     qryTableCollapseColumn: 'Collapse column',
     qryTableCopyColumn: 'Copy column name',
     qryTableSearchColumns: 'Search columns',
+    qryTableSelectAllColumns: 'Select all',
+    qryTableInvertColumns: 'Invert selection',
     qryTableNoMatch: 'No matching columns',
     qryTableMore: 'More',
     qryTableHideColumn: 'Hide column',
@@ -132,6 +134,8 @@ const MESSAGES = {
     qryTableCollapseColumn: '折叠列',
     qryTableCopyColumn: '复制列名',
     qryTableSearchColumns: '搜索列',
+    qryTableSelectAllColumns: '全选',
+    qryTableInvertColumns: '反选',
     qryTableNoMatch: '没有匹配的列',
     qryTableMore: '更多',
     qryTableHideColumn: '隐藏列',
@@ -535,6 +539,11 @@ export default {
 .${C}-qcolmanager{position:absolute;top:calc(100% + 4px);left:0;z-index:12;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:min(360px,80vw);max-height:min(420px,60vh);padding:8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);box-shadow:0 6px 18px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;white-space:normal}
 .${C}-qcolmanager-search{flex:none;box-sizing:border-box;width:100%;height:24px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;padding:2px 6px}
 .${C}-qcolmanager-search:focus{outline:2px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-qcolmanager-bulk{flex:none;display:flex;gap:4px}
+.${C}-qcolmanager-bulk-btn{flex:1 1 0;height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.${C}-qcolmanager-bulk-btn:not(:disabled):hover{background:var(--jt-bg-layer-2)}
+.${C}-qcolmanager-bulk-btn:disabled{opacity:.45;cursor:default}
+.${C}-qcolmanager-bulk-btn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C}-qcolmanager-list{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1px}
 .${C}-qcolmanager-empty{padding:8px 4px;color:var(--jt-label-tertiary)}
 .${C}-qcolmanager-item{display:flex;align-items:center;gap:4px;min-width:0;padding:2px 4px;border-radius:4px}
@@ -585,6 +594,11 @@ export default {
 .${C}-qcolmanager{position:absolute;top:calc(100% + 4px);left:0;z-index:12;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:min(360px,80vw);max-height:min(420px,60vh);padding:8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);box-shadow:0 6px 18px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;white-space:normal}
 .${C}-qcolmanager-search{flex:none;box-sizing:border-box;width:100%;height:24px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;padding:2px 6px}
 .${C}-qcolmanager-search:focus{outline:2px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-qcolmanager-bulk{flex:none;display:flex;gap:4px}
+.${C}-qcolmanager-bulk-btn{flex:1 1 0;height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.${C}-qcolmanager-bulk-btn:not(:disabled):hover{background:var(--jt-bg-layer-2)}
+.${C}-qcolmanager-bulk-btn:disabled{opacity:.45;cursor:default}
+.${C}-qcolmanager-bulk-btn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C}-qcolmanager-list{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1px}
 .${C}-qcolmanager-empty{padding:8px 4px;color:var(--jt-label-tertiary)}
 .${C}-qcolmanager-item{display:flex;align-items:center;gap:4px;min-width:0;padding:2px 4px;border-radius:4px}
@@ -1002,6 +1016,15 @@ export default {
           return true;
         });
       }, [table, byId, managerQuery, expanded]);
+      const managerScope = useMemo(() => {
+        const needle = managerQuery.trim().toLowerCase();
+        if (!needle) return managerMatches;
+        return managerMatches.filter((column) => column.label.toLowerCase().includes(needle));
+      }, [managerMatches, managerQuery]);
+      const managerAllShown = useMemo(() => {
+        if (managerScope.length === 0) return false;
+        return managerScope.every((column) => reachableIds.has(column.id) && !hidden.has(column.id));
+      }, [managerScope, reachableIds, hidden]);
 
       useEffect(() => {
         const ids = new Set(table.columns.map((column) => column.id));
@@ -1098,6 +1121,24 @@ export default {
         if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
         copiedTimerRef.current = setTimeout(() => setCopiedColumn(null), 1200);
       };
+      const selectAllManagerColumns = () => {
+        const next = showAllColumns(
+          table.columns,
+          { hidden, expanded },
+          managerScope.map((column) => column.id),
+        );
+        setHidden(next.hidden);
+        setExpanded(next.expanded);
+      };
+      const invertManagerColumns = () => {
+        const next = invertColumnsVisibility(
+          table.columns,
+          { hidden, expanded },
+          managerScope.map((column) => column.id),
+        );
+        setHidden(next.hidden);
+        setExpanded(next.expanded);
+      };
 
       const managerPanel = managerOpen
         ? h(
@@ -1125,6 +1166,33 @@ export default {
                   setManagerLimit(200);
                 },
               }),
+              managerScope.length === 0
+                ? null
+                : h('div', { key: 'bulk', className: C + '-qcolmanager-bulk' }, [
+                    h(
+                      'button',
+                      {
+                        key: 'all',
+                        type: 'button',
+                        className: C + '-qcolmanager-bulk-btn',
+                        'data-query-col-manager-select-all': 'true',
+                        disabled: managerAllShown,
+                        onClick: selectAllManagerColumns,
+                      },
+                      core.translate('qryTableSelectAllColumns'),
+                    ),
+                    h(
+                      'button',
+                      {
+                        key: 'invert',
+                        type: 'button',
+                        className: C + '-qcolmanager-bulk-btn',
+                        'data-query-col-manager-invert': 'true',
+                        onClick: invertManagerColumns,
+                      },
+                      core.translate('qryTableInvertColumns'),
+                    ),
+                  ]),
               managerMatches.length === 0
                 ? h('div', { key: 'empty', className: C + '-qcolmanager-empty' }, core.translate('qryTableNoMatch'))
                 : h(

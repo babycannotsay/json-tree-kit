@@ -2,6 +2,7 @@
 import {
   buildTableModel,
   filterTableRows,
+  invertColumnsVisibility,
   isContainer,
   isObjectArray,
   moveColumn,
@@ -11,6 +12,7 @@ import {
   reconcileColumnOrder,
   resolveVisibleColumns,
   serializeTableRows,
+  showAllColumns,
   sortTableRows,
   toggleColumnPinned,
 } from '../src/models/table-model.js';
@@ -134,6 +136,15 @@ export default {
           return true;
         });
       }, [info, columnById, managerQuery, expanded]);
+      const managerScope = useMemo(() => {
+        const query = managerQuery.trim().toLowerCase();
+        if (!query) return managerMatches;
+        return managerMatches.filter((column) => column.label.toLowerCase().includes(query));
+      }, [managerMatches, managerQuery]);
+      const managerAllShown = useMemo(() => {
+        if (managerScope.length === 0) return false;
+        return managerScope.every((column) => reachableIds.has(column.id) && !hidden.has(column.id));
+      }, [managerScope, reachableIds, hidden]);
       orderRef.current = effectiveOrder;
       pinnedRef.current = pinned;
 
@@ -392,6 +403,24 @@ export default {
         setManagerLimit(200);
         setFilterOpenId(null);
         setManagerOpen(true);
+      };
+      const selectAllManagerColumns = () => {
+        const next = showAllColumns(
+          info.columns,
+          { hidden, expanded },
+          managerScope.map((column) => column.id),
+        );
+        setHidden(next.hidden);
+        setExpanded(next.expanded);
+      };
+      const invertManagerColumns = () => {
+        const next = invertColumnsVisibility(
+          info.columns,
+          { hidden, expanded },
+          managerScope.map((column) => column.id),
+        );
+        setHidden(next.hidden);
+        setExpanded(next.expanded);
       };
       const resizeColumnStart = (event, id) => {
         if (event && event.button != null && event.button !== 0) return;
@@ -805,6 +834,33 @@ export default {
                   setManagerLimit(200);
                 },
               }),
+              managerScope.length === 0
+                ? null
+                : h('div', { key: 'bulk', className: C + '-colmanager-bulk' }, [
+                    h(
+                      'button',
+                      {
+                        key: 'all',
+                        type: 'button',
+                        className: C + '-colmanager-bulk-btn',
+                        'data-table-column-select-all': 'true',
+                        disabled: managerAllShown,
+                        onClick: selectAllManagerColumns,
+                      },
+                      t('tableSelectAllColumns'),
+                    ),
+                    h(
+                      'button',
+                      {
+                        key: 'invert',
+                        type: 'button',
+                        className: C + '-colmanager-bulk-btn',
+                        'data-table-column-invert': 'true',
+                        onClick: invertManagerColumns,
+                      },
+                      t('tableInvertColumns'),
+                    ),
+                  ]),
               managerMatches.length === 0
                 ? h('div', { key: 'empty', className: C + '-colmanager-empty' }, t('noMatch'))
                 : h(
@@ -1469,6 +1525,11 @@ export default {
 .${C}-colmanager{position:absolute;top:calc(100% + 4px);left:0;z-index:12;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:min(360px,80vw);max-height:min(420px,60vh);padding:8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);box-shadow:0 6px 18px rgba(0,0,0,.18);color:var(--jt-label-primary);font-size:11px;white-space:normal}
 .${C}-colmanager-search{flex:none;box-sizing:border-box;width:100%;height:24px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:11px;padding:2px 6px}
 .${C}-colmanager-search:focus{outline:2px solid var(--jt-brand-primary);outline-offset:-1px}
+.${C}-colmanager-bulk{flex:none;display:flex;gap:4px}
+.${C}-colmanager-bulk-btn{flex:1 1 0;height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.${C}-colmanager-bulk-btn:not(:disabled):hover{background:var(--jt-bg-layer-2)}
+.${C}-colmanager-bulk-btn:disabled{opacity:.45;cursor:default}
+.${C}-colmanager-bulk-btn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C}-colmanager-list{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1px}
 .${C}-colmanager-empty{padding:8px 4px;color:var(--jt-label-tertiary)}
 .${C}-colmanager-item{display:flex;align-items:center;gap:4px;min-width:0;padding:2px 4px;border-radius:4px}

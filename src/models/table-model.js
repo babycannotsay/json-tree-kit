@@ -444,6 +444,65 @@ export function resolveVisibleColumns(columns, layout) {
   return { visible, reachable };
 }
 
+function managerLayout(columns, layout) {
+  const list = Array.isArray(columns) ? columns : [];
+  const byId = new Map();
+  for (const column of list) {
+    if (column && typeof column === 'object') byId.set(column.id, column);
+  }
+  const hidden =
+    layout && layout.hidden instanceof Set
+      ? new Set(layout.hidden)
+      : new Set(layout && Array.isArray(layout.hidden) ? layout.hidden : []);
+  const expanded =
+    layout && layout.expanded instanceof Set
+      ? new Set(layout.expanded)
+      : new Set(layout && Array.isArray(layout.expanded) ? layout.expanded : []);
+  return { list, byId, hidden, expanded };
+}
+
+function showBranch(column, byId, hidden, expanded) {
+  hidden.delete(column.id);
+  let parentId = column.parentId;
+  while (parentId != null) {
+    const parent = byId.get(parentId);
+    if (!parent) break;
+    hidden.delete(parent.id);
+    expanded.add(parent.id);
+    parentId = parent.parentId;
+  }
+}
+
+/* Bulk manager actions. `ids` are the manager rows the action covers: every
+   listed column for Select all, or only the label matches while searching.
+   Showing a column makes its ancestor chain visible and expanded, the same
+   contract a single checkbox has; inverting hides the reachable rows first
+   and then restores the ancestors of every row that was turned on, so a
+   hidden parent never wins over a child the user just selected. */
+export function showAllColumns(columns, layout, ids) {
+  const { byId, hidden, expanded } = managerLayout(columns, layout);
+  for (const id of Array.isArray(ids) ? ids : []) {
+    const column = byId.get(id);
+    if (column) showBranch(column, byId, hidden, expanded);
+  }
+  return { hidden, expanded };
+}
+
+export function invertColumnsVisibility(columns, layout, ids) {
+  const { list, byId, hidden, expanded } = managerLayout(columns, layout);
+  const { reachable } = resolveVisibleColumns(list, { hidden, expanded });
+  const shown = new Set(reachable.map((column) => column.id));
+  const turningOn = [];
+  for (const id of Array.isArray(ids) ? ids : []) {
+    const column = byId.get(id);
+    if (!column) continue;
+    if (shown.has(id)) hidden.add(id);
+    else turningOn.push(column);
+  }
+  for (const column of turningOn) showBranch(column, byId, hidden, expanded);
+  return { hidden, expanded };
+}
+
 export function reconcileColumnOrder(columns, order) {
   const natural = (columns || []).map((column) => (typeof column === 'string' ? column : column.id));
   const available = new Set(natural);

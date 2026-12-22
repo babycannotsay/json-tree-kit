@@ -259,6 +259,84 @@ test('hidden columns and expanded branches persist only while remembered', async
   await waitFor(() => assert.equal(window.localStorage.getItem(storeKey), null));
 });
 
+test('column manager select all and invert keep the column tree consistent, including while searching', async () => {
+  const { container } = mount(nestedData);
+  const table = await openTable(container);
+  fireEvent.click(container.querySelector('[data-table-column-manager="true"]'));
+  const manager = await waitFor(() => {
+    const node = container.querySelector('[data-table-column-manager-popover="true"]');
+    assert.ok(node);
+    return node;
+  });
+  const managerLabels = () =>
+    Array.from(manager.querySelectorAll('[data-col-manager-label]')).map((node) => node.textContent);
+  const managerItem = (label) =>
+    manager.querySelector('[data-col-manager-label="' + label + '"]').closest('[data-col-manager-id]');
+  const managerCheckbox = (label) => managerItem(label).querySelector('input[type="checkbox"]');
+  const managerToggle = (label) => managerItem(label).querySelector('[data-col-manager-toggle]');
+  const selectAll = () => manager.querySelector('[data-table-column-select-all]');
+  const invert = () => manager.querySelector('[data-table-column-invert]');
+  const search = (value) =>
+    fireEvent.change(manager.querySelector('[data-table-column-search]'), { target: { value } });
+
+  assert.equal(selectAll().disabled, true, 'select all is disabled while every listed column is shown');
+  assert.equal(invert().disabled, false);
+
+  fireEvent.click(invert());
+  await waitFor(() => assert.deepEqual(labels(table), []));
+  assert.equal(managerCheckbox('id').checked, false);
+  assert.equal(selectAll().disabled, false);
+  fireEvent.click(selectAll());
+  await waitFor(() => assert.deepEqual(labels(table), ['id', 'profile', 'mixed']));
+  assert.equal(managerCheckbox('id').checked, true);
+  assert.equal(selectAll().disabled, true);
+
+  fireEvent.click(managerToggle('profile'));
+  await waitFor(() => assert.deepEqual(managerLabels(), ['id', 'profile', 'profile.name', 'profile.address', 'mixed']));
+  fireEvent.click(managerCheckbox('profile.address'));
+  await waitFor(() => assert.deepEqual(labels(table), ['id', 'profile.name', 'mixed']));
+  assert.equal(managerCheckbox('profile.address').checked, false);
+
+  fireEvent.click(invert());
+  await waitFor(() => assert.deepEqual(labels(table), ['profile.address']));
+  assert.equal(managerCheckbox('profile').checked, true, 'the parent stays on for the child it had to reveal');
+  assert.equal(managerCheckbox('profile.name').checked, false);
+  assert.equal(managerCheckbox('profile.address').checked, true);
+
+  fireEvent.click(selectAll());
+  await waitFor(() => assert.deepEqual(labels(table), ['id', 'profile.name', 'profile.address', 'mixed']));
+  assert.equal(managerCheckbox('profile').checked, true);
+  assert.equal(managerCheckbox('profile.name').checked, true);
+  assert.equal(selectAll().disabled, true);
+
+  search('name');
+  await waitFor(() => assert.deepEqual(managerLabels(), ['profile', 'profile.name']));
+  assert.equal(selectAll().disabled, true);
+  fireEvent.click(invert());
+  await waitFor(() => assert.deepEqual(labels(table), ['id', 'profile.address', 'mixed']));
+  assert.equal(managerCheckbox('profile').checked, true, 'searching keeps ancestor context out of the inversion');
+  assert.equal(managerCheckbox('profile.name').checked, false);
+  assert.equal(selectAll().disabled, false);
+  fireEvent.click(selectAll());
+  await waitFor(() => assert.deepEqual(labels(table), ['id', 'profile.name', 'profile.address', 'mixed']));
+  assert.equal(managerCheckbox('profile.name').checked, true);
+  assert.equal(selectAll().disabled, true);
+
+  search('city');
+  await waitFor(() => assert.deepEqual(managerLabels(), ['profile', 'profile.address', 'profile.address.city']));
+  assert.equal(managerCheckbox('profile.address.city').checked, false);
+  fireEvent.click(selectAll());
+  await waitFor(() =>
+    assert.deepEqual(labels(table), ['id', 'profile.name', 'profile.address.city', 'profile.address.zip', 'mixed']),
+  );
+  assert.equal(managerCheckbox('profile.address.city').checked, true);
+  assert.equal(managerCheckbox('profile.address').checked, true);
+
+  search('no-such-column');
+  await waitFor(() => assert.equal(Boolean(manager.querySelector('[data-table-column-select-all]')), false));
+  assert.equal(Boolean(manager.querySelector('[data-table-column-invert]')), false);
+});
+
 test('wide tables render every column and the manager lazily renders more than 200 entries', async () => {
   const row = {};
   for (let i = 0; i < 450; i++) row['c' + i] = i;
@@ -281,6 +359,12 @@ test('wide tables render every column and the manager lazily renders more than 2
   await waitFor(() => assert.equal(manager.querySelectorAll('[data-col-manager-id]').length, 450));
   assert.ok(manager.querySelector('[data-col-manager-label="c449"]'));
   assert.equal(Boolean(manager.querySelector('[data-table-column-more="true"]')), false);
+
+  fireEvent.click(manager.querySelector('[data-table-column-invert="true"]'));
+  await waitFor(() => assert.equal(table.querySelectorAll('thead th').length, 1, 'all 450 columns are hidden at once'));
+  fireEvent.click(manager.querySelector('[data-table-column-select-all="true"]'));
+  await waitFor(() => assert.equal(table.querySelectorAll('thead th').length, 451));
+  assert.equal(manager.querySelectorAll('[data-col-manager-id]').length, 450);
 });
 
 test('object headers expand while a dedicated sort button changes sort order', async () => {

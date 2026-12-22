@@ -4,6 +4,7 @@ import { buildTree } from '../src/models/tree-model.js';
 import {
   buildTableModel,
   filterTableRows,
+  invertColumnsVisibility,
   isObjectArray,
   moveColumn,
   moveColumnWithinGroup,
@@ -11,6 +12,7 @@ import {
   reconcileColumnOrder,
   resolveVisibleColumns,
   serializeTableRows,
+  showAllColumns,
   sortTableRows,
   toggleColumnPinned,
 } from '../src/models/table-model.js';
@@ -284,4 +286,66 @@ test('column order reconciliation, pinning and movement', () => {
   assert.deepEqual(moveColumn(['d', 'c', 'a', 'b'], 'b', 'c', false), ['d', 'c', 'b', 'a']);
   assert.deepEqual(moveColumnWithinGroup(['d', 'c', 'a', 'b'], new Set(['d']), 'd', 1), ['d', 'c', 'a', 'b']);
   assert.deepEqual(moveColumnWithinGroup(['d', 'c', 'a', 'b'], new Set(['d']), 'a', -1), ['d', 'a', 'c', 'b']);
+});
+
+test('bulk column actions keep ancestor chains reachable and only touch the given manager rows', () => {
+  const { model } = modelFor([
+    {
+      id: 1,
+      profile: { name: 'Ann', address: { city: 'Paris', zip: '75001' } },
+      mixed: 'plain',
+    },
+  ]);
+  const id = (label) => model.columns.find((column) => column.label === label).id;
+  const visibleLabels = (layout) => resolveVisibleColumns(model.columns, layout).visible.map((column) => column.label);
+  const managerRows = (layout) => {
+    const labels = [];
+    const expand = (parentId, prefix) => {
+      for (const column of model.columns) {
+        if (column.parentId !== parentId) continue;
+        labels.push(column.id);
+        if (layout.expanded.has(column.id)) expand(column.id, prefix + column.label + '.');
+      }
+    };
+    expand(null, '');
+    return labels;
+  };
+
+  const collapsed = { hidden: new Set([id('profile')]), expanded: new Set() };
+  const shownAll = showAllColumns(model.columns, collapsed, managerRows(collapsed));
+  assert.deepEqual([...shownAll.hidden], []);
+  assert.deepEqual([...shownAll.expanded], []);
+  assert.deepEqual(visibleLabels(shownAll), ['id', 'profile', 'mixed']);
+
+  const partiallyHidden = {
+    hidden: new Set([id('profile.name'), id('profile.address.city')]),
+    expanded: new Set([id('profile')]),
+  };
+  assert.deepEqual(visibleLabels(partiallyHidden), ['id', 'profile.address', 'mixed']);
+  assert.deepEqual(visibleLabels(showAllColumns(model.columns, partiallyHidden, managerRows(partiallyHidden))), [
+    'id',
+    'profile.name',
+    'profile.address',
+    'mixed',
+  ]);
+  const withSearchScope = showAllColumns(model.columns, partiallyHidden, [id('profile.address.city')]);
+  assert.deepEqual([...withSearchScope.hidden], [id('profile.name')]);
+  assert.deepEqual(visibleLabels(withSearchScope), ['id', 'profile.address.city', 'profile.address.zip', 'mixed']);
+
+  const mixed = {
+    hidden: new Set([id('profile.address')]),
+    expanded: new Set([id('profile')]),
+  };
+  const inverted = invertColumnsVisibility(model.columns, mixed, managerRows(mixed));
+  assert.deepEqual([...inverted.hidden].sort(), [id('id'), id('mixed'), id('profile.name')].sort());
+  assert.deepEqual(visibleLabels(inverted), ['profile.address']);
+
+  const clean = { hidden: new Set(), expanded: new Set() };
+  const noneShown = invertColumnsVisibility(model.columns, clean, managerRows(clean));
+  assert.deepEqual([...noneShown.hidden].sort(), [id('id'), id('profile'), id('mixed')].sort());
+  assert.deepEqual(visibleLabels(noneShown), []);
+  const restored = invertColumnsVisibility(model.columns, noneShown, managerRows(noneShown));
+  assert.deepEqual([...restored.hidden], []);
+  assert.deepEqual([...restored.expanded], []);
+  assert.deepEqual(visibleLabels(restored), ['id', 'profile', 'mixed']);
 });
