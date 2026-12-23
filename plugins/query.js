@@ -96,7 +96,7 @@ const MESSAGES = {
       'Checks whether the left value equals an item in an array literal (["alpha","beta"]) or an array read from the document ($.allowed). The right side must be an array; literal elements may only be strings, numbers, booleans or null.',
     qryHelpFunctionTitle: 'Functions',
     qryHelpFunctionHint:
-      'length / size / count work on strings, arrays and objects; match tests the whole string and search tests a substring. value returns its argument; sum / min / max / avg aggregate numbers. Registered custom functions appear below.',
+      'length works on strings, arrays and objects; count(query) counts the nodes selected by a query starting with @ or $, including duplicates. match tests the whole string and search tests a substring. value returns its argument; sum / min / max / avg aggregate numbers.',
     qryHelpRootRefTitle: 'Root reference inside filters',
     qryHelpRootRefHint:
       '$.maxPrice, $["key"] or $[0] reads from the query root (document root in the tree view, current table node in a table view); compare it with @ fields or pass it to a function.',
@@ -106,9 +106,8 @@ const MESSAGES = {
     qryHelpLimitsNote:
       'Limits: 2000 results / 50000 visits; the list shows at most 200. Functions, regex operators, in and the other syntax marked as extensions are viewer-specific additions, not part of RFC 9535. Unknown functions, invalid regexes, flags outside i/m/s/u and a non-array right side for in report an error.',
     qryHelpExt: 'Extended syntax (viewer-specific)',
-    qryHelpFunctions: 'Available functions',
-    qryHelpBuiltin: 'built-in',
-    qryHelpCustom: 'custom',
+    qryHelpCustomFunctions: 'Custom functions',
+    qryHelpCustomHint: 'Registered custom functions appear below.',
   },
   zh: {
     qryLabel: '查询',
@@ -197,7 +196,7 @@ const MESSAGES = {
       '判断左侧值是否等于右侧数组中的某一项；右侧可写字面量数组（["alpha","beta"]）或文档中的数组路径（$.allowed）。右侧必须是数组，字面量元素只接受字符串、数字、布尔和 null。',
     qryHelpFunctionTitle: '函数',
     qryHelpFunctionHint:
-      'length / size / count 接受字符串、数组或对象；match 要求整串匹配，search 匹配子串。value 返回参数值；sum / min / max / avg 聚合数字。已注册的自定义函数见下方列表。',
+      'length 接受字符串、数组或对象并返回其长度；count(查询) 返回以 @ 或 $ 开头的 JSONPath 查询选中的节点数（重复节点也计入）。match 要求整串匹配，search 匹配子串。value 返回参数值；sum / min / max / avg 聚合数字。',
     qryHelpRootRefTitle: '过滤器内引用根',
     qryHelpRootRefHint:
       '$.maxPrice、$["key"]、$[0] 读取查询根（树视图下为文档根，表格视图含子表下为当前表格节点）；可与 @ 字段比较，也可作为函数参数。',
@@ -206,9 +205,8 @@ const MESSAGES = {
     qryHelpLimitsNote:
       '上限：2000 条结果 / 50000 次访问；列表最多显示 200 条。函数、正则运算符、in 及其他标记为扩展的语法属于本查看器的附加能力，不属于 RFC 9535 标准。未知函数、非法正则、i/m/s/u 之外的标志以及 in 右侧不是数组时会直接报错。',
     qryHelpExt: '扩展语法（查看器附加）',
-    qryHelpFunctions: '可用函数',
-    qryHelpBuiltin: '内置',
-    qryHelpCustom: '自定义',
+    qryHelpCustomFunctions: '自定义函数',
+    qryHelpCustomHint: '已注册的自定义函数见下方列表。',
   },
 };
 
@@ -239,6 +237,7 @@ const HELP_EXTENSIONS = [
     examples: [
       'length(@.tags) > 0',
       '@.tags.length()',
+      'count(@.tags[*]) == 2',
       'match(@.name, /^A.*/)',
       'search(@.name, /Ada/)',
       'value(@.tags) == value($.expected)',
@@ -407,7 +406,7 @@ function normalizeValueReference(input) {
   return '$.' + text;
 }
 
-const GENERATOR_NUMBER_FUNCTIONS = new Set(['length', 'size', 'count', 'sum', 'min', 'max', 'avg']);
+const GENERATOR_NUMBER_FUNCTIONS = new Set(['length', 'sum', 'min', 'max', 'avg']);
 
 function isGeneratorPredicateFunction(name) {
   return name === 'match' || name === 'search';
@@ -420,15 +419,13 @@ function isNumericAggregateValue(value) {
 }
 
 function generatorFunctionsFor(kind, value) {
-  if (kind === 'string') return ['length', 'size', 'count', 'match', 'search', 'value'];
+  if (kind === 'string') return ['length', 'match', 'search', 'value'];
   if (kind === 'number') return ['value', 'sum', 'min', 'max', 'avg'];
   if (kind === 'boolean' || kind === 'null') return ['value'];
   if (kind === 'array') {
-    return isNumericAggregateValue(value)
-      ? ['length', 'size', 'count', 'sum', 'min', 'max', 'avg']
-      : ['length', 'size', 'count'];
+    return isNumericAggregateValue(value) ? ['length', 'sum', 'min', 'max', 'avg'] : ['length'];
   }
-  if (kind === 'object') return ['length', 'size', 'count'];
+  if (kind === 'object') return ['length'];
   return [];
 }
 
@@ -490,7 +487,6 @@ export default {
 .${C}-queryhelpextitem+.${C}-queryhelpextitem{border-top:1px dashed var(--jt-border-l1)}
 .${C}-queryhelpextname{font-size:11px;font-weight:600;color:var(--jt-label-primary)}
 .${C}-queryhelpfnname{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
-.${C}-queryhelpbadge{padding:0 5px;border:1px solid var(--jt-border-l1);border-radius:999px;color:var(--jt-label-secondary);font-size:9.5px;font-weight:400;line-height:1.55}
 .${C}-queryhelpextsamples{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;min-width:0}
 .${C}-queryhelpitem{display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%}
 .${C}-queryhelpmark{flex:none;font-size:10px;line-height:1.2}
@@ -697,6 +693,7 @@ export default {
       const query = useQuery();
       useJsonPathRevision();
       const [helpOpen, setHelpOpen] = useState(false);
+      const customFunctions = core.jsonpath.listFunctions().filter((fn) => !fn.builtin);
       const rootRef = useRef(null);
       useEffect(() => store.refresh(), [context.storageKey]);
       useEffect(() => {
@@ -861,59 +858,67 @@ export default {
                         ),
                       ),
                     ),
-                    h('div', { className: C + '-queryhelptexthint' }, core.translate(extension.hint)),
+                    h(
+                      'div',
+                      { className: C + '-queryhelptexthint' },
+                      core.translate(extension.hint),
+                      extension.id === 'function' && customFunctions.length
+                        ? ' ' + core.translate('qryHelpCustomHint')
+                        : '',
+                    ),
                   ),
                 ),
               ),
-              h(
-                'div',
-                {
-                  className: C + '-queryhelpext',
-                  'data-json-tree-query-help-functions': 'true',
-                },
-                h(
-                  'div',
-                  { className: C + '-queryhelptitle ' + C + '-queryhelpext-title' },
-                  core.translate('qryHelpFunctions'),
-                ),
-                core.jsonpath.listFunctions().map((fn) =>
-                  h(
+              customFunctions.length
+                ? h(
                     'div',
                     {
-                      key: 'function-' + fn.name,
-                      className: C + '-queryhelpextitem',
-                      'data-query-help-function': fn.name,
+                      className: C + '-queryhelpext',
+                      'data-json-tree-query-help-functions': 'true',
                     },
                     h(
                       'div',
-                      { className: C + '-queryhelpfnname' },
-                      h('code', { className: C + '-queryhelpcode' }, fn.name + '(' + jsonPathFunctionArity(fn) + ')'),
-                      h(
-                        'span',
-                        { className: C + '-queryhelpbadge' },
-                        core.translate(fn.builtin ? 'qryHelpBuiltin' : 'qryHelpCustom'),
-                      ),
+                      { className: C + '-queryhelptitle ' + C + '-queryhelpext-title' },
+                      core.translate('qryHelpCustomFunctions'),
                     ),
-                    jsonPathFunctionDescription(fn)
-                      ? h('div', { className: C + '-queryhelptexthint' }, jsonPathFunctionDescription(fn))
-                      : null,
-                    fn.example
-                      ? h(
+                    customFunctions.map((fn) =>
+                      h(
+                        'div',
+                        {
+                          key: 'function-' + fn.name,
+                          className: C + '-queryhelpextitem',
+                          'data-query-help-function': fn.name,
+                        },
+                        h(
                           'div',
-                          { className: C + '-queryhelpextsamples' },
+                          { className: C + '-queryhelpfnname' },
                           h(
                             'code',
-                            {
-                              className: C + '-queryhelpcode',
-                              'data-query-help-function-example': 'true',
-                            },
-                            fn.example,
+                            { className: C + '-queryhelpcode' },
+                            fn.name + '(' + jsonPathFunctionArity(fn) + ')',
                           ),
-                        )
-                      : null,
-                  ),
-                ),
-              ),
+                        ),
+                        jsonPathFunctionDescription(fn)
+                          ? h('div', { className: C + '-queryhelptexthint' }, jsonPathFunctionDescription(fn))
+                          : null,
+                        fn.example
+                          ? h(
+                              'div',
+                              { className: C + '-queryhelpextsamples' },
+                              h(
+                                'code',
+                                {
+                                  className: C + '-queryhelpcode',
+                                  'data-query-help-function-example': 'true',
+                                },
+                                fn.example,
+                              ),
+                            )
+                          : null,
+                      ),
+                    ),
+                  )
+                : null,
               h('div', { className: C + '-queryhelpnote' }, core.translate('qryHelpLimitsNote')),
             )
           : null,

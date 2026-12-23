@@ -170,7 +170,7 @@ test('JSONPath regex filters support =~, !~, literals, case flags and character 
   assert.match(unterminated.error, /Unterminated regular expression/);
 });
 
-test('JSONPath functions and method calls support length, size, count, match and search', () => {
+test('JSONPath functions and method calls support length, standard count, match and search', () => {
   const doc = {
     tags: ['a', 'b'],
     rows: [
@@ -182,10 +182,16 @@ test('JSONPath functions and method calls support length, size, count, match and
   const names = (expr) => evaluateJsonPath(doc, expr).matches.map((m) => m.value.name);
   assert.deepEqual(names('$.rows[?(length(@.tags) > 0)]'), ['Ada', 'Al']);
   assert.deepEqual(names('$.rows[?(@.tags.length() == 2)]'), ['Ada']);
-  assert.deepEqual(names('$.rows[?(@.tags.size() == 0)]'), ['Bob']);
+  assert.deepEqual(names('$.rows[?(count(@.tags[*]) == 0)]'), ['Bob']);
   assert.deepEqual(names('$.rows[?(@.name.length() == 3)]'), ['Ada', 'Bob']);
-  assert.deepEqual(names('$.rows[?(count(@.meta) == 2)]'), ['Ada']);
-  assert.deepEqual(names('$.rows[?(size($.tags) == 2)]'), ['Ada', 'Bob', 'Al']);
+  assert.deepEqual(names('$.rows[?(count(@.meta.*) == 2)]'), ['Ada']);
+  assert.deepEqual(names('$.rows[?(count(@.meta) == 1)]'), ['Ada', 'Bob']);
+  assert.deepEqual(names('$.rows[?(count(@.tags) == 1)]'), ['Ada', 'Bob', 'Al']);
+  assert.deepEqual(names('$.rows[?(count(@.missing) == 0)]'), ['Ada', 'Bob', 'Al']);
+  assert.deepEqual(names('$.rows[?(count(@.tags[0,0]) == 2)]'), ['Ada', 'Al']);
+  assert.deepEqual(names('$.rows[?(count($.tags[*]) == 2)]'), ['Ada', 'Bob', 'Al']);
+  assert.deepEqual(names('$.rows[?(count($.rows[?(@.name == "Ada")]) == 1)]'), ['Ada', 'Bob', 'Al']);
+  assert.deepEqual(names('$.rows[?(count(@..*) > 0)]'), ['Ada', 'Bob', 'Al']);
   assert.deepEqual(names('$.rows[?(length(@.missing) < 1)]'), []);
   assert.deepEqual(names('$.rows[?(match(@.name, /^A/))]'), []);
   assert.deepEqual(names('$.rows[?(match(@.name, /^A.*/))]'), ['Ada', 'Al']);
@@ -198,6 +204,11 @@ test('JSONPath functions and method calls support length, size, count, match and
     ['$.rows[?(unknownFn(@.name))]', /Unknown function "unknownFn"/],
     ['$.rows[?(length())]', /expects 1 argument/],
     ['$.rows[?(length(@.name, @.tags))]', /expects 1 argument/],
+    ['$.rows[?(size(@.tags) == 2)]', /Unknown function "size"/],
+    ['$.rows[?(@.tags.size() == 0)]', /Unknown function "size"/],
+    ['$.rows[?(@.tags.count() == 1)]', /needs a JSONPath query starting with @ or \$/],
+    ['$.rows[?(count(@.tags[*], @.tags[0]) == 2)]', /expects 1 argument/],
+    ['$.rows[?(count(1) == 1)]', /needs a JSONPath query starting with @ or \$/],
     ['$.rows[?(match(@.name, 1))]', /second argument/],
     ['$.rows[?(@.name.toLowerCase())]', /Unknown function "toLowerCase"/],
     ['$.rows[?(match(@.name, /a/g))]', /flag "g"/],
@@ -208,6 +219,20 @@ test('JSONPath functions and method calls support length, size, count, match and
     assert.equal(result.ok, false, expr);
     assert.match(result.error, pattern, expr);
   }
+});
+
+test('JSONPath count counts query nodes beyond the display result cap', () => {
+  const doc = [{ items: Array.from({ length: 2500 }, (_, index) => index) }, { items: [1, 2] }];
+  const result = evaluateJsonPath(doc, '$[?(count(@.items[*]) == 2500)]');
+  assert.equal(result.ok, true);
+  assert.deepEqual(
+    result.matches.map((match) => match.path),
+    ['$[0]'],
+  );
+  assert.deepEqual(
+    evaluateJsonPath(doc, '$[?(count(@.items[?(@ >= 0)]) == 2500)]').matches.map((match) => match.path),
+    ['$[0]'],
+  );
 });
 
 test('JSONPath value, aggregates and structural equality handle missing values and numeric arrays', () => {

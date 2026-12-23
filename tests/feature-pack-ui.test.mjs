@@ -452,6 +452,7 @@ test('query syntax help opens from the rightmost ? icon and Escape closes only t
   assert.deepEqual(samples('function'), [
     'length(@.tags) > 0',
     '@.tags.length()',
+    'count(@.tags[*]) == 2',
     'match(@.name, /^A.*/)',
     'search(@.name, /Ada/)',
     'value(@.tags) == value($.expected)',
@@ -467,17 +468,9 @@ test('query syntax help opens from the rightmost ? icon and Escape closes only t
     assert.equal(sample.getAttribute('aria-label'), 'Supported: ' + sample.textContent);
   }
   assert.match(panel.textContent, /JSONPath syntax & features/i);
-  const functions = panel.querySelector('[data-json-tree-query-help-functions="true"]');
-  assert.ok(functions, 'help lists available functions');
-  assert.deepEqual(
-    Array.from(functions.querySelectorAll('[data-query-help-function]')).map((item) =>
-      item.getAttribute('data-query-help-function'),
-    ),
-    ['length', 'size', 'count', 'match', 'search', 'value', 'sum', 'min', 'max', 'avg'],
-  );
-  assert.match(functions.textContent, /sum\(1\+\)/);
-  assert.match(functions.textContent, /Numeric sum/);
-  assert.match(functions.textContent, /built-in/);
+  assert.equal(panel.querySelector('[data-json-tree-query-help-functions]'), null);
+  assert.equal(panel.querySelector('[data-query-help-function]'), null);
+  assert.doesNotMatch(panel.textContent, /Available functions|Registered custom functions appear below/i);
   fireEvent.keyDown(document, { key: 'Escape' });
   await waitFor(() => assert.equal(Boolean(container.querySelector('[data-json-tree-query-help-panel]')), false));
   assert.equal(input.value, '$.items[*].name');
@@ -530,7 +523,7 @@ test('query panel evaluates regex filters, functions, root references and recurs
     'Apple',
   ]);
   await titlesFor('$..things[0].title', ['Apricot', 'Apple']);
-  await titlesFor('$.catalog.sections[*].things[?(@.tags.size() == 1)].title', ['Blueberry', 'Apple']);
+  await titlesFor('$.catalog.sections[*].things[?(length(@.tags) == 1)].title', ['Blueberry', 'Apple']);
 
   fireEvent.change(input, { target: { value: '$..[?(@.title =~ /A/g)]' } });
   await waitFor(() => {
@@ -542,7 +535,7 @@ test('query panel evaluates regex filters, functions, root references and recurs
   });
 });
 
-test('query help lists built-in and custom functions and the query panel evaluates registered functions', async () => {
+test('query help lists only custom functions and the query panel evaluates registered functions', async () => {
   const { container } = mount(
     {
       rows: [
@@ -580,20 +573,27 @@ test('query help lists built-in and custom functions and the query panel evaluat
     assert.ok(element);
     return element;
   });
-  assert.equal(panel.querySelectorAll('[data-query-help-function]').length, 12);
+  const functions = panel.querySelector('[data-json-tree-query-help-functions="true"]');
+  assert.ok(functions);
+  assert.match(functions.textContent, /^Custom functions/);
+  assert.match(panel.textContent, /Registered custom functions appear below\./);
+  assert.deepEqual(
+    Array.from(functions.querySelectorAll('[data-query-help-function]')).map((item) =>
+      item.getAttribute('data-query-help-function'),
+    ),
+    ['startsWith', 'double'],
+  );
   const startsWith = panel.querySelector('[data-query-help-function="startsWith"]');
   assert.ok(startsWith);
   assert.match(startsWith.textContent, /startsWith\(2\)/);
-  assert.match(startsWith.textContent, /custom/);
   assert.match(startsWith.textContent, /Prefix test/);
   assert.equal(startsWith.querySelector('[data-query-help-function-example]').textContent, 'startsWith(@.name, "A")');
   const double = panel.querySelector('[data-query-help-function="double"]');
   assert.ok(double);
   assert.match(double.textContent, /double\(1\)/);
   assert.match(double.textContent, /Double a number/);
-  const sum = panel.querySelector('[data-query-help-function="sum"]');
-  assert.match(sum.textContent, /sum\(1\+\)/);
-  assert.match(sum.textContent, /built-in/);
+  assert.equal(panel.querySelector('[data-query-help-function="sum"]'), null);
+  assert.doesNotMatch(functions.textContent, /built-in/i);
 });
 
 test('selecting a node shows a Copy JSONPath footer action', async () => {
@@ -1045,7 +1045,7 @@ test('Generate JSONPath applies built-in functions with result-aware inputs', as
   assert.equal(fn.value, '');
   assert.deepEqual(
     Array.from(fn.options).map((el) => el.value),
-    ['', 'length', 'size', 'count', 'match', 'search', 'value'],
+    ['', 'length', 'match', 'search', 'value'],
   );
   assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-function-hint]')), false);
   fireEvent.change(fn, { target: { value: 'value' } });
@@ -1167,7 +1167,7 @@ test('Generate JSONPath applies length and aggregate functions to container node
   assert.equal(fn.value, 'length');
   assert.deepEqual(
     Array.from(fn.options).map((el) => el.value),
-    ['length', 'size', 'count'],
+    ['length'],
   );
   assert.equal(panel.querySelector('[data-json-tree-generate-op]').value, '>');
   let value = panel.querySelector('[data-json-tree-generate-value]');
@@ -1199,7 +1199,7 @@ test('Generate JSONPath applies length and aggregate functions to container node
   assert.equal(fn.value, 'length');
   assert.deepEqual(
     Array.from(fn.options).map((el) => el.value),
-    ['length', 'size', 'count', 'sum', 'min', 'max', 'avg'],
+    ['length', 'sum', 'min', 'max', 'avg'],
   );
   fireEvent.change(fn, { target: { value: 'sum' } });
   value = panel.querySelector('[data-json-tree-generate-value]');
@@ -1224,7 +1224,7 @@ test('Generate JSONPath applies length and aggregate functions to container node
   assert.equal(fn.value, 'length');
   assert.deepEqual(
     Array.from(fn.options).map((el) => el.value),
-    ['length', 'size', 'count'],
+    ['length'],
   );
   value = panel.querySelector('[data-json-tree-generate-value]');
   fireEvent.change(value, { target: { value: '1' } });

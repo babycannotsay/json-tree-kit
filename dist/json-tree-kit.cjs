@@ -33,9 +33,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../json-tree-kit/node_modules/.pnpm/json5@2.2.3/node_modules/json5/dist/index.js
+// node_modules/.pnpm/json5@2.2.3/node_modules/json5/dist/index.js
 var require_dist = __commonJS({
-  "../json-tree-kit/node_modules/.pnpm/json5@2.2.3/node_modules/json5/dist/index.js"(exports, module2) {
+  "node_modules/.pnpm/json5@2.2.3/node_modules/json5/dist/index.js"(exports, module2) {
     (function(global, factory) {
       typeof exports === "object" && typeof module2 !== "undefined" ? module2.exports = factory() : typeof define === "function" && define.amd ? define(factory) : global.JSON5 = factory();
     })(exports, (function() {
@@ -1415,9 +1415,9 @@ var require_dist = __commonJS({
   }
 });
 
-// ../json-tree-kit/node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/compiler.js
+// node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/compiler.js
 var require_compiler = __commonJS({
-  "../json-tree-kit/node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/compiler.js"(exports) {
+  "node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/compiler.js"(exports) {
     (function(Hogan4) {
       var rIsWhitespace = /\S/, rQuot = /\"/g, rNewline = /\n/g, rCr = /\r/g, rSlash = /\\/g, rLineSep = /\u2028/, rParagraphSep = /\u2029/;
       Hogan4.tags = {
@@ -1743,9 +1743,9 @@ var require_compiler = __commonJS({
   }
 });
 
-// ../json-tree-kit/node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/template.js
+// node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/template.js
 var require_template = __commonJS({
-  "../json-tree-kit/node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/template.js"(exports) {
+  "node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/template.js"(exports) {
     var Hogan4 = {};
     (function(Hogan5) {
       Hogan5.Template = function(codeObj, text2, compiler, options) {
@@ -2005,9 +2005,9 @@ var require_template = __commonJS({
   }
 });
 
-// ../json-tree-kit/node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/hogan.js
+// node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/hogan.js
 var require_hogan = __commonJS({
-  "../json-tree-kit/node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/hogan.js"(exports, module2) {
+  "node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/hogan.js"(exports, module2) {
     var Hogan4 = require_compiler();
     Hogan4.Template = require_template().Template;
     Hogan4.template = Hogan4.Template;
@@ -2015,7 +2015,7 @@ var require_hogan = __commonJS({
   }
 });
 
-// src/client/index.js
+// .commit-build-tmp/src/client/index.js
 var index_exports = {};
 __export(index_exports, {
   API_VERSION: () => API_VERSION,
@@ -2058,11 +2058,11 @@ __export(index_exports, {
 });
 module.exports = __toCommonJS(index_exports);
 
-// src/client/app.js
+// .commit-build-tmp/src/client/app.js
 var import_react9 = __toESM(require("react"), 1);
 var import_client = require("react-dom/client");
 
-// src/client/constants.js
+// .commit-build-tmp/src/client/constants.js
 var DEF_ID = "json-tree-kit/json";
 var NS = "jsonTreeKit";
 var C = "json-tree-kit";
@@ -2073,7 +2073,7 @@ var EXTENSIONS = ["json", "jsonc", "json5", "jsonl", "ndjson"];
 var VERSION = "0.1.5";
 var API_VERSION = 3;
 
-// src/client/style.js
+// .commit-build-tmp/src/client/style.js
 var CSS = `
 .${C},.${C}[data-theme="light"]{--jt-bg-base:#ffffff;--jt-bg-layer-1:#f6f7f9;--jt-bg-layer-2:#eef0f3;--jt-border-l1:#dfe1e6;--jt-border-l2:#c5c9d1;--jt-brand-primary:#2b5ad4;--jt-font-mono:ui-monospace,"SFMono-Regular","Cascadia Mono",Consolas,"Liberation Mono",monospace;--jt-interactive-bg-hover:#e9ecf2;--jt-interactive-bg-active:#dde3f0;--jt-label-primary:#1f2329;--jt-label-secondary:#5c6370;--jt-label-tertiary:#646b78;--jt-state-error-primary:#d93025;--jt-state-idle-primary:#5f6775;--jt-state-success-primary:#188038;--jt-state-warning-primary:#b06000;--jt-key:#c41a16;--jt-str:#276b2a;--jt-num:#8a5300;--jt-bool:#0066b8;--jt-null:#7a3e9d;--jt-punct:#4a4f57}
 .${C}[data-theme="dark"]{--jt-bg-base:#1e1f22;--jt-bg-layer-1:#26282c;--jt-bg-layer-2:#30333a;--jt-border-l1:#3a3d44;--jt-border-l2:#4c5059;--jt-brand-primary:#6ea8fe;--jt-interactive-bg-hover:#30333a;--jt-interactive-bg-active:#3a3f4b;--jt-label-primary:#e6e8ec;--jt-label-secondary:#a8adb7;--jt-label-tertiary:#9aa1ad;--jt-state-error-primary:#ff6b6b;--jt-state-idle-primary:#9299a5;--jt-state-success-primary:#5cc98a;--jt-state-warning-primary:#e0a23c;--jt-key:#f08a93;--jt-str:#98c379;--jt-num:#d19a66;--jt-bool:#61afef;--jt-null:#d7a2f0;--jt-punct:#abb2bf}
@@ -2261,7 +2261,7 @@ var CSS = `
 @container (max-width:360px){.${C}-resultsummary{display:none}}
 `;
 
-// src/client/i18n.js
+// .commit-build-tmp/src/client/i18n.js
 var EN = {
   title: "JSON tree",
   expandAll: "Expand all",
@@ -2646,10 +2646,10 @@ function resolveText(rawT, key2) {
   return EN[key2] || key2;
 }
 
-// src/models/tree-model.js
+// .commit-build-tmp/src/models/tree-model.js
 var import_json5 = __toESM(require_dist(), 1);
 
-// ../json-tree-kit/node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/scanner.js
+// node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/scanner.js
 function createScanner(text2, ignoreTrivia = false) {
   const len = text2.length;
   let pos = 0, value = "", tokenOffset = 0, token = 16, lineNumber = 0, lineStartOffset = 0, tokenLineStartOffset = 0, prevTokenLineStartOffset = 0, scanError = 0;
@@ -3070,7 +3070,7 @@ var CharacterCodes;
   CharacterCodes2[CharacterCodes2["tab"] = 9] = "tab";
 })(CharacterCodes || (CharacterCodes = {}));
 
-// ../json-tree-kit/node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/string-intern.js
+// node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/string-intern.js
 var cachedSpaces = new Array(20).fill(0).map((_, index) => {
   return " ".repeat(index);
 });
@@ -3100,7 +3100,7 @@ var cachedBreakLinesWithSpaces = {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/parser.js
+// node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/parser.js
 var ParseOptions;
 (function(ParseOptions2) {
   ParseOptions2.DEFAULT = {
@@ -3534,7 +3534,7 @@ function getNodeType(value) {
   }
 }
 
-// ../json-tree-kit/node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/main.js
+// node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/main.js
 var ScanError;
 (function(ScanError2) {
   ScanError2[ScanError2["None"] = 0] = "None";
@@ -3624,7 +3624,7 @@ function printParseErrorCode(code) {
   return "<unknown ParseErrorCode>";
 }
 
-// src/models/tree-model.js
+// .commit-build-tmp/src/models/tree-model.js
 function decodeContent(content) {
   if (!content) return null;
   if (content.kind === "text") return content.text;
@@ -4555,7 +4555,7 @@ function intersectSets(sets) {
   return result;
 }
 
-// src/models/expansion-state.js
+// .commit-build-tmp/src/models/expansion-state.js
 function createExpansionState(userExpanded) {
   const expanded = userExpanded instanceof Set ? new Set(userExpanded) : new Set(Array.isArray(userExpanded) ? userExpanded.filter((id) => typeof id === "number") : []);
   return { userExpanded: expanded, filterAdded: /* @__PURE__ */ new Set(), filterClosed: /* @__PURE__ */ new Set() };
@@ -4652,7 +4652,7 @@ function revealExpansion(state, tree, id, filterActive, openSelf) {
   return { userExpanded: state.userExpanded, filterAdded: added, filterClosed: closed };
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/identity.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/identity.js
 var ALIAS = /* @__PURE__ */ Symbol.for("yaml.alias");
 var DOC = /* @__PURE__ */ Symbol.for("yaml.document");
 var MAP = /* @__PURE__ */ Symbol.for("yaml.map");
@@ -4688,7 +4688,7 @@ function isNode(node) {
 }
 var hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/visit.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/visit.js
 var BREAK = /* @__PURE__ */ Symbol("break visit");
 var SKIP = /* @__PURE__ */ Symbol("skip children");
 var REMOVE = /* @__PURE__ */ Symbol("remove node");
@@ -4838,7 +4838,7 @@ function replaceNode(key2, path, node) {
   }
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/directives.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/directives.js
 var escapeChars = {
   "!": "%21",
   ",": "%2C",
@@ -5001,7 +5001,7 @@ var Directives = class _Directives {
 Directives.defaultYaml = { explicit: false, version: "1.2" };
 Directives.defaultTags = { "!!": "tag:yaml.org,2002:" };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/anchors.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/anchors.js
 function anchorIsValid(anchor) {
   if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
     const sa = JSON.stringify(anchor);
@@ -5060,7 +5060,7 @@ function createNodeAnchors(doc, prefix) {
   };
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/applyReviver.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/applyReviver.js
 function applyReviver(reviver, obj, key2, val) {
   if (val && typeof val === "object") {
     if (Array.isArray(val)) {
@@ -5104,7 +5104,7 @@ function applyReviver(reviver, obj, key2, val) {
   return reviver.call(obj, key2, val);
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/toJS.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/toJS.js
 function toJS(value, arg, ctx) {
   if (Array.isArray(value))
     return value.map((v, i) => toJS(v, String(i), ctx));
@@ -5127,7 +5127,7 @@ function toJS(value, arg, ctx) {
   return value;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Node.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Node.js
 var NodeBase = class {
   constructor(type) {
     Object.defineProperty(this, NODE_TYPE, { value: type });
@@ -5159,7 +5159,7 @@ var NodeBase = class {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Alias.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Alias.js
 var Alias = class extends NodeBase {
   constructor(source) {
     super(ALIAS);
@@ -5266,7 +5266,7 @@ function getAliasCount(doc, node, anchors) {
   return 1;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Scalar.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Scalar.js
 var isScalarValue = (value) => !value || typeof value !== "function" && typeof value !== "object";
 var Scalar = class extends NodeBase {
   constructor(value) {
@@ -5286,7 +5286,7 @@ Scalar.PLAIN = "PLAIN";
 Scalar.QUOTE_DOUBLE = "QUOTE_DOUBLE";
 Scalar.QUOTE_SINGLE = "QUOTE_SINGLE";
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/createNode.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/createNode.js
 var defaultTagPrefix = "tag:yaml.org,2002:";
 function findTagObject(value, tagName, tags) {
   if (tagName) {
@@ -5352,7 +5352,7 @@ function createNode(value, tagName, ctx) {
   return node;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Collection.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Collection.js
 function collectionFromPath(schema4, path, value) {
   let v = value;
   for (let i = path.length - 1; i >= 0; --i) {
@@ -5484,7 +5484,7 @@ var Collection = class extends NodeBase {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyComment.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyComment.js
 var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
 function indentComment(comment, indent) {
   if (/^\n+$/.test(comment))
@@ -5493,7 +5493,7 @@ function indentComment(comment, indent) {
 }
 var lineComment = (str, indent, comment) => str.endsWith("\n") ? indentComment(comment, indent) : comment.includes("\n") ? "\n" + indentComment(comment, indent) : (str.endsWith(" ") ? "" : " ") + comment;
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/foldFlowLines.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/foldFlowLines.js
 var FOLD_FLOW = "flow";
 var FOLD_BLOCK = "block";
 var FOLD_QUOTED = "quoted";
@@ -5620,7 +5620,7 @@ function consumeMoreIndentedLines(text2, i, indent) {
   return end;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyString.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyString.js
 var getFoldOptions = (ctx, isBlock2) => ({
   indentAtStart: isBlock2 ? ctx.indent.length : ctx.indentAtStart,
   lineWidth: ctx.options.lineWidth,
@@ -5895,7 +5895,7 @@ function stringifyString(item, ctx, onComment, onChompKeep) {
   return res;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringify.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringify.js
 function createStringifyContext(doc, options) {
   const opt = Object.assign({
     blockQuote: true,
@@ -6008,7 +6008,7 @@ function stringify(item, ctx, onComment, onChompKeep) {
 ${ctx.indent}${str}`;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyPair.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyPair.js
 function stringifyPair({ key: key2, value }, ctx, onComment, onChompKeep) {
   const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
   let keyComment = isNode(key2) && key2.comment || null;
@@ -6131,14 +6131,14 @@ ${ctx.indent}`;
   return str;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/log.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/log.js
 function warn(logLevel, warning) {
   if (logLevel === "debug" || logLevel === "warn") {
     console.warn(warning);
   }
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/merge.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/merge.js
 var MERGE_KEY = "<<";
 var merge = {
   identify: (value) => value === MERGE_KEY || typeof value === "symbol" && value.description === MERGE_KEY,
@@ -6188,7 +6188,7 @@ function resolveAliasValue(ctx, value) {
   return ctx && isAlias(value) ? value.resolve(ctx.doc, ctx) : value;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/addPairToJSMap.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/addPairToJSMap.js
 function addPairToJSMap(ctx, map2, { key: key2, value }) {
   if (isNode(key2) && key2.addToJSMap)
     key2.addToJSMap(ctx, map2, value);
@@ -6241,7 +6241,7 @@ function stringifyKey(key2, jsKey, ctx) {
   return JSON.stringify(jsKey);
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Pair.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Pair.js
 function createPair(key2, value, ctx) {
   const k = createNode(key2, void 0, ctx);
   const v = createNode(value, void 0, ctx);
@@ -6270,7 +6270,7 @@ var Pair = class _Pair {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyCollection.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyCollection.js
 function stringifyCollection(collection, ctx, options) {
   const flow = ctx.inFlow ?? collection.flow;
   const stringify4 = flow ? stringifyFlowCollection : stringifyBlockCollection;
@@ -6412,7 +6412,7 @@ function addCommentBefore({ indent, options: { commentString } }, lines, comment
   }
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLMap.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLMap.js
 function findPair(items, key2) {
   const k = isScalar(key2) ? key2.value : key2;
   for (const it of items) {
@@ -6543,7 +6543,7 @@ var YAMLMap = class extends Collection {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/map.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/map.js
 var map = {
   collection: "map",
   default: true,
@@ -6557,7 +6557,7 @@ var map = {
   createNode: (schema4, obj, ctx) => YAMLMap.from(schema4, obj, ctx)
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLSeq.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLSeq.js
 var YAMLSeq = class extends Collection {
   static get tagName() {
     return "tag:yaml.org,2002:seq";
@@ -6661,7 +6661,7 @@ function asItemIndex(key2) {
   return typeof idx === "number" && Number.isInteger(idx) && idx >= 0 ? idx : null;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/seq.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/seq.js
 var seq = {
   collection: "seq",
   default: true,
@@ -6675,7 +6675,7 @@ var seq = {
   createNode: (schema4, obj, ctx) => YAMLSeq.from(schema4, obj, ctx)
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/string.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/string.js
 var string = {
   identify: (value) => typeof value === "string",
   default: true,
@@ -6687,7 +6687,7 @@ var string = {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/null.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/null.js
 var nullTag = {
   identify: (value) => value == null,
   createNode: () => new Scalar(null),
@@ -6698,7 +6698,7 @@ var nullTag = {
   stringify: ({ source }, ctx) => typeof source === "string" && nullTag.test.test(source) ? source : ctx.options.nullStr
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/bool.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/bool.js
 var boolTag = {
   identify: (value) => typeof value === "boolean",
   default: true,
@@ -6715,7 +6715,7 @@ var boolTag = {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyNumber.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyNumber.js
 function stringifyNumber({ format: format2, minFractionDigits, tag, value }) {
   if (typeof value === "bigint")
     return String(value);
@@ -6736,7 +6736,7 @@ function stringifyNumber({ format: format2, minFractionDigits, tag, value }) {
   return n;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/float.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/float.js
 var floatNaN = {
   identify: (value) => typeof value === "number",
   default: true,
@@ -6772,7 +6772,7 @@ var float = {
   stringify: stringifyNumber
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/int.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/int.js
 var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
 var intResolve = (str, offset, radix, { intAsBigInt }) => intAsBigInt ? BigInt(str) : parseInt(str.substring(offset), radix);
 function intStringify(node, radix, prefix) {
@@ -6808,7 +6808,7 @@ var intHex = {
   stringify: (node) => intStringify(node, 16, "0x")
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/schema.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/schema.js
 var schema = [
   map,
   seq,
@@ -6823,7 +6823,7 @@ var schema = [
   float
 ];
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/json/schema.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/json/schema.js
 function intIdentify2(value) {
   return typeof value === "bigint" || Number.isInteger(value);
 }
@@ -6881,7 +6881,7 @@ var jsonError = {
 };
 var schema2 = [map, seq].concat(jsonScalars, jsonError);
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/binary.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/binary.js
 var binary = {
   identify: (value) => value instanceof Uint8Array,
   // Buffer inherits from Uint8Array
@@ -6934,7 +6934,7 @@ var binary = {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/pairs.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/pairs.js
 function resolvePairs(seq2, onError) {
   if (isSeq(seq2)) {
     for (let i = 0; i < seq2.items.length; ++i) {
@@ -7000,7 +7000,7 @@ var pairs = {
   createNode: createPairs
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/omap.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/omap.js
 var YAMLOMap = class _YAMLOMap extends YAMLSeq {
   constructor() {
     super();
@@ -7066,7 +7066,7 @@ var omap = {
   createNode: (schema4, iterable, ctx) => YAMLOMap.from(schema4, iterable, ctx)
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
 function boolStringify({ value, source }, ctx) {
   const boolObj = value ? trueTag : falseTag;
   if (source && boolObj.test.test(source))
@@ -7090,7 +7090,7 @@ var falseTag = {
   stringify: boolStringify
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/float.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/float.js
 var floatNaN2 = {
   identify: (value) => typeof value === "number",
   default: true,
@@ -7129,7 +7129,7 @@ var float2 = {
   stringify: stringifyNumber
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/int.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/int.js
 var intIdentify3 = (value) => typeof value === "bigint" || Number.isInteger(value);
 function intResolve2(str, offset, radix, { intAsBigInt }) {
   const sign = str[0];
@@ -7198,7 +7198,7 @@ var intHex2 = {
   stringify: (node) => intStringify2(node, 16, "0x")
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/set.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/set.js
 var YAMLSet = class _YAMLSet extends YAMLMap {
   constructor(schema4) {
     super(schema4);
@@ -7277,7 +7277,7 @@ var set = {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/timestamp.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/timestamp.js
 function parseSexagesimal(str, asBigInt) {
   const sign = str[0];
   const parts = sign === "-" || sign === "+" ? str.substring(1) : str;
@@ -7356,7 +7356,7 @@ var timestamp = {
   stringify: ({ value }) => value?.toISOString().replace(/(T00:00:00)?\.000Z$/, "") ?? ""
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/schema.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/schema.js
 var schema3 = [
   map,
   seq,
@@ -7381,7 +7381,7 @@ var schema3 = [
   timestamp
 ];
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/tags.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/tags.js
 var schemas = /* @__PURE__ */ new Map([
   ["core", schema],
   ["failsafe", [map, seq, string]],
@@ -7452,7 +7452,7 @@ function getTags(customTags, schemaName, addMergeTag) {
   }, []);
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/Schema.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/Schema.js
 var sortMapEntriesByKey = (a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 var Schema = class _Schema {
   constructor({ compat, customTags, merge: merge2, resolveKnownTags, schema: schema4, sortMapEntries, toStringDefaults }) {
@@ -7473,7 +7473,7 @@ var Schema = class _Schema {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyDocument.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyDocument.js
 function stringifyDocument(doc, options) {
   const lines = [];
   let hasDirectives = options.directives === true;
@@ -7544,7 +7544,7 @@ function stringifyDocument(doc, options) {
   return lines.join("\n") + "\n";
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/Document.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/Document.js
 var Document = class _Document {
   constructor(value, replacer, options) {
     this.commentBefore = null;
@@ -7836,7 +7836,7 @@ function assertCollection(contents) {
   throw new Error("Expected a YAML collection as document contents");
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/errors.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/errors.js
 var YAMLError = class extends Error {
   constructor(name, pos, code, message) {
     super();
@@ -7892,7 +7892,7 @@ ${pointer}
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-props.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-props.js
 function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
   let spaceBefore = false;
   let atNewline = startOnNewline;
@@ -8020,7 +8020,7 @@ function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIn
   };
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-contains-newline.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-contains-newline.js
 function containsNewline(key2) {
   if (!key2)
     return null;
@@ -8056,7 +8056,7 @@ function containsNewline(key2) {
   }
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-flow-indent-check.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-flow-indent-check.js
 function flowIndentCheck(indent, fc, onError) {
   if (fc?.type === "flow-collection") {
     const end = fc.end[0];
@@ -8067,7 +8067,7 @@ function flowIndentCheck(indent, fc, onError) {
   }
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-map-includes.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-map-includes.js
 function mapIncludes(ctx, items, search) {
   const { uniqueKeys } = ctx.options;
   if (uniqueKeys === false)
@@ -8076,7 +8076,7 @@ function mapIncludes(ctx, items, search) {
   return items.some((pair) => isEqual(pair.key, search));
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-map.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-map.js
 var startColMsg = "All mapping items must start at the same column";
 function resolveBlockMap({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bm, onError, tag) {
   const NodeClass = tag?.nodeClass ?? YAMLMap;
@@ -8172,7 +8172,7 @@ function resolveBlockMap({ composeNode: composeNode2, composeEmptyNode: composeE
   return map2;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-seq.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-seq.js
 function resolveBlockSeq({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bs, onError, tag) {
   const NodeClass = tag?.nodeClass ?? YAMLSeq;
   const seq2 = new NodeClass(ctx.schema);
@@ -8214,7 +8214,7 @@ function resolveBlockSeq({ composeNode: composeNode2, composeEmptyNode: composeE
   return seq2;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-end.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-end.js
 function resolveEnd(end, offset, reqSpace, onError) {
   let comment = "";
   if (end) {
@@ -8251,7 +8251,7 @@ function resolveEnd(end, offset, reqSpace, onError) {
   return { comment, offset };
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-collection.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-collection.js
 var blockMsg = "Block collections are not allowed within flow collections";
 var isBlock = (token) => token && (token.type === "block-map" || token.type === "block-seq");
 function resolveFlowCollection({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, fc, onError, tag) {
@@ -8431,7 +8431,7 @@ function resolveFlowCollection({ composeNode: composeNode2, composeEmptyNode: co
   return coll;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-collection.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-collection.js
 function resolveCollection(CN2, ctx, token, onError, tagName, tag) {
   const coll = token.type === "block-map" ? resolveBlockMap(CN2, ctx, token, onError, tag) : token.type === "block-seq" ? resolveBlockSeq(CN2, ctx, token, onError, tag) : resolveFlowCollection(CN2, ctx, token, onError, tag);
   const Coll = coll.constructor;
@@ -8483,7 +8483,7 @@ function composeCollection(CN2, ctx, token, props, onError) {
   return node;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-scalar.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-scalar.js
 function resolveBlockScalar(ctx, scalar, onError) {
   const start = scalar.offset;
   const header = parseBlockScalarHeader(scalar, ctx.options.strict, onError);
@@ -8659,7 +8659,7 @@ function splitLines(source) {
   return lines;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-scalar.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-scalar.js
 function resolveFlowScalar(scalar, strict, onError) {
   const { offset, type, source, end } = scalar;
   let _type;
@@ -8872,7 +8872,7 @@ function parseCharCode(source, offset, length, onError) {
   }
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-scalar.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-scalar.js
 function composeScalar(ctx, token, tagToken, onError) {
   const { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar(ctx, token, onError) : resolveFlowScalar(token, ctx.options.strict, onError);
   const tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
@@ -8943,7 +8943,7 @@ function findScalarTagByTest({ atKey, directives, schema: schema4 }, value, toke
   return tag;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-empty-scalar-position.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-empty-scalar-position.js
 function emptyScalarPosition(offset, before, pos) {
   if (before) {
     pos ?? (pos = before.length);
@@ -8967,7 +8967,7 @@ function emptyScalarPosition(offset, before, pos) {
   return offset;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-node.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-node.js
 var CN = { composeNode, composeEmptyNode };
 function composeNode(ctx, token, props, onError) {
   const atKey = ctx.atKey;
@@ -9060,7 +9060,7 @@ function composeAlias({ options }, { offset, source, end }, onError) {
   return alias;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-doc.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-doc.js
 function composeDoc(options, directives, { offset, start, value, end }, onError) {
   const opts = Object.assign({ _directives: directives }, options);
   const doc = new Document(void 0, opts);
@@ -9093,7 +9093,7 @@ function composeDoc(options, directives, { offset, start, value, end }, onError)
   return doc;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/composer.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/composer.js
 function getErrorPos(src) {
   if (typeof src === "number")
     return [src, src + 1];
@@ -9286,7 +9286,7 @@ ${end.comment}` : end.comment;
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst-visit.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst-visit.js
 var BREAK2 = /* @__PURE__ */ Symbol("break visit");
 var SKIP2 = /* @__PURE__ */ Symbol("skip children");
 var REMOVE2 = /* @__PURE__ */ Symbol("remove item");
@@ -9342,7 +9342,7 @@ function _visit(path, item, visitor) {
   return typeof ctrl === "function" ? ctrl(item, path) : ctrl;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst.js
 var BOM = "\uFEFF";
 var DOCUMENT = "";
 var FLOW_END = "";
@@ -9407,7 +9407,7 @@ function tokenType(source) {
   return null;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/lexer.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/lexer.js
 function isEmpty(ch) {
   switch (ch) {
     case void 0:
@@ -9989,7 +9989,7 @@ var Lexer = class {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/line-counter.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/line-counter.js
 var LineCounter = class {
   constructor() {
     this.lineStarts = [];
@@ -10014,7 +10014,7 @@ var LineCounter = class {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/parser.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/parser.js
 function includesToken(list, type) {
   for (let i = 0; i < list.length; ++i)
     if (list[i].type === type)
@@ -10877,7 +10877,7 @@ var Parser = class {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/public-api.js
+// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/public-api.js
 function parseOptions(options) {
   const prettyErrors = options.prettyErrors !== false;
   const lineCounter = options.lineCounter || prettyErrors && new LineCounter() || null;
@@ -10903,7 +10903,7 @@ function parseDocument2(source, options = {}) {
   return doc;
 }
 
-// src/models/yaml-model.js
+// .commit-build-tmp/src/models/yaml-model.js
 var TAG_PREFIX = "tag:yaml.org,2002:";
 var SCALAR_TAGS = /* @__PURE__ */ new Set([
   TAG_PREFIX + "str",
@@ -11046,7 +11046,7 @@ function isStructuredYaml(text2) {
   return !!(parsed.ok && parsed.value !== null && typeof parsed.value === "object");
 }
 
-// src/models/table-model.js
+// .commit-build-tmp/src/models/table-model.js
 function isObjectArray(tree, node) {
   if (!tree || !node || node.kind !== "array") return false;
   const ids = node.childIds;
@@ -11539,7 +11539,7 @@ function moveColumnWithinGroup(order, pinned, id, step) {
   return next;
 }
 
-// src/client/view-bridge.js
+// .commit-build-tmp/src/client/view-bridge.js
 var providers = /* @__PURE__ */ new WeakMap();
 var listeners = /* @__PURE__ */ new Set();
 function notify() {
@@ -11589,7 +11589,7 @@ function readViewData(tree, viewId) {
   }
 }
 
-// plugins/table-view/helpers.js
+// .commit-build-tmp/plugins/table-view/helpers.js
 function createTableHelpers({ h: h8, C: C2, isContainer: isContainer3, isObjectArray: isObjectArray2 }) {
   const objectArrayCache = /* @__PURE__ */ new WeakMap();
   function cachedIsObjectArray(tree, node) {
@@ -11970,7 +11970,7 @@ function createTableHelpers({ h: h8, C: C2, isContainer: isContainer3, isObjectA
   };
 }
 
-// plugins/table-view/layout-store.js
+// .commit-build-tmp/plugins/table-view/layout-store.js
 function createLayoutTools({ core, nodePath: nodePath3, normalizeTableLayout: normalizeTableLayout2 }) {
   function sameWidths(a, b) {
     if (!a || !b) return false;
@@ -12087,7 +12087,7 @@ function createLayoutTools({ core, nodePath: nodePath3, normalizeTableLayout: no
   };
 }
 
-// plugins/table-view.js
+// .commit-build-tmp/plugins/table-view.js
 var table_view_default = {
   id: "table-view",
   title: { zh: "表格视图", en: "Table view" },
@@ -13665,7 +13665,7 @@ var table_view_default = {
   }
 };
 
-// src/client/result-kit.js
+// .commit-build-tmp/src/client/result-kit.js
 var import_react = __toESM(require("react"), 1);
 var h = import_react.default.createElement;
 function paneTitle(entry, context) {
@@ -13965,7 +13965,7 @@ function ResultDock(props) {
   );
 }
 
-// plugins/search.js
+// .commit-build-tmp/plugins/search.js
 var search_default = {
   id: "search",
   title: { zh: "搜索筛选", en: "Search & filter" },
@@ -14726,7 +14726,7 @@ var search_default = {
   }
 };
 
-// plugins/copy-value.js
+// .commit-build-tmp/plugins/copy-value.js
 var copy_value_default = {
   id: "copy-value",
   title: { zh: "复制值", en: "Copy value" },
@@ -14825,7 +14825,7 @@ var copy_value_default = {
   }
 };
 
-// plugins/copy-path.js
+// .commit-build-tmp/plugins/copy-path.js
 var copy_path_default = {
   id: "copy-path",
   title: { zh: "复制路径", en: "Copy path" },
@@ -14861,7 +14861,7 @@ var copy_path_default = {
   }
 };
 
-// plugins/locate-source.js
+// .commit-build-tmp/plugins/locate-source.js
 var locate_source_default = {
   id: "locate-source",
   title: { zh: "定位源码", en: "Locate in source" },
@@ -14894,7 +14894,7 @@ var locate_source_default = {
   }
 };
 
-// plugins/source-editor.js
+// .commit-build-tmp/plugins/source-editor.js
 var MESSAGES = {
   en: {
     seTitle: "Source",
@@ -15057,7 +15057,7 @@ var source_editor_default = {
   }
 };
 
-// plugins/shortcuts.js
+// .commit-build-tmp/plugins/shortcuts.js
 var shortcuts_default = {
   id: "shortcuts",
   title: { zh: "快捷键导航", en: "Keyboard navigation" },
@@ -15150,7 +15150,7 @@ var shortcuts_default = {
   }
 };
 
-// plugins/expand-controls.js
+// .commit-build-tmp/plugins/expand-controls.js
 var expand_controls_default = {
   id: "expand-controls",
   title: { zh: "展开控制", en: "Expand controls" },
@@ -15307,7 +15307,7 @@ var expand_controls_default = {
   }
 };
 
-// plugins/sort-keys.js
+// .commit-build-tmp/plugins/sort-keys.js
 var sort_keys_default = {
   id: "sort-keys",
   title: { zh: "键名排序", en: "Sort keys" },
@@ -15398,7 +15398,7 @@ var sort_keys_default = {
   }
 };
 
-// plugins/rainbow-brackets.js
+// .commit-build-tmp/plugins/rainbow-brackets.js
 var rainbow_brackets_default = {
   id: "rainbow-brackets",
   title: { zh: "彩虹括号", en: "Rainbow brackets" },
@@ -15437,7 +15437,7 @@ var rainbow_brackets_default = {
   }
 };
 
-// src/models/key-summary-model.js
+// .commit-build-tmp/src/models/key-summary-model.js
 var KEY_SUMMARY_STORE = "json-tree-kit:key-summary:v2";
 var FILE_KEY_PREFIX = "json-tree-kit:";
 function typeName(value) {
@@ -15810,7 +15810,7 @@ function locateOriginalPath(locate2, aggregatePath) {
   return "";
 }
 
-// src/client/compact-json-tree.js
+// .commit-build-tmp/src/client/compact-json-tree.js
 var PATH_IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 function nodeJsonPath(tree, node) {
   const chain = [];
@@ -16035,7 +16035,7 @@ function createCompactJsonTree({ h: h8, C: C2, React: React10 }) {
   };
 }
 
-// plugins/key-summary/helpers.js
+// .commit-build-tmp/plugins/key-summary/helpers.js
 function featureCss(C2) {
   const p = "." + C2 + "-ks";
   return [
@@ -16114,7 +16114,7 @@ function statusText(core, status) {
   return text2;
 }
 
-// src/models/zipkin-path-import.js
+// .commit-build-tmp/src/models/zipkin-path-import.js
 var PATH_STOP = /* @__PURE__ */ new Set([".", "[", "]", "(", ")", ",", ";", "|"]);
 var IDENT2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 function parseSteps(source) {
@@ -16310,7 +16310,7 @@ function templateFromImportData(raw, options = {}) {
   return { ok: false, error: "Unsupported template JSON" };
 }
 
-// plugins/key-summary/controller.js
+// .commit-build-tmp/plugins/key-summary/controller.js
 function readFileText(file) {
   try {
     if (file && typeof file.text === "function") return Promise.resolve(file.text());
@@ -16522,7 +16522,7 @@ function createController(core) {
   };
 }
 
-// plugins/key-summary.js
+// .commit-build-tmp/plugins/key-summary.js
 var EMPTY_EVALUATION = { rows: [], totalHits: 0 };
 function selectionLabel(node, core) {
   if (!node) return "";
@@ -17118,7 +17118,7 @@ var key_summary_default = {
   }
 };
 
-// src/client/query-model.js
+// .commit-build-tmp/src/client/query-model.js
 var import_json52 = __toESM(require_dist(), 1);
 var IDENT3 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 var MAX_RESULTS = 2e3;
@@ -17163,17 +17163,7 @@ var QueryError = class extends Error {
 };
 var ALLOWED_REGEX_FLAGS = "imsu";
 var REGEX_FUNCTIONS = ["match", "search"];
-var BUILTIN_FUNCTIONS = Object.freeze([
-  "length",
-  "size",
-  "count",
-  ...REGEX_FUNCTIONS,
-  "value",
-  "sum",
-  "min",
-  "max",
-  "avg"
-]);
+var BUILTIN_FUNCTIONS = Object.freeze(["length", "count", ...REGEX_FUNCTIONS, "value", "sum", "min", "max", "avg"]);
 var RESERVED_FUNCTION_NAMES = /* @__PURE__ */ new Set(["true", "false", "null", "$"]);
 var FUNCTION_REGISTRY = /* @__PURE__ */ Symbol("jsonPathFunctionRegistry");
 var CALL_IMPLEMENTATION = /* @__PURE__ */ Symbol("jsonPathCallImplementation");
@@ -17187,23 +17177,14 @@ var BUILTIN_INFO = Object.freeze({
     },
     example: "length(@.tags) > 0"
   },
-  size: {
-    minArgs: 1,
-    maxArgs: 1,
-    description: {
-      en: "Alias of length(): length of a string, array, or object.",
-      zh: "length() 的别名：字符串长度、数组元素数或对象自有键数。"
-    },
-    example: "size(@.tags) == 2"
-  },
   count: {
     minArgs: 1,
     maxArgs: 1,
     description: {
-      en: "Alias of length(): length of a string, array, or object.",
-      zh: "length() 的别名：字符串长度、数组元素数或对象自有键数。"
+      en: "Number of nodes in a JSONPath query result (the nodelist itself, not the length of a value), e.g. count(@.tags[*]). Duplicate nodes count each time.",
+      zh: "统计 JSONPath 查询结果的节点数（节点列表本身，不是值的长度），例如 count(@.tags[*])；重复节点也分别计数。"
     },
-    example: "count(@.meta) == 2"
+    example: "count(@.tags[*]) == 2"
   },
   match: {
     minArgs: 2,
@@ -17607,50 +17588,51 @@ function tokenizeFilter(src) {
       i++;
       continue;
     }
+    const start = i;
     const two = src.slice(i, i + 2);
     if (["&&", "||", "==", "!=", "<=", ">=", "=~", "!~"].includes(two)) {
-      tokens.push({ type: "op", value: two });
       i += 2;
+      tokens.push({ type: "op", value: two, start, end: i });
       continue;
     }
     if (ch === "<" || ch === ">") {
-      tokens.push({ type: "op", value: ch });
       i++;
+      tokens.push({ type: "op", value: ch, start, end: i });
       continue;
     }
-    if ("!()@.[],".includes(ch)) {
-      tokens.push({ type: "punct", value: ch });
+    if ("!()@.[],*:?".includes(ch)) {
       i++;
+      tokens.push({ type: "punct", value: ch, start, end: i });
       continue;
     }
     if (ch === '"' || ch === "'") {
       const read = readString(src, i);
-      tokens.push({ type: "literal", value: read.value });
       i = read.next;
+      tokens.push({ type: "literal", value: read.value, start, end: i });
       continue;
     }
     if (ch === "/") {
       const read = readRegexLiteral(src, i);
-      tokens.push({ type: "regex", pattern: read.pattern, flags: read.flags });
       i = read.next;
+      tokens.push({ type: "regex", pattern: read.pattern, flags: read.flags, start, end: i });
       continue;
     }
     if (/[0-9-]/.test(ch) && (ch !== "-" || /[0-9]/.test(src[i + 1] || ""))) {
       const match = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(src.slice(i));
       if (!match) throw new QueryError("Invalid number at " + (i + 1));
-      tokens.push({ type: "literal", value: Number(match[0]) });
       i += match[0].length;
+      tokens.push({ type: "literal", value: Number(match[0]), start, end: i });
       continue;
     }
     if (/[A-Za-z_$]/.test(ch)) {
       let end = i;
       while (end < src.length && /[A-Za-z0-9_$]/.test(src[end])) end++;
       const word = src.slice(i, end);
-      if (word === "true") tokens.push({ type: "literal", value: true });
-      else if (word === "false") tokens.push({ type: "literal", value: false });
-      else if (word === "null") tokens.push({ type: "literal", value: null });
-      else tokens.push({ type: "name", value: word });
       i = end;
+      if (word === "true") tokens.push({ type: "literal", value: true, start, end: i });
+      else if (word === "false") tokens.push({ type: "literal", value: false, start, end: i });
+      else if (word === "null") tokens.push({ type: "literal", value: null, start, end: i });
+      else tokens.push({ type: "name", value: word, start, end: i });
       continue;
     }
     throw new QueryError('Unexpected character "' + ch + '" in filter');
@@ -17743,6 +17725,7 @@ function parseFilter(src, functions) {
     const tok = peek();
     if (tok && tok.type === "name" && peekAt(1) && peekAt(1).type === "punct" && peekAt(1).value === "(") {
       index++;
+      if (tok.value === "count") return parseCountCall();
       return buildCall(tok.value, parseArgs(), null);
     }
     if (tok && tok.type === "regex") {
@@ -17757,6 +17740,54 @@ function parseFilter(src, functions) {
   }
   function peekAt(offset) {
     return tokens[index + offset];
+  }
+  function makeCountNode(query) {
+    const definition = functions.get("count");
+    const node = { type: "call", name: "count", args: [], query };
+    Object.defineProperty(node, CALL_IMPLEMENTATION, { value: definition });
+    return node;
+  }
+  function parseCountCall() {
+    const openIndex = index;
+    let depth = 0;
+    let bracket = 0;
+    let closeIndex = -1;
+    let commas = 0;
+    for (let j = openIndex; j < tokens.length; j++) {
+      const token = tokens[j];
+      if (token.type !== "punct") continue;
+      if (token.value === "(") depth++;
+      else if (token.value === ")") {
+        depth--;
+        if (depth === 0) {
+          closeIndex = j;
+          break;
+        }
+      } else if (token.value === "[") bracket++;
+      else if (token.value === "]") bracket = Math.max(0, bracket - 1);
+      else if (token.value === "," && depth === 1 && bracket === 0) commas++;
+    }
+    if (closeIndex < 0) throw new QueryError("Unclosed count(...) call");
+    if (commas > 0 || closeIndex === openIndex + 1) {
+      throw new QueryError('Function "count" expects 1 argument(s)');
+    }
+    const first = tokens[openIndex + 1];
+    const last = tokens[closeIndex - 1];
+    const absolute = first.type === "name" && first.value === "$";
+    const relative = first.type === "punct" && first.value === "@";
+    if (!absolute && !relative) {
+      throw new QueryError('Function "count" needs a JSONPath query starting with @ or $ as its argument');
+    }
+    const raw = src.slice(first.start, last.end);
+    let segments;
+    try {
+      segments = parseQuery("$" + raw.slice(1), functions);
+    } catch (error) {
+      if (error instanceof QueryError) throw error;
+      throw new QueryError("Invalid query in count(): " + (error && error.message ? error.message : String(error)));
+    }
+    index = closeIndex + 1;
+    return makeCountNode({ root: absolute, segments });
   }
   function parseArgs() {
     expect("punct", "(");
@@ -17785,6 +17816,9 @@ function parseFilter(src, functions) {
       else if (minArgs === 0) expected = "at most " + maxArgs;
       else expected = minArgs + " to " + maxArgs;
       throw new QueryError('Function "' + name + '" expects ' + expected + " argument(s)");
+    }
+    if (name === "count") {
+      throw new QueryError('Function "count" needs a JSONPath query starting with @ or $ as its argument');
     }
     const isRegexFn = REGEX_FUNCTIONS.includes(name);
     if (isRegexFn) {
@@ -17958,6 +17992,16 @@ function evalCall(node, candidate, root) {
     }
     return result === void 0 ? { found: false, value: void 0 } : { found: true, value: result };
   }
+  if (node.name === "count") {
+    const evaluated = evaluateSegments(
+      root,
+      node.query.segments,
+      { limit: Infinity, dedupe: false },
+      node.query.root ? root : candidate
+    );
+    if (evaluated.truncated) throw new QueryError('Function "count" exceeded the query evaluation limit');
+    return { found: true, value: evaluated.matches.length };
+  }
   const operands = node.args.map((argNode) => filterOperand(argNode, candidate, root));
   const arg = operands[0] || { found: false, value: void 0 };
   const value = arg.value;
@@ -18118,27 +18162,27 @@ function parseQuery(expression, functions) {
   if (segments.length === 0) return [];
   return segments;
 }
-function descendantKeyMatches(item, selector, out, counter) {
+function descendantKeyMatches(item, selector, out, counter, limit) {
   const value = item.value;
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
-      if (counter.count++ >= MAX_VISITS || out.length >= MAX_RESULTS) return;
+      if (counter.count++ >= MAX_VISITS || out.length >= limit) return;
       const childPath = appendIndex(item.path, i);
       if (selector.kind === "wildcard") out.push({ value: value[i], path: childPath });
       if (value[i] !== null && typeof value[i] === "object")
-        descendantKeyMatches({ value: value[i], path: childPath }, selector, out, counter);
+        descendantKeyMatches({ value: value[i], path: childPath }, selector, out, counter, limit);
     }
     return;
   }
   if (!isPlainObject(value)) return;
   const keys = Object.keys(value);
   for (let i = 0; i < keys.length; i++) {
-    if (counter.count++ >= MAX_VISITS || out.length >= MAX_RESULTS) return;
+    if (counter.count++ >= MAX_VISITS || out.length >= limit) return;
     const key2 = keys[i];
     const childPath = appendKey(item.path, key2);
     if (selector.kind === "wildcard" || key2 === selector.key) out.push({ value: value[key2], path: childPath });
     if (value[key2] !== null && typeof value[key2] === "object") {
-      descendantKeyMatches({ value: value[key2], path: childPath }, selector, out, counter);
+      descendantKeyMatches({ value: value[key2], path: childPath }, selector, out, counter, limit);
     }
   }
 }
@@ -18157,7 +18201,7 @@ function sliceIndexes(length, start, end, step) {
   }
   return out;
 }
-function applySelector(node, selector, out, counter, root) {
+function applySelector(node, selector, out, counter, root, limit = MAX_RESULTS) {
   const value = node.value;
   switch (selector.kind) {
     case "key": {
@@ -18174,12 +18218,12 @@ function applySelector(node, selector, out, counter, root) {
     }
     case "wildcard": {
       if (Array.isArray(value)) {
-        for (let i = 0; i < value.length && out.length < MAX_RESULTS; i++) {
+        for (let i = 0; i < value.length && out.length < limit; i++) {
           out.push({ value: value[i], path: appendIndex(node.path, i) });
         }
       } else if (isPlainObject(value)) {
         const keys = Object.keys(value);
-        for (let i = 0; i < keys.length && out.length < MAX_RESULTS; i++) {
+        for (let i = 0; i < keys.length && out.length < limit; i++) {
           out.push({ value: value[keys[i]], path: appendKey(node.path, keys[i]) });
         }
       }
@@ -18188,13 +18232,13 @@ function applySelector(node, selector, out, counter, root) {
     case "slice": {
       if (!Array.isArray(value)) break;
       const indexes = sliceIndexes(value.length, selector.start, selector.end, selector.step);
-      for (let i = 0; i < indexes.length && out.length < MAX_RESULTS; i++) {
+      for (let i = 0; i < indexes.length && out.length < limit; i++) {
         out.push({ value: value[indexes[i]], path: appendIndex(node.path, indexes[i]) });
       }
       break;
     }
     case "union": {
-      for (const sub of selector.selectors) applySelector(node, sub, out, counter, root);
+      for (const sub of selector.selectors) applySelector(node, sub, out, counter, root, limit);
       break;
     }
     case "filter": {
@@ -18205,7 +18249,7 @@ function applySelector(node, selector, out, counter, root) {
         for (const key2 of Object.keys(value)) entries.push({ child: value[key2], path: appendKey(node.path, key2) });
       }
       for (const entry of entries) {
-        if (out.length >= MAX_RESULTS || counter.count++ >= MAX_VISITS) break;
+        if (out.length >= limit || counter.count++ >= MAX_VISITS) break;
         if (truthyFilter(selector.predicate, entry.child, root)) out.push({ value: entry.child, path: entry.path });
       }
       break;
@@ -18216,7 +18260,7 @@ function applySelector(node, selector, out, counter, root) {
 }
 function descendantApply(item, selector, out, counter, root, limit) {
   if (out.length >= limit || counter.count >= MAX_VISITS) return;
-  applySelector(item, selector, out, counter, root);
+  applySelector(item, selector, out, counter, root, limit);
   const value = item.value;
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
@@ -18238,10 +18282,10 @@ function descendantApply(item, selector, out, counter, root, limit) {
     }
   }
 }
-function evaluateSegments(root, segments, options) {
-  const limit = Number.isFinite(options.limit) && options.limit > 0 ? Math.floor(options.limit) : MAX_RESULTS;
+function evaluateSegments(root, segments, options, startValue = root) {
+  const limit = options.limit === Infinity ? Infinity : Number.isFinite(options.limit) && options.limit > 0 ? Math.floor(options.limit) : MAX_RESULTS;
   const counter = { count: 0 };
-  let nodes = [{ value: root, path: "$" }];
+  let nodes = [{ value: startValue, path: "$" }];
   let truncated = false;
   for (const segment2 of segments) {
     const next = [];
@@ -18249,7 +18293,7 @@ function evaluateSegments(root, segments, options) {
       for (const node of nodes) {
         const before = next.length;
         if (segment2.selector.kind === "wildcard" || segment2.selector.kind === "key") {
-          descendantKeyMatches(node, segment2.selector, next, counter);
+          descendantKeyMatches(node, segment2.selector, next, counter, limit);
         } else {
           descendantApply(node, segment2.selector, next, counter, root, limit);
         }
@@ -18269,7 +18313,7 @@ function evaluateSegments(root, segments, options) {
       }
     } else {
       for (const node of nodes) {
-        applySelector(node, segment2, next, counter, root);
+        applySelector(node, segment2, next, counter, root, limit);
         if (next.length >= limit) {
           if (next.length > limit) next.length = limit;
           truncated = true;
@@ -18285,10 +18329,13 @@ function evaluateSegments(root, segments, options) {
     if (nodes.length === 0) break;
   }
   const seen = /* @__PURE__ */ new Set();
+  const dedupe = options.dedupe !== false;
   const matches = [];
   for (const node of nodes) {
-    if (seen.has(node.path)) continue;
-    seen.add(node.path);
+    if (dedupe) {
+      if (seen.has(node.path)) continue;
+      seen.add(node.path);
+    }
     matches.push(node);
     if (matches.length >= limit) {
       truncated = true;
@@ -18324,7 +18371,7 @@ function parseQueryAst(expression, options = {}) {
   }
 }
 
-// src/models/query-table-model.js
+// .commit-build-tmp/src/models/query-table-model.js
 var QUERY_TABLE_MAX_ROWS = 200;
 var QUERY_TABLE_VALUE_COLUMN = "@value";
 function isPlainObject2(value) {
@@ -18512,7 +18559,7 @@ function buildQueryTable(matches, options) {
   };
 }
 
-// plugins/query.js
+// .commit-build-tmp/plugins/query.js
 var MESSAGES3 = {
   en: {
     qryLabel: "Query",
@@ -18597,16 +18644,15 @@ var MESSAGES3 = {
     qryHelpInTitle: "Set membership",
     qryHelpInHint: 'Checks whether the left value equals an item in an array literal (["alpha","beta"]) or an array read from the document ($.allowed). The right side must be an array; literal elements may only be strings, numbers, booleans or null.',
     qryHelpFunctionTitle: "Functions",
-    qryHelpFunctionHint: "length / size / count work on strings, arrays and objects; match tests the whole string and search tests a substring. value returns its argument; sum / min / max / avg aggregate numbers. Registered custom functions appear below.",
+    qryHelpFunctionHint: "length works on strings, arrays and objects; count(query) counts the nodes selected by a query starting with @ or $, including duplicates. match tests the whole string and search tests a substring. value returns its argument; sum / min / max / avg aggregate numbers.",
     qryHelpRootRefTitle: "Root reference inside filters",
     qryHelpRootRefHint: '$.maxPrice, $["key"] or $[0] reads from the query root (document root in the tree view, current table node in a table view); compare it with @ fields or pass it to a function.',
     qryHelpRecursiveTitle: "Filters / indexes directly after ..",
     qryHelpRecursiveHint: "Put a filter, index, slice or union right after ..; it is applied to the node itself and every descendant.",
     qryHelpLimitsNote: "Limits: 2000 results / 50000 visits; the list shows at most 200. Functions, regex operators, in and the other syntax marked as extensions are viewer-specific additions, not part of RFC 9535. Unknown functions, invalid regexes, flags outside i/m/s/u and a non-array right side for in report an error.",
     qryHelpExt: "Extended syntax (viewer-specific)",
-    qryHelpFunctions: "Available functions",
-    qryHelpBuiltin: "built-in",
-    qryHelpCustom: "custom"
+    qryHelpCustomFunctions: "Custom functions",
+    qryHelpCustomHint: "Registered custom functions appear below."
   },
   zh: {
     qryLabel: "查询",
@@ -18691,16 +18737,15 @@ var MESSAGES3 = {
     qryHelpInTitle: "集合成员判断",
     qryHelpInHint: '判断左侧值是否等于右侧数组中的某一项；右侧可写字面量数组（["alpha","beta"]）或文档中的数组路径（$.allowed）。右侧必须是数组，字面量元素只接受字符串、数字、布尔和 null。',
     qryHelpFunctionTitle: "函数",
-    qryHelpFunctionHint: "length / size / count 接受字符串、数组或对象；match 要求整串匹配，search 匹配子串。value 返回参数值；sum / min / max / avg 聚合数字。已注册的自定义函数见下方列表。",
+    qryHelpFunctionHint: "length 接受字符串、数组或对象并返回其长度；count(查询) 返回以 @ 或 $ 开头的 JSONPath 查询选中的节点数（重复节点也计入）。match 要求整串匹配，search 匹配子串。value 返回参数值；sum / min / max / avg 聚合数字。",
     qryHelpRootRefTitle: "过滤器内引用根",
     qryHelpRootRefHint: '$.maxPrice、$["key"]、$[0] 读取查询根（树视图下为文档根，表格视图含子表下为当前表格节点）；可与 @ 字段比较，也可作为函数参数。',
     qryHelpRecursiveTitle: "递归后直接接过滤 / 下标",
     qryHelpRecursiveHint: "在 .. 后可直接写过滤、下标、切片或联合；它会对当前节点及其所有后代逐个应用该选择器。",
     qryHelpLimitsNote: "上限：2000 条结果 / 50000 次访问；列表最多显示 200 条。函数、正则运算符、in 及其他标记为扩展的语法属于本查看器的附加能力，不属于 RFC 9535 标准。未知函数、非法正则、i/m/s/u 之外的标志以及 in 右侧不是数组时会直接报错。",
     qryHelpExt: "扩展语法（查看器附加）",
-    qryHelpFunctions: "可用函数",
-    qryHelpBuiltin: "内置",
-    qryHelpCustom: "自定义"
+    qryHelpCustomFunctions: "自定义函数",
+    qryHelpCustomHint: "已注册的自定义函数见下方列表。"
   }
 };
 var DISPLAY_LIMIT = 200;
@@ -18730,6 +18775,7 @@ var HELP_EXTENSIONS = [
     examples: [
       "length(@.tags) > 0",
       "@.tags.length()",
+      "count(@.tags[*]) == 2",
       "match(@.name, /^A.*/)",
       "search(@.name, /Ada/)",
       "value(@.tags) == value($.expected)",
@@ -18880,7 +18926,7 @@ function normalizeValueReference(input) {
   if (text2[0] === "." || text2[0] === "[") return "$" + text2;
   return "$." + text2;
 }
-var GENERATOR_NUMBER_FUNCTIONS = /* @__PURE__ */ new Set(["length", "size", "count", "sum", "min", "max", "avg"]);
+var GENERATOR_NUMBER_FUNCTIONS = /* @__PURE__ */ new Set(["length", "sum", "min", "max", "avg"]);
 function isGeneratorPredicateFunction(name) {
   return name === "match" || name === "search";
 }
@@ -18890,13 +18936,13 @@ function isNumericAggregateValue(value) {
   return value.every(isNumericAggregateValue);
 }
 function generatorFunctionsFor(kind, value) {
-  if (kind === "string") return ["length", "size", "count", "match", "search", "value"];
+  if (kind === "string") return ["length", "match", "search", "value"];
   if (kind === "number") return ["value", "sum", "min", "max", "avg"];
   if (kind === "boolean" || kind === "null") return ["value"];
   if (kind === "array") {
-    return isNumericAggregateValue(value) ? ["length", "size", "count", "sum", "min", "max", "avg"] : ["length", "size", "count"];
+    return isNumericAggregateValue(value) ? ["length", "sum", "min", "max", "avg"] : ["length"];
   }
-  if (kind === "object") return ["length", "size", "count"];
+  if (kind === "object") return ["length"];
   return [];
 }
 function defaultGeneratorFunction(kind) {
@@ -18953,7 +18999,6 @@ var query_default = {
 .${C2}-queryhelpextitem+.${C2}-queryhelpextitem{border-top:1px dashed var(--jt-border-l1)}
 .${C2}-queryhelpextname{font-size:11px;font-weight:600;color:var(--jt-label-primary)}
 .${C2}-queryhelpfnname{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
-.${C2}-queryhelpbadge{padding:0 5px;border:1px solid var(--jt-border-l1);border-radius:999px;color:var(--jt-label-secondary);font-size:9.5px;font-weight:400;line-height:1.55}
 .${C2}-queryhelpextsamples{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;min-width:0}
 .${C2}-queryhelpitem{display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%}
 .${C2}-queryhelpmark{flex:none;font-size:10px;line-height:1.2}
@@ -19151,6 +19196,7 @@ var query_default = {
       const query = useQuery();
       useJsonPathRevision();
       const [helpOpen, setHelpOpen] = useState(false);
+      const customFunctions = core.jsonpath.listFunctions().filter((fn) => !fn.builtin);
       const rootRef = useRef(null);
       useEffect(() => store.refresh(), [context.storageKey]);
       useEffect(() => {
@@ -19312,11 +19358,16 @@ var query_default = {
                     )
                   )
                 ),
-                h8("div", { className: C2 + "-queryhelptexthint" }, core.translate(extension.hint))
+                h8(
+                  "div",
+                  { className: C2 + "-queryhelptexthint" },
+                  core.translate(extension.hint),
+                  extension.id === "function" && customFunctions.length ? " " + core.translate("qryHelpCustomHint") : ""
+                )
               )
             )
           ),
-          h8(
+          customFunctions.length ? h8(
             "div",
             {
               className: C2 + "-queryhelpext",
@@ -19325,9 +19376,9 @@ var query_default = {
             h8(
               "div",
               { className: C2 + "-queryhelptitle " + C2 + "-queryhelpext-title" },
-              core.translate("qryHelpFunctions")
+              core.translate("qryHelpCustomFunctions")
             ),
-            core.jsonpath.listFunctions().map(
+            customFunctions.map(
               (fn) => h8(
                 "div",
                 {
@@ -19338,11 +19389,10 @@ var query_default = {
                 h8(
                   "div",
                   { className: C2 + "-queryhelpfnname" },
-                  h8("code", { className: C2 + "-queryhelpcode" }, fn.name + "(" + jsonPathFunctionArity(fn) + ")"),
                   h8(
-                    "span",
-                    { className: C2 + "-queryhelpbadge" },
-                    core.translate(fn.builtin ? "qryHelpBuiltin" : "qryHelpCustom")
+                    "code",
+                    { className: C2 + "-queryhelpcode" },
+                    fn.name + "(" + jsonPathFunctionArity(fn) + ")"
                   )
                 ),
                 jsonPathFunctionDescription(fn) ? h8("div", { className: C2 + "-queryhelptexthint" }, jsonPathFunctionDescription(fn)) : null,
@@ -19360,7 +19410,7 @@ var query_default = {
                 ) : null
               )
             )
-          ),
+          ) : null,
           h8("div", { className: C2 + "-queryhelpnote" }, core.translate("qryHelpLimitsNote"))
         ) : null
       );
@@ -20517,7 +20567,7 @@ var query_default = {
   }
 };
 
-// src/client/export-model.js
+// .commit-build-tmp/src/client/export-model.js
 function toJson(value, mode = "pretty") {
   return mode === "minified" ? JSON.stringify(value) : JSON.stringify(value, null, 2);
 }
@@ -20776,7 +20826,7 @@ function serializeForExport(value, format2, options = {}) {
   }
 }
 
-// plugins/export.js
+// .commit-build-tmp/plugins/export.js
 var MESSAGES4 = {
   en: {
     expTitle: "Export",
@@ -21214,7 +21264,7 @@ var export_default = {
   }
 };
 
-// src/client/strings-model.js
+// .commit-build-tmp/src/client/strings-model.js
 function decodeBase64(raw) {
   if (typeof raw !== "string") return null;
   let text2 = raw.trim().replace(/\s+/g, "");
@@ -21704,7 +21754,7 @@ function analyzeLiteral(value, now = Date.now()) {
   return results;
 }
 
-// plugins/strings.js
+// .commit-build-tmp/plugins/strings.js
 var MESSAGES5 = {
   en: {
     srmTitle: "Selected value helpers",
@@ -22164,7 +22214,7 @@ var strings_default = {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/base.js
+// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/base.js
 var Diff = class {
   diff(oldStr, newStr, options = {}) {
     let callback;
@@ -22366,7 +22416,7 @@ var Diff = class {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/character.js
+// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/character.js
 var CharacterDiff = class extends Diff {
 };
 var characterDiff = new CharacterDiff();
@@ -22374,7 +22424,7 @@ function diffChars(oldStr, newStr, options) {
   return characterDiff.diff(oldStr, newStr, options);
 }
 
-// ../json-tree-kit/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/util/string.js
+// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/util/string.js
 function longestCommonPrefix(str1, str2) {
   let i;
   for (i = 0; i < str1.length && i < str2.length; i++) {
@@ -22502,7 +22552,7 @@ function leadingAndTrailingWs(string2, segmenter) {
   return [head, tail];
 }
 
-// ../json-tree-kit/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/word.js
+// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/word.js
 var extendedWordChars = "a-zA-Z0-9_\\u{AD}\\u{C0}-\\u{D6}\\u{D8}-\\u{F6}\\u{F8}-\\u{2C6}\\u{2C8}-\\u{2D7}\\u{2DE}-\\u{2FF}\\u{1E00}-\\u{1EFF}";
 var tokenizeIncludingWhitespace = new RegExp(`[${extendedWordChars}]+|\\s+|[^${extendedWordChars}]`, "ug");
 var WordDiff = class extends Diff {
@@ -22639,7 +22689,7 @@ function diffWordsWithSpace(oldStr, newStr, options) {
   return wordsWithSpaceDiff.diff(oldStr, newStr, options);
 }
 
-// ../json-tree-kit/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/line.js
+// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/line.js
 var LineDiff = class extends Diff {
   constructor() {
     super(...arguments);
@@ -22687,7 +22737,7 @@ function tokenize(value, options) {
   return retLines;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/patch/create.js
+// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/patch/create.js
 function needsQuoting(s) {
   for (let i = 0; i < s.length; i++) {
     if (s[i] < " " || s[i] > "~" || s[i] === '"' || s[i] === "\\") {
@@ -22946,7 +22996,7 @@ function splitLines2(text2) {
   return result;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff-header-names.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff-header-names.js
 var quotedAtStart = /^"(?:[^"\\]|\\.)*"/;
 var wholeQuoted = /^"(?:[^"\\]|\\.)*"$/;
 var lineTerminator = /[\n\r\u2028\u2029]/;
@@ -23107,7 +23157,7 @@ function stripTimestamp(path) {
   return path.slice(0, start);
 }
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/types.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/types.js
 var LineType;
 (function(LineType2) {
   LineType2["INSERT"] = "insert";
@@ -23134,7 +23184,7 @@ var ColorSchemeType;
   ColorSchemeType2["LIGHT"] = "light";
 })(ColorSchemeType || (ColorSchemeType = {}));
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff-parser.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff-parser.js
 function getExtension(filename, language) {
   const filenameParts = filename.split(".");
   return filenameParts.length > 1 ? filenameParts[filenameParts.length - 1] : language;
@@ -23562,7 +23612,7 @@ function parse4(diffInput, config = {}) {
   return files;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/utils.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/utils.js
 var specials = [
   "-",
   "[",
@@ -23604,7 +23654,7 @@ function max(arr) {
   return max2;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/rematch.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/rematch.js
 function levenshtein(a, b) {
   if (a.length === 0) {
     return b.length;
@@ -23688,7 +23738,7 @@ function newMatcherFn(distance2) {
   return group;
 }
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/render-utils.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/render-utils.js
 var CSSLineClass = {
   INSERTS: "d2h-ins",
   DELETES: "d2h-del",
@@ -23949,7 +23999,7 @@ function diffHighlight(diffLine1, diffLine2, isCombined, config = {}, budget = {
   };
 }
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/file-list-renderer.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/file-list-renderer.js
 var baseTemplatesPath = "file-summary";
 var iconsBaseTemplatesPath = "icon";
 var defaultFileListRendererConfig = {
@@ -23979,7 +24029,7 @@ var FileListRenderer = class {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/line-by-line-renderer.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/line-by-line-renderer.js
 var defaultLineByLineRendererConfig = Object.assign(Object.assign({}, defaultRenderConfig), { renderNothingWhenEmpty: false, matchingMaxComparisons: 2500, maxLineSizeInBlockForComparison: 200 });
 var genericTemplatesPath = "generic";
 var baseTemplatesPath2 = "line-by-line";
@@ -24154,7 +24204,7 @@ var LineByLineRenderer = class {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/side-by-side-renderer.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/side-by-side-renderer.js
 var defaultSideBySideRendererConfig = Object.assign(Object.assign({}, defaultRenderConfig), { renderNothingWhenEmpty: false, matchingMaxComparisons: 2500, maxLineSizeInBlockForComparison: 200 });
 var genericTemplatesPath2 = "generic";
 var baseTemplatesPath3 = "side-by-side";
@@ -24371,13 +24421,13 @@ var SideBySideRenderer = class {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/hoganjs-utils.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/hoganjs-utils.js
 var import_hogan2 = __toESM(require_hogan());
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html-templates.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html-templates.js
 var import_hogan = __toESM(require_hogan());
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/template-functions.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/template-functions.js
 var lambdaFound = new Error("A template value is a function, which Hogan renders as a lambda");
 function notLambda(value) {
   if (typeof value === "function")
@@ -24438,7 +24488,7 @@ function renderFunction(render) {
   };
 }
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html-templates.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html-templates.js
 var defaultTemplates = {};
 var renderFunctions = {};
 defaultTemplates["file-summary-line"] = new import_hogan.default.Template({ code: function(c, p, i) {
@@ -25269,7 +25319,7 @@ renderFunctions["tag-file-renamed"] = renderFunction(() => {
   return o;
 });
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/hoganjs-utils.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/hoganjs-utils.js
 var HoganJsUtils = class {
   constructor({ compiledTemplates = {}, rawTemplates = {} }) {
     const compiledRawTemplates = Object.entries(rawTemplates).reduce((previousTemplates, [name, templateString]) => {
@@ -25300,7 +25350,7 @@ var HoganJsUtils = class {
   }
 };
 
-// ../json-tree-kit/node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html.js
+// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html.js
 var defaultDiff2HtmlConfig = Object.assign(Object.assign(Object.assign({}, defaultLineByLineRendererConfig), defaultSideBySideRendererConfig), { outputFormat: OutputFormatType.LINE_BY_LINE, drawFileList: true });
 function html(diffInput, configuration = {}) {
   const config = Object.assign(Object.assign({}, defaultDiff2HtmlConfig), configuration);
@@ -25313,10 +25363,10 @@ function html(diffInput, configuration = {}) {
   return fileList + diffOutput;
 }
 
-// src/client/diff2html-css.js
+// .commit-build-tmp/src/client/diff2html-css.js
 var DIFF2HTML_CSS = ':host,:root{--d2h-bg-color:#fff;--d2h-border-color:#ddd;--d2h-dim-color:rgba(0,0,0,.3);--d2h-line-border-color:#eee;--d2h-file-header-bg-color:#f7f7f7;--d2h-file-header-border-color:#d8d8d8;--d2h-empty-placeholder-bg-color:#f1f1f1;--d2h-empty-placeholder-border-color:#e1e1e1;--d2h-selected-color:#c8e1ff;--d2h-ins-bg-color:#dfd;--d2h-ins-border-color:#b4e2b4;--d2h-ins-highlight-bg-color:#97f295;--d2h-ins-label-color:#399839;--d2h-del-bg-color:#fee8e9;--d2h-del-border-color:#e9aeae;--d2h-del-highlight-bg-color:#ffb6ba;--d2h-del-label-color:#c33;--d2h-change-del-color:#fdf2d0;--d2h-change-ins-color:#ded;--d2h-info-bg-color:#f8fafd;--d2h-info-border-color:#d5e4f2;--d2h-change-label-color:#d0b44c;--d2h-moved-label-color:#3572b0;--d2h-dark-color:#e6edf3;--d2h-dark-bg-color:#0d1117;--d2h-dark-border-color:#30363d;--d2h-dark-dim-color:#6e7681;--d2h-dark-line-border-color:#21262d;--d2h-dark-file-header-bg-color:#161b22;--d2h-dark-file-header-border-color:#30363d;--d2h-dark-empty-placeholder-bg-color:hsla(215,8%,47%,.1);--d2h-dark-empty-placeholder-border-color:#30363d;--d2h-dark-selected-color:rgba(56,139,253,.1);--d2h-dark-ins-bg-color:rgba(46,160,67,.15);--d2h-dark-ins-border-color:rgba(46,160,67,.4);--d2h-dark-ins-highlight-bg-color:rgba(46,160,67,.4);--d2h-dark-ins-label-color:#3fb950;--d2h-dark-del-bg-color:rgba(248,81,73,.1);--d2h-dark-del-border-color:rgba(248,81,73,.4);--d2h-dark-del-highlight-bg-color:rgba(248,81,73,.4);--d2h-dark-del-label-color:#f85149;--d2h-dark-change-del-color:rgba(210,153,34,.2);--d2h-dark-change-ins-color:rgba(46,160,67,.25);--d2h-dark-info-bg-color:rgba(56,139,253,.1);--d2h-dark-info-border-color:rgba(56,139,253,.4);--d2h-dark-change-label-color:#d29922;--d2h-dark-moved-label-color:#3572b0}.d2h-wrapper{text-align:left}.d2h-file-header{display:-webkit-box;display:-ms-flexbox;display:flex;height:35px;padding:5px 10px;border-bottom:1px solid #d8d8d8;border-bottom:1px solid var(--d2h-file-header-border-color);background-color:#f7f7f7;background-color:var(--d2h-file-header-bg-color);font-family:Source Sans Pro,Helvetica Neue,Helvetica,Arial,sans-serif}.d2h-file-header.d2h-sticky-header{position:sticky;top:0;z-index:1}.d2h-file-stats{display:-webkit-box;display:-ms-flexbox;display:flex;margin-left:auto;font-size:14px}.d2h-lines-added{text-align:right;border:1px solid #b4e2b4;border:1px solid var(--d2h-ins-border-color);border-radius:5px 0 0 5px;color:#399839;color:var(--d2h-ins-label-color);padding:2px;vertical-align:middle}.d2h-lines-deleted{text-align:left;border:1px solid #e9aeae;border:1px solid var(--d2h-del-border-color);border-radius:0 5px 5px 0;color:#c33;color:var(--d2h-del-label-color);padding:2px;vertical-align:middle;margin-left:1px}.d2h-file-name-wrapper{display:-webkit-box;display:-ms-flexbox;display:flex;-webkit-box-align:center;-ms-flex-align:center;align-items:center;width:100%;font-size:15px}.d2h-file-name{white-space:nowrap;text-overflow:ellipsis;overflow-x:hidden}.d2h-file-wrapper{position:relative;margin-bottom:1em}.d2h-file-collapse,.d2h-file-wrapper{border:1px solid #ddd;border:1px solid var(--d2h-border-color);border-radius:3px}.d2h-file-collapse{-webkit-box-pack:end;-ms-flex-pack:end;justify-content:flex-end;display:none;cursor:pointer;font-size:12px;-webkit-box-align:center;-ms-flex-align:center;align-items:center;padding:4px 8px}.d2h-file-collapse.d2h-selected{background-color:#c8e1ff;background-color:var(--d2h-selected-color)}.d2h-file-collapse-input{margin:0 4px 0 0}.d2h-diff-table{width:100%;border-collapse:collapse;font-family:Menlo,Consolas,monospace;font-size:13px}.d2h-files-diff{display:-webkit-box;display:-ms-flexbox;display:flex;width:100%}.d2h-file-diff{overflow-y:hidden}.d2h-file-diff.d2h-d-none,.d2h-files-diff.d2h-d-none{display:none}.d2h-file-side-diff{display:inline-block;overflow-x:scroll;overflow-y:hidden;width:50%}.d2h-code-line{width:calc(100% - 16em);padding:0 8em}.d2h-code-line,.d2h-code-side-line{display:inline-block;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.d2h-code-side-line{width:calc(100% - 9em);padding:0 4.5em}.d2h-code-line-ctn{display:inline-block;background:none;padding:0;word-wrap:normal;white-space:pre;-webkit-user-select:text;-moz-user-select:text;-ms-user-select:text;user-select:text;width:100%;vertical-align:middle}.d2h-code-line del,.d2h-code-side-line del{display:inline-block;margin-top:-1px;text-decoration:none;background-color:#ffb6ba;background-color:var(--d2h-del-highlight-bg-color);border-radius:.2em}.d2h-code-line ins,.d2h-code-side-line ins{display:inline-block;margin-top:-1px;text-decoration:none;background-color:#97f295;background-color:var(--d2h-ins-highlight-bg-color);border-radius:.2em;text-align:left}.d2h-code-line-prefix{display:inline;background:none;padding:0;word-wrap:normal;white-space:pre}.line-num1{float:left}.line-num1,.line-num2{-webkit-box-sizing:border-box;box-sizing:border-box;width:3.5em;overflow:hidden;text-overflow:ellipsis;padding:0 .5em}.line-num2{float:right}.d2h-code-linenumber{-webkit-box-sizing:border-box;box-sizing:border-box;width:7.5em;position:absolute;display:inline-block;background-color:#fff;background-color:var(--d2h-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);text-align:right;border:solid #eee;border:solid var(--d2h-line-border-color);border-width:0 1px 0 1px;cursor:pointer}.d2h-code-linenumber:after,.d2h-code-side-linenumber:after{content:"\\200b"}.d2h-code-side-linenumber{position:absolute;display:inline-block;-webkit-box-sizing:border-box;box-sizing:border-box;width:4em;background-color:#fff;background-color:var(--d2h-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);text-align:right;border:solid #eee;border:solid var(--d2h-line-border-color);border-width:0 1px 0 1px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;padding:0 .5em}.d2h-code-side-emptyplaceholder,.d2h-emptyplaceholder{background-color:#f1f1f1;background-color:var(--d2h-empty-placeholder-bg-color);border-color:#e1e1e1;border-color:var(--d2h-empty-placeholder-border-color)}.d2h-code-line-prefix,.d2h-code-linenumber,.d2h-code-side-linenumber,.d2h-emptyplaceholder{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.d2h-code-linenumber,.d2h-code-side-linenumber{direction:rtl}.d2h-del{background-color:#fee8e9;background-color:var(--d2h-del-bg-color);border-color:#e9aeae;border-color:var(--d2h-del-border-color)}.d2h-ins{background-color:#dfd;background-color:var(--d2h-ins-bg-color);border-color:#b4e2b4;border-color:var(--d2h-ins-border-color)}.d2h-info{background-color:#f8fafd;background-color:var(--d2h-info-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);border-color:#d5e4f2;border-color:var(--d2h-info-border-color)}.d2h-file-diff .d2h-del.d2h-change{background-color:#fdf2d0;background-color:var(--d2h-change-del-color)}.d2h-file-diff .d2h-ins.d2h-change{background-color:#ded;background-color:var(--d2h-change-ins-color)}.d2h-wrap-lines>.d2h-code-wrapper{width:100%;overflow-x:auto}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table{table-layout:fixed;min-width:16em}.d2h-files-diff.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table{min-width:24em}.d2h-files-diff.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>colgroup>col:nth-child(odd){width:4em}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td{vertical-align:top}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>.d2h-code-linenumber,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>.d2h-code-side-linenumber{position:static;display:table-cell}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line{display:block;width:auto;padding:0 .5em;white-space:break-spaces;word-wrap:anywhere}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td:not(.d2h-info)>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td:not(.d2h-info)>.d2h-code-side-line{display:-webkit-box;display:-ms-flexbox;display:flex;gap:1ch}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn{display:block;-webkit-box-flex:1;-ms-flex:1;flex:1;width:auto;min-width:0;white-space:inherit;word-wrap:inherit}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn>del,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn>ins,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn>del,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn>ins{display:inline}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line{white-space:normal}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line .d2h-file-list-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line .d2h-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line .d2h-file-list-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line .d2h-wrapper{white-space:normal;word-wrap:normal}.d2h-file-list-wrapper{margin-bottom:10px}.d2h-file-list-wrapper a{text-decoration:none}.d2h-file-list-wrapper a,.d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-moved-label-color)}.d2h-file-list-header{text-align:left}.d2h-file-list-title{font-weight:700}.d2h-file-list-line{display:-webkit-box;display:-ms-flexbox;display:flex;text-align:left}.d2h-file-list{display:block;list-style:none;padding:0;margin:0}.d2h-file-list>li{border-bottom:1px solid #ddd;border-bottom:var(--d2h-border-color) solid 1px;padding:5px 10px;margin:0}.d2h-file-list>li:last-child{border-bottom:none}.d2h-file-switch{display:none;font-size:10px;cursor:pointer}.d2h-icon{vertical-align:middle;margin-right:10px;fill:currentColor}.d2h-deleted{color:#c33;color:var(--d2h-del-label-color)}.d2h-added{color:#399839;color:var(--d2h-ins-label-color)}.d2h-changed{color:#d0b44c;color:var(--d2h-change-label-color)}.d2h-moved{color:#3572b0;color:var(--d2h-moved-label-color)}.d2h-tag{display:-webkit-box;display:-ms-flexbox;display:flex;font-size:10px;margin-left:5px;padding:0 2px;background-color:#fff;background-color:var(--d2h-bg-color)}.d2h-deleted-tag{border:1px solid #c33;border:var(--d2h-del-label-color) 1px solid}.d2h-added-tag{border:1px solid #399839;border:var(--d2h-ins-label-color) 1px solid}.d2h-changed-tag{border:1px solid #d0b44c;border:var(--d2h-change-label-color) 1px solid}.d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-moved-label-color) 1px solid}.d2h-file-viewer-files .d2h-file-list{max-height:40vh;overflow-y:auto}.d2h-file-viewer-files .d2h-file-list-line{cursor:pointer}.d2h-file-viewer-files .d2h-file-viewer-active{background-color:#c8e1ff;background-color:var(--d2h-selected-color)}.d2h-file-viewer-status{margin-bottom:10px;font-family:Source Sans Pro,Helvetica Neue,Helvetica,Arial,sans-serif;font-size:14px}.d2h-file-viewer-status:empty{display:none}.d2h-invisible{color:rgba(0,0,0,.3);color:var(--d2h-dim-color)}.d2h-dark-color-scheme{color:#e6edf3;color:var(--d2h-dark-color);background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-header{background-color:#161b22;background-color:var(--d2h-dark-file-header-bg-color);border-bottom:#30363d;border-bottom:var(--d2h-dark-file-header-border-color)}.d2h-dark-color-scheme .d2h-lines-added{border:1px solid rgba(46,160,67,.4);border:1px solid var(--d2h-dark-ins-border-color);color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-dark-color-scheme .d2h-lines-deleted{border:1px solid rgba(248,81,73,.4);border:1px solid var(--d2h-dark-del-border-color);color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-dark-color-scheme .d2h-code-line del,.d2h-dark-color-scheme .d2h-code-side-line del{background-color:rgba(248,81,73,.4);background-color:var(--d2h-dark-del-highlight-bg-color)}.d2h-dark-color-scheme .d2h-code-line ins,.d2h-dark-color-scheme .d2h-code-side-line ins{background-color:rgba(46,160,67,.4);background-color:var(--d2h-dark-ins-highlight-bg-color)}.d2h-dark-color-scheme .d2h-diff-tbody{border-color:#30363d;border-color:var(--d2h-dark-border-color)}.d2h-dark-color-scheme .d2h-code-side-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#6e7681;color:var(--d2h-dark-dim-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-dark-color-scheme .d2h-code-linenumber,.d2h-dark-color-scheme .d2h-info,.d2h-dark-color-scheme .d2h-invisible{color:#6e7681;color:var(--d2h-dark-dim-color)}.d2h-dark-color-scheme .d2h-files-diff .d2h-code-side-emptyplaceholder,.d2h-dark-color-scheme .d2h-files-diff .d2h-emptyplaceholder{--d2h-line-number-tint:var(--d2h-dark-empty-placeholder-bg-color);background-color:hsla(215,8%,47%,.1);background-color:var(--d2h-dark-empty-placeholder-bg-color);border-color:#30363d;border-color:var(--d2h-dark-empty-placeholder-border-color)}.d2h-dark-color-scheme .d2h-code-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-dark-color-scheme .d2h-del{--d2h-line-number-tint:var(--d2h-dark-del-bg-color);background-color:rgba(248,81,73,.1);background-color:var(--d2h-dark-del-bg-color);border-color:rgba(248,81,73,.4);border-color:var(--d2h-dark-del-border-color)}.d2h-dark-color-scheme .d2h-ins{--d2h-line-number-tint:var(--d2h-dark-ins-bg-color);background-color:rgba(46,160,67,.15);background-color:var(--d2h-dark-ins-bg-color);border-color:rgba(46,160,67,.4);border-color:var(--d2h-dark-ins-border-color)}.d2h-dark-color-scheme .d2h-info{--d2h-line-number-tint:var(--d2h-dark-info-bg-color);background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-info-bg-color);border-color:rgba(56,139,253,.4);border-color:var(--d2h-dark-info-border-color)}.d2h-dark-color-scheme .d2h-file-diff .d2h-del.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-del-color);background-color:rgba(210,153,34,.2);background-color:var(--d2h-dark-change-del-color)}.d2h-dark-color-scheme .d2h-file-diff .d2h-ins.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-ins-color);background-color:rgba(46,160,67,.25);background-color:var(--d2h-dark-change-ins-color)}.d2h-dark-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-linenumber,.d2h-dark-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-side-linenumber{background:-webkit-gradient(linear,left top,left bottom,from(transparent),to(transparent)),#0d1117;background:linear-gradient(transparent,transparent),#0d1117;background:linear-gradient(var(--d2h-line-number-tint,transparent),var(--d2h-line-number-tint,transparent)),var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-wrapper{border:1px solid #30363d;border:1px solid var(--d2h-dark-border-color)}.d2h-dark-color-scheme .d2h-file-collapse{border:1px solid #0d1117;border:1px solid var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-collapse.d2h-selected{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}.d2h-dark-color-scheme .d2h-file-list-wrapper a,.d2h-dark-color-scheme .d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-dark-color-scheme .d2h-file-list>li{border-bottom:1px solid #0d1117;border-bottom:var(--d2h-dark-bg-color) solid 1px}.d2h-dark-color-scheme .d2h-deleted{color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-dark-color-scheme .d2h-added{color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-dark-color-scheme .d2h-changed{color:#d29922;color:var(--d2h-dark-change-label-color)}.d2h-dark-color-scheme .d2h-moved{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-dark-color-scheme .d2h-tag{background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-deleted-tag{border:1px solid #f85149;border:var(--d2h-dark-del-label-color) 1px solid}.d2h-dark-color-scheme .d2h-added-tag{border:1px solid #3fb950;border:var(--d2h-dark-ins-label-color) 1px solid}.d2h-dark-color-scheme .d2h-changed-tag{border:1px solid #d29922;border:var(--d2h-dark-change-label-color) 1px solid}.d2h-dark-color-scheme .d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-dark-moved-label-color) 1px solid}.d2h-dark-color-scheme .d2h-file-viewer-files .d2h-file-viewer-active{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}@media(prefers-color-scheme:dark){.d2h-auto-color-scheme{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#e6edf3;color:var(--d2h-dark-color)}.d2h-auto-color-scheme .d2h-file-header{background-color:#161b22;background-color:var(--d2h-dark-file-header-bg-color);border-bottom:#30363d;border-bottom:var(--d2h-dark-file-header-border-color)}.d2h-auto-color-scheme .d2h-lines-added{border:1px solid rgba(46,160,67,.4);border:1px solid var(--d2h-dark-ins-border-color);color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-auto-color-scheme .d2h-lines-deleted{border:1px solid rgba(248,81,73,.4);border:1px solid var(--d2h-dark-del-border-color);color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-auto-color-scheme .d2h-code-line del,.d2h-auto-color-scheme .d2h-code-side-line del{background-color:rgba(248,81,73,.4);background-color:var(--d2h-dark-del-highlight-bg-color)}.d2h-auto-color-scheme .d2h-code-line ins,.d2h-auto-color-scheme .d2h-code-side-line ins{background-color:rgba(46,160,67,.4);background-color:var(--d2h-dark-ins-highlight-bg-color)}.d2h-auto-color-scheme .d2h-diff-tbody{border-color:#30363d;border-color:var(--d2h-dark-border-color)}.d2h-auto-color-scheme .d2h-code-side-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#6e7681;color:var(--d2h-dark-dim-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-auto-color-scheme .d2h-code-linenumber,.d2h-auto-color-scheme .d2h-info,.d2h-auto-color-scheme .d2h-invisible{color:#6e7681;color:var(--d2h-dark-dim-color)}.d2h-auto-color-scheme .d2h-files-diff .d2h-code-side-emptyplaceholder,.d2h-auto-color-scheme .d2h-files-diff .d2h-emptyplaceholder{--d2h-line-number-tint:var(--d2h-dark-empty-placeholder-bg-color);background-color:hsla(215,8%,47%,.1);background-color:var(--d2h-dark-empty-placeholder-bg-color);border-color:#30363d;border-color:var(--d2h-dark-empty-placeholder-border-color)}.d2h-auto-color-scheme .d2h-code-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-auto-color-scheme .d2h-del{--d2h-line-number-tint:var(--d2h-dark-del-bg-color);background-color:rgba(248,81,73,.1);background-color:var(--d2h-dark-del-bg-color);border-color:rgba(248,81,73,.4);border-color:var(--d2h-dark-del-border-color)}.d2h-auto-color-scheme .d2h-ins{--d2h-line-number-tint:var(--d2h-dark-ins-bg-color);background-color:rgba(46,160,67,.15);background-color:var(--d2h-dark-ins-bg-color);border-color:rgba(46,160,67,.4);border-color:var(--d2h-dark-ins-border-color)}.d2h-auto-color-scheme .d2h-info{--d2h-line-number-tint:var(--d2h-dark-info-bg-color);background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-info-bg-color);border-color:rgba(56,139,253,.4);border-color:var(--d2h-dark-info-border-color)}.d2h-auto-color-scheme .d2h-file-diff .d2h-del.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-del-color);background-color:rgba(210,153,34,.2);background-color:var(--d2h-dark-change-del-color)}.d2h-auto-color-scheme .d2h-file-diff .d2h-ins.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-ins-color);background-color:rgba(46,160,67,.25);background-color:var(--d2h-dark-change-ins-color)}.d2h-auto-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-linenumber,.d2h-auto-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-side-linenumber{background:-webkit-gradient(linear,left top,left bottom,from(transparent),to(transparent)),#0d1117;background:linear-gradient(transparent,transparent),#0d1117;background:linear-gradient(var(--d2h-line-number-tint,transparent),var(--d2h-line-number-tint,transparent)),var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-file-wrapper{border:1px solid #30363d;border:1px solid var(--d2h-dark-border-color)}.d2h-auto-color-scheme .d2h-file-collapse{border:1px solid #0d1117;border:1px solid var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-file-collapse.d2h-selected{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}.d2h-auto-color-scheme .d2h-file-list-wrapper a,.d2h-auto-color-scheme .d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-auto-color-scheme .d2h-file-list>li{border-bottom:1px solid #0d1117;border-bottom:var(--d2h-dark-bg-color) solid 1px}.d2h-dark-color-scheme .d2h-deleted{color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-auto-color-scheme .d2h-added{color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-auto-color-scheme .d2h-changed{color:#d29922;color:var(--d2h-dark-change-label-color)}.d2h-auto-color-scheme .d2h-moved{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-auto-color-scheme .d2h-tag{background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-deleted-tag{border:1px solid #f85149;border:var(--d2h-dark-del-label-color) 1px solid}.d2h-auto-color-scheme .d2h-added-tag{border:1px solid #3fb950;border:var(--d2h-dark-ins-label-color) 1px solid}.d2h-auto-color-scheme .d2h-changed-tag{border:1px solid #d29922;border:var(--d2h-dark-change-label-color) 1px solid}.d2h-auto-color-scheme .d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-dark-moved-label-color) 1px solid}.d2h-auto-color-scheme .d2h-file-viewer-files .d2h-file-viewer-active{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}}';
 
-// src/client/diff-model.js
+// .commit-build-tmp/src/client/diff-model.js
 var IDENT4 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 function appendKey2(base, key2) {
   return base + (IDENT4.test(key2) ? "." + key2 : "[" + JSON.stringify(key2) + "]");
@@ -25576,7 +25626,7 @@ function formatJsonLines(value, space = 2) {
   }
 }
 
-// plugins/diff.js
+// .commit-build-tmp/plugins/diff.js
 var DEBOUNCE_MS = 300;
 var FULL_LINE_LIMIT = 1500;
 var PATCH_LINE_LIMIT = 3e3;
@@ -26430,7 +26480,7 @@ var diff_default = {
   }
 };
 
-// src/models/schema-model.js
+// .commit-build-tmp/src/models/schema-model.js
 function deepEqual2(a, b) {
   if (a === b) return true;
   if (typeof a !== typeof b) return false;
@@ -27101,7 +27151,7 @@ function validateJsonSchema(value, schema4, options) {
   return { valid: errors.length === 0, schemaValid: true, errors, warnings: inspection.warnings };
 }
 
-// plugins/schema.js
+// .commit-build-tmp/plugins/schema.js
 var MESSAGES7 = {
   en: {
     scTitle: "JSON Schema",
@@ -27719,7 +27769,7 @@ var schema_default = {
   }
 };
 
-// src/models/typegen-model.js
+// .commit-build-tmp/src/models/typegen-model.js
 var SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema";
 var IDENTIFIER2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 var ORDER = { string: 0, number: 1, boolean: 2, array: 3, object: 4, null: 5 };
@@ -27911,7 +27961,7 @@ function generateJsonSchema(value, options = {}) {
   return JSON.stringify(schema4, null, 2) + "\n";
 }
 
-// plugins/typegen.js
+// .commit-build-tmp/plugins/typegen.js
 var MESSAGES8 = {
   en: {
     tgTitle: "Generate types",
@@ -28276,7 +28326,7 @@ var typegen_default = {
   }
 };
 
-// src/models/json-escape-model.js
+// .commit-build-tmp/src/models/json-escape-model.js
 function conversionError(code, message) {
   const error = new SyntaxError(message);
   error.code = code;
@@ -28316,7 +28366,7 @@ function unescapeJsonString(value, options) {
   }
 }
 
-// plugins/escape.js
+// .commit-build-tmp/plugins/escape.js
 var MESSAGES9 = {
   en: {
     esTitle: "JSON escape",
@@ -28710,7 +28760,7 @@ var escape_default = {
   }
 };
 
-// src/client/bundled-plugins.js
+// .commit-build-tmp/src/client/bundled-plugins.js
 var BUNDLED_PLUGINS = Object.freeze([
   table_view_default,
   search_default,
@@ -28732,7 +28782,7 @@ var BUNDLED_PLUGINS = Object.freeze([
   escape_default
 ]);
 
-// src/client/plugin-common.js
+// .commit-build-tmp/src/client/plugin-common.js
 var DEFAULT_VERSION = "1.6.2";
 var DEFAULT_API_VERSION = 4;
 var PLUGIN_NAMES = Object.freeze([
@@ -28760,7 +28810,7 @@ function warnHost(stage, error, logPrefix = "[json-tree-kit]") {
   }
 }
 
-// src/client/view-session.js
+// .commit-build-tmp/src/client/view-session.js
 function createViewSession({
   store,
   live,
@@ -29390,7 +29440,7 @@ function createViewSession({
   };
 }
 
-// src/client/plugin-kernel.js
+// .commit-build-tmp/src/client/plugin-kernel.js
 function createPluginStore({
   bundledPlugins = [],
   win,
@@ -29766,7 +29816,7 @@ function createPluginStore({
   };
 }
 
-// src/client/utils.js
+// .commit-build-tmp/src/client/utils.js
 var import_react2 = __toESM(require("react"), 1);
 var h2 = import_react2.default.createElement;
 function chevron() {
@@ -29846,7 +29896,7 @@ function errorMessage2(error) {
   return String(error == null ? "Unknown error" : error);
 }
 
-// src/client/app-theme.js
+// .commit-build-tmp/src/client/app-theme.js
 var import_react3 = __toESM(require("react"), 1);
 function normalizeTheme(value) {
   return value === "dark" || value === "light" ? value : "auto";
@@ -29899,7 +29949,7 @@ function createThemeController(initialTheme) {
   return { useResolvedTheme, setTheme, dispose, resolvedTheme };
 }
 
-// src/client/app-plugin-ui.js
+// .commit-build-tmp/src/client/app-plugin-ui.js
 var import_react4 = __toESM(require("react"), 1);
 var h3 = import_react4.default.createElement;
 function createPluginUi(pluginStore) {
@@ -30142,7 +30192,7 @@ function createPluginUi(pluginStore) {
   return { PluginManagerPanel, PluginItemHost, renderPluginAction, renderPluginPanel };
 }
 
-// src/client/app-row.js
+// .commit-build-tmp/src/client/app-row.js
 var import_react5 = __toESM(require("react"), 1);
 var h4 = import_react5.default.createElement;
 function createRowComponents({ renderPluginAction }) {
@@ -30296,7 +30346,7 @@ function createRowComponents({ renderPluginAction }) {
   return { Row, CloseRow };
 }
 
-// src/client/app-chrome.js
+// .commit-build-tmp/src/client/app-chrome.js
 var import_react6 = __toESM(require("react"), 1);
 var h5 = import_react6.default.createElement;
 function toolbarGlyph(name) {
@@ -30488,7 +30538,7 @@ function MoreToolsMenu(props) {
   );
 }
 
-// src/client/app-paste.js
+// .commit-build-tmp/src/client/app-paste.js
 var import_react7 = __toESM(require("react"), 1);
 var h6 = import_react7.default.createElement;
 var PASTE_FORMATS = ["json", "jsonc", "json5", "jsonl", "yaml"];
@@ -30631,7 +30681,7 @@ function renderPasteDialog(t, opts) {
   );
 }
 
-// src/client/app-paste-tab.js
+// .commit-build-tmp/src/client/app-paste-tab.js
 var import_react8 = __toESM(require("react"), 1);
 var h7 = import_react8.default.createElement;
 function createPasteTab({
@@ -30723,7 +30773,7 @@ function createPasteTab({
   return JsonPasteTab;
 }
 
-// src/client/app.js
+// .commit-build-tmp/src/client/app.js
 var FILTER_AUTO_OPEN_LIMIT = 2e3;
 function reportHostError(stage, error) {
   try {

@@ -2,7 +2,7 @@
    Supported: $, .key, ['key'], [n], [start:end:step], [*], [a,b],
    ..key, ..*, ..[selector], filters with root references, regex
    operators (=~, !~), &&, ||, ! and parentheses. Functions are an
-   extension: length, size, count, match, search, value, sum, min, max,
+   extension: length, count, match, search, value, sum, min, max,
    avg, plus app/plugin-registered functions. */
 import JSON5 from 'json5';
 import { parse as parseJsonc } from 'jsonc-parser';
@@ -59,17 +59,7 @@ class QueryError extends Error {}
 
 const ALLOWED_REGEX_FLAGS = 'imsu';
 const REGEX_FUNCTIONS = ['match', 'search'];
-const BUILTIN_FUNCTIONS = Object.freeze([
-  'length',
-  'size',
-  'count',
-  ...REGEX_FUNCTIONS,
-  'value',
-  'sum',
-  'min',
-  'max',
-  'avg',
-]);
+const BUILTIN_FUNCTIONS = Object.freeze(['length', 'count', ...REGEX_FUNCTIONS, 'value', 'sum', 'min', 'max', 'avg']);
 const RESERVED_FUNCTION_NAMES = new Set(['true', 'false', 'null', '$']);
 const FUNCTION_REGISTRY = Symbol('jsonPathFunctionRegistry');
 const CALL_IMPLEMENTATION = Symbol('jsonPathCallImplementation');
@@ -83,23 +73,14 @@ const BUILTIN_INFO = Object.freeze({
     },
     example: 'length(@.tags) > 0',
   },
-  size: {
-    minArgs: 1,
-    maxArgs: 1,
-    description: {
-      en: 'Alias of length(): length of a string, array, or object.',
-      zh: 'length() 的别名：字符串长度、数组元素数或对象自有键数。',
-    },
-    example: 'size(@.tags) == 2',
-  },
   count: {
     minArgs: 1,
     maxArgs: 1,
     description: {
-      en: 'Alias of length(): length of a string, array, or object.',
-      zh: 'length() 的别名：字符串长度、数组元素数或对象自有键数。',
+      en: 'Number of nodes in a JSONPath query result (the nodelist itself, not the length of a value), e.g. count(@.tags[*]). Duplicate nodes count each time.',
+      zh: '统计 JSONPath 查询结果的节点数（节点列表本身，不是值的长度），例如 count(@.tags[*])；重复节点也分别计数。',
     },
-    example: 'count(@.meta) == 2',
+    example: 'count(@.tags[*]) == 2',
   },
   match: {
     minArgs: 2,
@@ -524,50 +505,51 @@ function tokenizeFilter(src) {
       i++;
       continue;
     }
+    const start = i;
     const two = src.slice(i, i + 2);
     if (['&&', '||', '==', '!=', '<=', '>=', '=~', '!~'].includes(two)) {
-      tokens.push({ type: 'op', value: two });
       i += 2;
+      tokens.push({ type: 'op', value: two, start, end: i });
       continue;
     }
     if (ch === '<' || ch === '>') {
-      tokens.push({ type: 'op', value: ch });
       i++;
+      tokens.push({ type: 'op', value: ch, start, end: i });
       continue;
     }
-    if ('!()@.[],'.includes(ch)) {
-      tokens.push({ type: 'punct', value: ch });
+    if ('!()@.[],*:?'.includes(ch)) {
       i++;
+      tokens.push({ type: 'punct', value: ch, start, end: i });
       continue;
     }
     if (ch === '"' || ch === "'") {
       const read = readString(src, i);
-      tokens.push({ type: 'literal', value: read.value });
       i = read.next;
+      tokens.push({ type: 'literal', value: read.value, start, end: i });
       continue;
     }
     if (ch === '/') {
       const read = readRegexLiteral(src, i);
-      tokens.push({ type: 'regex', pattern: read.pattern, flags: read.flags });
       i = read.next;
+      tokens.push({ type: 'regex', pattern: read.pattern, flags: read.flags, start, end: i });
       continue;
     }
     if (/[0-9-]/.test(ch) && (ch !== '-' || /[0-9]/.test(src[i + 1] || ''))) {
       const match = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(src.slice(i));
       if (!match) throw new QueryError('Invalid number at ' + (i + 1));
-      tokens.push({ type: 'literal', value: Number(match[0]) });
       i += match[0].length;
+      tokens.push({ type: 'literal', value: Number(match[0]), start, end: i });
       continue;
     }
     if (/[A-Za-z_$]/.test(ch)) {
       let end = i;
       while (end < src.length && /[A-Za-z0-9_$]/.test(src[end])) end++;
       const word = src.slice(i, end);
-      if (word === 'true') tokens.push({ type: 'literal', value: true });
-      else if (word === 'false') tokens.push({ type: 'literal', value: false });
-      else if (word === 'null') tokens.push({ type: 'literal', value: null });
-      else tokens.push({ type: 'name', value: word });
       i = end;
+      if (word === 'true') tokens.push({ type: 'literal', value: true, start, end: i });
+      else if (word === 'false') tokens.push({ type: 'literal', value: false, start, end: i });
+      else if (word === 'null') tokens.push({ type: 'literal', value: null, start, end: i });
+      else tokens.push({ type: 'name', value: word, start, end: i });
       continue;
     }
     throw new QueryError('Unexpected character "' + ch + '" in filter');
@@ -662,6 +644,7 @@ function parseFilter(src, functions) {
     const tok = peek();
     if (tok && tok.type === 'name' && peekAt(1) && peekAt(1).type === 'punct' && peekAt(1).value === '(') {
       index++;
+      if (tok.value === 'count') return parseCountCall();
       return buildCall(tok.value, parseArgs(), null);
     }
     if (tok && tok.type === 'regex') {
@@ -677,6 +660,59 @@ function parseFilter(src, functions) {
 
   function peekAt(offset) {
     return tokens[index + offset];
+  }
+
+  function makeCountNode(query) {
+    const definition = functions.get('count');
+    const node = { type: 'call', name: 'count', args: [], query };
+    Object.defineProperty(node, CALL_IMPLEMENTATION, { value: definition });
+    return node;
+  }
+
+  /* count() takes a nodelist, not a value. Its argument is therefore reparsed
+     as a full JSONPath query (wildcards, slices, descendants and filters all
+     produce nodes) instead of being evaluated as a scalar operand. */
+  function parseCountCall() {
+    const openIndex = index;
+    let depth = 0;
+    let bracket = 0;
+    let closeIndex = -1;
+    let commas = 0;
+    for (let j = openIndex; j < tokens.length; j++) {
+      const token = tokens[j];
+      if (token.type !== 'punct') continue;
+      if (token.value === '(') depth++;
+      else if (token.value === ')') {
+        depth--;
+        if (depth === 0) {
+          closeIndex = j;
+          break;
+        }
+      } else if (token.value === '[') bracket++;
+      else if (token.value === ']') bracket = Math.max(0, bracket - 1);
+      else if (token.value === ',' && depth === 1 && bracket === 0) commas++;
+    }
+    if (closeIndex < 0) throw new QueryError('Unclosed count(...) call');
+    if (commas > 0 || closeIndex === openIndex + 1) {
+      throw new QueryError('Function "count" expects 1 argument(s)');
+    }
+    const first = tokens[openIndex + 1];
+    const last = tokens[closeIndex - 1];
+    const absolute = first.type === 'name' && first.value === '$';
+    const relative = first.type === 'punct' && first.value === '@';
+    if (!absolute && !relative) {
+      throw new QueryError('Function "count" needs a JSONPath query starting with @ or $ as its argument');
+    }
+    const raw = src.slice(first.start, last.end);
+    let segments;
+    try {
+      segments = parseQuery('$' + raw.slice(1), functions);
+    } catch (error) {
+      if (error instanceof QueryError) throw error;
+      throw new QueryError('Invalid query in count(): ' + (error && error.message ? error.message : String(error)));
+    }
+    index = closeIndex + 1;
+    return makeCountNode({ root: absolute, segments });
   }
 
   function parseArgs() {
@@ -707,6 +743,9 @@ function parseFilter(src, functions) {
       else if (minArgs === 0) expected = 'at most ' + maxArgs;
       else expected = minArgs + ' to ' + maxArgs;
       throw new QueryError('Function "' + name + '" expects ' + expected + ' argument(s)');
+    }
+    if (name === 'count') {
+      throw new QueryError('Function "count" needs a JSONPath query starting with @ or $ as its argument');
     }
     const isRegexFn = REGEX_FUNCTIONS.includes(name);
     if (isRegexFn) {
@@ -888,6 +927,16 @@ function evalCall(node, candidate, root) {
     }
     return result === undefined ? { found: false, value: undefined } : { found: true, value: result };
   }
+  if (node.name === 'count') {
+    const evaluated = evaluateSegments(
+      root,
+      node.query.segments,
+      { limit: Infinity, dedupe: false },
+      node.query.root ? root : candidate,
+    );
+    if (evaluated.truncated) throw new QueryError('Function "count" exceeded the query evaluation limit');
+    return { found: true, value: evaluated.matches.length };
+  }
   const operands = node.args.map((argNode) => filterOperand(argNode, candidate, root));
   const arg = operands[0] || { found: false, value: undefined };
   const value = arg.value;
@@ -1058,27 +1107,27 @@ function parseQuery(expression, functions) {
 
 /* --------------------------------------------------------------- evaluator */
 
-function descendantKeyMatches(item, selector, out, counter) {
+function descendantKeyMatches(item, selector, out, counter, limit) {
   const value = item.value;
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
-      if (counter.count++ >= MAX_VISITS || out.length >= MAX_RESULTS) return;
+      if (counter.count++ >= MAX_VISITS || out.length >= limit) return;
       const childPath = appendIndex(item.path, i);
       if (selector.kind === 'wildcard') out.push({ value: value[i], path: childPath });
       if (value[i] !== null && typeof value[i] === 'object')
-        descendantKeyMatches({ value: value[i], path: childPath }, selector, out, counter);
+        descendantKeyMatches({ value: value[i], path: childPath }, selector, out, counter, limit);
     }
     return;
   }
   if (!isPlainObject(value)) return;
   const keys = Object.keys(value);
   for (let i = 0; i < keys.length; i++) {
-    if (counter.count++ >= MAX_VISITS || out.length >= MAX_RESULTS) return;
+    if (counter.count++ >= MAX_VISITS || out.length >= limit) return;
     const key = keys[i];
     const childPath = appendKey(item.path, key);
     if (selector.kind === 'wildcard' || key === selector.key) out.push({ value: value[key], path: childPath });
     if (value[key] !== null && typeof value[key] === 'object') {
-      descendantKeyMatches({ value: value[key], path: childPath }, selector, out, counter);
+      descendantKeyMatches({ value: value[key], path: childPath }, selector, out, counter, limit);
     }
   }
 }
@@ -1099,7 +1148,7 @@ function sliceIndexes(length, start, end, step) {
   return out;
 }
 
-function applySelector(node, selector, out, counter, root) {
+function applySelector(node, selector, out, counter, root, limit = MAX_RESULTS) {
   const value = node.value;
   switch (selector.kind) {
     case 'key': {
@@ -1116,12 +1165,12 @@ function applySelector(node, selector, out, counter, root) {
     }
     case 'wildcard': {
       if (Array.isArray(value)) {
-        for (let i = 0; i < value.length && out.length < MAX_RESULTS; i++) {
+        for (let i = 0; i < value.length && out.length < limit; i++) {
           out.push({ value: value[i], path: appendIndex(node.path, i) });
         }
       } else if (isPlainObject(value)) {
         const keys = Object.keys(value);
-        for (let i = 0; i < keys.length && out.length < MAX_RESULTS; i++) {
+        for (let i = 0; i < keys.length && out.length < limit; i++) {
           out.push({ value: value[keys[i]], path: appendKey(node.path, keys[i]) });
         }
       }
@@ -1130,13 +1179,13 @@ function applySelector(node, selector, out, counter, root) {
     case 'slice': {
       if (!Array.isArray(value)) break;
       const indexes = sliceIndexes(value.length, selector.start, selector.end, selector.step);
-      for (let i = 0; i < indexes.length && out.length < MAX_RESULTS; i++) {
+      for (let i = 0; i < indexes.length && out.length < limit; i++) {
         out.push({ value: value[indexes[i]], path: appendIndex(node.path, indexes[i]) });
       }
       break;
     }
     case 'union': {
-      for (const sub of selector.selectors) applySelector(node, sub, out, counter, root);
+      for (const sub of selector.selectors) applySelector(node, sub, out, counter, root, limit);
       break;
     }
     case 'filter': {
@@ -1147,7 +1196,7 @@ function applySelector(node, selector, out, counter, root) {
         for (const key of Object.keys(value)) entries.push({ child: value[key], path: appendKey(node.path, key) });
       }
       for (const entry of entries) {
-        if (out.length >= MAX_RESULTS || counter.count++ >= MAX_VISITS) break;
+        if (out.length >= limit || counter.count++ >= MAX_VISITS) break;
         if (truthyFilter(selector.predicate, entry.child, root)) out.push({ value: entry.child, path: entry.path });
       }
       break;
@@ -1161,7 +1210,7 @@ function applySelector(node, selector, out, counter, root) {
    node in the subtree (starting with the node itself) in pre-order. */
 function descendantApply(item, selector, out, counter, root, limit) {
   if (out.length >= limit || counter.count >= MAX_VISITS) return;
-  applySelector(item, selector, out, counter, root);
+  applySelector(item, selector, out, counter, root, limit);
   const value = item.value;
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
@@ -1184,10 +1233,15 @@ function descendantApply(item, selector, out, counter, root, limit) {
   }
 }
 
-function evaluateSegments(root, segments, options) {
-  const limit = Number.isFinite(options.limit) && options.limit > 0 ? Math.floor(options.limit) : MAX_RESULTS;
+function evaluateSegments(root, segments, options, startValue = root) {
+  const limit =
+    options.limit === Infinity
+      ? Infinity
+      : Number.isFinite(options.limit) && options.limit > 0
+        ? Math.floor(options.limit)
+        : MAX_RESULTS;
   const counter = { count: 0 };
-  let nodes = [{ value: root, path: '$' }];
+  let nodes = [{ value: startValue, path: '$' }];
   let truncated = false;
   for (const segment of segments) {
     const next = [];
@@ -1195,7 +1249,7 @@ function evaluateSegments(root, segments, options) {
       for (const node of nodes) {
         const before = next.length;
         if (segment.selector.kind === 'wildcard' || segment.selector.kind === 'key') {
-          descendantKeyMatches(node, segment.selector, next, counter);
+          descendantKeyMatches(node, segment.selector, next, counter, limit);
         } else {
           descendantApply(node, segment.selector, next, counter, root, limit);
         }
@@ -1215,7 +1269,7 @@ function evaluateSegments(root, segments, options) {
       }
     } else {
       for (const node of nodes) {
-        applySelector(node, segment, next, counter, root);
+        applySelector(node, segment, next, counter, root, limit);
         if (next.length >= limit) {
           if (next.length > limit) next.length = limit;
           truncated = true;
@@ -1231,10 +1285,13 @@ function evaluateSegments(root, segments, options) {
     if (nodes.length === 0) break;
   }
   const seen = new Set();
+  const dedupe = options.dedupe !== false;
   const matches = [];
   for (const node of nodes) {
-    if (seen.has(node.path)) continue;
-    seen.add(node.path);
+    if (dedupe) {
+      if (seen.has(node.path)) continue;
+      seen.add(node.path);
+    }
     matches.push(node);
     if (matches.length >= limit) {
       truncated = true;
