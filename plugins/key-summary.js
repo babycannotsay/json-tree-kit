@@ -2,9 +2,15 @@
    by a structure signature so arriving data shows the values worth watching. */
 import {
   aggregateMatches,
+  applyVariableChanges,
+  compileItemPaths,
   evaluateTemplate,
+  extractRepeatedKeyVars,
   fileKeyFromStorageKey,
+  listVarReferences,
   locateOriginalPath,
+  nextVarName,
+  normalizeVars,
   resolveConfig,
   structureSignature,
 } from '../src/models/key-summary-model.js';
@@ -117,6 +123,14 @@ function defaultViewMode(value, table) {
   return 'json';
 }
 
+/* Editable text for a shared variable's value: field sets are comma-spaced
+   key lists, path fragments are raw text. */
+function varValueDraft(variable) {
+  return variable.kind === 'keys' && Array.isArray(variable.value)
+    ? variable.value.join(', ')
+    : String(variable.value || '');
+}
+
 const MESSAGES = {
   en: {
     ksTitle: 'Key info',
@@ -154,7 +168,37 @@ const MESSAGES = {
     ksNeedSelection: 'Select a node in the tree first',
     ksItemLabel: 'Label',
     ksItemPath: 'JSONPath',
-    ksItemPathHint: 'One JSONPath per line',
+    ksItemPathHint: 'One JSONPath per line; ${name} inserts a shared variable',
+    ksVars: 'Variables',
+    ksVarsTitle: 'Shared variables',
+    ksVarsEmpty:
+      'No shared variables yet. Field sets fill [...] with quoted keys; path fragments can be reused anywhere in a path.',
+    ksAddKeysVar: 'Field set',
+    ksAddFragmentVar: 'Path fragment',
+    ksVarsSave: 'Save',
+    ksVarsCancel: 'Cancel',
+    ksVarsDirty:
+      'Unsaved variable changes. Click Save to apply them to the paths; evaluation keeps using the saved values until then.',
+    ksVarsSaved: 'Variables saved',
+    ksVarsDiscardConfirm: 'Unsaved variable changes will be discarded. Continue?',
+    ksVarDefaultKeysName: 'fields',
+    ksVarDefaultFragmentName: 'prefix',
+    ksVarName: 'Variable name',
+    ksVarValueKeys: 'Field names, separated by commas or new lines',
+    ksVarValueFragment: 'Path fragment, for example $.data.businessDataDTO',
+    ksVarKindKeys: 'Field set (quoted key list)',
+    ksVarKindFragment: 'Path fragment',
+    ksVarUsage: '{n} paths',
+    ksRemoveVar: 'Remove variable',
+    ksVarsHint:
+      'Write ${name} in a path to use a saved variable. Field sets render as "a","b" inside [...]; path fragments may reference other variables; $${ is a literal ${. Variable edits take effect after Save.',
+    ksInsertVar: 'Insert:',
+    ksExpandedPaths: 'Expanded JSONPath',
+    ksExtractVars: 'Extract repeated fields',
+    ksExtractVarsHint:
+      'Turn quoted key lists (like ["a","b"]) shared by two or more path lines into a field-set variable',
+    ksVarsExtractedStaged: 'Staged {n} shared field set(s); click Save to apply',
+    ksNoRepeatedFields: 'No repeated quoted field lists to extract',
     ksRemoveItem: 'Remove label',
     ksImport: 'Import',
     ksImportTemplate: 'Import template…',
@@ -213,7 +257,34 @@ const MESSAGES = {
     ksNeedSelection: '请先在树中选中一个节点',
     ksItemLabel: '标签',
     ksItemPath: 'JSONPath',
-    ksItemPathHint: '每行一条 JSONPath',
+    ksItemPathHint: '每行一条 JSONPath；${name} 引用共享变量',
+    ksVars: '变量',
+    ksVarsTitle: '共享变量',
+    ksVarsEmpty: '还没有共享变量。字段集用于 [...] 内的带引号字段列表；路径片段可复用在路径任意位置。',
+    ksAddKeysVar: '字段集',
+    ksAddFragmentVar: '路径片段',
+    ksVarsSave: '保存',
+    ksVarsCancel: '取消',
+    ksVarsDirty: '变量有未保存的修改，点击“保存”后才会写入路径并生效；此前求值仍使用已保存的值。',
+    ksVarsSaved: '变量已保存',
+    ksVarsDiscardConfirm: '有未保存的变量修改，继续将放弃这些修改。确定继续？',
+    ksVarDefaultKeysName: '字段集',
+    ksVarDefaultFragmentName: '路径片段',
+    ksVarName: '变量名',
+    ksVarValueKeys: '字段名，用逗号或换行分隔',
+    ksVarValueFragment: '路径片段，例如 $.data.businessDataDTO',
+    ksVarKindKeys: '字段集（带引号的字段列表）',
+    ksVarKindFragment: '路径片段',
+    ksVarUsage: '被 {n} 条路径引用',
+    ksRemoveVar: '删除变量',
+    ksVarsHint:
+      '在路径中写 ${name} 引用已保存的变量。字段集在 [...] 内渲染为 "a","b"；路径片段可再引用其他变量；$${ 表示字面量 ${。修改变量后点击“保存”生效。',
+    ksInsertVar: '插入：',
+    ksExpandedPaths: '展开后的 JSONPath',
+    ksExtractVars: '提取重复字段',
+    ksExtractVarsHint: '把两条及以上路径共用的带引号字段列表（如 ["a","b"]）提取为字段集变量',
+    ksVarsExtractedStaged: '已暂存 {n} 个共享字段集，点击“保存”后生效',
+    ksNoRepeatedFields: '没有可提取的重复字段列表',
     ksRemoveItem: '删除标签',
     ksImport: '导入',
     ksImportTemplate: '导入模板…',
@@ -270,6 +341,331 @@ export default {
       return h('svg', strokeProps, h('path', { d: 'M11.1 2.4l2.5 2.5-7.9 7.9-3.1.7.7-3.1 7.8-8z' }));
     };
 
+    /* One row of the shared-variable draft editor. The name is committed on
+       blur/Enter (the parent rejects empty or duplicate names); the value is
+       edited live in the draft so the usage preview updates while typing.
+       Nothing here touches the saved template until the panel is saved. */
+    function VarRow({ variable, index, usage, onRename, onPatch, onRemove }) {
+      const keysMode = variable.kind === 'keys';
+      const [nameDraft, setNameDraft] = useState(variable.name);
+      const [valueDraft, setValueDraft] = useState(() => varValueDraft(variable));
+      useEffect(() => {
+        setNameDraft(variable.name);
+        setValueDraft(varValueDraft(variable));
+      }, [variable.name, variable.kind]);
+      const commitName = () => {
+        const next = nameDraft.trim();
+        if (!next || next === variable.name) {
+          setNameDraft(variable.name);
+          return;
+        }
+        if (onRename(next)) setNameDraft(next);
+        else setNameDraft(variable.name);
+      };
+      return h(
+        'div',
+        { className: C + '-ks-varrow', 'data-ks-var-row': 'true', 'data-ks-var-index': String(index) },
+        h('input', {
+          type: 'text',
+          className: C + '-ks-input ' + C + '-ks-varname',
+          value: nameDraft,
+          placeholder: core.translate('ksVarName'),
+          title: core.translate('ksVarName'),
+          'aria-label': core.translate('ksVarName') + ' ' + (index + 1),
+          'data-ks-var-name': 'true',
+          spellCheck: false,
+          onChange: (event) => setNameDraft(event.target.value),
+          onBlur: commitName,
+          onKeyDown: (event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              if (event.currentTarget && typeof event.currentTarget.blur === 'function') event.currentTarget.blur();
+            }
+          },
+        }),
+        h(
+          'select',
+          {
+            className: C + '-ks-select',
+            value: variable.kind,
+            'aria-label': core.translate('ksVarKindKeys') + ' / ' + core.translate('ksVarKindFragment'),
+            'data-ks-var-kind': 'true',
+            onChange: (event) => {
+              const kind = event.target.value === 'keys' ? 'keys' : 'fragment';
+              onPatch({ kind, value: kind === 'keys' ? [] : '' });
+            },
+          },
+          h('option', { value: 'keys' }, core.translate('ksVarKindKeys')),
+          h('option', { value: 'fragment' }, core.translate('ksVarKindFragment')),
+        ),
+        keysMode
+          ? h('textarea', {
+              className: C + '-ks-input ' + C + '-ks-patheditarea ' + C + '-ks-varvalue',
+              value: valueDraft,
+              placeholder: core.translate('ksVarValueKeys'),
+              title: core.translate('ksVarValueKeys'),
+              'aria-label': core.translate('ksVarValueKeys') + ': ' + variable.name,
+              'data-ks-var-value': 'true',
+              spellCheck: false,
+              rows: 2,
+              onChange: (event) => {
+                const text = event.target.value;
+                setValueDraft(text);
+                onPatch({
+                  value: text
+                    .split(/[\n,]/)
+                    .map((part) => part.trim())
+                    .filter(Boolean),
+                });
+              },
+            })
+          : h('input', {
+              type: 'text',
+              className: C + '-ks-input ' + C + '-ks-varvalue',
+              value: valueDraft,
+              placeholder: core.translate('ksVarValueFragment'),
+              title: core.translate('ksVarValueFragment'),
+              'aria-label': core.translate('ksVarValueFragment') + ': ' + variable.name,
+              'data-ks-var-value': 'true',
+              spellCheck: false,
+              onChange: (event) => {
+                const text = event.target.value;
+                setValueDraft(text);
+                onPatch({ value: text });
+              },
+            }),
+        h(
+          'span',
+          { className: C + '-ks-varusage', 'data-ks-var-usage': 'true' },
+          core.translate('ksVarUsage').replace('{n}', String(usage)),
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: C + '-ks-iconbtn',
+            'data-ks-remove-var': 'true',
+            title: core.translate('ksRemoveVar'),
+            'aria-label': core.translate('ksRemoveVar') + ': ' + variable.name,
+            onClick: () => onRemove(),
+          },
+          '×',
+        ),
+      );
+    }
+
+    function makeVarDraft(entry, key) {
+      const value =
+        entry.kind === 'keys' && Array.isArray(entry.value)
+          ? entry.value.slice()
+          : String(entry.value == null ? '' : entry.value);
+      return { key, source: entry.name, name: entry.name, kind: entry.kind, value };
+    }
+
+    /* Template-level editor for shared variables (field sets and path
+       fragments). Every edit — add, rename, kind/value changes, removal and
+       extraction — is staged in this panel's draft; nothing reaches the
+       template, its paths, evaluation or storage until "Save" is clicked. */
+    function VarsPanel({ template, controller, onDirtyChange }) {
+      const seqRef = useRef(0);
+      const nextKey = () => 'draft-' + (seqRef.current += 1);
+      const savedVars = Array.isArray(template.vars) ? template.vars : [];
+      const savedKey = JSON.stringify(savedVars);
+      const draftFromSaved = () => savedVars.map((entry) => makeVarDraft(entry, nextKey()));
+      const [draft, setDraft] = useState(draftFromSaved);
+      const [extractions, setExtractions] = useState([]);
+      const lastSavedRef = useRef(savedKey);
+      /* A save, import or other external variable change resets the draft to
+         what is actually stored now. */
+      useEffect(() => {
+        if (lastSavedRef.current === savedKey) return;
+        lastSavedRef.current = savedKey;
+        setDraft((Array.isArray(template.vars) ? template.vars : []).map((entry) => makeVarDraft(entry, nextKey())));
+        setExtractions([]);
+      }, [savedKey]);
+      const currentVars = draft.map(({ name, kind, value }) => ({ name, kind, value }));
+      const renames = draft
+        .filter((entry) => entry.source && entry.source !== entry.name)
+        .map((entry) => ({ from: entry.source, to: entry.name }));
+      const effectiveExtractions = extractions
+        .map((rule) => {
+          const target = draft.find((entry) => entry.key === rule.key);
+          if (!target || target.kind !== 'keys' || !Array.isArray(target.value) || target.value.length === 0) {
+            return null;
+          }
+          return { name: target.name, keys: rule.keys };
+        })
+        .filter(Boolean);
+      const payload = { vars: currentVars, renames, extractions: effectiveExtractions };
+      const dirty = JSON.stringify(currentVars) !== savedKey;
+      /* What the template would look like after Save: used only to preview
+         reference counts per draft variable. */
+      const projected = useMemo(() => applyVariableChanges(template, payload), [template, draft, extractions]);
+      const usages = draft.map((variable) => {
+        let count = 0;
+        for (const item of projected.items) {
+          for (const path of item.paths) {
+            if (listVarReferences(path).indexOf(variable.name) !== -1) count += 1;
+          }
+        }
+        return count;
+      });
+      useEffect(() => {
+        if (typeof onDirtyChange === 'function') onDirtyChange(dirty);
+      }, [dirty, onDirtyChange]);
+      useEffect(
+        () => () => {
+          if (typeof onDirtyChange === 'function') onDirtyChange(false);
+        },
+        [onDirtyChange],
+      );
+
+      const add = (kind) => {
+        const base = core.translate(kind === 'keys' ? 'ksVarDefaultKeysName' : 'ksVarDefaultFragmentName');
+        const name = nextVarName(currentVars, base);
+        const entry = { key: nextKey(), source: null, name, kind, value: kind === 'keys' ? [] : '' };
+        setDraft((previous) => previous.concat([entry]));
+      };
+      const patch = (key, changes) =>
+        setDraft((previous) =>
+          previous.map((entry) => (entry.key === key ? Object.assign({}, entry, changes) : entry)),
+        );
+      const rename = (key, next) => {
+        const target = draft.find((entry) => entry.key === key);
+        if (!target) return false;
+        const name = next.trim();
+        if (!name) return false;
+        if (name === target.name) return true;
+        if (draft.some((entry) => entry.key !== key && entry.name === name)) return false;
+        patch(key, { name });
+        return true;
+      };
+      /* Removal only edits the draft; Save is the confirmation point, so no
+         extra dialog is needed even when paths still reference the variable. */
+      const remove = (key) => {
+        setDraft((draftEntries) => draftEntries.filter((entry) => entry.key !== key));
+        setExtractions((rules) => rules.filter((rule) => rule.key !== key));
+      };
+      const extract = () => {
+        const probe = { ...projected, vars: normalizeVars(currentVars) };
+        const result = extractRepeatedKeyVars(probe, core.translate('ksVarDefaultKeysName'));
+        if (result.added.length === 0) {
+          controller.setStatus({ kind: 'ok', key: 'ksNoRepeatedFields', params: null });
+          return;
+        }
+        const newEntries = result.added.map((entry) => ({
+          key: nextKey(),
+          source: null,
+          name: entry.name,
+          kind: 'keys',
+          value: entry.value.slice(),
+        }));
+        setDraft((previous) => previous.concat(newEntries));
+        setExtractions((previous) =>
+          previous.concat(
+            newEntries.map((entry, entryIndex) => ({
+              key: entry.key,
+              keys: result.rules[entryIndex].keys.slice(),
+            })),
+          ),
+        );
+        controller.setStatus({ kind: 'ok', key: 'ksVarsExtractedStaged', params: { n: result.added.length } });
+      };
+      const save = () => {
+        if (!dirty) return;
+        controller.saveVars(template.id, payload);
+        controller.setStatus({ kind: 'ok', key: 'ksVarsSaved', params: null });
+      };
+      const discard = () => {
+        setExtractions([]);
+        setDraft((Array.isArray(template.vars) ? template.vars : []).map((entry) => makeVarDraft(entry, nextKey())));
+      };
+      return h(
+        'div',
+        { className: C + '-ks-vars', 'data-ks-vars-panel': 'true' },
+        h(
+          'div',
+          { className: C + '-ks-varshead' },
+          h('span', { className: C + '-ks-varslabel' }, core.translate('ksVarsTitle')),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-ks-btn ' + C + '-ks-smallbtn',
+              'data-ks-add-var': 'keys',
+              onClick: () => add('keys'),
+            },
+            '＋ ' + core.translate('ksAddKeysVar'),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-ks-btn ' + C + '-ks-smallbtn',
+              'data-ks-add-var': 'fragment',
+              onClick: () => add('fragment'),
+            },
+            '＋ ' + core.translate('ksAddFragmentVar'),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-ks-btn ' + C + '-ks-smallbtn',
+              'data-ks-extract-vars': 'true',
+              title: core.translate('ksExtractVarsHint'),
+              onClick: extract,
+            },
+            core.translate('ksExtractVars'),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-ks-btn ' + C + '-ks-smallbtn ' + C + '-ks-btnprimary',
+              'data-ks-vars-save': 'true',
+              disabled: !dirty,
+              onClick: save,
+            },
+            core.translate('ksVarsSave'),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-ks-btn ' + C + '-ks-smallbtn',
+              'data-ks-vars-cancel': 'true',
+              disabled: !dirty,
+              onClick: discard,
+            },
+            core.translate('ksVarsCancel'),
+          ),
+        ),
+        dirty
+          ? h(
+              'div',
+              { className: C + '-ks-varsdirty', 'data-ks-vars-dirty': 'true', role: 'status' },
+              core.translate('ksVarsDirty'),
+            )
+          : null,
+        draft.length === 0
+          ? h('div', { className: C + '-ks-hint', 'data-ks-vars-empty': 'true' }, core.translate('ksVarsEmpty'))
+          : null,
+        draft.map((variable, index) =>
+          h(VarRow, {
+            key: variable.key + ':' + variable.kind,
+            variable,
+            index,
+            usage: usages[index],
+            onRename: (next) => rename(variable.key, next),
+            onPatch: (changes) => patch(variable.key, changes),
+            onRemove: () => remove(variable.key),
+          }),
+        ),
+        h('div', { className: C + '-ks-hint' }, core.translate('ksVarsHint')),
+      );
+    }
+
     function useController(controller) {
       const [, force] = useState(0);
       useEffect(() => {
@@ -304,7 +700,11 @@ export default {
       const [nameDraft, setNameDraft] = useState(null);
       const [viewChoices, setViewChoices] = useState({});
       const [menuOpen, setMenuOpen] = useState(false);
+      const [varsOpen, setVarsOpen] = useState(false);
+      const [varsDirty, setVarsDirty] = useState(false);
       const menuRef = useRef(null);
+      const pathInputRef = useRef(null);
+      const pathCursorRef = useRef(null);
       useEffect(() => {
         if (!menuOpen) return undefined;
         const closeOnOutside = (event) => {
@@ -327,8 +727,16 @@ export default {
         return evaluateTemplate(rootValue, template, (value, expression) => core.jsonpath.evaluate(value, expression));
       }, [active, template, rootValue, rootNode]);
 
+      /* Pending variable drafts live only inside the variables panel; ask
+         before actions that would unmount it and lose those edits. */
+      const confirmDiscardVars = () => {
+        if (!varsDirty) return true;
+        return askConfirm(core.translate('ksVarsDiscardConfirm'));
+      };
+
       const createFromCurrent = () => {
         if (!rootNode) return;
+        if (!confirmDiscardVars()) return;
         const name = askTemplateName(core, core.translate('ksNewTemplateDefault'));
         if (!name) return;
         controller.createTemplate(fileKey, name, signature);
@@ -336,6 +744,7 @@ export default {
       };
 
       const openImport = () => {
+        if (!confirmDiscardVars()) return;
         if (fileInputRef.current) fileInputRef.current.click();
       };
 
@@ -412,6 +821,7 @@ export default {
                       title: entry.name + (matches ? '' : ' · ' + core.translate('ksMismatchTag')),
                       onClick: () => {
                         setMenuOpen(false);
+                        if ((!template || entry.id !== template.id) && !confirmDiscardVars()) return;
                         controller.applyTemplate(fileKey, entry.id, signature);
                       },
                     },
@@ -513,7 +923,10 @@ export default {
                 'data-key-summary-configure': 'true',
                 title: state.settingsOpen ? core.translate('ksDone') : core.translate('ksConfigure'),
                 'aria-label': state.settingsOpen ? core.translate('ksDone') : core.translate('ksConfigure'),
-                onClick: () => controller.setSettingsOpen(!state.settingsOpen),
+                onClick: () => {
+                  if (state.settingsOpen && !confirmDiscardVars()) return;
+                  controller.setSettingsOpen(!state.settingsOpen);
+                },
               },
               state.settingsOpen ? icon('check') : icon('pencil'),
             ),
@@ -623,6 +1036,22 @@ export default {
                     )
                   : null,
               ),
+              h(
+                'button',
+                {
+                  key: 'vars',
+                  type: 'button',
+                  className: C + '-ks-btn ' + C + '-ks-varsbtn',
+                  'data-ks-vars-toggle': 'true',
+                  'aria-expanded': varsOpen ? 'true' : 'false',
+                  title: core.translate('ksVarsTitle'),
+                  onClick: () => {
+                    if (varsOpen && !confirmDiscardVars()) return;
+                    setVarsOpen((open) => !open);
+                  },
+                },
+                core.translate('ksVars') + ' (' + template.vars.length + ')',
+              ),
             )
           : null;
 
@@ -693,6 +1122,42 @@ export default {
         const filled = existing.filter((value) => typeof value === 'string' && value.trim() !== '');
         if (filled.indexOf(nextPath) === -1) filled.push(nextPath);
         controller.updateItem(template.id, selectedRow.index, { paths: filled });
+      };
+
+      /* Cursor bookkeeping for the variable chips: the token is inserted at
+         the caret (or appended when the textarea was never focused) and the
+         caret is restored after the controlled update re-renders. */
+      const syncPathCursor = (event) => {
+        const target = event && event.target;
+        if (!target || !selectedRow) return;
+        pathCursorRef.current = {
+          itemId: selectedRow.id,
+          start: target.selectionStart,
+          end: target.selectionEnd,
+        };
+      };
+      const insertVarToken = (name) => {
+        if (!template || !selectedRow || !selectedItem) return;
+        const token = '${' + name + '}';
+        const text = (Array.isArray(selectedItem.paths) ? selectedItem.paths : []).join('\n');
+        const saved =
+          pathCursorRef.current && pathCursorRef.current.itemId === selectedRow.id ? pathCursorRef.current : null;
+        const start = saved ? Math.min(saved.start, text.length) : text.length;
+        const end = saved ? Math.min(saved.end, text.length) : start;
+        const next = text.slice(0, start) + token + text.slice(end);
+        const itemId = selectedRow.id;
+        const caret = start + token.length;
+        pathCursorRef.current = { itemId, start: caret, end: caret };
+        controller.updateItem(template.id, selectedRow.index, { paths: next.split(/\r?\n/) });
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => {
+            const node = pathInputRef.current;
+            if (node && typeof node.setSelectionRange === 'function') {
+              if (typeof node.focus === 'function') node.focus();
+              node.setSelectionRange(caret, caret);
+            }
+          });
+        }
       };
 
       const renderEditRow = (row, position) => {
@@ -914,6 +1379,10 @@ export default {
         );
       };
 
+      const expandedPaths =
+        state.settingsOpen && selectedItem && template ? compileItemPaths(selectedItem, template.vars) : [];
+      const showsExpansion = expandedPaths.some((entry) => /\$\{/.test(entry.source));
+
       const renderDetail = () => {
         if (!selectedRow) return null;
         const labelText = labelTextOf(selectedRow);
@@ -949,11 +1418,68 @@ export default {
                 spellCheck: false,
                 rows: Math.min(4, Math.max(1, paths.length)),
                 'data-ks-path-input': 'true',
-                onChange: (event) =>
+                ref: pathInputRef,
+                onSelect: syncPathCursor,
+                onClick: syncPathCursor,
+                onKeyUp: syncPathCursor,
+                onFocus: syncPathCursor,
+                onChange: (event) => {
+                  syncPathCursor(event);
                   controller.updateItem(template.id, selectedRow.index, {
                     paths: event.target.value.split(/\r?\n/),
-                  }),
+                  });
+                },
               }),
+              template.vars.length > 0
+                ? h(
+                    'div',
+                    { className: C + '-ks-varchips', 'data-ks-var-chips': 'true' },
+                    h('span', { className: C + '-ks-varchipslabel' }, core.translate('ksInsertVar')),
+                    template.vars.map((variable) =>
+                      h(
+                        'button',
+                        {
+                          key: variable.name,
+                          type: 'button',
+                          className: C + '-ks-varchip',
+                          'data-ks-insert-var': variable.name,
+                          title:
+                            variable.kind === 'keys'
+                              ? core.translate('ksVarKindKeys')
+                              : core.translate('ksVarKindFragment'),
+                          onClick: () => insertVarToken(variable.name),
+                        },
+                        '${' + variable.name + '}',
+                      ),
+                    ),
+                  )
+                : null,
+            ),
+          );
+        }
+        if (showsExpansion) {
+          detailChildren.push(
+            h(
+              'div',
+              { key: 'expanded', className: C + '-ks-expanded', 'data-ks-expanded-paths': 'true' },
+              h('div', { className: C + '-ks-expandedlabel' }, core.translate('ksExpandedPaths')),
+              expandedPaths.map((entry, entryIndex) =>
+                entry.error
+                  ? h(
+                      'div',
+                      {
+                        key: 'x' + entryIndex,
+                        className: C + '-ks-expandedline ' + C + '-ks-expanded-err',
+                        'data-ks-expanded-error': 'true',
+                      },
+                      entry.source + ' → ' + entry.error,
+                    )
+                  : h(
+                      'code',
+                      { key: 'p' + entryIndex, className: C + '-ks-expandedline', 'data-ks-expanded-line': 'true' },
+                      entry.path,
+                    ),
+              ),
             ),
           );
         }
@@ -1106,6 +1632,14 @@ export default {
             'div',
             { key: 'summary', className: C + '-ks-summary', 'data-ks-summary': 'true' },
             templateEditorBar,
+            state.settingsOpen && varsOpen
+              ? h(VarsPanel, {
+                  key: 'vars-' + template.id,
+                  template,
+                  controller,
+                  onDirtyChange: setVarsDirty,
+                })
+              : null,
             !state.settingsOpen && rows.length === 0
               ? h('div', { className: C + '-ks-empty', 'data-ks-empty': 'true' }, core.translate('ksNoItems'))
               : h(

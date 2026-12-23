@@ -2,7 +2,8 @@
    Pure data helpers; evaluation is injected so this module stays host-free. */
 import { appendJsonPathIndex, appendJsonPathKey, jsonPathKeySegment } from './json-path.js';
 
-export const KEY_SUMMARY_STORE = 'json-tree-kit:key-summary:v2';
+export const KEY_SUMMARY_STORE = 'json-tree-kit:key-summary:v3';
+export const KEY_SUMMARY_LEGACY_STORE = 'json-tree-kit:key-summary:v2';
 export const FILE_KEY_PREFIX = 'json-tree-kit:';
 
 function typeName(value) {
@@ -69,6 +70,59 @@ export function normalizeItem(raw, index = 0) {
   };
 }
 
+/* Shared variables are a template-level shorthand that is expanded before
+   evaluation. `keys` renders its field names as a JSON-quoted, comma-joined
+   selector list (meant for `[...]`); `fragment` is raw path text and may
+   reference further variables. Names are the identity used by `${name}`. */
+export function normalizeVar(raw) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const name = typeof source.name === 'string' ? source.name.trim() : '';
+  if (!name) return null;
+  if (source.kind === 'keys') {
+    const keys = [];
+    if (Array.isArray(source.value)) {
+      for (const entry of source.value) {
+        if (typeof entry !== 'string') continue;
+        const key = entry.trim();
+        if (key && keys.indexOf(key) === -1) keys.push(key);
+      }
+    }
+    return { name, kind: 'keys', value: keys };
+  }
+  return { name, kind: 'fragment', value: typeof source.value === 'string' ? source.value : '' };
+}
+
+export function normalizeVars(raw) {
+  const vars = [];
+  const seen = new Set();
+  if (!Array.isArray(raw)) return vars;
+  for (const entry of raw) {
+    const variable = normalizeVar(entry);
+    if (!variable || seen.has(variable.name)) continue;
+    seen.add(variable.name);
+    vars.push(variable);
+  }
+  return vars;
+}
+
+/* First free `base`, `base2`, ... name; accepts a Set of names, a variable
+   list, or plain name strings. */
+export function nextVarName(used, base) {
+  const names =
+    used instanceof Set
+      ? used
+      : new Set(
+          (Array.isArray(used) ? used : []).map((entry) => (typeof entry === 'string' ? entry : entry && entry.name)),
+        );
+  const stem = typeof base === 'string' && base.trim() ? base.trim() : 'var';
+  if (!names.has(stem)) return stem;
+  for (let n = 2; n < 1000; n += 1) {
+    const candidate = stem + n;
+    if (!names.has(candidate)) return candidate;
+  }
+  return stem + Date.now().toString(36);
+}
+
 export function normalizeTemplate(raw, index = 0) {
   const template = raw && typeof raw === 'object' ? raw : {};
   const id = typeof template.id === 'string' && template.id ? template.id : 'template-' + (index + 1);
@@ -103,7 +157,7 @@ export function normalizeTemplate(raw, index = 0) {
       items.push(Object.assign({}, item, { id: uniqueId }));
     }
   }
-  return { id, name, signature, items };
+  return { id, name, signature, vars: normalizeVars(template.vars), items };
 }
 
 export function normalizeStore(raw) {
@@ -137,7 +191,7 @@ export function normalizeStore(raw) {
     const template = typeof id === 'string' ? templates.find((entry) => entry.id === id) : null;
     if (template && template.signature === signature) recent[signature] = id;
   }
-  return { version: 2, templates, files, recent };
+  return { version: 3, templates, files, recent };
 }
 
 export function deleteTemplateFromStore(store, templateId) {
@@ -154,7 +208,7 @@ export function deleteTemplateFromStore(store, templateId) {
   for (const signature of Object.keys(current.recent)) {
     if (current.recent[signature] !== templateId) recent[signature] = current.recent[signature];
   }
-  return { ok: true, store: { version: 2, templates, files, recent } };
+  return { ok: true, store: { version: 3, templates, files, recent } };
 }
 
 export function fileKeyFromStorageKey(storageKey, prefix = FILE_KEY_PREFIX) {
@@ -197,15 +251,318 @@ function itemPaths(item) {
   return [];
 }
 
+/* Scan a template string for `${name}` references. `$${` escapes a literal
+   `${`; quoted strings (JSONPath key names) are literal text and never
+   expanded. `resolve` returns the replacement text for one reference. */
+function scanReferences(source, resolve) {
+  let out = '';
+  let i = 0;
+  const n = source.length;
+  let quote = '';
+  while (i < n) {
+    const ch = source[i];
+    if (quote) {
+      out += ch;
+      if (ch === '\\' && i + 1 < n) {
+        out += source[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = '';
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === '$' && source[i + 1] === '$' && source[i + 2] === '{') {
+      out += '${';
+      i += 3;
+      continue;
+    }
+    if (ch === '$' && source[i + 1] === '{') {
+      const end = source.indexOf('}', i + 2);
+      if (end === -1) throw new Error('unclosed variable reference');
+      const name = source.slice(i + 2, end).trim();
+      if (!name) throw new Error('empty variable name');
+      out += resolve(name);
+      i = end + 1;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+/* Name → variable lookup used by the compiler. Tolerates raw template
+   objects as well as already-normalized variables. */
+export function createVarIndex(vars) {
+  const index = new Map();
+  if (vars instanceof Map) return vars;
+  if (!Array.isArray(vars)) return index;
+  for (const entry of vars) {
+    const variable = normalizeVar(entry);
+    if (variable && !index.has(variable.name)) index.set(variable.name, variable);
+  }
+  return index;
+}
+
+/* Expand the `${name}` references of one path. Fragments may nest; `stack`
+   carries the names being expanded so cycles are reported instead of
+   recursing forever. The result is plain JSONPath (or a thrown Error naming
+   the offending variable). */
+export function compileTemplatePath(source, vars, stack) {
+  const text = typeof source === 'string' ? source : '';
+  const index = createVarIndex(vars);
+  const active = Array.isArray(stack) ? stack : [];
+  return scanReferences(text, (name) => {
+    const variable = index.get(name);
+    if (!variable) throw new Error('unknown variable "' + name + '"');
+    if (active.indexOf(name) !== -1) throw new Error('circular variable reference "' + name + '"');
+    if (variable.kind === 'keys') return variable.value.map((key) => JSON.stringify(key)).join(',');
+    return compileTemplatePath(variable.value, index, active.concat(name));
+  });
+}
+
+/* Simultaneously rename references according to a `from → to` Map. A single
+   pass keeps chained renames (A→B, B→C) from rewriting the same reference
+   twice. Returns the source unchanged when it cannot be scanned (the path
+   already has its own error). */
+export function applyVarRenames(source, mapping) {
+  if (typeof source !== 'string' || !mapping || mapping.size === 0) return source;
+  try {
+    return scanReferences(source, (name) => '${' + (mapping.has(name) ? mapping.get(name) : name) + '}');
+  } catch (error) {
+    return source;
+  }
+}
+
+/* Rewrite references after a variable is renamed. */
+export function rewriteVarReferences(source, from, to) {
+  if (typeof source !== 'string' || !from) return source;
+  return applyVarRenames(source, new Map([[from, to]]));
+}
+
+/* Names of the variables a path actually references (outside quoted keys). */
+export function listVarReferences(source) {
+  const names = [];
+  if (typeof source !== 'string') return names;
+  try {
+    scanReferences(source, (name) => {
+      if (names.indexOf(name) === -1) names.push(name);
+      return '';
+    });
+  } catch (error) {
+    /* Unclosed references already surface at compile time; keep what parsed. */
+  }
+  return names;
+}
+
+/* Compile one item's path lines in order. Blank lines are skipped, duplicate
+   compiled paths are kept once, and each result carries the source line so
+   errors can still point at what the user typed. */
+export function compileItemPaths(item, vars) {
+  const index = createVarIndex(vars);
+  const compiled = [];
+  const seen = new Set();
+  for (const raw of itemPaths(item)) {
+    if (raw.trim() === '') continue;
+    let path;
+    try {
+      path = compileTemplatePath(raw, index).trim();
+    } catch (error) {
+      compiled.push({ source: raw, error: error && error.message ? error.message : String(error) });
+      continue;
+    }
+    if (seen.has(path)) continue;
+    seen.add(path);
+    compiled.push({ source: raw, path });
+  }
+  return compiled;
+}
+
+/* Quoted key lists such as `["a","b"]` in a path, with their source spans.
+   Only pure double-quoted string lists qualify; filters, slices, wildcards
+   and placeholder lists (which still contain `${`) are left alone. */
+function bracketKeyGroups(path) {
+  const groups = [];
+  let i = 0;
+  const n = path.length;
+  let quote = '';
+  while (i < n) {
+    const ch = path[i];
+    if (quote) {
+      if (ch === '\\') {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = '';
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      i += 1;
+      continue;
+    }
+    if (ch === '[') {
+      let j = i + 1;
+      let innerQuote = '';
+      while (j < n) {
+        const c = path[j];
+        if (innerQuote) {
+          if (c === '\\') {
+            j += 2;
+            continue;
+          }
+          if (c === innerQuote) innerQuote = '';
+          j += 1;
+          continue;
+        }
+        if (c === '"' || c === "'") {
+          innerQuote = c;
+          j += 1;
+          continue;
+        }
+        if (c === ']') break;
+        j += 1;
+      }
+      if (j >= n) break;
+      const inner = path.slice(i + 1, j);
+      if (/^\s*"(?:[^"\\]|\\.)*"\s*(?:,\s*"(?:[^"\\]|\\.)*"\s*)*$/.test(inner) && inner.indexOf('${') === -1) {
+        try {
+          const keys = JSON.parse('[' + inner + ']');
+          if (Array.isArray(keys) && keys.every((key) => typeof key === 'string')) {
+            groups.push({ start: i, end: j + 1, keys });
+          }
+        } catch (error) {
+          /* not a plain JSON string list */
+        }
+      }
+      i = j + 1;
+      continue;
+    }
+    i += 1;
+  }
+  return groups;
+}
+
+/* Replace quoted sibling-key lists by `[${name}]` according to extraction
+   rules `{ name, keys }`. Matches are compared by decoded key sequence, so
+   spacing differences in the source list do not matter. */
+function replaceKeyLists(path, rules) {
+  if (!Array.isArray(rules) || rules.length === 0) return path;
+  const byCanonical = new Map();
+  for (const rule of rules) {
+    if (!rule || typeof rule.name !== 'string' || !rule.name || !Array.isArray(rule.keys)) continue;
+    byCanonical.set(JSON.stringify(rule.keys), rule.name);
+  }
+  if (byCanonical.size === 0) return path;
+  const groups = bracketKeyGroups(path).filter(
+    (group) => group.keys.length >= 2 && byCanonical.has(JSON.stringify(group.keys)),
+  );
+  if (groups.length === 0) return path;
+  let out = path;
+  for (let i = groups.length - 1; i >= 0; i -= 1) {
+    const group = groups[i];
+    out = out.slice(0, group.start) + '[${' + byCanonical.get(JSON.stringify(group.keys)) + '}]' + out.slice(group.end);
+  }
+  return out;
+}
+
+/* Apply a staged variable edit in one step: `vars` replaces the template's
+   variables, `renames` ({ from, to }) rewrites references to renamed
+   variables, and `extractions` ({ name, keys }) folds repeated quoted key
+   lists into `[${name}]`. Renames run in one pass against the original
+   names, so swapping or chaining names is safe. Current paths are used, so
+   edits made in the path editor while a variable draft was pending are not
+   overwritten. */
+export function applyVariableChanges(template, change) {
+  const source = template && typeof template === 'object' ? template : {};
+  const payload = change && typeof change === 'object' ? change : {};
+  const renames = new Map();
+  if (Array.isArray(payload.renames)) {
+    for (const rename of payload.renames) {
+      if (!rename || typeof rename.from !== 'string' || !rename.from) continue;
+      if (typeof rename.to !== 'string' || !rename.to || rename.from === rename.to) continue;
+      if (!renames.has(rename.from)) renames.set(rename.from, rename.to);
+    }
+  }
+  const extractions = Array.isArray(payload.extractions) ? payload.extractions : [];
+  const items = (Array.isArray(source.items) ? source.items : []).map((item) => ({
+    ...item,
+    paths: itemPaths(item).map((path) => replaceKeyLists(applyVarRenames(path, renames), extractions)),
+  }));
+  return { ...source, vars: normalizeVars(payload.vars), items };
+}
+
+/* One-click migration: find quoted sibling-key lists (two or more keys) that
+   occur in at least two path lines of the template, hoist each distinct list
+   into a `keys` variable and replace its spans with `[${name}]`. Returns the
+   updated template (or the input unchanged), the added variables and the
+   extraction rules (`{ name, keys }`). */
+export function extractRepeatedKeyVars(template, baseName = 'fields') {
+  const source = template && typeof template === 'object' ? template : {};
+  const items = (Array.isArray(source.items) ? source.items : []).map((item) => ({
+    ...item,
+    paths: itemPaths(item).slice(),
+  }));
+  const occurrences = [];
+  const counts = new Map();
+  items.forEach((item, itemIndex) => {
+    item.paths.forEach((path, pathIndex) => {
+      for (const group of bracketKeyGroups(path)) {
+        if (group.keys.length < 2) continue;
+        const canonical = JSON.stringify(group.keys);
+        counts.set(canonical, (counts.get(canonical) || 0) + 1);
+        occurrences.push({ itemIndex, pathIndex, start: group.start, end: group.end, keys: group.keys, canonical });
+      }
+    });
+  });
+  const used = normalizeVars(source.vars).slice();
+  const chosen = new Map();
+  for (const occurrence of occurrences) {
+    if (counts.get(occurrence.canonical) < 2 || chosen.has(occurrence.canonical)) continue;
+    const name = nextVarName(used, baseName);
+    used.push({ name, kind: 'keys', value: occurrence.keys });
+    chosen.set(occurrence.canonical, name);
+  }
+  if (chosen.size === 0) return { template: source, added: [], rules: [] };
+  items.forEach((item, itemIndex) => {
+    for (let pathIndex = 0; pathIndex < item.paths.length; pathIndex += 1) {
+      const spans = occurrences
+        .filter(
+          (entry) => entry.itemIndex === itemIndex && entry.pathIndex === pathIndex && chosen.has(entry.canonical),
+        )
+        .sort((a, b) => b.start - a.start);
+      let path = item.paths[pathIndex];
+      for (const span of spans) {
+        path = path.slice(0, span.start) + '[${' + chosen.get(span.canonical) + '}]' + path.slice(span.end);
+      }
+      item.paths[pathIndex] = path;
+    }
+  });
+  const added = used.slice(used.length - chosen.size);
+  const rules = added.map((entry) => ({ name: entry.name, keys: entry.value }));
+  return { template: { ...source, vars: used, items }, added, rules };
+}
+
 /* Evaluate one template against a document. `evaluate(root, expression)` is
    the host JSONPath evaluator and returns `{ ok, matches, truncated }` or
    `{ ok: false, error }`. An item may hold several JSONPath lines (for example
    the expanded branches of one Zipkin path); their matches are merged in path
-   order and the same node is only counted once. Rows keep template order,
-   including blank, empty and invalid rows, so the editor and the result list
-   share one shape. */
+   order and the same node is only counted once. Path lines are template
+   strings: `${name}` variables are compiled to plain JSONPath first, and a
+   variable error or an invalid compiled path becomes a row error. Rows keep
+   template order, including blank, empty and invalid rows, so the editor and
+   the result list share one shape. */
 export function evaluateTemplate(rootValue, template, evaluate) {
   const items = template && Array.isArray(template.items) ? template.items : [];
+  const vars = template && Array.isArray(template.vars) ? template.vars : [];
   const rows = [];
   let totalHits = 0;
   for (let index = 0; index < items.length; index += 1) {
@@ -224,10 +581,13 @@ export function evaluateTemplate(rootValue, template, evaluate) {
     };
     let evaluated = false;
     const seen = new Set();
-    for (const rawPath of paths) {
-      const path = rawPath.trim();
-      if (!path) continue;
+    for (const entry of compileItemPaths(item, vars)) {
       evaluated = true;
+      if (entry.error) {
+        row.errors.push({ path: entry.source, error: entry.error });
+        continue;
+      }
+      const path = entry.path;
       let result;
       try {
         if (typeof evaluate !== 'function') throw new Error('JSONPath evaluator unavailable');
@@ -236,7 +596,9 @@ export function evaluateTemplate(rootValue, template, evaluate) {
         result = { ok: false, error: error && error.message ? error.message : String(error) };
       }
       if (!result || result.ok === false) {
-        row.errors.push({ path, error: (result && result.error) || 'Invalid JSONPath' });
+        const failure = { path: entry.source.trim(), error: (result && result.error) || 'Invalid JSONPath' };
+        if (path !== failure.path) failure.expanded = path;
+        row.errors.push(failure);
         continue;
       }
       const matches = Array.isArray(result.matches) ? result.matches : [];

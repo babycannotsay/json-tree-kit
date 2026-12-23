@@ -17494,7 +17494,8 @@ var rainbow_brackets_default = {
 };
 
 // src/models/key-summary-model.js
-var KEY_SUMMARY_STORE = "json-tree-kit:key-summary:v2";
+var KEY_SUMMARY_STORE = "json-tree-kit:key-summary:v3";
+var KEY_SUMMARY_LEGACY_STORE = "json-tree-kit:key-summary:v2";
 var FILE_KEY_PREFIX = "json-tree-kit:";
 function typeName(value) {
   if (value === null) return "null";
@@ -17542,6 +17543,47 @@ function normalizeItem(raw, index = 0) {
     paths
   };
 }
+function normalizeVar(raw) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  const name = typeof source.name === "string" ? source.name.trim() : "";
+  if (!name) return null;
+  if (source.kind === "keys") {
+    const keys = [];
+    if (Array.isArray(source.value)) {
+      for (const entry of source.value) {
+        if (typeof entry !== "string") continue;
+        const key2 = entry.trim();
+        if (key2 && keys.indexOf(key2) === -1) keys.push(key2);
+      }
+    }
+    return { name, kind: "keys", value: keys };
+  }
+  return { name, kind: "fragment", value: typeof source.value === "string" ? source.value : "" };
+}
+function normalizeVars(raw) {
+  const vars = [];
+  const seen = /* @__PURE__ */ new Set();
+  if (!Array.isArray(raw)) return vars;
+  for (const entry of raw) {
+    const variable = normalizeVar(entry);
+    if (!variable || seen.has(variable.name)) continue;
+    seen.add(variable.name);
+    vars.push(variable);
+  }
+  return vars;
+}
+function nextVarName(used, base) {
+  const names = used instanceof Set ? used : new Set(
+    (Array.isArray(used) ? used : []).map((entry) => typeof entry === "string" ? entry : entry && entry.name)
+  );
+  const stem = typeof base === "string" && base.trim() ? base.trim() : "var";
+  if (!names.has(stem)) return stem;
+  for (let n = 2; n < 1e3; n += 1) {
+    const candidate = stem + n;
+    if (!names.has(candidate)) return candidate;
+  }
+  return stem + Date.now().toString(36);
+}
 function normalizeTemplate(raw, index = 0) {
   const template = raw && typeof raw === "object" ? raw : {};
   const id = typeof template.id === "string" && template.id ? template.id : "template-" + (index + 1);
@@ -17571,7 +17613,7 @@ function normalizeTemplate(raw, index = 0) {
       items.push(Object.assign({}, item, { id: uniqueId }));
     }
   }
-  return { id, name, signature, items };
+  return { id, name, signature, vars: normalizeVars(template.vars), items };
 }
 function normalizeStore(raw) {
   const source = raw && typeof raw === "object" ? raw : {};
@@ -17602,7 +17644,7 @@ function normalizeStore(raw) {
     const template = typeof id === "string" ? templates.find((entry) => entry.id === id) : null;
     if (template && template.signature === signature) recent[signature] = id;
   }
-  return { version: 2, templates, files, recent };
+  return { version: 3, templates, files, recent };
 }
 function deleteTemplateFromStore(store, templateId) {
   const current = normalizeStore(store);
@@ -17618,7 +17660,7 @@ function deleteTemplateFromStore(store, templateId) {
   for (const signature of Object.keys(current.recent)) {
     if (current.recent[signature] !== templateId) recent[signature] = current.recent[signature];
   }
-  return { ok: true, store: { version: 2, templates, files, recent } };
+  return { ok: true, store: { version: 3, templates, files, recent } };
 }
 function fileKeyFromStorageKey(storageKey, prefix = FILE_KEY_PREFIX) {
   const key2 = typeof storageKey === "string" ? storageKey : "";
@@ -17653,8 +17695,254 @@ function itemPaths(item) {
   if (typeof item.path === "string") return [item.path];
   return [];
 }
+function scanReferences(source, resolve) {
+  let out = "";
+  let i = 0;
+  const n = source.length;
+  let quote = "";
+  while (i < n) {
+    const ch = source[i];
+    if (quote) {
+      out += ch;
+      if (ch === "\\" && i + 1 < n) {
+        out += source[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = "";
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "$" && source[i + 1] === "$" && source[i + 2] === "{") {
+      out += "${";
+      i += 3;
+      continue;
+    }
+    if (ch === "$" && source[i + 1] === "{") {
+      const end = source.indexOf("}", i + 2);
+      if (end === -1) throw new Error("unclosed variable reference");
+      const name = source.slice(i + 2, end).trim();
+      if (!name) throw new Error("empty variable name");
+      out += resolve(name);
+      i = end + 1;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+function createVarIndex(vars) {
+  const index = /* @__PURE__ */ new Map();
+  if (vars instanceof Map) return vars;
+  if (!Array.isArray(vars)) return index;
+  for (const entry of vars) {
+    const variable = normalizeVar(entry);
+    if (variable && !index.has(variable.name)) index.set(variable.name, variable);
+  }
+  return index;
+}
+function compileTemplatePath(source, vars, stack) {
+  const text2 = typeof source === "string" ? source : "";
+  const index = createVarIndex(vars);
+  const active = Array.isArray(stack) ? stack : [];
+  return scanReferences(text2, (name) => {
+    const variable = index.get(name);
+    if (!variable) throw new Error('unknown variable "' + name + '"');
+    if (active.indexOf(name) !== -1) throw new Error('circular variable reference "' + name + '"');
+    if (variable.kind === "keys") return variable.value.map((key2) => JSON.stringify(key2)).join(",");
+    return compileTemplatePath(variable.value, index, active.concat(name));
+  });
+}
+function applyVarRenames(source, mapping) {
+  if (typeof source !== "string" || !mapping || mapping.size === 0) return source;
+  try {
+    return scanReferences(source, (name) => "${" + (mapping.has(name) ? mapping.get(name) : name) + "}");
+  } catch (error) {
+    return source;
+  }
+}
+function listVarReferences(source) {
+  const names = [];
+  if (typeof source !== "string") return names;
+  try {
+    scanReferences(source, (name) => {
+      if (names.indexOf(name) === -1) names.push(name);
+      return "";
+    });
+  } catch (error) {
+  }
+  return names;
+}
+function compileItemPaths(item, vars) {
+  const index = createVarIndex(vars);
+  const compiled = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const raw of itemPaths(item)) {
+    if (raw.trim() === "") continue;
+    let path;
+    try {
+      path = compileTemplatePath(raw, index).trim();
+    } catch (error) {
+      compiled.push({ source: raw, error: error && error.message ? error.message : String(error) });
+      continue;
+    }
+    if (seen.has(path)) continue;
+    seen.add(path);
+    compiled.push({ source: raw, path });
+  }
+  return compiled;
+}
+function bracketKeyGroups(path) {
+  const groups = [];
+  let i = 0;
+  const n = path.length;
+  let quote = "";
+  while (i < n) {
+    const ch = path[i];
+    if (quote) {
+      if (ch === "\\") {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = "";
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "[") {
+      let j = i + 1;
+      let innerQuote = "";
+      while (j < n) {
+        const c = path[j];
+        if (innerQuote) {
+          if (c === "\\") {
+            j += 2;
+            continue;
+          }
+          if (c === innerQuote) innerQuote = "";
+          j += 1;
+          continue;
+        }
+        if (c === '"' || c === "'") {
+          innerQuote = c;
+          j += 1;
+          continue;
+        }
+        if (c === "]") break;
+        j += 1;
+      }
+      if (j >= n) break;
+      const inner = path.slice(i + 1, j);
+      if (/^\s*"(?:[^"\\]|\\.)*"\s*(?:,\s*"(?:[^"\\]|\\.)*"\s*)*$/.test(inner) && inner.indexOf("${") === -1) {
+        try {
+          const keys = JSON.parse("[" + inner + "]");
+          if (Array.isArray(keys) && keys.every((key2) => typeof key2 === "string")) {
+            groups.push({ start: i, end: j + 1, keys });
+          }
+        } catch (error) {
+        }
+      }
+      i = j + 1;
+      continue;
+    }
+    i += 1;
+  }
+  return groups;
+}
+function replaceKeyLists(path, rules) {
+  if (!Array.isArray(rules) || rules.length === 0) return path;
+  const byCanonical = /* @__PURE__ */ new Map();
+  for (const rule of rules) {
+    if (!rule || typeof rule.name !== "string" || !rule.name || !Array.isArray(rule.keys)) continue;
+    byCanonical.set(JSON.stringify(rule.keys), rule.name);
+  }
+  if (byCanonical.size === 0) return path;
+  const groups = bracketKeyGroups(path).filter(
+    (group) => group.keys.length >= 2 && byCanonical.has(JSON.stringify(group.keys))
+  );
+  if (groups.length === 0) return path;
+  let out = path;
+  for (let i = groups.length - 1; i >= 0; i -= 1) {
+    const group = groups[i];
+    out = out.slice(0, group.start) + "[${" + byCanonical.get(JSON.stringify(group.keys)) + "}]" + out.slice(group.end);
+  }
+  return out;
+}
+function applyVariableChanges(template, change) {
+  const source = template && typeof template === "object" ? template : {};
+  const payload = change && typeof change === "object" ? change : {};
+  const renames = /* @__PURE__ */ new Map();
+  if (Array.isArray(payload.renames)) {
+    for (const rename of payload.renames) {
+      if (!rename || typeof rename.from !== "string" || !rename.from) continue;
+      if (typeof rename.to !== "string" || !rename.to || rename.from === rename.to) continue;
+      if (!renames.has(rename.from)) renames.set(rename.from, rename.to);
+    }
+  }
+  const extractions = Array.isArray(payload.extractions) ? payload.extractions : [];
+  const items = (Array.isArray(source.items) ? source.items : []).map((item) => ({
+    ...item,
+    paths: itemPaths(item).map((path) => replaceKeyLists(applyVarRenames(path, renames), extractions))
+  }));
+  return { ...source, vars: normalizeVars(payload.vars), items };
+}
+function extractRepeatedKeyVars(template, baseName2 = "fields") {
+  const source = template && typeof template === "object" ? template : {};
+  const items = (Array.isArray(source.items) ? source.items : []).map((item) => ({
+    ...item,
+    paths: itemPaths(item).slice()
+  }));
+  const occurrences = [];
+  const counts = /* @__PURE__ */ new Map();
+  items.forEach((item, itemIndex) => {
+    item.paths.forEach((path, pathIndex) => {
+      for (const group of bracketKeyGroups(path)) {
+        if (group.keys.length < 2) continue;
+        const canonical = JSON.stringify(group.keys);
+        counts.set(canonical, (counts.get(canonical) || 0) + 1);
+        occurrences.push({ itemIndex, pathIndex, start: group.start, end: group.end, keys: group.keys, canonical });
+      }
+    });
+  });
+  const used = normalizeVars(source.vars).slice();
+  const chosen = /* @__PURE__ */ new Map();
+  for (const occurrence of occurrences) {
+    if (counts.get(occurrence.canonical) < 2 || chosen.has(occurrence.canonical)) continue;
+    const name = nextVarName(used, baseName2);
+    used.push({ name, kind: "keys", value: occurrence.keys });
+    chosen.set(occurrence.canonical, name);
+  }
+  if (chosen.size === 0) return { template: source, added: [], rules: [] };
+  items.forEach((item, itemIndex) => {
+    for (let pathIndex = 0; pathIndex < item.paths.length; pathIndex += 1) {
+      const spans = occurrences.filter(
+        (entry) => entry.itemIndex === itemIndex && entry.pathIndex === pathIndex && chosen.has(entry.canonical)
+      ).sort((a, b) => b.start - a.start);
+      let path = item.paths[pathIndex];
+      for (const span of spans) {
+        path = path.slice(0, span.start) + "[${" + chosen.get(span.canonical) + "}]" + path.slice(span.end);
+      }
+      item.paths[pathIndex] = path;
+    }
+  });
+  const added = used.slice(used.length - chosen.size);
+  const rules = added.map((entry) => ({ name: entry.name, keys: entry.value }));
+  return { template: { ...source, vars: used, items }, added, rules };
+}
 function evaluateTemplate(rootValue, template, evaluate) {
   const items = template && Array.isArray(template.items) ? template.items : [];
+  const vars = template && Array.isArray(template.vars) ? template.vars : [];
   const rows = [];
   let totalHits = 0;
   for (let index = 0; index < items.length; index += 1) {
@@ -17673,10 +17961,13 @@ function evaluateTemplate(rootValue, template, evaluate) {
     };
     let evaluated = false;
     const seen = /* @__PURE__ */ new Set();
-    for (const rawPath of paths) {
-      const path = rawPath.trim();
-      if (!path) continue;
+    for (const entry of compileItemPaths(item, vars)) {
       evaluated = true;
+      if (entry.error) {
+        row.errors.push({ path: entry.source, error: entry.error });
+        continue;
+      }
+      const path = entry.path;
       let result;
       try {
         if (typeof evaluate !== "function") throw new Error("JSONPath evaluator unavailable");
@@ -17685,7 +17976,9 @@ function evaluateTemplate(rootValue, template, evaluate) {
         result = { ok: false, error: error && error.message ? error.message : String(error) };
       }
       if (!result || result.ok === false) {
-        row.errors.push({ path, error: result && result.error || "Invalid JSONPath" });
+        const failure = { path: entry.source.trim(), error: result && result.error || "Invalid JSONPath" };
+        if (path !== failure.path) failure.expanded = path;
+        row.errors.push(failure);
         continue;
       }
       const matches = Array.isArray(result.matches) ? result.matches : [];
@@ -18165,20 +18458,51 @@ function featureCss(C2) {
     p + "-btn{border:1px solid var(--jt-border-l1,#ccc);background:transparent;color:var(--jt-label-secondary,#555);border-radius:4px;padding:1px 8px;font:inherit;cursor:pointer}",
     p + "-btn:hover:not(:disabled){color:var(--jt-label-primary,#222);border-color:var(--jt-border-l2,#aaa)}",
     p + "-btn:disabled{opacity:.45;cursor:default}",
-    p + "-iconbtn{border:0;background:transparent;color:var(--jt-label-tertiary,#888);font:inherit;font-size:14px;line-height:1;padding:1px 4px;cursor:pointer}"
+    p + "-iconbtn{border:0;background:transparent;color:var(--jt-label-tertiary,#888);font:inherit;font-size:14px;line-height:1;padding:1px 4px;cursor:pointer}",
+    p + "-vars{flex:none;display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:6px;background:var(--jt-bg-layer-2,transparent);max-height:180px;overflow:auto}",
+    p + "-varshead{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}",
+    p + "-varslabel{font-weight:600}",
+    p + "-smallbtn{padding:0 6px;font-size:11px}",
+    p + "-btnprimary:not(:disabled){color:#fff;background:var(--jt-brand-primary,#2563eb);border-color:var(--jt-brand-primary,#2563eb)}",
+    p + "-btnprimary:hover:not(:disabled){color:#fff;filter:brightness(1.08)}",
+    p + "-varsdirty{font-size:11px;color:#b45309;overflow-wrap:anywhere}",
+    p + '-varsbtn[aria-expanded="true"]{color:var(--jt-brand-primary,#2563eb);border-color:var(--jt-brand-primary,#2563eb)}',
+    p + "-varrow{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start}",
+    p + "-varname{flex:0 1 110px;width:110px}",
+    p + "-varvalue{flex:1 1 180px;min-width:100px;width:auto;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:22px;resize:vertical}",
+    p + "-varusage{font-size:11px;color:var(--jt-label-tertiary,#888);align-self:center;white-space:nowrap}",
+    p + "-hint{font-size:11px;color:var(--jt-label-tertiary,#888);overflow-wrap:anywhere}",
+    p + "-varchips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}",
+    p + "-varchipslabel{font-size:11px;color:var(--jt-label-tertiary,#888)}",
+    p + "-varchip{border:1px solid var(--jt-border-l1,#ccc);background:transparent;color:var(--jt-label-secondary,#555);border-radius:10px;padding:0 7px;font:inherit;font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;cursor:pointer}",
+    p + "-varchip:hover{color:var(--jt-label-primary,#222);border-color:var(--jt-border-l2,#aaa)}",
+    p + "-varchip:focus-visible{outline:2px solid var(--jt-brand-primary,#2563eb);outline-offset:1px}",
+    p + "-expanded{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--jt-label-secondary,#555)}",
+    p + "-expandedlabel{color:var(--jt-label-tertiary,#888)}",
+    p + "-expandedline{display:block;margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--jt-label-secondary,#555)}",
+    p + "-expanded-err{color:#dc2626}"
   ].join("\n");
 }
 function summaryStoreKey(core) {
-  return core && typeof core.getPluginStorageKey === "function" ? core.getPluginStorageKey("key-summary:v2") : KEY_SUMMARY_STORE;
+  return core && typeof core.getPluginStorageKey === "function" ? core.getPluginStorageKey("key-summary:v3") : KEY_SUMMARY_STORE;
+}
+function legacySummaryStoreKey(core) {
+  return core && typeof core.getPluginStorageKey === "function" ? core.getPluginStorageKey("key-summary:v2") : KEY_SUMMARY_LEGACY_STORE;
+}
+function readStored(key2) {
+  try {
+    const raw = window.localStorage.getItem(key2);
+    return raw ? JSON.parse(raw) : null;
+  } catch (error) {
+    return null;
+  }
 }
 function loadConfig(core) {
-  try {
-    if (typeof window === "undefined" || !window.localStorage) return normalizeStore(null);
-    const raw = window.localStorage.getItem(summaryStoreKey(core));
-    return raw ? normalizeStore(JSON.parse(raw)) : normalizeStore(null);
-  } catch (error) {
-    return normalizeStore(null);
-  }
+  if (typeof window === "undefined" || !window.localStorage) return normalizeStore(null);
+  const current = readStored(summaryStoreKey(core));
+  if (current) return normalizeStore(current);
+  const legacy = readStored(legacySummaryStoreKey(core));
+  return legacy ? normalizeStore(legacy) : normalizeStore(null);
 }
 function askTemplateName(core, defaultName) {
   if (typeof window === "undefined" || typeof window.prompt !== "function") return defaultName;
@@ -18383,7 +18707,7 @@ function zipkinConfigToTemplate(raw, options = {}) {
   if (items.length === 0) {
     return { ok: false, error: warnings[0] ? warnings[0].error : "no paths to import", warnings };
   }
-  return { ok: true, name, items, warnings, total: entries.length };
+  return { ok: true, name, items, vars: [], warnings, total: entries.length };
 }
 function templateFromImportData(raw, options = {}) {
   if (raw && typeof raw === "object" && !Array.isArray(raw) && Array.isArray(raw.zipkin_responsePaths)) {
@@ -18400,7 +18724,7 @@ function templateFromImportData(raw, options = {}) {
     }
     if (items.length === 0) return { ok: false, error: "no template items to import" };
     const name = typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : typeof options.name === "string" && options.name.trim() ? options.name.trim() : "Imported";
-    return { ok: true, name, items, warnings: [] };
+    return { ok: true, name, items, vars: Array.isArray(raw.vars) ? raw.vars : [], warnings: [] };
   }
   return { ok: false, error: "Unsupported template JSON" };
 }
@@ -18468,7 +18792,7 @@ function createController(core) {
         window.localStorage.setItem(
           summaryStoreKey(core),
           JSON.stringify({
-            version: 2,
+            version: 3,
             templates: state.config.templates,
             files: state.config.files,
             recent: state.config.recent
@@ -18538,6 +18862,7 @@ function createController(core) {
         id,
         name: targetName,
         signature: typeof signature === "string" ? signature : "",
+        vars: Array.isArray(parsed.vars) ? parsed.vars : [],
         items: parsed.items
       },
       overwriteIndex !== -1 ? overwriteIndex : existingTemplates.length
@@ -18604,6 +18929,19 @@ function createController(core) {
         ...template,
         items: template.items.map((item, i) => i === index ? Object.assign({}, item, patch) : item)
       }));
+    },
+    /* Variables are edited as a draft in the panel and committed here in one
+       step. `change` carries the replacement `vars`, `renames` ({ from, to })
+       and `extractions` ({ name, keys }); the model applies the renames in
+       one pass and folds the extracted key lists into the current paths
+       before the template is normalized, saved and re-evaluated. */
+    saveVars(templateId, change) {
+      let saved = false;
+      editTemplate(templateId, (template) => {
+        saved = true;
+        return applyVariableChanges(template, change);
+      });
+      return saved;
     },
     addItem(templateId, preset) {
       itemSeq += 1;
@@ -18757,6 +19095,9 @@ function defaultViewMode(value, table) {
   if (isPlainObject3(value)) return "json";
   return "json";
 }
+function varValueDraft(variable) {
+  return variable.kind === "keys" && Array.isArray(variable.value) ? variable.value.join(", ") : String(variable.value || "");
+}
 var MESSAGES3 = {
   en: {
     ksTitle: "Key info",
@@ -18793,7 +19134,33 @@ var MESSAGES3 = {
     ksNeedSelection: "Select a node in the tree first",
     ksItemLabel: "Label",
     ksItemPath: "JSONPath",
-    ksItemPathHint: "One JSONPath per line",
+    ksItemPathHint: "One JSONPath per line; ${name} inserts a shared variable",
+    ksVars: "Variables",
+    ksVarsTitle: "Shared variables",
+    ksVarsEmpty: "No shared variables yet. Field sets fill [...] with quoted keys; path fragments can be reused anywhere in a path.",
+    ksAddKeysVar: "Field set",
+    ksAddFragmentVar: "Path fragment",
+    ksVarsSave: "Save",
+    ksVarsCancel: "Cancel",
+    ksVarsDirty: "Unsaved variable changes. Click Save to apply them to the paths; evaluation keeps using the saved values until then.",
+    ksVarsSaved: "Variables saved",
+    ksVarsDiscardConfirm: "Unsaved variable changes will be discarded. Continue?",
+    ksVarDefaultKeysName: "fields",
+    ksVarDefaultFragmentName: "prefix",
+    ksVarName: "Variable name",
+    ksVarValueKeys: "Field names, separated by commas or new lines",
+    ksVarValueFragment: "Path fragment, for example $.data.businessDataDTO",
+    ksVarKindKeys: "Field set (quoted key list)",
+    ksVarKindFragment: "Path fragment",
+    ksVarUsage: "{n} paths",
+    ksRemoveVar: "Remove variable",
+    ksVarsHint: 'Write ${name} in a path to use a saved variable. Field sets render as "a","b" inside [...]; path fragments may reference other variables; $${ is a literal ${. Variable edits take effect after Save.',
+    ksInsertVar: "Insert:",
+    ksExpandedPaths: "Expanded JSONPath",
+    ksExtractVars: "Extract repeated fields",
+    ksExtractVarsHint: 'Turn quoted key lists (like ["a","b"]) shared by two or more path lines into a field-set variable',
+    ksVarsExtractedStaged: "Staged {n} shared field set(s); click Save to apply",
+    ksNoRepeatedFields: "No repeated quoted field lists to extract",
     ksRemoveItem: "Remove label",
     ksImport: "Import",
     ksImportTemplate: "Import template…",
@@ -18852,7 +19219,33 @@ var MESSAGES3 = {
     ksNeedSelection: "请先在树中选中一个节点",
     ksItemLabel: "标签",
     ksItemPath: "JSONPath",
-    ksItemPathHint: "每行一条 JSONPath",
+    ksItemPathHint: "每行一条 JSONPath；${name} 引用共享变量",
+    ksVars: "变量",
+    ksVarsTitle: "共享变量",
+    ksVarsEmpty: "还没有共享变量。字段集用于 [...] 内的带引号字段列表；路径片段可复用在路径任意位置。",
+    ksAddKeysVar: "字段集",
+    ksAddFragmentVar: "路径片段",
+    ksVarsSave: "保存",
+    ksVarsCancel: "取消",
+    ksVarsDirty: "变量有未保存的修改，点击“保存”后才会写入路径并生效；此前求值仍使用已保存的值。",
+    ksVarsSaved: "变量已保存",
+    ksVarsDiscardConfirm: "有未保存的变量修改，继续将放弃这些修改。确定继续？",
+    ksVarDefaultKeysName: "字段集",
+    ksVarDefaultFragmentName: "路径片段",
+    ksVarName: "变量名",
+    ksVarValueKeys: "字段名，用逗号或换行分隔",
+    ksVarValueFragment: "路径片段，例如 $.data.businessDataDTO",
+    ksVarKindKeys: "字段集（带引号的字段列表）",
+    ksVarKindFragment: "路径片段",
+    ksVarUsage: "被 {n} 条路径引用",
+    ksRemoveVar: "删除变量",
+    ksVarsHint: '在路径中写 ${name} 引用已保存的变量。字段集在 [...] 内渲染为 "a","b"；路径片段可再引用其他变量；$${ 表示字面量 ${。修改变量后点击“保存”生效。',
+    ksInsertVar: "插入：",
+    ksExpandedPaths: "展开后的 JSONPath",
+    ksExtractVars: "提取重复字段",
+    ksExtractVarsHint: '把两条及以上路径共用的带引号字段列表（如 ["a","b"]）提取为字段集变量',
+    ksVarsExtractedStaged: "已暂存 {n} 个共享字段集，点击“保存”后生效",
+    ksNoRepeatedFields: "没有可提取的重复字段列表",
     ksRemoveItem: "删除标签",
     ksImport: "导入",
     ksImportTemplate: "导入模板…",
@@ -18907,6 +19300,296 @@ var key_summary_default = {
       if (kind === "check") return h9("svg", strokeProps, h9("path", { d: "M3 8.4l3.2 3.2L13 4.6" }));
       return h9("svg", strokeProps, h9("path", { d: "M11.1 2.4l2.5 2.5-7.9 7.9-3.1.7.7-3.1 7.8-8z" }));
     };
+    function VarRow({ variable, index, usage, onRename, onPatch, onRemove }) {
+      const keysMode = variable.kind === "keys";
+      const [nameDraft, setNameDraft] = useState(variable.name);
+      const [valueDraft, setValueDraft] = useState(() => varValueDraft(variable));
+      useEffect(() => {
+        setNameDraft(variable.name);
+        setValueDraft(varValueDraft(variable));
+      }, [variable.name, variable.kind]);
+      const commitName = () => {
+        const next = nameDraft.trim();
+        if (!next || next === variable.name) {
+          setNameDraft(variable.name);
+          return;
+        }
+        if (onRename(next)) setNameDraft(next);
+        else setNameDraft(variable.name);
+      };
+      return h9(
+        "div",
+        { className: C2 + "-ks-varrow", "data-ks-var-row": "true", "data-ks-var-index": String(index) },
+        h9("input", {
+          type: "text",
+          className: C2 + "-ks-input " + C2 + "-ks-varname",
+          value: nameDraft,
+          placeholder: core.translate("ksVarName"),
+          title: core.translate("ksVarName"),
+          "aria-label": core.translate("ksVarName") + " " + (index + 1),
+          "data-ks-var-name": "true",
+          spellCheck: false,
+          onChange: (event) => setNameDraft(event.target.value),
+          onBlur: commitName,
+          onKeyDown: (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              if (event.currentTarget && typeof event.currentTarget.blur === "function") event.currentTarget.blur();
+            }
+          }
+        }),
+        h9(
+          "select",
+          {
+            className: C2 + "-ks-select",
+            value: variable.kind,
+            "aria-label": core.translate("ksVarKindKeys") + " / " + core.translate("ksVarKindFragment"),
+            "data-ks-var-kind": "true",
+            onChange: (event) => {
+              const kind = event.target.value === "keys" ? "keys" : "fragment";
+              onPatch({ kind, value: kind === "keys" ? [] : "" });
+            }
+          },
+          h9("option", { value: "keys" }, core.translate("ksVarKindKeys")),
+          h9("option", { value: "fragment" }, core.translate("ksVarKindFragment"))
+        ),
+        keysMode ? h9("textarea", {
+          className: C2 + "-ks-input " + C2 + "-ks-patheditarea " + C2 + "-ks-varvalue",
+          value: valueDraft,
+          placeholder: core.translate("ksVarValueKeys"),
+          title: core.translate("ksVarValueKeys"),
+          "aria-label": core.translate("ksVarValueKeys") + ": " + variable.name,
+          "data-ks-var-value": "true",
+          spellCheck: false,
+          rows: 2,
+          onChange: (event) => {
+            const text2 = event.target.value;
+            setValueDraft(text2);
+            onPatch({
+              value: text2.split(/[\n,]/).map((part) => part.trim()).filter(Boolean)
+            });
+          }
+        }) : h9("input", {
+          type: "text",
+          className: C2 + "-ks-input " + C2 + "-ks-varvalue",
+          value: valueDraft,
+          placeholder: core.translate("ksVarValueFragment"),
+          title: core.translate("ksVarValueFragment"),
+          "aria-label": core.translate("ksVarValueFragment") + ": " + variable.name,
+          "data-ks-var-value": "true",
+          spellCheck: false,
+          onChange: (event) => {
+            const text2 = event.target.value;
+            setValueDraft(text2);
+            onPatch({ value: text2 });
+          }
+        }),
+        h9(
+          "span",
+          { className: C2 + "-ks-varusage", "data-ks-var-usage": "true" },
+          core.translate("ksVarUsage").replace("{n}", String(usage))
+        ),
+        h9(
+          "button",
+          {
+            type: "button",
+            className: C2 + "-ks-iconbtn",
+            "data-ks-remove-var": "true",
+            title: core.translate("ksRemoveVar"),
+            "aria-label": core.translate("ksRemoveVar") + ": " + variable.name,
+            onClick: () => onRemove()
+          },
+          "×"
+        )
+      );
+    }
+    function makeVarDraft(entry, key2) {
+      const value = entry.kind === "keys" && Array.isArray(entry.value) ? entry.value.slice() : String(entry.value == null ? "" : entry.value);
+      return { key: key2, source: entry.name, name: entry.name, kind: entry.kind, value };
+    }
+    function VarsPanel({ template, controller: controller2, onDirtyChange }) {
+      const seqRef = useRef(0);
+      const nextKey = () => "draft-" + (seqRef.current += 1);
+      const savedVars = Array.isArray(template.vars) ? template.vars : [];
+      const savedKey = JSON.stringify(savedVars);
+      const draftFromSaved = () => savedVars.map((entry) => makeVarDraft(entry, nextKey()));
+      const [draft, setDraft] = useState(draftFromSaved);
+      const [extractions, setExtractions] = useState([]);
+      const lastSavedRef = useRef(savedKey);
+      useEffect(() => {
+        if (lastSavedRef.current === savedKey) return;
+        lastSavedRef.current = savedKey;
+        setDraft((Array.isArray(template.vars) ? template.vars : []).map((entry) => makeVarDraft(entry, nextKey())));
+        setExtractions([]);
+      }, [savedKey]);
+      const currentVars = draft.map(({ name, kind, value }) => ({ name, kind, value }));
+      const renames = draft.filter((entry) => entry.source && entry.source !== entry.name).map((entry) => ({ from: entry.source, to: entry.name }));
+      const effectiveExtractions = extractions.map((rule) => {
+        const target = draft.find((entry) => entry.key === rule.key);
+        if (!target || target.kind !== "keys" || !Array.isArray(target.value) || target.value.length === 0) {
+          return null;
+        }
+        return { name: target.name, keys: rule.keys };
+      }).filter(Boolean);
+      const payload = { vars: currentVars, renames, extractions: effectiveExtractions };
+      const dirty = JSON.stringify(currentVars) !== savedKey;
+      const projected = useMemo(() => applyVariableChanges(template, payload), [template, draft, extractions]);
+      const usages = draft.map((variable) => {
+        let count = 0;
+        for (const item of projected.items) {
+          for (const path of item.paths) {
+            if (listVarReferences(path).indexOf(variable.name) !== -1) count += 1;
+          }
+        }
+        return count;
+      });
+      useEffect(() => {
+        if (typeof onDirtyChange === "function") onDirtyChange(dirty);
+      }, [dirty, onDirtyChange]);
+      useEffect(
+        () => () => {
+          if (typeof onDirtyChange === "function") onDirtyChange(false);
+        },
+        [onDirtyChange]
+      );
+      const add = (kind) => {
+        const base = core.translate(kind === "keys" ? "ksVarDefaultKeysName" : "ksVarDefaultFragmentName");
+        const name = nextVarName(currentVars, base);
+        const entry = { key: nextKey(), source: null, name, kind, value: kind === "keys" ? [] : "" };
+        setDraft((previous) => previous.concat([entry]));
+      };
+      const patch = (key2, changes) => setDraft(
+        (previous) => previous.map((entry) => entry.key === key2 ? Object.assign({}, entry, changes) : entry)
+      );
+      const rename = (key2, next) => {
+        const target = draft.find((entry) => entry.key === key2);
+        if (!target) return false;
+        const name = next.trim();
+        if (!name) return false;
+        if (name === target.name) return true;
+        if (draft.some((entry) => entry.key !== key2 && entry.name === name)) return false;
+        patch(key2, { name });
+        return true;
+      };
+      const remove = (key2) => {
+        setDraft((draftEntries) => draftEntries.filter((entry) => entry.key !== key2));
+        setExtractions((rules) => rules.filter((rule) => rule.key !== key2));
+      };
+      const extract = () => {
+        const probe = { ...projected, vars: normalizeVars(currentVars) };
+        const result = extractRepeatedKeyVars(probe, core.translate("ksVarDefaultKeysName"));
+        if (result.added.length === 0) {
+          controller2.setStatus({ kind: "ok", key: "ksNoRepeatedFields", params: null });
+          return;
+        }
+        const newEntries = result.added.map((entry) => ({
+          key: nextKey(),
+          source: null,
+          name: entry.name,
+          kind: "keys",
+          value: entry.value.slice()
+        }));
+        setDraft((previous) => previous.concat(newEntries));
+        setExtractions(
+          (previous) => previous.concat(
+            newEntries.map((entry, entryIndex) => ({
+              key: entry.key,
+              keys: result.rules[entryIndex].keys.slice()
+            }))
+          )
+        );
+        controller2.setStatus({ kind: "ok", key: "ksVarsExtractedStaged", params: { n: result.added.length } });
+      };
+      const save = () => {
+        if (!dirty) return;
+        controller2.saveVars(template.id, payload);
+        controller2.setStatus({ kind: "ok", key: "ksVarsSaved", params: null });
+      };
+      const discard = () => {
+        setExtractions([]);
+        setDraft((Array.isArray(template.vars) ? template.vars : []).map((entry) => makeVarDraft(entry, nextKey())));
+      };
+      return h9(
+        "div",
+        { className: C2 + "-ks-vars", "data-ks-vars-panel": "true" },
+        h9(
+          "div",
+          { className: C2 + "-ks-varshead" },
+          h9("span", { className: C2 + "-ks-varslabel" }, core.translate("ksVarsTitle")),
+          h9(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-ks-btn " + C2 + "-ks-smallbtn",
+              "data-ks-add-var": "keys",
+              onClick: () => add("keys")
+            },
+            "＋ " + core.translate("ksAddKeysVar")
+          ),
+          h9(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-ks-btn " + C2 + "-ks-smallbtn",
+              "data-ks-add-var": "fragment",
+              onClick: () => add("fragment")
+            },
+            "＋ " + core.translate("ksAddFragmentVar")
+          ),
+          h9(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-ks-btn " + C2 + "-ks-smallbtn",
+              "data-ks-extract-vars": "true",
+              title: core.translate("ksExtractVarsHint"),
+              onClick: extract
+            },
+            core.translate("ksExtractVars")
+          ),
+          h9(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-ks-btn " + C2 + "-ks-smallbtn " + C2 + "-ks-btnprimary",
+              "data-ks-vars-save": "true",
+              disabled: !dirty,
+              onClick: save
+            },
+            core.translate("ksVarsSave")
+          ),
+          h9(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-ks-btn " + C2 + "-ks-smallbtn",
+              "data-ks-vars-cancel": "true",
+              disabled: !dirty,
+              onClick: discard
+            },
+            core.translate("ksVarsCancel")
+          )
+        ),
+        dirty ? h9(
+          "div",
+          { className: C2 + "-ks-varsdirty", "data-ks-vars-dirty": "true", role: "status" },
+          core.translate("ksVarsDirty")
+        ) : null,
+        draft.length === 0 ? h9("div", { className: C2 + "-ks-hint", "data-ks-vars-empty": "true" }, core.translate("ksVarsEmpty")) : null,
+        draft.map(
+          (variable, index) => h9(VarRow, {
+            key: variable.key + ":" + variable.kind,
+            variable,
+            index,
+            usage: usages[index],
+            onRename: (next) => rename(variable.key, next),
+            onPatch: (changes) => patch(variable.key, changes),
+            onRemove: () => remove(variable.key)
+          })
+        ),
+        h9("div", { className: C2 + "-ks-hint" }, core.translate("ksVarsHint"))
+      );
+    }
     function useController(controller2) {
       const [, force] = useState(0);
       useEffect(() => {
@@ -18940,7 +19623,11 @@ var key_summary_default = {
       const [nameDraft, setNameDraft] = useState(null);
       const [viewChoices, setViewChoices] = useState({});
       const [menuOpen, setMenuOpen] = useState(false);
+      const [varsOpen, setVarsOpen] = useState(false);
+      const [varsDirty, setVarsDirty] = useState(false);
       const menuRef = useRef(null);
+      const pathInputRef = useRef(null);
+      const pathCursorRef = useRef(null);
       useEffect(() => {
         if (!menuOpen) return void 0;
         const closeOnOutside = (event) => {
@@ -18961,14 +19648,20 @@ var key_summary_default = {
         if (!active || !template || !rootNode) return EMPTY_EVALUATION;
         return evaluateTemplate(rootValue, template, (value, expression) => core.jsonpath.evaluate(value, expression));
       }, [active, template, rootValue, rootNode]);
+      const confirmDiscardVars = () => {
+        if (!varsDirty) return true;
+        return askConfirm(core.translate("ksVarsDiscardConfirm"));
+      };
       const createFromCurrent = () => {
         if (!rootNode) return;
+        if (!confirmDiscardVars()) return;
         const name = askTemplateName(core, core.translate("ksNewTemplateDefault"));
         if (!name) return;
         controller2.createTemplate(fileKey, name, signature);
         controller2.setSettingsOpen(true);
       };
       const openImport = () => {
+        if (!confirmDiscardVars()) return;
         if (fileInputRef.current) fileInputRef.current.click();
       };
       const addFromSelection = () => {
@@ -19037,6 +19730,7 @@ var key_summary_default = {
                   title: entry.name + (matches ? "" : " · " + core.translate("ksMismatchTag")),
                   onClick: () => {
                     setMenuOpen(false);
+                    if ((!template || entry.id !== template.id) && !confirmDiscardVars()) return;
                     controller2.applyTemplate(fileKey, entry.id, signature);
                   }
                 },
@@ -19132,7 +19826,10 @@ var key_summary_default = {
             "data-key-summary-configure": "true",
             title: state.settingsOpen ? core.translate("ksDone") : core.translate("ksConfigure"),
             "aria-label": state.settingsOpen ? core.translate("ksDone") : core.translate("ksConfigure"),
-            onClick: () => controller2.setSettingsOpen(!state.settingsOpen)
+            onClick: () => {
+              if (state.settingsOpen && !confirmDiscardVars()) return;
+              controller2.setSettingsOpen(!state.settingsOpen);
+            }
           },
           state.settingsOpen ? icon("check") : icon("pencil")
         )
@@ -19227,6 +19924,22 @@ var key_summary_default = {
             },
             core.translate("ksUseCurrentSignature")
           ) : null
+        ),
+        h9(
+          "button",
+          {
+            key: "vars",
+            type: "button",
+            className: C2 + "-ks-btn " + C2 + "-ks-varsbtn",
+            "data-ks-vars-toggle": "true",
+            "aria-expanded": varsOpen ? "true" : "false",
+            title: core.translate("ksVarsTitle"),
+            onClick: () => {
+              if (varsOpen && !confirmDiscardVars()) return;
+              setVarsOpen((open) => !open);
+            }
+          },
+          core.translate("ksVars") + " (" + template.vars.length + ")"
         )
       ) : null;
       const rows = evaluation.rows.filter((row) => row.status !== "blank");
@@ -19279,6 +19992,37 @@ var key_summary_default = {
         const filled = existing.filter((value) => typeof value === "string" && value.trim() !== "");
         if (filled.indexOf(nextPath) === -1) filled.push(nextPath);
         controller2.updateItem(template.id, selectedRow.index, { paths: filled });
+      };
+      const syncPathCursor = (event) => {
+        const target = event && event.target;
+        if (!target || !selectedRow) return;
+        pathCursorRef.current = {
+          itemId: selectedRow.id,
+          start: target.selectionStart,
+          end: target.selectionEnd
+        };
+      };
+      const insertVarToken = (name) => {
+        if (!template || !selectedRow || !selectedItem) return;
+        const token = "${" + name + "}";
+        const text2 = (Array.isArray(selectedItem.paths) ? selectedItem.paths : []).join("\n");
+        const saved = pathCursorRef.current && pathCursorRef.current.itemId === selectedRow.id ? pathCursorRef.current : null;
+        const start = saved ? Math.min(saved.start, text2.length) : text2.length;
+        const end = saved ? Math.min(saved.end, text2.length) : start;
+        const next = text2.slice(0, start) + token + text2.slice(end);
+        const itemId = selectedRow.id;
+        const caret = start + token.length;
+        pathCursorRef.current = { itemId, start: caret, end: caret };
+        controller2.updateItem(template.id, selectedRow.index, { paths: next.split(/\r?\n/) });
+        if (typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(() => {
+            const node = pathInputRef.current;
+            if (node && typeof node.setSelectionRange === "function") {
+              if (typeof node.focus === "function") node.focus();
+              node.setSelectionRange(caret, caret);
+            }
+          });
+        }
       };
       const renderEditRow = (row, position) => {
         const isSelected = !!selectedRow && selectedRow.id === row.id;
@@ -19490,6 +20234,8 @@ var key_summary_default = {
           ) : null
         );
       };
+      const expandedPaths = state.settingsOpen && selectedItem && template ? compileItemPaths(selectedItem, template.vars) : [];
+      const showsExpansion = expandedPaths.some((entry) => /\$\{/.test(entry.source));
       const renderDetail = () => {
         if (!selectedRow) return null;
         const labelText = labelTextOf(selectedRow);
@@ -19525,10 +20271,61 @@ var key_summary_default = {
                 spellCheck: false,
                 rows: Math.min(4, Math.max(1, paths.length)),
                 "data-ks-path-input": "true",
-                onChange: (event) => controller2.updateItem(template.id, selectedRow.index, {
-                  paths: event.target.value.split(/\r?\n/)
-                })
-              })
+                ref: pathInputRef,
+                onSelect: syncPathCursor,
+                onClick: syncPathCursor,
+                onKeyUp: syncPathCursor,
+                onFocus: syncPathCursor,
+                onChange: (event) => {
+                  syncPathCursor(event);
+                  controller2.updateItem(template.id, selectedRow.index, {
+                    paths: event.target.value.split(/\r?\n/)
+                  });
+                }
+              }),
+              template.vars.length > 0 ? h9(
+                "div",
+                { className: C2 + "-ks-varchips", "data-ks-var-chips": "true" },
+                h9("span", { className: C2 + "-ks-varchipslabel" }, core.translate("ksInsertVar")),
+                template.vars.map(
+                  (variable) => h9(
+                    "button",
+                    {
+                      key: variable.name,
+                      type: "button",
+                      className: C2 + "-ks-varchip",
+                      "data-ks-insert-var": variable.name,
+                      title: variable.kind === "keys" ? core.translate("ksVarKindKeys") : core.translate("ksVarKindFragment"),
+                      onClick: () => insertVarToken(variable.name)
+                    },
+                    "${" + variable.name + "}"
+                  )
+                )
+              ) : null
+            )
+          );
+        }
+        if (showsExpansion) {
+          detailChildren.push(
+            h9(
+              "div",
+              { key: "expanded", className: C2 + "-ks-expanded", "data-ks-expanded-paths": "true" },
+              h9("div", { className: C2 + "-ks-expandedlabel" }, core.translate("ksExpandedPaths")),
+              expandedPaths.map(
+                (entry, entryIndex) => entry.error ? h9(
+                  "div",
+                  {
+                    key: "x" + entryIndex,
+                    className: C2 + "-ks-expandedline " + C2 + "-ks-expanded-err",
+                    "data-ks-expanded-error": "true"
+                  },
+                  entry.source + " → " + entry.error
+                ) : h9(
+                  "code",
+                  { key: "p" + entryIndex, className: C2 + "-ks-expandedline", "data-ks-expanded-line": "true" },
+                  entry.path
+                )
+              )
             )
           );
         }
@@ -19674,6 +20471,12 @@ var key_summary_default = {
         "div",
         { key: "summary", className: C2 + "-ks-summary", "data-ks-summary": "true" },
         templateEditorBar,
+        state.settingsOpen && varsOpen ? h9(VarsPanel, {
+          key: "vars-" + template.id,
+          template,
+          controller: controller2,
+          onDirtyChange: setVarsDirty
+        }) : null,
         !state.settingsOpen && rows.length === 0 ? h9("div", { className: C2 + "-ks-empty", "data-ks-empty": "true" }, core.translate("ksNoItems")) : h9(
           "div",
           { className: C2 + "-ks-layout", "data-ks-layout": "true" },
@@ -30303,7 +31106,7 @@ function writeTreeState(key2, patch) {
     TREE_STATE.delete(first);
   }
 }
-function readStored(key2) {
+function readStored2(key2) {
   try {
     if (typeof window === "undefined" || !window.localStorage) return null;
     const raw = window.localStorage.getItem(key2);
@@ -31523,7 +32326,7 @@ function createJsonTree(options = {}) {
     pluginFilterRef.current = pluginFilter;
     const bodyTokenRef = useRef({});
     useEffect(() => {
-      setExpansion(createExpansionState(readStored(storageKey) || defaultExpanded(tree)));
+      setExpansion(createExpansionState(readStored2(storageKey) || defaultExpanded(tree)));
       const state = readTreeState(storageKey);
       const restored = tree && state && state.selectedPath ? findNodeByPath(tree, state.selectedPath) : -1;
       setSelected(restored);

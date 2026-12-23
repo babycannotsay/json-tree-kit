@@ -196,7 +196,7 @@ export function zipkinConfigToTemplate(raw, options = {}) {
   if (items.length === 0) {
     return { ok: false, error: warnings[0] ? warnings[0].error : 'no paths to import', warnings };
   }
-  return { ok: true, name, items, warnings, total: entries.length };
+  return { ok: true, name, items, vars: [], warnings, total: entries.length };
 }
 
 /* Accept either a Zipkin path-query config or a plain key-info template
@@ -228,7 +228,7 @@ export function templateFromImportData(raw, options = {}) {
         : typeof options.name === 'string' && options.name.trim()
           ? options.name.trim()
           : 'Imported';
-    return { ok: true, name, items, warnings: [] };
+    return { ok: true, name, items, vars: Array.isArray(raw.vars) ? raw.vars : [], warnings: [] };
   }
   return { ok: false, error: 'Unsupported template JSON' };
 }

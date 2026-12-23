@@ -105,3 +105,25 @@ test('templateFromImportData also accepts a native {name, items} template with p
   assert.equal(templateFromImportData({ something: true }).ok, false);
   assert.equal(templateFromImportData('not json').ok, false);
 });
+
+test('templateFromImportData carries shared variables through a native template round trip', () => {
+  const vars = [
+    { name: 'coreFields', kind: 'keys', value: ['eventType', 'apiSeqId'] },
+    { name: 'biz', kind: 'fragment', value: '$.data.businessDataDTO' },
+  ];
+  const native = templateFromImportData({
+    name: 'Zipkin',
+    vars,
+    items: [
+      { label: 'expBillInsDto', paths: ['${biz}.expBillInsDto[${coreFields}]', '$.data.expBillInsDto[${coreFields}]'] },
+    ],
+  });
+  assert.equal(native.ok, true);
+  assert.deepEqual(native.vars, vars);
+  assert.deepEqual(native.items[0].paths, [
+    '${biz}.expBillInsDto[${coreFields}]',
+    '$.data.expBillInsDto[${coreFields}]',
+  ]);
+  const zipkin = templateFromImportData({ zipkin_responsePaths: [{ name: 'X', path: 'x.y' }] });
+  assert.deepEqual(zipkin.vars, [], 'plain Zipkin imports start without variables');
+});

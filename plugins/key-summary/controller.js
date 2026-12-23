@@ -1,5 +1,6 @@
 /* Key-summary controller: template persistence and label/path item editing. */
 import {
+  applyVariableChanges,
   deleteTemplateFromStore,
   nextTemplateId,
   normalizeItem,
@@ -74,7 +75,7 @@ function createController(core) {
         window.localStorage.setItem(
           summaryStoreKey(core),
           JSON.stringify({
-            version: 2,
+            version: 3,
             templates: state.config.templates,
             files: state.config.files,
             recent: state.config.recent,
@@ -144,6 +145,7 @@ function createController(core) {
         id,
         name: targetName,
         signature: typeof signature === 'string' ? signature : '',
+        vars: Array.isArray(parsed.vars) ? parsed.vars : [],
         items: parsed.items,
       },
       overwriteIndex !== -1 ? overwriteIndex : existingTemplates.length,
@@ -217,6 +219,19 @@ function createController(core) {
         ...template,
         items: template.items.map((item, i) => (i === index ? Object.assign({}, item, patch) : item)),
       }));
+    },
+    /* Variables are edited as a draft in the panel and committed here in one
+       step. `change` carries the replacement `vars`, `renames` ({ from, to })
+       and `extractions` ({ name, keys }); the model applies the renames in
+       one pass and folds the extracted key lists into the current paths
+       before the template is normalized, saved and re-evaluated. */
+    saveVars(templateId, change) {
+      let saved = false;
+      editTemplate(templateId, (template) => {
+        saved = true;
+        return applyVariableChanges(template, change);
+      });
+      return saved;
     },
     addItem(templateId, preset) {
       itemSeq += 1;

@@ -1,5 +1,5 @@
 /* Persistence and display helpers for the key-summary plugin. */
-import { KEY_SUMMARY_STORE, normalizeStore } from '../../src/models/key-summary-model.js';
+import { KEY_SUMMARY_LEGACY_STORE, KEY_SUMMARY_STORE, normalizeStore } from '../../src/models/key-summary-model.js';
 
 function featureCss(C) {
   const p = '.' + C + '-ks';
@@ -149,23 +149,67 @@ function featureCss(C) {
     p + '-btn:disabled{opacity:.45;cursor:default}',
     p +
       '-iconbtn{border:0;background:transparent;color:var(--jt-label-tertiary,#888);font:inherit;font-size:14px;line-height:1;padding:1px 4px;cursor:pointer}',
+    p +
+      '-vars{flex:none;display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:6px;background:var(--jt-bg-layer-2,transparent);max-height:180px;overflow:auto}',
+    p + '-varshead{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}',
+    p + '-varslabel{font-weight:600}',
+    p + '-smallbtn{padding:0 6px;font-size:11px}',
+    p +
+      '-btnprimary:not(:disabled){color:#fff;background:var(--jt-brand-primary,#2563eb);border-color:var(--jt-brand-primary,#2563eb)}',
+    p + '-btnprimary:hover:not(:disabled){color:#fff;filter:brightness(1.08)}',
+    p + '-varsdirty{font-size:11px;color:#b45309;overflow-wrap:anywhere}',
+    p +
+      '-varsbtn[aria-expanded="true"]{color:var(--jt-brand-primary,#2563eb);border-color:var(--jt-brand-primary,#2563eb)}',
+    p + '-varrow{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start}',
+    p + '-varname{flex:0 1 110px;width:110px}',
+    p +
+      '-varvalue{flex:1 1 180px;min-width:100px;width:auto;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:22px;resize:vertical}',
+    p + '-varusage{font-size:11px;color:var(--jt-label-tertiary,#888);align-self:center;white-space:nowrap}',
+    p + '-hint{font-size:11px;color:var(--jt-label-tertiary,#888);overflow-wrap:anywhere}',
+    p + '-varchips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}',
+    p + '-varchipslabel{font-size:11px;color:var(--jt-label-tertiary,#888)}',
+    p +
+      '-varchip{border:1px solid var(--jt-border-l1,#ccc);background:transparent;color:var(--jt-label-secondary,#555);border-radius:10px;padding:0 7px;font:inherit;font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;cursor:pointer}',
+    p + '-varchip:hover{color:var(--jt-label-primary,#222);border-color:var(--jt-border-l2,#aaa)}',
+    p + '-varchip:focus-visible{outline:2px solid var(--jt-brand-primary,#2563eb);outline-offset:1px}',
+    p + '-expanded{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--jt-label-secondary,#555)}',
+    p + '-expandedlabel{color:var(--jt-label-tertiary,#888)}',
+    p +
+      '-expandedline{display:block;margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--jt-label-secondary,#555)}',
+    p + '-expanded-err{color:#dc2626}',
   ].join('\n');
 }
 
 function summaryStoreKey(core) {
   return core && typeof core.getPluginStorageKey === 'function'
-    ? core.getPluginStorageKey('key-summary:v2')
+    ? core.getPluginStorageKey('key-summary:v3')
     : KEY_SUMMARY_STORE;
 }
 
-function loadConfig(core) {
+function legacySummaryStoreKey(core) {
+  return core && typeof core.getPluginStorageKey === 'function'
+    ? core.getPluginStorageKey('key-summary:v2')
+    : KEY_SUMMARY_LEGACY_STORE;
+}
+
+function readStored(key) {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) return normalizeStore(null);
-    const raw = window.localStorage.getItem(summaryStoreKey(core));
-    return raw ? normalizeStore(JSON.parse(raw)) : normalizeStore(null);
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
   } catch (error) {
-    return normalizeStore(null);
+    return null;
   }
+}
+
+/* v3 adds shared variables to templates. Existing v2 configs keep working
+   through normalizeStore and are written back under the v3 key on the next
+   edit, leaving the v2 copy untouched. */
+function loadConfig(core) {
+  if (typeof window === 'undefined' || !window.localStorage) return normalizeStore(null);
+  const current = readStored(summaryStoreKey(core));
+  if (current) return normalizeStore(current);
+  const legacy = readStored(legacySummaryStoreKey(core));
+  return legacy ? normalizeStore(legacy) : normalizeStore(null);
 }
 
 function askTemplateName(core, defaultName) {

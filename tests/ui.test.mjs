@@ -483,7 +483,7 @@ test('key info opens in the result dock, creates a template from the data and sh
       card.querySelector('[data-ks-signature]').textContent,
       '{"items":array,"secret":string,"user":object}',
     );
-    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
     assert.equal(stored.templates.length, 1);
     assert.equal(stored.templates[0].name, 'Orders');
     assert.equal(stored.templates[0].signature, '{"items":array,"secret":string,"user":object}');
@@ -525,7 +525,7 @@ test('key info opens in the result dock, creates a template from the data and sh
       assert.match(ksDetailText(card), /hidden/);
       assert.equal(card.querySelector('[data-ks-agg-path]').textContent, '$.secret');
     });
-    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
     assert.deepEqual(
       stored.templates[0].items.map((item) => ({ label: item.label, paths: item.paths })),
       [
@@ -722,7 +722,7 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
 
     fireEvent.change(card.querySelector('[data-ks-template-name]'), { target: { value: 'Renamed' } });
     await waitFor(() => assert.match(card.querySelector('[data-ks-count]').textContent, /^Renamed · 1 matches$/));
-    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
     assert.equal(stored.templates[0].name, 'Renamed');
     assert.deepEqual(stored.templates[0].items[1].paths, ['$.nope']);
 
@@ -738,7 +738,7 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
     assert.equal(card.querySelector('[data-key-summary-configure]').getAttribute('title'), 'Configure');
     assert.equal(card.querySelector('[data-key-summary-configure]').textContent, '');
     assert.equal(card.querySelectorAll('[data-ks-result]').length, 0);
-    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
     assert.deepEqual(
       stored.templates[0].items.map((item) => item.paths),
       [['']],
@@ -762,13 +762,13 @@ test('key info template selection is remembered per structure, and templates can
     ksSetItem(card, 0, 'Name', '$.data.name');
     await waitFor(() => assert.match(ksDetailText(card), /Ann/));
 
-    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
     const orders = stored.templates[0];
     assert.equal(stored.templates.length, 1);
 
     ksNewTemplate(card);
     await waitFor(() => {
-      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
       assert.equal(stored.templates.length, 2);
       assert.equal(stored.templates[1].name, 'Copy');
     });
@@ -787,7 +787,7 @@ test('key info template selection is remembered per structure, and templates can
     );
     fireEvent.click(card.querySelector('[data-ks-template-tab="' + orders.id + '"]'));
     await waitFor(() => {
-      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
       assert.equal(stored.files['D:/tmp/sample.json'].templateId, orders.id);
       assert.equal(ksSelectedTemplate(card), orders.id);
       assert.equal(card.querySelector('[data-ks-template-name]').value, 'Orders');
@@ -805,7 +805,7 @@ test('key info template selection is remembered per structure, and templates can
     assert.equal(deleteOrders.getAttribute('aria-label'), 'Delete template: Orders');
     fireEvent.click(deleteOrders);
     await waitFor(() => {
-      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
       assert.deepEqual(
         stored.templates.map((template) => template.name),
         ['Orders', 'Copy'],
@@ -816,7 +816,7 @@ test('key info template selection is remembered per structure, and templates can
     assert.equal(restoreConfirm.calls[0], 'Delete template "Orders"?');
     fireEvent.click(deleteOrders);
     await waitFor(() => {
-      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
       assert.deepEqual(
         stored.templates.map((template) => template.name),
         ['Copy'],
@@ -861,7 +861,7 @@ test('key info lists every template as a top tab, flags mismatches and remembers
     let stored;
     let userTemplate;
     await waitFor(() => {
-      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
       userTemplate = stored.templates[0].id;
       assert.deepEqual(
         ksTemplateTabs(card).map((tab) => tab.textContent),
@@ -926,7 +926,7 @@ test('key info lists every template as a top tab, flags mismatches and remembers
     ksSetItem(card2, 0, 'Id', '$.order.id');
     let orderTemplate;
     await waitFor(() => {
-      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
       assert.equal(stored.templates.length, 2);
       orderTemplate = stored.templates[1].id;
       assert.deepEqual(
@@ -969,7 +969,7 @@ test('key info lists every template as a top tab, flags mismatches and remembers
 
     fireEvent.click(card2.querySelector('[data-ks-template-tab="' + userTemplate + '"]'));
     await waitFor(() => {
-      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
       assert.equal(stored.files['D:/tmp/sample.json'].templateId, userTemplate);
       assert.equal(ksSelectedTemplate(card2), userTemplate);
       assert.ok(card2.querySelector('[data-ks-mismatch]'));
@@ -1013,7 +1013,7 @@ test('key info can adopt the current structure signature and then auto-match tha
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
     ksSetItem(card, 0, 'Name', '$.data.name');
     await waitFor(() => assert.match(ksDetailText(card), /Ann/));
-    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
     const templateId = stored.templates[0].id;
     assert.equal(stored.templates[0].signature, '{"data":object,"extra":number}');
 
@@ -1056,7 +1056,7 @@ test('key info can adopt the current structure signature and then auto-match tha
     });
     fireEvent.click(card2.querySelector('[data-ks-use-signature]'));
     await waitFor(() => {
-      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
       assert.equal(stored.templates[0].signature, '{"data":object}');
       assert.equal(Boolean(card2.querySelector('[data-ks-use-signature]')), false);
       assert.equal(Boolean(card2.querySelector('[data-ks-mismatch]')), false);
@@ -1118,7 +1118,7 @@ test('key info merges several JSONPath lines under one label and shows errors ne
       const crumbs = Array.from(document.querySelectorAll('.json-tree-kit-crumb')).map((el) => el.textContent);
       assert.deepEqual(crumbs, ['$', 'items', '[1]', 'price']);
     });
-    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
     assert.deepEqual(stored.templates[0].items[0].paths, ['$.user.name', '$.items[*].price', '$.user.name']);
 
     const textarea = () => card.querySelector('[data-ks-path-input]');
@@ -1141,7 +1141,7 @@ test('key info merges several JSONPath lines under one label and shows errors ne
     fireEvent.click(card.querySelector('[data-key-summary-configure]'));
     await waitFor(() => assert.ok(card.querySelector('[data-ks-empty]')));
     assert.equal(card.querySelectorAll('[data-ks-result]').length, 0);
-    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
     assert.deepEqual(stored.templates[0].items[0].paths, ['   ']);
   } finally {
     restorePrompt();
@@ -1201,7 +1201,7 @@ test('key info imports a Zipkin path-query config, including visible:false entri
     },
   });
   await waitFor(() => {
-    const stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    const stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
     assert.equal(stored.templates.length, 1);
     const template = stored.templates[0];
     assert.equal(template.name, 'zipkin-query');
@@ -1228,7 +1228,7 @@ test('key info imports a Zipkin path-query config, including visible:false entri
     assert.match(ksDetailText(card), /COMMON_REIM/);
     assert.match(ksDetailText(card), /"aplSeqId"\s*:\s*7/);
     assert.equal(card.querySelector('[data-ks-path-input]').value.split('\n').length, 2);
-    const storedTemplate = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2')).templates[0];
+    const storedTemplate = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3')).templates[0];
     assert.equal(ksSelectedTemplate(card), storedTemplate.id);
     assert.equal(
       card.querySelector('[data-ks-template-tab="' + storedTemplate.id + '"]').getAttribute('data-ks-template-matched'),
@@ -1263,7 +1263,7 @@ test('key info imports a Zipkin path-query config, including visible:false entri
     target: { files: [new File(['not json'], 'bad.json', { type: 'application/json' })] },
   });
   await waitFor(() => assert.match(card.querySelector('[data-ks-status]').textContent, /Import failed/));
-  const stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+  const stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
   assert.equal(stored.templates.length, 1);
   assert.equal(stored.templates[0].items.length, 3);
 });
@@ -1276,7 +1276,7 @@ test('key info asks before overwriting a same-name import and saves a copy when 
     const card = await ksOpen(container);
     const fileInput = card.querySelector('[data-ks-import-file]');
     assert.ok(fileInput);
-    const read = () => JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    const read = () => JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
     const importTemplate = (body) => {
       fireEvent.change(fileInput, {
         target: {
@@ -1338,7 +1338,7 @@ test('key info asks before overwriting a same-name import and saves a copy when 
 test('key info folds repeated labels from an older stored template into one tab with all its paths', async () => {
   const signature = '{"items":array,"user":object}';
   window.localStorage.setItem(
-    'json-tree-kit:key-summary:v2',
+    'json-tree-kit:key-summary:v3',
     JSON.stringify({
       version: 2,
       templates: [
@@ -1488,6 +1488,512 @@ test('key info shows arrays as a table by default and switches to JSON, field ta
   } finally {
     restorePrompt();
   }
+});
+
+async function ksAddVarRow(card, kind) {
+  const before = card.querySelectorAll('[data-ks-var-row]').length;
+  fireEvent.click(card.querySelector('[data-ks-add-var="' + kind + '"]'));
+  await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-var-row]').length, before + 1));
+  return card.querySelectorAll('[data-ks-var-row]')[before];
+}
+
+async function ksEditVar(card, index, name, value) {
+  const row = card.querySelectorAll('[data-ks-var-row]')[index];
+  if (name != null) {
+    const input = row.querySelector('[data-ks-var-name]');
+    fireEvent.change(input, { target: { value: name } });
+    fireEvent.blur(input);
+  }
+  if (value != null) {
+    fireEvent.change(card.querySelectorAll('[data-ks-var-row]')[index].querySelector('[data-ks-var-value]'), {
+      target: { value },
+    });
+  }
+  await waitFor(() => {
+    const current = card.querySelectorAll('[data-ks-var-row]')[index];
+    if (name != null) assert.equal(current.querySelector('[data-ks-var-name]').value, name);
+    if (value != null) assert.equal(current.querySelector('[data-ks-var-value]').value, value);
+  });
+}
+
+test('key info stages shared variables and applies them only after Save', async () => {
+  const restorePrompt = ksStubPrompt('Vars');
+  try {
+    const { container } = mount({
+      data: {
+        businessDataDTO: { expBillInsDto: { eventType: 'COMMON_REIM', apiSeqId: 76353, other: 'ignored' } },
+        expBillInsDto: { eventType: 'SECOND', apiSeqId: 42 },
+      },
+    });
+    await screen.findByRole('tree');
+    const card = await ksOpen(container);
+    ksNewTemplate(card);
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
+    fireEvent.click(card.querySelector('[data-ks-add]'));
+    await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
+    const labelInput = card.querySelector('[data-ks-item] [data-ks-label-input]');
+    fireEvent.click(labelInput);
+    fireEvent.change(labelInput, { target: { value: 'expBillInsDto' } });
+
+    fireEvent.click(card.querySelector('[data-ks-vars-toggle]'));
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-vars-panel]')));
+    assert.ok(card.querySelector('[data-ks-vars-empty]'));
+    assert.equal(card.querySelector('[data-ks-vars-save]').disabled, true);
+    assert.equal(card.querySelector('[data-ks-vars-cancel]').disabled, true);
+
+    await ksAddVarRow(card, 'keys');
+    await ksEditVar(card, 0, 'coreFields', 'eventType, apiSeqId');
+    await ksAddVarRow(card, 'fragment');
+    await ksEditVar(card, 1, 'biz', '$.data.businessDataDTO');
+    await waitFor(() => {
+      assert.ok(card.querySelector('[data-ks-vars-dirty]'));
+      assert.equal(card.querySelector('[data-ks-vars-save]').disabled, false);
+      assert.equal(
+        card.querySelectorAll('[data-ks-insert-var]').length,
+        0,
+        'unsaved variables are not offered as saved-variable chips',
+      );
+    });
+    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+    assert.deepEqual(stored.templates[0].vars, [], 'adding and editing variables stays in the draft until Save');
+
+    const textarea = () => card.querySelector('[data-ks-path-input]');
+    fireEvent.change(textarea(), {
+      target: { value: '${biz}.expBillInsDto[${coreFields}]\n$.data.expBillInsDto[${coreFields}]' },
+    });
+    await waitFor(() => {
+      assert.equal(card.querySelectorAll('[data-ks-expanded-error]').length, 2);
+      assert.match(ksDetailText(card), /unknown variable "biz"/);
+      assert.equal(Boolean(card.querySelector('[data-ks-agg-path]')), false);
+      assert.equal(card.querySelector('[data-ks-item] [data-ks-label-count]').textContent, '!');
+    });
+    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+    assert.deepEqual(stored.templates[0].items[0].paths, [
+      '${biz}.expBillInsDto[${coreFields}]',
+      '$.data.expBillInsDto[${coreFields}]',
+    ]);
+    assert.deepEqual(stored.templates[0].vars, [], 'path edits alone do not install draft variables');
+
+    fireEvent.click(card.querySelector('[data-ks-vars-save]'));
+    await waitFor(() => {
+      assert.deepEqual(
+        Array.from(card.querySelectorAll('[data-ks-expanded-line]')).map((el) => el.textContent),
+        [
+          '$.data.businessDataDTO.expBillInsDto["eventType","apiSeqId"]',
+          '$.data.expBillInsDto["eventType","apiSeqId"]',
+        ],
+      );
+      const detail = ksDetailText(card);
+      assert.match(detail, /COMMON_REIM/);
+      assert.match(detail, /76353/);
+      assert.match(detail, /SECOND/);
+      assert.match(detail, /42/);
+      assert.doesNotMatch(detail, /ignored/);
+      assert.match(card.querySelector('[data-ks-count]').textContent, /^Vars · 4 matches$/);
+      assert.equal(Boolean(card.querySelector('[data-ks-vars-dirty]')), false);
+      assert.match(card.querySelector('[data-ks-status]').textContent, /Variables saved/);
+      assert.deepEqual(
+        Array.from(card.querySelectorAll('[data-ks-insert-var]')).map((node) =>
+          node.getAttribute('data-ks-insert-var'),
+        ),
+        ['coreFields', 'biz'],
+      );
+    });
+    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+    assert.deepEqual(stored.templates[0].vars, [
+      { name: 'coreFields', kind: 'keys', value: ['eventType', 'apiSeqId'] },
+      { name: 'biz', kind: 'fragment', value: '$.data.businessDataDTO' },
+    ]);
+    assert.deepEqual(stored.templates[0].items[0].paths, [
+      '${biz}.expBillInsDto[${coreFields}]',
+      '$.data.expBillInsDto[${coreFields}]',
+    ]);
+
+    /* Editing a saved field set is also staged: evaluation and storage keep
+       the old value until Save. */
+    fireEvent.change(card.querySelectorAll('[data-ks-var-row]')[0].querySelector('[data-ks-var-value]'), {
+      target: { value: 'eventType' },
+    });
+    await waitFor(() => {
+      assert.ok(card.querySelector('[data-ks-vars-dirty]'));
+      assert.match(card.querySelector('[data-ks-count]').textContent, /^Vars · 4 matches$/);
+      assert.deepEqual(
+        Array.from(card.querySelectorAll('[data-ks-expanded-line]')).map((el) => el.textContent),
+        [
+          '$.data.businessDataDTO.expBillInsDto["eventType","apiSeqId"]',
+          '$.data.expBillInsDto["eventType","apiSeqId"]',
+        ],
+      );
+    });
+    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+    assert.deepEqual(stored.templates[0].vars[0].value, ['eventType', 'apiSeqId']);
+    fireEvent.click(card.querySelector('[data-ks-vars-save]'));
+    await waitFor(() => {
+      assert.deepEqual(
+        Array.from(card.querySelectorAll('[data-ks-expanded-line]')).map((el) => el.textContent),
+        ['$.data.businessDataDTO.expBillInsDto["eventType"]', '$.data.expBillInsDto["eventType"]'],
+      );
+      const detail = ksDetailText(card);
+      assert.match(detail, /COMMON_REIM/);
+      assert.match(detail, /SECOND/);
+      assert.doesNotMatch(detail, /76353/);
+      assert.match(card.querySelector('[data-ks-count]').textContent, /^Vars · 2 matches$/);
+    });
+    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+    assert.deepEqual(stored.templates[0].vars[0], { name: 'coreFields', kind: 'keys', value: ['eventType'] });
+
+    /* Renaming is staged and can be discarded with Cancel. */
+    const nameInput = card.querySelectorAll('[data-ks-var-row]')[0].querySelector('[data-ks-var-name]');
+    fireEvent.change(nameInput, { target: { value: 'columns' } });
+    fireEvent.blur(nameInput);
+    await waitFor(() => {
+      assert.equal(card.querySelectorAll('[data-ks-var-row]')[0].querySelector('[data-ks-var-name]').value, 'columns');
+      assert.equal(
+        textarea().value,
+        '${biz}.expBillInsDto[${coreFields}]\n$.data.expBillInsDto[${coreFields}]',
+        'an unsaved rename leaves the saved paths untouched',
+      );
+      assert.equal(Boolean(card.querySelector('[data-ks-insert-var="columns"]')), false);
+      assert.ok(card.querySelector('[data-ks-vars-dirty]'));
+    });
+    fireEvent.click(card.querySelector('[data-ks-vars-cancel]'));
+    await waitFor(() => {
+      assert.equal(
+        card.querySelectorAll('[data-ks-var-row]')[0].querySelector('[data-ks-var-name]').value,
+        'coreFields',
+      );
+      assert.equal(
+        card.querySelectorAll('[data-ks-var-row]')[0].querySelector('[data-ks-var-value]').value,
+        'eventType',
+      );
+      assert.equal(Boolean(card.querySelector('[data-ks-vars-dirty]')), false);
+      assert.equal(card.querySelector('[data-ks-vars-save]').disabled, true);
+    });
+    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+    assert.equal(stored.templates[0].vars[0].name, 'coreFields');
+
+    /* Rename again and Save: every path reference is rewritten at Save and
+       the variable chips follow the saved names. */
+    const renameInput = card.querySelectorAll('[data-ks-var-row]')[0].querySelector('[data-ks-var-name]');
+    fireEvent.change(renameInput, { target: { value: 'columns' } });
+    fireEvent.blur(renameInput);
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-vars-dirty]')));
+    assert.equal(textarea().value.includes('${coreFields}'), true);
+    fireEvent.click(card.querySelector('[data-ks-vars-save]'));
+    await waitFor(() => {
+      assert.equal(textarea().value, '${biz}.expBillInsDto[${columns}]\n$.data.expBillInsDto[${columns}]');
+      assert.equal(card.querySelector('[data-ks-insert-var="columns"]').textContent, '${columns}');
+      assert.equal(Boolean(card.querySelector('[data-ks-insert-var="coreFields"]')), false);
+      assert.deepEqual(
+        Array.from(card.querySelectorAll('[data-ks-var-usage]')).map((el) => el.textContent),
+        ['2 paths', '1 paths'],
+      );
+      assert.match(card.querySelector('[data-ks-count]').textContent, /^Vars · 2 matches$/);
+    });
+    stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+    assert.equal(stored.templates[0].vars[0].name, 'columns');
+    assert.deepEqual(stored.templates[0].items[0].paths, [
+      '${biz}.expBillInsDto[${columns}]',
+      '$.data.expBillInsDto[${columns}]',
+    ]);
+
+    /* Variable chips insert saved variables into the selected label's paths. */
+    fireEvent.click(card.querySelector('[data-ks-add]'));
+    await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 2));
+    assert.equal(textarea().value, '');
+    fireEvent.click(card.querySelector('[data-ks-insert-var="columns"]'));
+    await waitFor(() => assert.equal(textarea().value, '${columns}'));
+
+    /* Deleting a variable only edits the draft: no extra confirmation dialog,
+       and nothing is saved until Save. */
+    const restoreConfirm = ksStubConfirm(false);
+    try {
+      fireEvent.click(card.querySelectorAll('[data-ks-var-row]')[1].querySelector('[data-ks-remove-var]'));
+      await waitFor(() => {
+        assert.equal(card.querySelectorAll('[data-ks-var-row]').length, 1);
+        assert.ok(card.querySelector('[data-ks-vars-dirty]'));
+      });
+      assert.equal(restoreConfirm.calls.length, 0, 'deleting a draft variable must not ask for confirmation');
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+      assert.equal(stored.templates[0].vars.length, 2, 'removal is not saved until Save');
+      assert.ok(stored.templates[0].items[0].paths[0].includes('${biz}'));
+      fireEvent.click(card.querySelector('[data-ks-vars-save]'));
+      await waitFor(() => {
+        stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+        assert.deepEqual(stored.templates[0].vars, [{ name: 'columns', kind: 'keys', value: ['eventType'] }]);
+        /* The first label's first line now has an unknown variable, its
+           second line still matches; the selected second label compiles
+           "${columns}" to a bare quoted key list, which is not a full path. */
+        assert.equal(
+          card.querySelectorAll('[data-ks-item]')[0].querySelector('[data-ks-label-count]').textContent,
+          '1',
+        );
+        assert.match(ksDetailText(card), /Invalid JSONPath/);
+      });
+    } finally {
+      restoreConfirm();
+    }
+  } finally {
+    restorePrompt();
+  }
+});
+
+test('key info keeps draft rows bound to their own variable after a staged deletion', async () => {
+  const restorePrompt = ksStubPrompt('Shift');
+  try {
+    const { container } = mount({ data: { a: 1, b: 2, c: 3 } });
+    await screen.findByRole('tree');
+    const card = await ksOpen(container);
+    ksNewTemplate(card);
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
+    fireEvent.click(card.querySelector('[data-ks-vars-toggle]'));
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-vars-panel]')));
+    await ksAddVarRow(card, 'keys');
+    await ksEditVar(card, 0, 'first', 'a, b');
+    await ksAddVarRow(card, 'keys');
+    await ksEditVar(card, 1, 'second', 'b, c');
+    await ksAddVarRow(card, 'keys');
+    await ksEditVar(card, 2, 'third', 'c');
+
+    /* Delete the first draft row: the remaining rows must show "second" and
+       "third" with their own values, not the removed row's drafts. */
+    fireEvent.click(card.querySelectorAll('[data-ks-var-row]')[0].querySelector('[data-ks-remove-var]'));
+    await waitFor(() => {
+      const rows = card.querySelectorAll('[data-ks-var-row]');
+      assert.deepEqual(
+        Array.from(rows).map((row) => row.querySelector('[data-ks-var-name]').value),
+        ['second', 'third'],
+      );
+      assert.deepEqual(
+        Array.from(rows).map((row) => row.querySelector('[data-ks-var-value]').value),
+        ['b, c', 'c'],
+      );
+    });
+    let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+    assert.deepEqual(stored.templates[0].vars, [], 'draft deletion alone does not save');
+
+    /* Editing the row showing "second" changes second; deleting the "third"
+       row then saving keeps only the edited "second". */
+    fireEvent.change(card.querySelectorAll('[data-ks-var-row]')[0].querySelector('[data-ks-var-value]'), {
+      target: { value: 'a' },
+    });
+    await waitFor(() =>
+      assert.equal(card.querySelectorAll('[data-ks-var-row]')[0].querySelector('[data-ks-var-value]').value, 'a'),
+    );
+    fireEvent.click(card.querySelectorAll('[data-ks-var-row]')[1].querySelector('[data-ks-remove-var]'));
+    await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-var-row]').length, 1));
+    fireEvent.click(card.querySelector('[data-ks-vars-save]'));
+    await waitFor(() => {
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+      assert.deepEqual(stored.templates[0].vars, [{ name: 'second', kind: 'keys', value: ['a'] }]);
+      assert.equal(card.querySelector('[data-ks-var-row] [data-ks-var-name]').value, 'second');
+      assert.equal(card.querySelector('[data-ks-var-row] [data-ks-var-value]').value, 'a');
+    });
+  } finally {
+    restorePrompt();
+  }
+});
+
+test('key info stages repeated-field extraction until Save', async () => {
+  const signature = '{"data":object}';
+  window.localStorage.setItem(
+    'json-tree-kit:key-summary:v3',
+    JSON.stringify({
+      version: 3,
+      templates: [
+        {
+          id: 't1',
+          name: 'Zipkin',
+          signature,
+          vars: [],
+          items: [
+            {
+              id: 'i1',
+              label: 'expBillInsDto',
+              paths: [
+                '$.data.businessDataDTO.expBillInsDto["eventType","apiSeqId"]',
+                '$.data.expBillInsDto["eventType","apiSeqId"]',
+              ],
+            },
+          ],
+        },
+      ],
+      files: {},
+      recent: { [signature]: 't1' },
+    }),
+  );
+  const { container } = mount({
+    data: {
+      businessDataDTO: { expBillInsDto: { eventType: 'COMMON_REIM', apiSeqId: 76353 } },
+      expBillInsDto: { eventType: 'SECOND', apiSeqId: 42 },
+    },
+  });
+  await screen.findByRole('tree');
+  const card = await ksOpen(container);
+  await waitFor(() => assert.match(ksDetailText(card), /COMMON_REIM/));
+  fireEvent.click(card.querySelector('[data-key-summary-configure]'));
+  await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
+  fireEvent.click(card.querySelector('[data-ks-vars-toggle]'));
+  await waitFor(() => assert.ok(card.querySelector('[data-ks-vars-panel]')));
+  assert.ok(card.querySelector('[data-ks-vars-empty]'));
+
+  fireEvent.click(card.querySelector('[data-ks-extract-vars]'));
+  await waitFor(() => {
+    const rows = card.querySelectorAll('[data-ks-var-row]');
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].querySelector('[data-ks-var-name]').value, 'fields');
+    assert.equal(rows[0].querySelector('[data-ks-var-value]').value, 'eventType, apiSeqId');
+    assert.equal(rows[0].querySelector('[data-ks-var-usage]').textContent, '2 paths');
+    assert.match(card.querySelector('[data-ks-status]').textContent, /Staged 1 shared field set/);
+    assert.ok(card.querySelector('[data-ks-vars-dirty]'));
+    assert.equal(card.querySelectorAll('[data-ks-expanded-line]').length, 0);
+  });
+  assert.equal(
+    card.querySelector('[data-ks-path-input]').value,
+    '$.data.businessDataDTO.expBillInsDto["eventType","apiSeqId"]\n$.data.expBillInsDto["eventType","apiSeqId"]',
+    'the unsaved extraction does not rewrite the paths yet',
+  );
+  let stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+  assert.deepEqual(stored.templates[0].vars, []);
+  assert.deepEqual(stored.templates[0].items[0].paths, [
+    '$.data.businessDataDTO.expBillInsDto["eventType","apiSeqId"]',
+    '$.data.expBillInsDto["eventType","apiSeqId"]',
+  ]);
+
+  /* A second click before Save must not stage a duplicate extraction. */
+  fireEvent.click(card.querySelector('[data-ks-extract-vars]'));
+  await waitFor(() =>
+    assert.match(card.querySelector('[data-ks-status]').textContent, /No repeated quoted field lists/),
+  );
+  assert.equal(card.querySelectorAll('[data-ks-var-row]').length, 1);
+
+  fireEvent.click(card.querySelector('[data-ks-vars-save]'));
+  await waitFor(() => {
+    assert.equal(
+      card.querySelector('[data-ks-path-input]').value,
+      '$.data.businessDataDTO.expBillInsDto[${fields}]\n$.data.expBillInsDto[${fields}]',
+    );
+    assert.deepEqual(
+      Array.from(card.querySelectorAll('[data-ks-expanded-line]')).map((el) => el.textContent),
+      ['$.data.businessDataDTO.expBillInsDto["eventType","apiSeqId"]', '$.data.expBillInsDto["eventType","apiSeqId"]'],
+    );
+    assert.match(card.querySelector('[data-ks-count]').textContent, /^Zipkin · 4 matches$/);
+    assert.equal(Boolean(card.querySelector('[data-ks-vars-dirty]')), false);
+    assert.match(card.querySelector('[data-ks-status]').textContent, /Variables saved/);
+    assert.equal(card.querySelector('[data-ks-insert-var="fields"]').textContent, '${fields}');
+  });
+  stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+  assert.deepEqual(stored.templates[0].vars, [{ name: 'fields', kind: 'keys', value: ['eventType', 'apiSeqId'] }]);
+  assert.deepEqual(stored.templates[0].items[0].paths, [
+    '$.data.businessDataDTO.expBillInsDto[${fields}]',
+    '$.data.expBillInsDto[${fields}]',
+  ]);
+
+  fireEvent.click(card.querySelector('[data-ks-extract-vars]'));
+  await waitFor(() =>
+    assert.match(card.querySelector('[data-ks-status]').textContent, /No repeated quoted field lists/),
+  );
+  assert.equal(card.querySelectorAll('[data-ks-var-row]').length, 1);
+});
+
+test('key info asks before discarding unsaved variable drafts', async () => {
+  const restorePrompt = ksStubPrompt('Guard');
+  try {
+    const { container } = mount({ data: { a: 1, b: 2 } });
+    await screen.findByRole('tree');
+    const card = await ksOpen(container);
+    ksNewTemplate(card);
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
+    fireEvent.click(card.querySelector('[data-ks-vars-toggle]'));
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-vars-panel]')));
+    await ksAddVarRow(card, 'keys');
+    await ksEditVar(card, 0, 'kept', 'a, b');
+
+    const restoreConfirm = ksStubConfirm(false, false, true);
+    try {
+      /* Closing the variables panel: declining keeps the panel and its draft. */
+      fireEvent.click(card.querySelector('[data-ks-vars-toggle]'));
+      await waitFor(() => assert.equal(restoreConfirm.calls.length, 1));
+      assert.ok(card.querySelector('[data-ks-vars-panel]'));
+      assert.equal(card.querySelectorAll('[data-ks-var-row]').length, 1);
+
+      /* Clicking Done with unsaved changes also asks; declining keeps settings open. */
+      fireEvent.click(card.querySelector('[data-key-summary-configure]'));
+      await waitFor(() => assert.equal(restoreConfirm.calls.length, 2));
+      assert.ok(card.querySelector('[data-ks-editor]'));
+
+      /* Confirming discards: the panel closes and reopening starts from the saved (empty) variables. */
+      fireEvent.click(card.querySelector('[data-ks-vars-toggle]'));
+      await waitFor(() => assert.equal(Boolean(card.querySelector('[data-ks-vars-panel]')), false));
+      assert.equal(restoreConfirm.calls.length, 3);
+      restoreConfirm();
+      fireEvent.click(card.querySelector('[data-ks-vars-toggle]'));
+      await waitFor(() => assert.ok(card.querySelector('[data-ks-vars-panel]')));
+      assert.equal(card.querySelectorAll('[data-ks-var-row]').length, 0);
+      assert.ok(card.querySelector('[data-ks-vars-empty]'));
+      const stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v3'));
+      assert.deepEqual(stored.templates[0].vars, []);
+    } finally {
+      restoreConfirm();
+    }
+  } finally {
+    restorePrompt();
+  }
+});
+
+test('key info migrates a legacy v2 stored config to v3 when variables are saved', async () => {
+  const signature = '{"name":string}';
+  window.localStorage.setItem(
+    'json-tree-kit:key-summary:v2',
+    JSON.stringify({
+      version: 2,
+      templates: [
+        {
+          id: 'legacy',
+          name: '旧配置',
+          signature,
+          items: [{ id: 'i1', label: '姓名', path: '$.name' }],
+        },
+      ],
+      files: {},
+      recent: { [signature]: 'legacy' },
+    }),
+  );
+  const { container } = mount({ name: 'Ann' });
+  await screen.findByRole('tree');
+  const card = await ksOpen(container);
+  await waitFor(() => {
+    assert.equal(card.querySelectorAll('[data-ks-result]').length, 1);
+    assert.match(ksDetailText(card), /Ann/);
+  });
+  assert.equal(
+    window.localStorage.getItem('json-tree-kit:key-summary:v3'),
+    null,
+    'loading alone does not rewrite storage',
+  );
+
+  fireEvent.click(card.querySelector('[data-key-summary-configure]'));
+  await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
+  fireEvent.click(card.querySelector('[data-ks-vars-toggle]'));
+  await waitFor(() => assert.ok(card.querySelector('[data-ks-vars-panel]')));
+  await ksAddVarRow(card, 'keys');
+  assert.equal(
+    window.localStorage.getItem('json-tree-kit:key-summary:v3'),
+    null,
+    'an unsaved variable draft still does not rewrite storage',
+  );
+  fireEvent.click(card.querySelector('[data-ks-vars-save]'));
+  await waitFor(() => {
+    const raw = window.localStorage.getItem('json-tree-kit:key-summary:v3');
+    assert.ok(raw, 'saving the draft writes the v3 store');
+    const stored = JSON.parse(raw);
+    assert.equal(stored.version, 3);
+    assert.equal(stored.templates[0].name, '旧配置');
+    assert.deepEqual(stored.templates[0].items, [{ id: 'i1', label: '姓名', paths: ['$.name'] }]);
+    assert.deepEqual(stored.templates[0].vars, [{ name: 'fields', kind: 'keys', value: [] }]);
+  });
+  const legacy = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+  assert.equal(legacy.version, 2, 'the legacy copy stays untouched as a fallback');
 });
 
 test('createJsonTree filters excluded bundled plugins and appends extra plugins', () => {

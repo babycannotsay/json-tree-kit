@@ -2,17 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateJsonPath } from '../src/client/query-model.js';
 import {
+  KEY_SUMMARY_LEGACY_STORE,
   KEY_SUMMARY_STORE,
   aggregateMatches,
+  applyVarRenames,
+  applyVariableChanges,
+  compileItemPaths,
+  compileTemplatePath,
   deleteTemplateFromStore,
   evaluateTemplate,
+  extractRepeatedKeyVars,
   fileKeyFromStorageKey,
+  listVarReferences,
   locateOriginalPath,
+  nextVarName,
   nextTemplateId,
   normalizeItem,
   normalizeStore,
   normalizeTemplate,
+  normalizeVar,
+  normalizeVars,
   resolveConfig,
+  rewriteVarReferences,
   structureSignature,
   toJsonPath,
 } from '../src/models/key-summary-model.js';
@@ -111,13 +122,14 @@ test('normalizeStore filters dangling bindings and recent picks; recent must mat
     },
     recent: { [sig]: 't1', other: 't1' },
   });
-  assert.equal(store.version, 2);
+  assert.equal(store.version, 3);
   assert.equal(store.templates.length, 1);
   assert.equal(store.templates[0].name, 'ID');
   assert.deepEqual(store.files, { 'doc.json': { templateId: 't1', signature: sig } });
   assert.deepEqual(store.recent, { [sig]: 't1' });
-  assert.deepEqual(normalizeStore(null), { version: 2, templates: [], files: {}, recent: {} });
-  assert.equal(KEY_SUMMARY_STORE, 'json-tree-kit:key-summary:v2');
+  assert.deepEqual(normalizeStore(null), { version: 3, templates: [], files: {}, recent: {} });
+  assert.equal(KEY_SUMMARY_STORE, 'json-tree-kit:key-summary:v3');
+  assert.equal(KEY_SUMMARY_LEGACY_STORE, 'json-tree-kit:key-summary:v2');
 });
 
 test('toJsonPath turns tree selection paths into absolute JSONPath', () => {
@@ -311,4 +323,270 @@ test('aggregateMatches keeps a matched object whole and handles keys that need b
   assert.deepEqual(odd.value, { 'x-y': 5, plain: 'text' });
   assert.equal(locateOriginalPath(odd.locate, '$["x-y"]'), '$["odd key"]["x-y"]');
   assert.equal(locateOriginalPath(odd.locate, '$.plain'), '$["odd key"].plain');
+});
+
+test('normalizeTemplate/vars keep field sets and path fragments, dropping malformed and duplicate names', () => {
+  assert.deepEqual(normalizeVar({ name: ' 核心字段 ', kind: 'keys', value: [' a ', 'b', 'a', 3, ''] }), {
+    name: '核心字段',
+    kind: 'keys',
+    value: ['a', 'b'],
+  });
+  assert.deepEqual(normalizeVar({ name: 'biz', value: ' $.data.businessDataDTO ' }), {
+    name: 'biz',
+    kind: 'fragment',
+    value: ' $.data.businessDataDTO ',
+  });
+  assert.equal(normalizeVar({ name: '   ', kind: 'keys', value: [] }), null);
+  assert.equal(normalizeVar(null), null);
+  assert.deepEqual(
+    normalizeVars([
+      { name: 'a', kind: 'keys', value: ['x'] },
+      { name: 'a', kind: 'fragment', value: '$.other' },
+      { name: 'b', kind: 'keys', value: 'not-an-array' },
+      'junk',
+    ]),
+    [
+      { name: 'a', kind: 'keys', value: ['x'] },
+      { name: 'b', kind: 'keys', value: [] },
+    ],
+  );
+  const legacy = normalizeTemplate({ id: 't', name: 'T', signature: 'sig', items: [{ label: 'A', path: '$.a' }] });
+  assert.deepEqual(legacy.vars, [], 'older templates without variables normalize to an empty list');
+  const withVars = normalizeTemplate({
+    id: 't2',
+    name: 'T2',
+    signature: 'sig',
+    vars: [{ name: 'fields', kind: 'keys', value: ['a', 'b'] }],
+    items: [{ label: 'A', paths: ['$.x[${fields}]'] }],
+  });
+  assert.deepEqual(withVars.vars, [{ name: 'fields', kind: 'keys', value: ['a', 'b'] }]);
+  assert.deepEqual(withVars.items[0].paths, ['$.x[${fields}]']);
+  assert.equal(nextVarName([{ name: 'fields' }, { name: 'fields2' }], 'fields'), 'fields3');
+  assert.equal(nextVarName(new Set(['prefix']), 'prefix'), 'prefix2');
+});
+
+test('compileTemplatePath expands keys and nested fragments, honors escapes and quoted literals', () => {
+  const vars = normalizeVars([
+    { name: 'root', kind: 'fragment', value: '$.data' },
+    { name: 'biz', kind: 'fragment', value: '${root}.businessDataDTO' },
+    { name: 'fields', kind: 'keys', value: ['eventType', 'apiSeqId', 'odd "key"', '中文 键'] },
+  ]);
+  assert.equal(
+    compileTemplatePath('${biz}.expBillInsDto[${fields}]', vars),
+    '$.data.businessDataDTO.expBillInsDto["eventType","apiSeqId","odd \\"key\\"","中文 键"]',
+  );
+  assert.equal(compileTemplatePath('$.x[${fields}]', vars), '$.x["eventType","apiSeqId","odd \\"key\\"","中文 键"]');
+  assert.equal(
+    compileTemplatePath(' $.a[${fields}] ', vars).trim(),
+    '$.a["eventType","apiSeqId","odd \\"key\\"","中文 键"]',
+  );
+  assert.equal(compileTemplatePath('$.plain', vars), '$.plain', 'paths without references are unchanged');
+  assert.equal(compileTemplatePath('$.x[$${fields}]', vars), '$.x[${fields}]', '$${ escapes a literal ${');
+  assert.equal(
+    compileTemplatePath('$["${fields}"].a', vars),
+    '$["${fields}"].a',
+    'placeholders inside quoted key names stay literal',
+  );
+  assert.throws(() => compileTemplatePath('$.x[${missing}]', vars), /unknown variable "missing"/);
+  assert.throws(() => compileTemplatePath('$.x[${fields]', vars), /unclosed variable reference/);
+  const cyclic = normalizeVars([
+    { name: 'a', kind: 'fragment', value: '${b}' },
+    { name: 'b', kind: 'fragment', value: '${a}' },
+  ]);
+  assert.throws(() => compileTemplatePath('${a}', cyclic), /circular variable reference/);
+  assert.deepEqual(listVarReferences('${biz}.x[${fields}]'), ['biz', 'fields']);
+  assert.deepEqual(listVarReferences('$["${literal}"]'), []);
+  assert.equal(rewriteVarReferences('${fields}.a[${fields}]', 'fields', 'cols'), '${cols}.a[${cols}]');
+  assert.equal(rewriteVarReferences('$["${fields}"]', 'fields', 'cols'), '$["${fields}"]');
+});
+
+test('compileItemPaths skips blanks, keeps order and source lines, and dedupes identical compiled paths', () => {
+  const vars = normalizeVars([{ name: 'fields', kind: 'keys', value: ['a', 'b'] }]);
+  const compiled = compileItemPaths(
+    {
+      paths: ['$.x[${fields}]', '  ', ' $.x[${fields}] ', '$.y', '$.z[${nope}]'],
+    },
+    vars,
+  );
+  assert.deepEqual(compiled, [
+    { source: '$.x[${fields}]', path: '$.x["a","b"]' },
+    { source: '$.y', path: '$.y' },
+    { source: '$.z[${nope}]', error: 'unknown variable "nope"' },
+  ]);
+});
+
+test('evaluateTemplate compiles shared variables before evaluating and reports variable errors per row', () => {
+  const doc = {
+    data: {
+      businessDataDTO: { expBillInsDto: { eventType: 'COMMON_REIM', apiSeqId: 76353, other: 'x' } },
+      expBillInsDto: { eventType: 'SECOND', apiSeqId: 42 },
+    },
+  };
+  const template = normalizeTemplate({
+    id: 't',
+    name: 'Zipkin',
+    signature: 'sig',
+    vars: [
+      { name: 'biz', kind: 'fragment', value: '$.data.businessDataDTO' },
+      { name: 'fields', kind: 'keys', value: ['eventType', 'apiSeqId'] },
+    ],
+    items: [
+      {
+        id: 'u',
+        label: 'expBillInsDto',
+        paths: ['${biz}.expBillInsDto[${fields}]', '$.data.expBillInsDto[${fields}]'],
+      },
+      { id: 'unknown', label: 'bad', paths: ['$.x[${nope}]', '$.data.expBillInsDto.eventType'] },
+      { id: 'plain', label: 'plain', paths: ['$.data.expBillInsDto.apiSeqId'] },
+    ],
+  });
+  const result = evaluateTemplate(doc, template, pathEval);
+  assert.equal(result.rows[0].status, 'ok');
+  assert.deepEqual(
+    result.rows[0].matches.map((match) => match.value),
+    ['COMMON_REIM', 76353, 'SECOND', 42],
+    'both compiled lines contribute, in line and selector order',
+  );
+  assert.deepEqual(result.rows[0].paths, ['${biz}.expBillInsDto[${fields}]', '$.data.expBillInsDto[${fields}]']);
+  assert.equal(result.rows[0].errors.length, 0);
+  assert.equal(result.rows[1].status, 'ok', 'one broken line does not discard the valid sibling line');
+  assert.deepEqual(result.rows[1].matches, [{ value: 'SECOND', path: '$.data.expBillInsDto.eventType' }]);
+  assert.equal(result.rows[1].errors.length, 1);
+  assert.equal(result.rows[1].errors[0].path, '$.x[${nope}]');
+  assert.equal(result.rows[1].errors[0].error, 'unknown variable "nope"');
+  assert.deepEqual(result.rows[2].matches, [{ value: 42, path: '$.data.expBillInsDto.apiSeqId' }]);
+  assert.equal(result.totalHits, 6);
+});
+
+test('evaluateTemplate reports an invalid path produced by expansion with its source line', () => {
+  const template = normalizeTemplate({
+    vars: [{ name: 'broken', kind: 'fragment', value: '$.items[' }],
+    items: [{ label: 'bad', paths: ['${broken}.price'] }],
+  });
+  const result = evaluateTemplate({ items: [{ price: 1 }] }, template, pathEval);
+  assert.equal(result.rows[0].status, 'invalid');
+  assert.equal(result.rows[0].matches.length, 0);
+  assert.equal(result.rows[0].errors[0].path, '${broken}.price');
+  assert.equal(result.rows[0].errors[0].expanded, '$.items[.price');
+  assert.ok(result.rows[0].errors[0].error.length > 0);
+});
+
+test('extractRepeatedKeyVars hoists repeated quoted sibling lists and leaves single occurrences alone', () => {
+  const template = normalizeTemplate({
+    id: 't',
+    name: 'Zipkin',
+    signature: 'sig',
+    vars: [{ name: 'existing', kind: 'fragment', value: '$.data' }],
+    items: [
+      {
+        label: 'A',
+        paths: [
+          '${existing}.a["x","y"]',
+          '${existing}.b["x", "y"]',
+          '$.c["x","y","z"]',
+          '$.d["only","once"]',
+          '$.e[?(@.x == "${existing}")]',
+          '$.f[*].g["x","y"]',
+        ],
+      },
+      { label: 'B', paths: ['$.h["x","y"]', '$.i["single"]'] },
+    ],
+  });
+  const result = extractRepeatedKeyVars(template, 'fields');
+  assert.deepEqual(result.added, [{ name: 'fields', kind: 'keys', value: ['x', 'y'] }]);
+  assert.deepEqual(result.rules, [{ name: 'fields', keys: ['x', 'y'] }]);
+  assert.deepEqual(result.template.vars, [
+    { name: 'existing', kind: 'fragment', value: '$.data' },
+    { name: 'fields', kind: 'keys', value: ['x', 'y'] },
+  ]);
+  assert.deepEqual(result.template.items[0].paths, [
+    '${existing}.a[${fields}]',
+    '${existing}.b[${fields}]',
+    '$.c["x","y","z"]',
+    '$.d["only","once"]',
+    '$.e[?(@.x == "${existing}")]',
+    '$.f[*].g[${fields}]',
+  ]);
+  assert.deepEqual(result.template.items[1].paths, ['$.h[${fields}]', '$.i["single"]']);
+  assert.deepEqual(result.template.vars, template.vars.concat(result.added), 'source template is not mutated');
+  assert.equal(template.items[0].paths[0], '${existing}.a["x","y"]');
+  const unchanged = extractRepeatedKeyVars(
+    normalizeTemplate({ items: [{ label: 'C', paths: ['$.a["u","v"]'] }] }),
+    'fields',
+  );
+  assert.deepEqual(unchanged.added, []);
+});
+
+test('applyVariableChanges commits staged vars, simultaneous renames and key-list extractions to current paths', () => {
+  const template = normalizeTemplate({
+    id: 't',
+    name: 'T',
+    signature: 'sig',
+    vars: [
+      { name: 'a', kind: 'fragment', value: '$.a' },
+      { name: 'b', kind: 'fragment', value: '$.b' },
+    ],
+    items: [
+      { id: 'i1', label: 'L', paths: ['${a}.x["k1","k2"]', '${b}.y["k1", "k2"]', '${a}.z', '$.plain["k1","k2"]'] },
+    ],
+  });
+  /* Paths may have been edited in the path box while the variable draft was
+     pending; the commit must apply to those current paths, not a snapshot. */
+  const live = {
+    ...template,
+    items: template.items.map((item) => ({ ...item, paths: item.paths.concat(['$.added.later']) })),
+  };
+  const next = applyVariableChanges(live, {
+    vars: [
+      { name: 'b', kind: 'fragment', value: '$.b2' },
+      { name: 'c', kind: 'fragment', value: '$.c' },
+      { name: 'fields', kind: 'keys', value: ['k1', 'k2'] },
+    ],
+    renames: [
+      { from: 'a', to: 'c' },
+      { from: 'b', to: 'a' },
+    ],
+    extractions: [{ name: 'fields', keys: ['k1', 'k2'] }],
+  });
+  assert.deepEqual(next.vars, [
+    { name: 'b', kind: 'fragment', value: '$.b2' },
+    { name: 'c', kind: 'fragment', value: '$.c' },
+    { name: 'fields', kind: 'keys', value: ['k1', 'k2'] },
+  ]);
+  assert.deepEqual(next.items[0].paths, [
+    '${c}.x[${fields}]',
+    '${a}.y[${fields}]',
+    '${c}.z',
+    '$.plain[${fields}]',
+    '$.added.later',
+  ]);
+  assert.equal(template.items[0].paths[0], '${a}.x["k1","k2"]', 'the source template is not mutated');
+  assert.equal(live.items[0].paths.length, 5);
+  /* Reference rewriting is simultaneous: A→C and B→A never chain into A→C for original ${b}. */
+  assert.equal(
+    applyVarRenames(
+      '${a}/${b}/${b}.a',
+      new Map([
+        ['a', 'c'],
+        ['b', 'a'],
+      ]),
+    ),
+    '${c}/${a}/${a}.a',
+  );
+  assert.equal(applyVarRenames('$["${a}"]', new Map([['a', 'c']])), '$["${a}"]');
+  /* Invalid or duplicate renames and malformed rules are ignored; paths without
+     matching key lists or placeholders stay untouched. */
+  const untouched = applyVariableChanges(template, {
+    vars: template.vars,
+    renames: [
+      { from: '', to: 'x' },
+      { from: 'a', to: '' },
+      { from: 'a', to: 'a' },
+    ],
+    extractions: [
+      { name: '', keys: ['k1', 'k2'] },
+      { name: 'fields', keys: 'nope' },
+    ],
+  });
+  assert.deepEqual(untouched.items[0].paths, template.items[0].paths);
 });
