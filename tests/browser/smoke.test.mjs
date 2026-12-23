@@ -272,11 +272,10 @@ test('key info scrolls inside the result dock and leaves the JSON tree visible',
     assert.ok(layout.dock.bottom <= layout.root.bottom + 1, 'the dock must stay inside the viewer');
 
     page.once('dialog', (dialog) => dialog.accept('Orders'));
-    await page.locator('[data-key-summary-configure]').click();
     await page.locator('[data-ks-new-template]').click();
-    await page.locator('.json-tree-kit-ks-editor').waitFor({ state: 'visible' });
+    await page.locator('[data-result-pane="key-summary"] [data-ks-editor]').waitFor({ state: 'visible' });
     assert.equal(await page.locator('[data-result-pane="key-summary"] [data-ks-template-name]').inputValue(), 'Orders');
-    const addItem = page.locator('[data-result-pane="key-summary"]').getByRole('button', { name: 'Add item' });
+    const addItem = page.locator('[data-result-pane="key-summary"] [data-ks-add]');
     for (let index = 0; index < 20; index += 1) await addItem.click();
     await page.waitForFunction(
       () => document.querySelectorAll('[data-result-pane="key-summary"] [data-ks-item]').length >= 20,
@@ -284,26 +283,50 @@ test('key info scrolls inside the result dock and leaves the JSON tree visible',
     layout = await readLayout();
     assert.ok(layout.tree.height >= 160, 'a long rule editor must not push the tree out of view');
     assert.ok(layout.tree.bottom <= layout.dock.top + 1);
-    assert.ok(layout.body.scrollHeight > layout.body.clientHeight, 'long configuration should scroll inside the dock');
+    const editorScroll = await page.evaluate(() => {
+      const body = document.querySelector('[data-result-pane="key-summary"] [data-result-body]');
+      const list = body.querySelector('[data-ks-edit-list]');
+      const detail = body.querySelector('[data-ks-detail]');
+      return {
+        clientHeight: list.clientHeight,
+        scrollHeight: list.scrollHeight,
+        overflowY: getComputedStyle(list).overflowY,
+        listBottom: list.getBoundingClientRect().bottom,
+        detailOverflowY: getComputedStyle(detail).overflowY,
+        bodyBottom: body.getBoundingClientRect().bottom,
+        bodyOverflowY: getComputedStyle(body).overflowY,
+      };
+    });
+    assert.ok(editorScroll.scrollHeight > editorScroll.clientHeight, 'a long label list should scroll inside the dock');
     assert.ok(
-      ['auto', 'scroll'].includes(layout.body.overflowY),
-      'the dock body should be the vertical scroll container',
+      ['auto', 'scroll'].includes(editorScroll.overflowY),
+      'the label column should be the vertical scroll container',
+    );
+    assert.ok(
+      ['auto', 'scroll'].includes(editorScroll.detailOverflowY),
+      'the detail pane may scroll when space is short',
+    );
+    assert.ok(editorScroll.listBottom <= editorScroll.bodyBottom + 1, 'the label column should stay inside the dock');
+    assert.equal(
+      editorScroll.bodyOverflowY,
+      'hidden',
+      'the dock body itself should not add a second vertical scrollbar',
     );
     await page.evaluate(() => {
-      const body = document.querySelector('[data-result-pane="key-summary"] [data-result-body]');
-      body.scrollTop = body.scrollHeight;
+      const list = document.querySelector('[data-result-pane="key-summary"] [data-result-body] [data-ks-edit-list]');
+      list.scrollTop = list.scrollHeight;
     });
     const editorBottom = await page.evaluate(() => {
       const body = document.querySelector('[data-result-pane="key-summary"] [data-result-body]');
-      const editor = body.querySelector('.json-tree-kit-ks-editor');
+      const list = body.querySelector('[data-ks-edit-list]');
       return {
-        editor: editor.getBoundingClientRect().bottom,
+        editor: list.getBoundingClientRect().bottom,
         body: body.getBoundingClientRect().bottom,
       };
     });
     assert.ok(
       editorBottom.editor <= editorBottom.body + 1,
-      'scrolling the dock body should reveal the bottom of the rule editor',
+      'scrolling the editor should reveal its bottom without growing the dock',
     );
 
     const resizer = await page.locator('[data-result-resizer]').boundingBox();

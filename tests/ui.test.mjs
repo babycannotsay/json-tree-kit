@@ -357,6 +357,21 @@ function ksStubPrompt(...answers) {
   };
 }
 
+function ksStubConfirm(...answers) {
+  const original = window.confirm;
+  const calls = [];
+  let index = 0;
+  window.confirm = (message) => {
+    calls.push(message);
+    return answers[Math.min(index++, answers.length - 1)];
+  };
+  const restore = () => {
+    window.confirm = original;
+  };
+  restore.calls = calls;
+  return restore;
+}
+
 async function ksOpen(container) {
   openKeyInfoConfig(container);
   return waitFor(() => {
@@ -369,13 +384,23 @@ async function ksOpen(container) {
 function ksSetItem(card, index, label, path) {
   const row = card.querySelectorAll('[data-ks-item]')[index];
   assert.ok(row, 'item row ' + index + ' should exist');
-  fireEvent.change(row.querySelector('[data-ks-label-input]'), { target: { value: label } });
-  fireEvent.change(row.querySelector('[data-ks-path-input]'), { target: { value: path } });
+  const labelInput = row.querySelector('[data-ks-label-input]');
+  fireEvent.click(labelInput);
+  fireEvent.change(labelInput, { target: { value: label } });
+  const pathInput = card.querySelector('[data-ks-path-input]');
+  assert.ok(pathInput, 'path editor should show the selected item');
+  fireEvent.change(pathInput, { target: { value: path } });
+}
+
+function ksSelectItem(card, index) {
+  const row = card.querySelectorAll('[data-ks-item]')[index];
+  assert.ok(row, 'item row ' + index + ' should exist');
+  fireEvent.click(row.querySelector('[data-ks-label-input]'));
 }
 
 function ksDetailText(card) {
-  const tree = card.querySelector('[data-ks-detail] [data-ks-tree]');
-  return tree ? tree.textContent : '';
+  const detail = card.querySelector('[data-ks-detail]');
+  return detail ? detail.textContent : '';
 }
 
 function ksLocatePaths(card) {
@@ -388,6 +413,35 @@ function ksSelectLabel(card, index) {
   const tabs = card.querySelectorAll('[data-ks-result]');
   assert.ok(tabs[index], 'label tab ' + index + ' should exist');
   fireEvent.click(tabs[index]);
+}
+
+function ksOpenTemplateMenu(card) {
+  const toggle = card.querySelector('[data-ks-template-menu]');
+  assert.ok(toggle, 'the template actions button should be rendered');
+  if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle);
+  const menu = card.querySelector('[data-ks-template-menu-popup]');
+  assert.ok(menu, 'the template actions menu should be open');
+  return menu;
+}
+
+/* The guide has a direct button while no template exists; once templates
+   exist, creating another one goes through the "+" menu on the tab bar. */
+function ksNewTemplate(card) {
+  const direct = card.querySelector('[data-ks-new-template]');
+  if (direct) {
+    fireEvent.click(direct);
+    return;
+  }
+  fireEvent.click(ksOpenTemplateMenu(card).querySelector('[data-ks-new-template]'));
+}
+
+function ksTemplateTabs(card) {
+  return Array.from(card.querySelectorAll('[data-ks-template-tab]'));
+}
+
+function ksSelectedTemplate(card) {
+  const selected = card.querySelector('[data-ks-template-tab][aria-selected="true"]');
+  return selected ? selected.getAttribute('data-ks-template-tab') : null;
 }
 
 test('key info opens in the result dock, creates a template from the data and shows label → value rows', async () => {
@@ -422,7 +476,7 @@ test('key info opens in the result dock, creates a template from the data and sh
     assert.ok(card.querySelector('[data-ks-guide]'), 'no template yet: show the guide');
     assert.equal(Boolean(card.querySelector('.json-tree-kit-ks-count')), false);
 
-    fireEvent.click(card.querySelector('[data-ks-new-template]'));
+    ksNewTemplate(card);
     await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
     assert.equal(card.querySelector('[data-ks-template-name]').value, 'Orders');
     assert.equal(
@@ -442,11 +496,8 @@ test('key info opens in the result dock, creates a template from the data and sh
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
     ksSetItem(card, 0, 'Name', '$.user.name');
     await waitFor(() => {
-      const rows = card.querySelectorAll('[data-ks-result]');
-      assert.equal(rows.length, 1);
-      assert.equal(rows[0].querySelector('[data-ks-row-label]').textContent, 'Name');
-      assert.equal(rows[0].getAttribute('aria-selected'), 'true');
-      assert.equal(rows[0].getAttribute('data-ks-path'), '$.user.name');
+      assert.equal(card.querySelectorAll('[data-ks-item]').length, 1);
+      assert.equal(card.querySelector('[data-ks-item]').querySelector('[data-ks-label-input]').value, 'Name');
       assert.equal(card.querySelector('[data-ks-agg-path]').textContent, '$.user.name');
       assert.match(ksDetailText(card), /Ann/);
       assert.deepEqual(ksLocatePaths(card), ['$.user.name']);
@@ -464,8 +515,9 @@ test('key info opens in the result dock, creates a template from the data and sh
       const rows = card.querySelectorAll('[data-ks-item]');
       assert.equal(rows.length, 2);
       assert.equal(rows[1].querySelector('[data-ks-label-input]').value, 'secret');
-      assert.equal(rows[1].querySelector('[data-ks-path-input]').value, '$.secret');
+      assert.equal(card.querySelector('[data-ks-path-input]').value, '$.secret');
     });
+    fireEvent.click(card.querySelector('[data-key-summary-configure]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-result]').length, 2));
     ksSelectLabel(card, 1);
     await waitFor(() => {
@@ -555,7 +607,7 @@ test('key info auto-applies a signature template to later documents with fresh v
     const first = mount({ data: { name: 'Ann', note: 'x' }, items: [{ price: 10 }] });
     await screen.findByRole('tree');
     const card = await ksOpen(first.container);
-    fireEvent.click(card.querySelector('[data-ks-new-template]'));
+    ksNewTemplate(card);
     await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
     fireEvent.click(card.querySelector('[data-ks-add]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
@@ -596,8 +648,13 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
     const { container } = mount({ user: { name: 'Ann' }, items: [{ price: 10 }, { price: 20 }] });
     await screen.findByRole('tree');
     const card = await ksOpen(container);
-    fireEvent.click(card.querySelector('[data-ks-new-template]'));
+    ksNewTemplate(card);
     await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
+    const configButton = card.querySelector('[data-key-summary-configure]');
+    assert.equal(configButton.textContent, '', 'the configure button is icon-only');
+    assert.ok(configButton.querySelector('svg'), 'the configure button shows an icon');
+    assert.equal(configButton.getAttribute('title'), 'Done');
+    assert.equal(configButton.getAttribute('aria-label'), 'Done');
     fireEvent.click(card.querySelector('[data-ks-add]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
     ksSetItem(card, 0, 'Name', '$.user.name');
@@ -607,11 +664,11 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 2));
     ksSetItem(card, 1, 'Prices', '$.items[*].price');
     await waitFor(() => assert.match(card.querySelector('[data-ks-count]').textContent, /3 matches/));
-    ksSelectLabel(card, 1);
+    ksSelectItem(card, 1);
     await waitFor(() => {
-      const rows = card.querySelectorAll('[data-ks-result]');
+      const rows = card.querySelectorAll('[data-ks-item]');
       assert.equal(rows.length, 2);
-      assert.equal(rows[1].getAttribute('aria-selected'), 'true');
+      assert.match(rows[1].className, /-ks-editrow-selected\b/);
       assert.equal(rows[1].querySelector('[data-ks-label-count]').textContent, '2');
       assert.equal(card.querySelector('[data-ks-agg-path]').textContent, '$.items');
       assert.match(ksDetailText(card), /10/);
@@ -625,34 +682,39 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
       assert.deepEqual(crumbs, ['$', 'items', '[1]', 'price']);
     });
 
-    const pathInput = () => card.querySelectorAll('[data-ks-item]')[1].querySelector('[data-ks-path-input]');
+    const pathInput = () => card.querySelector('[data-ks-path-input]');
     fireEvent.change(pathInput(), { target: { value: '$.items[' } });
     await waitFor(() => {
-      const rows = card.querySelectorAll('[data-ks-result]');
-      assert.equal(rows.length, 2, 'the valid row must stay visible next to an invalid one');
+      const rows = card.querySelectorAll('[data-ks-item]');
+      assert.equal(rows.length, 2, 'the invalid row stays editable next to a valid one');
       assert.equal(rows[1].querySelector('[data-ks-label-count]').textContent, '!');
       assert.match(card.querySelector('[data-ks-detail] [data-ks-error]').textContent, /Invalid JSONPath/);
       assert.equal(Boolean(card.querySelector('[data-ks-detail] [data-ks-tree]')), false);
       assert.match(card.querySelector('[data-ks-count]').textContent, /1 matches/);
     });
-    ksSelectLabel(card, 0);
+    ksSelectItem(card, 0);
     await waitFor(() => {
       assert.match(ksDetailText(card), /Ann/);
-      assert.equal(card.querySelectorAll('[data-ks-result]')[0].getAttribute('aria-selected'), 'true');
+      assert.match(card.querySelectorAll('[data-ks-item]')[0].className, /-ks-editrow-selected\b/);
     });
 
+    ksSelectItem(card, 1);
     fireEvent.change(pathInput(), { target: { value: '   ' } });
     await waitFor(() => {
-      assert.equal(card.querySelectorAll('[data-ks-result]').length, 1, 'blank paths stay out of the result list');
+      assert.equal(card.querySelectorAll('[data-ks-item]').length, 2, 'blank rows stay editable');
+      assert.equal(Boolean(card.querySelector('[data-ks-detail] [data-ks-agg-path]')), false);
+      assert.equal(card.querySelectorAll('[data-ks-item]')[1].querySelector('[data-ks-label-count]').textContent, '—');
+      assert.equal(
+        Boolean(card.querySelector('[data-ks-detail] [data-ks-miss]')),
+        false,
+        'a blank row is not reported as a miss',
+      );
     });
     fireEvent.change(pathInput(), { target: { value: '$.nope' } });
     await waitFor(() => {
-      const rows = card.querySelectorAll('[data-ks-result]');
+      const rows = card.querySelectorAll('[data-ks-item]');
       assert.equal(rows.length, 2);
-      assert.equal(rows[1].querySelector('[data-ks-label-count]').textContent, '—');
-    });
-    ksSelectLabel(card, 1);
-    await waitFor(() => {
+      assert.equal(rows[1].querySelector('[data-ks-label-count]').textContent, '0');
       assert.ok(card.querySelector('[data-ks-detail] [data-ks-miss]'));
       assert.match(card.querySelector('[data-ks-miss]').textContent, /No matches|未命中/);
       assert.equal(Boolean(card.querySelector('[data-ks-detail] [data-ks-tree]')), false);
@@ -667,7 +729,14 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
     fireEvent.click(card.querySelectorAll('[data-ks-item]')[1].querySelector('[data-ks-remove-item]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
     fireEvent.change(card.querySelector('[data-ks-path-input]'), { target: { value: '' } });
+    await waitFor(() => {
+      assert.equal(card.querySelectorAll('[data-ks-item]').length, 1, 'the blank row stays visible in edit mode');
+      assert.equal(Boolean(card.querySelector('[data-ks-detail] [data-ks-tree]')), false);
+    });
+    fireEvent.click(card.querySelector('[data-key-summary-configure]'));
     await waitFor(() => assert.ok(card.querySelector('[data-ks-empty]')));
+    assert.equal(card.querySelector('[data-key-summary-configure]').getAttribute('title'), 'Configure');
+    assert.equal(card.querySelector('[data-key-summary-configure]').textContent, '');
     assert.equal(card.querySelectorAll('[data-ks-result]').length, 0);
     stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
     assert.deepEqual(
@@ -681,11 +750,12 @@ test('key info stays live while editing items, flags invalid JSONPath and persis
 
 test('key info template selection is remembered per structure, and templates can be deleted', async () => {
   const restorePrompt = ksStubPrompt('Orders', 'Copy');
+  const restoreConfirm = ksStubConfirm(false, true);
   try {
     const { container } = mount({ data: { name: 'Ann' } });
     await screen.findByRole('tree');
     const card = await ksOpen(container);
-    fireEvent.click(card.querySelector('[data-ks-new-template]'));
+    ksNewTemplate(card);
     await waitFor(() => assert.equal(card.querySelector('[data-ks-template-name]').value, 'Orders'));
     fireEvent.click(card.querySelector('[data-ks-add]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
@@ -696,25 +766,55 @@ test('key info template selection is remembered per structure, and templates can
     const orders = stored.templates[0];
     assert.equal(stored.templates.length, 1);
 
-    fireEvent.click(card.querySelector('[data-ks-new-template]'));
+    ksNewTemplate(card);
     await waitFor(() => {
       stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
       assert.equal(stored.templates.length, 2);
       assert.equal(stored.templates[1].name, 'Copy');
     });
     const copy = stored.templates[1];
-    const select = () => card.querySelector('[data-ks-template-select]');
-    assert.equal(select().value, copy.id);
-
-    fireEvent.change(select(), { target: { value: orders.id } });
+    assert.equal(ksSelectedTemplate(card), copy.id, 'creating a template selects it');
+    const deleteButtons = card.querySelectorAll('[data-ks-delete-template]');
+    assert.equal(deleteButtons.length, 1, 'only the selected tab offers a delete button');
+    assert.ok(
+      card.querySelector('[data-ks-template-tab="' + copy.id + '"]').parentElement.contains(deleteButtons[0]),
+      'the delete button sits on the selected tab',
+    );
+    assert.deepEqual(
+      ksTemplateTabs(card).map((tab) => tab.textContent),
+      ['Orders', 'Copy'],
+      'every template gets one tab, matching or not',
+    );
+    fireEvent.click(card.querySelector('[data-ks-template-tab="' + orders.id + '"]'));
     await waitFor(() => {
       stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
       assert.equal(stored.files['D:/tmp/sample.json'].templateId, orders.id);
+      assert.equal(ksSelectedTemplate(card), orders.id);
       assert.equal(card.querySelector('[data-ks-template-name]').value, 'Orders');
       assert.match(ksDetailText(card), /Ann/);
+      assert.equal(
+        card.querySelector('[data-ks-template-tab="' + orders.id + '"]').getAttribute('data-ks-template-matched'),
+        'true',
+      );
     });
 
-    fireEvent.click(card.querySelector('[data-ks-delete-template]'));
+    const deleteOrders = card
+      .querySelector('[data-ks-template-tab="' + orders.id + '"]')
+      .parentElement.querySelector('[data-ks-delete-template]');
+    assert.ok(deleteOrders, 'the newly selected tab exposes its delete button');
+    assert.equal(deleteOrders.getAttribute('aria-label'), 'Delete template: Orders');
+    fireEvent.click(deleteOrders);
+    await waitFor(() => {
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+      assert.deepEqual(
+        stored.templates.map((template) => template.name),
+        ['Orders', 'Copy'],
+        'cancelling the confirmation keeps the template',
+      );
+    });
+    assert.equal(restoreConfirm.calls.length, 1);
+    assert.equal(restoreConfirm.calls[0], 'Delete template "Orders"?');
+    fireEvent.click(deleteOrders);
     await waitFor(() => {
       stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
       assert.deepEqual(
@@ -722,8 +822,179 @@ test('key info template selection is remembered per structure, and templates can
         ['Copy'],
       );
       assert.deepEqual(stored.files, {}, 'deleting a template removes file bindings that referenced it');
+      assert.deepEqual(
+        ksTemplateTabs(card).map((tab) => tab.textContent),
+        ['Copy'],
+      );
+      assert.equal(ksSelectedTemplate(card), copy.id, 'the remaining auto-matched template becomes active');
       assert.equal(card.querySelector('[data-ks-template-name]').value, 'Copy');
       assert.ok(card.querySelector('[data-ks-empty]'), 'the auto-matched copy has no items yet');
+    });
+    assert.equal(restoreConfirm.calls.length, 2);
+    assert.equal(card.querySelector('[data-ks-status]').textContent, 'Template deleted');
+    await waitFor(
+      () => assert.equal(card.querySelector('[data-ks-status]') === null, true, 'the success notice dismisses itself'),
+      { timeout: 5000 },
+    );
+  } finally {
+    restorePrompt();
+    restoreConfirm();
+  }
+});
+
+test('key info lists every template as a top tab, flags mismatches and remembers the picked tab per file', async () => {
+  const restorePrompt = ksStubPrompt('用户', '订单');
+  try {
+    const first = mount({ user: { name: 'Ann' }, items: [{ price: 10 }, { price: 20 }] });
+    await screen.findByRole('tree');
+    const card = await ksOpen(first.container);
+    assert.equal(
+      Boolean(card.querySelector('[data-ks-template-bar]')),
+      false,
+      'the tab bar only appears once a template exists',
+    );
+    ksNewTemplate(card);
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
+    fireEvent.click(card.querySelector('[data-ks-add]'));
+    await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
+    ksSetItem(card, 0, 'Name', '$.user.name');
+    let stored;
+    let userTemplate;
+    await waitFor(() => {
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+      userTemplate = stored.templates[0].id;
+      assert.deepEqual(
+        ksTemplateTabs(card).map((tab) => tab.textContent),
+        ['用户'],
+      );
+      assert.equal(ksSelectedTemplate(card), userTemplate);
+      assert.equal(
+        card.querySelector('[data-ks-template-tab="' + userTemplate + '"]').getAttribute('data-ks-template-matched'),
+        'true',
+      );
+      assert.equal(card.querySelector('[data-ks-template-tabs]').getAttribute('role'), 'tablist');
+      assert.equal(card.querySelector('[data-ks-template-tab="' + userTemplate + '"]').getAttribute('role'), 'tab');
+      assert.equal(Boolean(card.querySelector('[data-ks-mismatch]')), false);
+    });
+
+    const second = remount({ order: { id: 7 } });
+    await screen.findByRole('tree');
+    const card2 = await ksOpen(second.container);
+    await waitFor(() => assert.ok(card2.querySelector('[data-ks-guide]')));
+    const loneTab = card2.querySelector('[data-ks-template-tab="' + userTemplate + '"]');
+    assert.ok(loneTab, 'a template for another shape is still listed');
+    assert.equal(loneTab.getAttribute('data-ks-template-matched'), 'false');
+    assert.equal(loneTab.getAttribute('aria-selected'), 'false');
+    assert.equal(loneTab.getAttribute('title'), '用户 · does not match this data');
+    assert.equal(
+      Boolean(card2.querySelector('[data-ks-mismatch]')),
+      false,
+      'nothing is flagged while no template is active',
+    );
+
+    fireEvent.click(loneTab);
+    await waitFor(() => {
+      assert.equal(ksSelectedTemplate(card2), userTemplate);
+      assert.ok(
+        card2.querySelector('[data-ks-mismatch]'),
+        'an explicitly picked template for another shape is flagged',
+      );
+      assert.match(card2.querySelector('[data-ks-mismatch]').textContent, /different data structure/);
+      assert.equal(Boolean(card2.querySelector('[data-ks-editor]')), false);
+    });
+
+    const menu = ksOpenTemplateMenu(card2);
+    assert.deepEqual(
+      Array.from(menu.querySelectorAll('[data-ks-menuitem]')).map((item) => item.textContent),
+      ['New template from this data', 'Import template…'],
+    );
+    const addButton = card2.querySelector('[data-ks-template-menu]');
+    assert.equal(addButton.textContent, '', 'the add button is icon-only');
+    assert.ok(addButton.querySelector('svg'), 'the add button shows an icon');
+    assert.equal(addButton.getAttribute('title'), 'Add template');
+    assert.equal(addButton.getAttribute('aria-label'), 'Add template');
+    assert.equal(menu.querySelectorAll('[data-ks-delete-template]').length, 0);
+    fireEvent.click(menu.querySelector('[data-ks-new-template]'));
+    await waitFor(() => assert.ok(card2.querySelector('[data-ks-editor]')));
+    assert.equal(
+      Boolean(card2.querySelector('[data-ks-template-menu-popup]')),
+      false,
+      'choosing a menu item closes the menu',
+    );
+    fireEvent.click(card2.querySelector('[data-ks-add]'));
+    await waitFor(() => assert.equal(card2.querySelectorAll('[data-ks-item]').length, 1));
+    ksSetItem(card2, 0, 'Id', '$.order.id');
+    let orderTemplate;
+    await waitFor(() => {
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+      assert.equal(stored.templates.length, 2);
+      orderTemplate = stored.templates[1].id;
+      assert.deepEqual(
+        ksTemplateTabs(card2).map((tab) => tab.textContent),
+        ['用户Unmatched', '订单'],
+        'the unmatched tab carries a badge, the matching one does not',
+      );
+      const unmatchedTag = card2.querySelector(
+        '[data-ks-template-tab="' + userTemplate + '"] [data-ks-template-unmatched-tag]',
+      );
+      assert.ok(unmatchedTag);
+      assert.equal(unmatchedTag.textContent, 'Unmatched');
+      assert.equal(
+        Boolean(card2.querySelector('[data-ks-template-tab="' + orderTemplate + '"] [data-ks-template-unmatched-tag]')),
+        false,
+      );
+      assert.equal(ksSelectedTemplate(card2), orderTemplate);
+      assert.equal(
+        card2.querySelector('[data-ks-template-tab="' + orderTemplate + '"]').getAttribute('data-ks-template-matched'),
+        'true',
+      );
+      assert.equal(
+        Boolean(card2.querySelector('[data-ks-mismatch]')),
+        false,
+        'the fresh template matches the current data',
+      );
+      assert.match(ksDetailText(card2), /7/);
+    });
+
+    let pickerClicks = 0;
+    const fileInput = card2.querySelector('[data-ks-import-file]');
+    const originalClick = fileInput.click;
+    fileInput.click = () => {
+      pickerClicks += 1;
+    };
+    fireEvent.click(ksOpenTemplateMenu(card2).querySelector('[data-ks-import]'));
+    assert.equal(pickerClicks, 1, 'the import item opens the file picker');
+    assert.equal(Boolean(card2.querySelector('[data-ks-template-menu-popup]')), false);
+    fileInput.click = originalClick;
+
+    fireEvent.click(card2.querySelector('[data-ks-template-tab="' + userTemplate + '"]'));
+    await waitFor(() => {
+      stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+      assert.equal(stored.files['D:/tmp/sample.json'].templateId, userTemplate);
+      assert.equal(ksSelectedTemplate(card2), userTemplate);
+      assert.ok(card2.querySelector('[data-ks-mismatch]'));
+      assert.equal(card2.querySelector('[data-ks-template-name]').value, '用户');
+    });
+
+    const third = remount({ order: { id: 9 } });
+    await screen.findByRole('tree');
+    const card3 = await ksOpen(third.container);
+    await waitFor(() => {
+      assert.equal(ksSelectedTemplate(card3), userTemplate, 'the manually picked tab is remembered for this file');
+      assert.equal(Boolean(card3.querySelector('[data-ks-mismatch]')), true);
+    });
+
+    const fourth = remount({ order: { id: 11 } }, { path: 'D:/tmp/other.json' });
+    await screen.findByRole('tree');
+    const card4 = await ksOpen(fourth.container);
+    await waitFor(() => {
+      assert.equal(ksSelectedTemplate(card4), orderTemplate, 'another file auto-matches the template with its shape');
+      assert.equal(
+        card4.querySelector('[data-ks-template-tab="' + orderTemplate + '"]').getAttribute('data-ks-template-matched'),
+        'true',
+      );
+      assert.equal(Boolean(card4.querySelector('[data-ks-mismatch]')), false);
+      assert.match(ksDetailText(card4), /11/);
     });
   } finally {
     restorePrompt();
@@ -736,7 +1007,7 @@ test('key info can adopt the current structure signature and then auto-match tha
     const first = mount({ data: { name: 'Ann' }, extra: 1 });
     await screen.findByRole('tree');
     const card = await ksOpen(first.container);
-    fireEvent.click(card.querySelector('[data-ks-new-template]'));
+    ksNewTemplate(card);
     await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
     fireEvent.click(card.querySelector('[data-ks-add]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
@@ -753,27 +1024,60 @@ test('key info can adopt the current structure signature and then auto-match tha
       () => assert.ok(card2.querySelector('[data-ks-guide]')),
       'a different shape does not reuse the old match',
     );
-    assert.equal(Boolean(card2.querySelector('[data-ks-template-select]')), false, 'normal view hides the editor');
+    assert.equal(Boolean(card2.querySelector('[data-ks-editor]')), false, 'normal view hides the editor');
+    const otherTab = card2.querySelector('[data-ks-template-tab="' + templateId + '"]');
+    assert.ok(otherTab, 'templates for other shapes stay visible so they can be picked');
+    assert.equal(otherTab.getAttribute('data-ks-template-matched'), 'false');
+    assert.equal(otherTab.getAttribute('aria-selected'), 'false');
+    assert.equal(
+      Boolean(card2.querySelector('[data-ks-mismatch]')),
+      false,
+      'nothing is mismatched while no template is active',
+    );
 
     fireEvent.click(card2.querySelector('[data-key-summary-configure]'));
-    await waitFor(() => assert.ok(card2.querySelector('[data-ks-editor]')));
-    fireEvent.change(card2.querySelector('[data-ks-template-select]'), { target: { value: templateId } });
+    await waitFor(() =>
+      assert.ok(card2.querySelector('[data-ks-guide]'), 'configure without an active template offers the templates'),
+    );
+    fireEvent.click(card2.querySelector('[data-ks-template-tab="' + templateId + '"]'));
     await waitFor(() => {
       assert.equal(card2.querySelector('[data-ks-template-name]').value, 'Shape');
       assert.ok(card2.querySelector('[data-ks-use-signature]'));
       assert.match(ksDetailText(card2), /Bob/);
+      assert.equal(
+        card2.querySelector('[data-ks-template-tab="' + templateId + '"]').getAttribute('data-ks-template-matched'),
+        'false',
+      );
+      assert.equal(
+        card2.querySelector('[data-ks-template-tab="' + templateId + '"]').getAttribute('aria-selected'),
+        'true',
+      );
+      assert.ok(card2.querySelector('[data-ks-mismatch]'), 'picking a template for another shape flags it');
     });
     fireEvent.click(card2.querySelector('[data-ks-use-signature]'));
     await waitFor(() => {
       stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
       assert.equal(stored.templates[0].signature, '{"data":object}');
       assert.equal(Boolean(card2.querySelector('[data-ks-use-signature]')), false);
+      assert.equal(Boolean(card2.querySelector('[data-ks-mismatch]')), false);
+      assert.equal(
+        card2.querySelector('[data-ks-template-tab="' + templateId + '"]').getAttribute('data-ks-template-matched'),
+        'true',
+      );
     });
 
     const third = remount({ data: { name: 'Cara' } }, { path: 'D:/tmp/third.json' });
     await screen.findByRole('tree');
     const card3 = await ksOpen(third.container);
-    await waitFor(() => assert.match(ksDetailText(card3), /Cara/));
+    await waitFor(() => {
+      assert.match(ksDetailText(card3), /Cara/);
+      assert.equal(ksSelectedTemplate(card3), templateId, 'the reshaped template auto-matches the next document');
+      assert.equal(
+        card3.querySelector('[data-ks-template-tab="' + templateId + '"]').getAttribute('data-ks-template-matched'),
+        'true',
+      );
+      assert.equal(Boolean(card3.querySelector('[data-ks-mismatch]')), false);
+    });
     assert.equal(Boolean(card3.querySelector('[data-ks-editor]')), false);
   } finally {
     restorePrompt();
@@ -790,15 +1094,15 @@ test('key info merges several JSONPath lines under one label and shows errors ne
     });
     await screen.findByRole('tree');
     const card = await ksOpen(container);
-    fireEvent.click(card.querySelector('[data-ks-new-template]'));
+    ksNewTemplate(card);
     await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
     fireEvent.click(card.querySelector('[data-ks-add]'));
     await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
     ksSetItem(card, 0, '关注', '$.user.name\n$.items[*].price\n$.user.name');
     await waitFor(() => {
-      const rows = card.querySelectorAll('[data-ks-result]');
+      const rows = card.querySelectorAll('[data-ks-item]');
       assert.equal(rows.length, 1);
-      assert.equal(rows[0].querySelector('[data-ks-row-label]').textContent, '关注');
+      assert.equal(rows[0].querySelector('[data-ks-label-input]').value, '关注');
       assert.equal(rows[0].querySelector('[data-ks-label-count]').textContent, '3');
       assert.equal(card.querySelector('[data-ks-agg-path]').textContent, '$');
       const detail = ksDetailText(card);
@@ -821,7 +1125,7 @@ test('key info merges several JSONPath lines under one label and shows errors ne
     assert.equal(textarea().tagName, 'TEXTAREA');
     fireEvent.change(textarea(), { target: { value: '$.user.name\n$.user[' } });
     await waitFor(() => {
-      const rows = card.querySelectorAll('[data-ks-result]');
+      const rows = card.querySelectorAll('[data-ks-item]');
       assert.equal(rows.length, 1);
       assert.match(card.querySelector('[data-ks-detail] [data-ks-error]').textContent, /Invalid JSONPath/);
       assert.match(ksDetailText(card), /Ann/);
@@ -829,6 +1133,12 @@ test('key info merges several JSONPath lines under one label and shows errors ne
     });
 
     fireEvent.change(textarea(), { target: { value: '   ' } });
+    await waitFor(() => {
+      assert.equal(card.querySelectorAll('[data-ks-item]').length, 1);
+      assert.equal(card.querySelector('[data-ks-item] [data-ks-label-count]').textContent, '—');
+      assert.equal(Boolean(card.querySelector('[data-ks-agg-path]')), false);
+    });
+    fireEvent.click(card.querySelector('[data-key-summary-configure]'));
     await waitFor(() => assert.ok(card.querySelector('[data-ks-empty]')));
     assert.equal(card.querySelectorAll('[data-ks-result]').length, 0);
     stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
@@ -860,8 +1170,6 @@ test('key info imports a Zipkin path-query config, including visible:false entri
   });
   await screen.findByRole('tree');
   const card = await ksOpen(container);
-  fireEvent.click(card.querySelector('[data-key-summary-configure]'));
-  await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
   const fileInput = card.querySelector('[data-ks-import-file]');
   assert.ok(fileInput);
   const config = {
@@ -913,18 +1221,27 @@ test('key info imports a Zipkin path-query config, including visible:false entri
     assert.equal(card.querySelectorAll('[data-ks-item]').length, 3);
     assert.match(card.querySelector('[data-ks-status]').textContent, /Imported template: zipkin-query \(3 items\)/);
     assert.match(card.querySelector('[data-ks-count]').textContent, /^zipkin-query · 5 matches$/);
-    const rows = Array.from(card.querySelectorAll('[data-ks-result]'));
+    const rows = Array.from(card.querySelectorAll('[data-ks-item]'));
     assert.equal(rows.length, 3);
-    assert.equal(rows[0].getAttribute('aria-selected'), 'true');
+    assert.match(rows[0].className, /-ks-editrow-selected\b/);
     assert.equal(card.querySelector('[data-ks-agg-path]').textContent, '$.data.businessDataDTO.expBillInsDto');
     assert.match(ksDetailText(card), /COMMON_REIM/);
     assert.match(ksDetailText(card), /"aplSeqId"\s*:\s*7/);
     assert.equal(card.querySelector('[data-ks-path-input]').value.split('\n').length, 2);
-    const importButton = card.querySelector('[data-ks-import]');
-    assert.equal(importButton.getAttribute('title'), null);
-    assert.match(importButton.textContent, /^(Import|导入)$/);
+    const storedTemplate = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2')).templates[0];
+    assert.equal(ksSelectedTemplate(card), storedTemplate.id);
+    assert.equal(
+      card.querySelector('[data-ks-template-tab="' + storedTemplate.id + '"]').getAttribute('data-ks-template-matched'),
+      'true',
+    );
+    const menu = ksOpenTemplateMenu(card);
+    const importItem = menu.querySelector('[data-ks-import]');
+    assert.equal(importItem.getAttribute('title'), null, 'the import item carries no hard-coded title');
+    assert.match(importItem.textContent, /^(Import template…|导入模板…)$/);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    assert.equal(Boolean(card.querySelector('[data-ks-template-menu-popup]')), false, 'Escape closes the menu');
   });
-  ksSelectLabel(card, 1);
+  ksSelectItem(card, 1);
   await waitFor(() => {
     assert.equal(
       card.querySelector('[data-ks-agg-path]').textContent,
@@ -933,7 +1250,7 @@ test('key info imports a Zipkin path-query config, including visible:false entri
     assert.match(ksDetailText(card), /住宿/);
     assert.match(ksDetailText(card), /"reimAmt"\s*:\s*3/);
   });
-  ksSelectLabel(card, 2);
+  ksSelectItem(card, 2);
   await waitFor(() => {
     assert.equal(
       card.querySelector('[data-ks-agg-path]').textContent,
@@ -949,6 +1266,228 @@ test('key info imports a Zipkin path-query config, including visible:false entri
   const stored = JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
   assert.equal(stored.templates.length, 1);
   assert.equal(stored.templates[0].items.length, 3);
+});
+
+test('key info asks before overwriting a same-name import and saves a copy when cancelled', async () => {
+  const restoreConfirm = ksStubConfirm(false, true);
+  try {
+    const { container } = mount({ user: { name: 'Ann' }, items: [{ price: 10 }] });
+    await screen.findByRole('tree');
+    const card = await ksOpen(container);
+    const fileInput = card.querySelector('[data-ks-import-file]');
+    assert.ok(fileInput);
+    const read = () => JSON.parse(window.localStorage.getItem('json-tree-kit:key-summary:v2'));
+    const importTemplate = (body) => {
+      fireEvent.change(fileInput, {
+        target: {
+          files: [new File([JSON.stringify(body)], 'orders.json', { type: 'application/json' })],
+        },
+      });
+    };
+
+    importTemplate({ name: 'Orders', items: [{ label: 'Name', path: '$.user.name' }] });
+    await waitFor(() => assert.equal(read().templates.length, 1));
+    const firstId = read().templates[0].id;
+    assert.equal(restoreConfirm.calls.length, 0, 'a unique name imports without asking');
+
+    importTemplate({ name: 'Orders', items: [{ label: 'Price', paths: ['$.items[0].price'] }] });
+    await waitFor(() => {
+      const stored = read();
+      assert.equal(stored.templates.length, 2);
+      assert.equal(stored.templates[0].name, 'Orders');
+      assert.deepEqual(
+        stored.templates[0].items.map((item) => item.label),
+        ['Name'],
+        'cancelling the prompt keeps the original template untouched',
+      );
+      assert.equal(stored.templates[1].name, 'Orders (2)');
+      assert.deepEqual(
+        stored.templates[1].items.map((item) => item.label),
+        ['Price'],
+      );
+      assert.equal(ksSelectedTemplate(card), stored.templates[1].id);
+      assert.equal(stored.files['D:/tmp/sample.json'].templateId, stored.templates[1].id);
+      assert.match(card.querySelector('[data-ks-status]').textContent, /Imported template: Orders \(2\) \(1 items\)/);
+    });
+    assert.equal(restoreConfirm.calls.length, 1);
+    assert.equal(
+      restoreConfirm.calls[0],
+      'A template named "Orders" already exists. OK overwrites it; Cancel saves it as "Orders (2)".',
+    );
+
+    importTemplate({ name: 'Orders', items: [{ label: 'Renamed', path: '$.user.name' }] });
+    await waitFor(() => {
+      const stored = read();
+      assert.equal(stored.templates.length, 2, 'overwriting keeps one template per name');
+      assert.equal(stored.templates[0].id, firstId, 'overwriting reuses the existing template id');
+      assert.equal(stored.templates[0].name, 'Orders');
+      assert.deepEqual(
+        stored.templates[0].items.map((item) => item.label),
+        ['Renamed'],
+      );
+      assert.equal(stored.templates[1].name, 'Orders (2)');
+      assert.equal(ksSelectedTemplate(card), firstId);
+      assert.equal(stored.files['D:/tmp/sample.json'].templateId, firstId);
+    });
+    assert.equal(restoreConfirm.calls.length, 2);
+  } finally {
+    restoreConfirm();
+  }
+});
+
+test('key info folds repeated labels from an older stored template into one tab with all its paths', async () => {
+  const signature = '{"items":array,"user":object}';
+  window.localStorage.setItem(
+    'json-tree-kit:key-summary:v2',
+    JSON.stringify({
+      version: 2,
+      templates: [
+        {
+          id: 'legacy',
+          name: '旧模板',
+          signature,
+          items: [
+            { id: 'a', label: '重点', path: '$.user.name' },
+            { id: 'b', label: '价格', path: '$.items[*].price' },
+            { id: 'c', label: '重点', path: '$.items[0].price' },
+          ],
+        },
+      ],
+      files: {},
+      recent: { [signature]: 'legacy' },
+    }),
+  );
+  const { container } = mount({ user: { name: 'Ann' }, items: [{ price: 10 }] });
+  await screen.findByRole('tree');
+  const card = await ksOpen(container);
+  const rows = await waitFor(() => {
+    const elements = card.querySelectorAll('[data-ks-result]');
+    assert.equal(elements.length, 2, 'repeated labels collapse into one tab');
+    return elements;
+  });
+  assert.deepEqual(
+    Array.from(rows).map((row) => row.querySelector('[data-ks-row-label]').textContent),
+    ['重点', '价格'],
+  );
+  assert.equal(rows[0].getAttribute('data-ks-path'), '$.user.name\n$.items[0].price');
+  assert.equal(rows[0].querySelector('[data-ks-label-count]').textContent, '2');
+  await waitFor(() => {
+    const detail = ksDetailText(card);
+    assert.match(detail, /Ann/);
+    assert.match(detail, /10/);
+  });
+});
+
+test('key info shows arrays as a table by default and switches to JSON, field tables and text on demand', async () => {
+  const restorePrompt = ksStubPrompt('Views');
+  try {
+    const { container } = mount({
+      user: { name: 'Ann' },
+      items: [{ price: 10, name: 'A' }, { price: 20 }],
+      note: 'plain text',
+    });
+    await screen.findByRole('tree');
+    const card = await ksOpen(container);
+    ksNewTemplate(card);
+    await waitFor(() => assert.ok(card.querySelector('[data-ks-editor]')));
+    fireEvent.click(card.querySelector('[data-ks-add]'));
+    await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 1));
+    ksSetItem(card, 0, 'Items', '$.items');
+    await waitFor(() => {
+      assert.equal(card.querySelectorAll('[data-ks-item]').length, 1);
+      assert.equal(card.querySelector('[data-ks-detail]').getAttribute('data-ks-view'), 'table');
+      const headers = Array.from(card.querySelectorAll('[data-ks-table] thead th')).map((el) => el.textContent);
+      assert.deepEqual(headers, ['#', 'price', 'name']);
+      assert.equal(card.querySelectorAll('[data-ks-table-row]').length, 2);
+      const table = card.querySelector('[data-ks-table]');
+      assert.match(table.textContent, /10/);
+      assert.match(table.textContent, /A/);
+      assert.match(table.textContent, /20/);
+      assert.equal(
+        Boolean(card.querySelector('[data-ks-detail] [data-ks-tree]')),
+        false,
+        'table replaces the JSON tree',
+      );
+      assert.ok(ksLocatePaths(card).includes('$.items[0].price'));
+      assert.ok(ksLocatePaths(card).includes('$.items[0].name'));
+      assert.ok(ksLocatePaths(card).includes('$.items[1].price'));
+      const viewTabs = Array.from(card.querySelectorAll('[data-ks-view-tab]'));
+      assert.deepEqual(
+        viewTabs.map((tab) => tab.getAttribute('data-ks-view-tab')),
+        ['table', 'json'],
+      );
+      assert.equal(viewTabs[0].getAttribute('aria-selected'), 'true');
+      assert.equal(viewTabs[0].textContent, 'Table');
+    });
+
+    fireEvent.click(card.querySelector('[data-ks-table] [data-locate-path="$.items[1].price"]'));
+    await waitFor(() => {
+      const crumbs = Array.from(document.querySelectorAll('.json-tree-kit-crumb')).map((el) => el.textContent);
+      assert.deepEqual(crumbs, ['$', 'items', '[1]', 'price']);
+    });
+
+    fireEvent.click(card.querySelector('[data-ks-view-tab="json"]'));
+    await waitFor(() => {
+      assert.equal(card.querySelector('[data-ks-detail]').getAttribute('data-ks-view'), 'json');
+      assert.ok(card.querySelector('[data-ks-detail] [data-ks-tree]'));
+      assert.equal(Boolean(card.querySelector('[data-ks-table]')), false);
+      assert.match(ksDetailText(card), /"price"\s*:\s*10/);
+    });
+
+    fireEvent.click(card.querySelector('[data-ks-add]'));
+    await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 2));
+    ksSetItem(card, 1, 'User', '$.user');
+    ksSelectItem(card, 1);
+    await waitFor(() => {
+      const detail = card.querySelector('[data-ks-detail]');
+      assert.equal(detail.getAttribute('data-ks-detail-label'), 'User');
+      assert.equal(detail.getAttribute('data-ks-view'), 'json');
+      assert.ok(card.querySelector('[data-ks-detail] [data-ks-tree]'));
+      assert.deepEqual(
+        Array.from(card.querySelectorAll('[data-ks-view-tab]')).map((tab) => tab.getAttribute('data-ks-view-tab')),
+        ['json', 'table'],
+      );
+    });
+    fireEvent.click(card.querySelector('[data-ks-view-tab="table"]'));
+    await waitFor(() => {
+      const headers = Array.from(card.querySelectorAll('[data-ks-table] thead th')).map((el) => el.textContent);
+      assert.deepEqual(headers, ['Field', 'Value']);
+      const cells = Array.from(card.querySelectorAll('[data-ks-table] tbody td')).map((el) => el.textContent);
+      assert.deepEqual(cells, ['name', 'Ann']);
+      assert.ok(ksLocatePaths(card).includes('$.user.name'));
+    });
+
+    fireEvent.click(card.querySelector('[data-ks-add]'));
+    await waitFor(() => assert.equal(card.querySelectorAll('[data-ks-item]').length, 3));
+    ksSetItem(card, 2, 'Note', '$.note');
+    ksSelectItem(card, 2);
+    await waitFor(() => {
+      assert.equal(card.querySelector('[data-ks-detail]').getAttribute('data-ks-view'), 'json');
+      assert.deepEqual(
+        Array.from(card.querySelectorAll('[data-ks-view-tab]')).map((tab) => tab.getAttribute('data-ks-view-tab')),
+        ['json', 'text'],
+      );
+    });
+    fireEvent.click(card.querySelector('[data-ks-view-tab="text"]'));
+    await waitFor(() => {
+      assert.equal(card.querySelector('[data-ks-detail]').getAttribute('data-ks-view'), 'text');
+      assert.equal(card.querySelector('[data-ks-detail] [data-ks-text] pre').textContent, 'plain text');
+      assert.equal(Boolean(card.querySelector('[data-ks-detail] [data-ks-tree]')), false);
+      assert.deepEqual(ksLocatePaths(card), ['$.note']);
+    });
+
+    ksSelectItem(card, 0);
+    await waitFor(() => {
+      assert.equal(card.querySelector('[data-ks-detail]').getAttribute('data-ks-detail-label'), 'Items');
+      assert.equal(
+        card.querySelector('[data-ks-detail]').getAttribute('data-ks-view'),
+        'json',
+        'each label remembers its chosen mode',
+      );
+    });
+  } finally {
+    restorePrompt();
+  }
 });
 
 test('createJsonTree filters excluded bundled plugins and appends extra plugins', () => {

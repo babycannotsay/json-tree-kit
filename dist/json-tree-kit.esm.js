@@ -28,9 +28,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// node_modules/.pnpm/json5@2.2.3/node_modules/json5/dist/index.js
+// ../../node_modules/.pnpm/json5@2.2.3/node_modules/json5/dist/index.js
 var require_dist = __commonJS({
-  "node_modules/.pnpm/json5@2.2.3/node_modules/json5/dist/index.js"(exports, module) {
+  "../../node_modules/.pnpm/json5@2.2.3/node_modules/json5/dist/index.js"(exports, module) {
     (function(global, factory) {
       typeof exports === "object" && typeof module !== "undefined" ? module.exports = factory() : typeof define === "function" && define.amd ? define(factory) : global.JSON5 = factory();
     })(exports, (function() {
@@ -1410,9 +1410,9 @@ var require_dist = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/compiler.js
+// ../../node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/compiler.js
 var require_compiler = __commonJS({
-  "node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/compiler.js"(exports) {
+  "../../node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/compiler.js"(exports) {
     (function(Hogan4) {
       var rIsWhitespace = /\S/, rQuot = /\"/g, rNewline = /\n/g, rCr = /\r/g, rSlash = /\\/g, rLineSep = /\u2028/, rParagraphSep = /\u2029/;
       Hogan4.tags = {
@@ -1738,9 +1738,9 @@ var require_compiler = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/template.js
+// ../../node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/template.js
 var require_template = __commonJS({
-  "node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/template.js"(exports) {
+  "../../node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/template.js"(exports) {
     var Hogan4 = {};
     (function(Hogan5) {
       Hogan5.Template = function(codeObj, text2, compiler, options) {
@@ -2000,9 +2000,9 @@ var require_template = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/hogan.js
+// ../../node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/hogan.js
 var require_hogan = __commonJS({
-  "node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/hogan.js"(exports, module) {
+  "../../node_modules/.pnpm/@profoundlogic+hogan@3.0.4/node_modules/@profoundlogic/hogan/lib/hogan.js"(exports, module) {
     var Hogan4 = require_compiler();
     Hogan4.Template = require_template().Template;
     Hogan4.template = Hogan4.Template;
@@ -2010,11 +2010,11 @@ var require_hogan = __commonJS({
   }
 });
 
-// .commit-build-tmp/src/client/app.js
+// src/client/app.js
 import React9 from "react";
 import { createRoot } from "react-dom/client";
 
-// .commit-build-tmp/src/client/constants.js
+// src/client/constants.js
 var DEF_ID = "json-tree-kit/json";
 var NS = "jsonTreeKit";
 var C = "json-tree-kit";
@@ -2025,7 +2025,7 @@ var EXTENSIONS = ["json", "jsonc", "json5", "jsonl", "ndjson"];
 var VERSION = "0.1.5";
 var API_VERSION = 3;
 
-// .commit-build-tmp/src/client/style.js
+// src/client/style.js
 var CSS = `
 .${C},.${C}[data-theme="light"]{--jt-bg-base:#ffffff;--jt-bg-layer-1:#f6f7f9;--jt-bg-layer-2:#eef0f3;--jt-border-l1:#dfe1e6;--jt-border-l2:#c5c9d1;--jt-brand-primary:#2b5ad4;--jt-font-mono:ui-monospace,"SFMono-Regular","Cascadia Mono",Consolas,"Liberation Mono",monospace;--jt-interactive-bg-hover:#e9ecf2;--jt-interactive-bg-active:#dde3f0;--jt-label-primary:#1f2329;--jt-label-secondary:#5c6370;--jt-label-tertiary:#646b78;--jt-state-error-primary:#d93025;--jt-state-idle-primary:#5f6775;--jt-state-success-primary:#188038;--jt-state-warning-primary:#b06000;--jt-key:#c41a16;--jt-str:#276b2a;--jt-num:#8a5300;--jt-bool:#0066b8;--jt-null:#7a3e9d;--jt-punct:#4a4f57}
 .${C}[data-theme="dark"]{--jt-bg-base:#1e1f22;--jt-bg-layer-1:#26282c;--jt-bg-layer-2:#30333a;--jt-border-l1:#3a3d44;--jt-border-l2:#4c5059;--jt-brand-primary:#6ea8fe;--jt-interactive-bg-hover:#30333a;--jt-interactive-bg-active:#3a3f4b;--jt-label-primary:#e6e8ec;--jt-label-secondary:#a8adb7;--jt-label-tertiary:#9aa1ad;--jt-state-error-primary:#ff6b6b;--jt-state-idle-primary:#9299a5;--jt-state-success-primary:#5cc98a;--jt-state-warning-primary:#e0a23c;--jt-key:#f08a93;--jt-str:#98c379;--jt-num:#d19a66;--jt-bool:#61afef;--jt-null:#d7a2f0;--jt-punct:#abb2bf}
@@ -2213,7 +2213,7 @@ var CSS = `
 @container (max-width:360px){.${C}-resultsummary{display:none}}
 `;
 
-// .commit-build-tmp/src/client/i18n.js
+// src/client/i18n.js
 var EN = {
   title: "JSON tree",
   expandAll: "Expand all",
@@ -2598,10 +2598,10 @@ function resolveText(rawT, key2) {
   return EN[key2] || key2;
 }
 
-// .commit-build-tmp/src/models/tree-model.js
+// src/models/tree-model.js
 var import_json5 = __toESM(require_dist(), 1);
 
-// node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/scanner.js
+// ../../node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/scanner.js
 function createScanner(text2, ignoreTrivia = false) {
   const len = text2.length;
   let pos = 0, value = "", tokenOffset = 0, token = 16, lineNumber = 0, lineStartOffset = 0, tokenLineStartOffset = 0, prevTokenLineStartOffset = 0, scanError = 0;
@@ -3022,7 +3022,7 @@ var CharacterCodes;
   CharacterCodes2[CharacterCodes2["tab"] = 9] = "tab";
 })(CharacterCodes || (CharacterCodes = {}));
 
-// node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/string-intern.js
+// ../../node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/string-intern.js
 var cachedSpaces = new Array(20).fill(0).map((_, index) => {
   return " ".repeat(index);
 });
@@ -3052,7 +3052,7 @@ var cachedBreakLinesWithSpaces = {
   }
 };
 
-// node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/parser.js
+// ../../node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/parser.js
 var ParseOptions;
 (function(ParseOptions2) {
   ParseOptions2.DEFAULT = {
@@ -3486,7 +3486,7 @@ function getNodeType(value) {
   }
 }
 
-// node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/main.js
+// ../../node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/main.js
 var ScanError;
 (function(ScanError2) {
   ScanError2[ScanError2["None"] = 0] = "None";
@@ -3576,7 +3576,7 @@ function printParseErrorCode(code) {
   return "<unknown ParseErrorCode>";
 }
 
-// .commit-build-tmp/src/models/tree-model.js
+// src/models/tree-model.js
 function decodeContent(content) {
   if (!content) return null;
   if (content.kind === "text") return content.text;
@@ -4507,7 +4507,7 @@ function intersectSets(sets) {
   return result;
 }
 
-// .commit-build-tmp/src/models/expansion-state.js
+// src/models/expansion-state.js
 function createExpansionState(userExpanded) {
   const expanded = userExpanded instanceof Set ? new Set(userExpanded) : new Set(Array.isArray(userExpanded) ? userExpanded.filter((id) => typeof id === "number") : []);
   return { userExpanded: expanded, filterAdded: /* @__PURE__ */ new Set(), filterClosed: /* @__PURE__ */ new Set() };
@@ -4604,7 +4604,7 @@ function revealExpansion(state, tree, id, filterActive, openSelf) {
   return { userExpanded: state.userExpanded, filterAdded: added, filterClosed: closed };
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/identity.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/identity.js
 var ALIAS = /* @__PURE__ */ Symbol.for("yaml.alias");
 var DOC = /* @__PURE__ */ Symbol.for("yaml.document");
 var MAP = /* @__PURE__ */ Symbol.for("yaml.map");
@@ -4640,7 +4640,7 @@ function isNode(node) {
 }
 var hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/visit.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/visit.js
 var BREAK = /* @__PURE__ */ Symbol("break visit");
 var SKIP = /* @__PURE__ */ Symbol("skip children");
 var REMOVE = /* @__PURE__ */ Symbol("remove node");
@@ -4790,7 +4790,7 @@ function replaceNode(key2, path, node) {
   }
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/directives.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/directives.js
 var escapeChars = {
   "!": "%21",
   ",": "%2C",
@@ -4953,7 +4953,7 @@ var Directives = class _Directives {
 Directives.defaultYaml = { explicit: false, version: "1.2" };
 Directives.defaultTags = { "!!": "tag:yaml.org,2002:" };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/anchors.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/anchors.js
 function anchorIsValid(anchor) {
   if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
     const sa = JSON.stringify(anchor);
@@ -5012,7 +5012,7 @@ function createNodeAnchors(doc, prefix) {
   };
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/applyReviver.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/applyReviver.js
 function applyReviver(reviver, obj, key2, val) {
   if (val && typeof val === "object") {
     if (Array.isArray(val)) {
@@ -5056,7 +5056,7 @@ function applyReviver(reviver, obj, key2, val) {
   return reviver.call(obj, key2, val);
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/toJS.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/toJS.js
 function toJS(value, arg, ctx) {
   if (Array.isArray(value))
     return value.map((v, i) => toJS(v, String(i), ctx));
@@ -5079,7 +5079,7 @@ function toJS(value, arg, ctx) {
   return value;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Node.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Node.js
 var NodeBase = class {
   constructor(type) {
     Object.defineProperty(this, NODE_TYPE, { value: type });
@@ -5111,7 +5111,7 @@ var NodeBase = class {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Alias.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Alias.js
 var Alias = class extends NodeBase {
   constructor(source) {
     super(ALIAS);
@@ -5218,7 +5218,7 @@ function getAliasCount(doc, node, anchors) {
   return 1;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Scalar.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Scalar.js
 var isScalarValue = (value) => !value || typeof value !== "function" && typeof value !== "object";
 var Scalar = class extends NodeBase {
   constructor(value) {
@@ -5238,7 +5238,7 @@ Scalar.PLAIN = "PLAIN";
 Scalar.QUOTE_DOUBLE = "QUOTE_DOUBLE";
 Scalar.QUOTE_SINGLE = "QUOTE_SINGLE";
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/createNode.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/createNode.js
 var defaultTagPrefix = "tag:yaml.org,2002:";
 function findTagObject(value, tagName, tags) {
   if (tagName) {
@@ -5304,7 +5304,7 @@ function createNode(value, tagName, ctx) {
   return node;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Collection.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Collection.js
 function collectionFromPath(schema4, path, value) {
   let v = value;
   for (let i = path.length - 1; i >= 0; --i) {
@@ -5436,7 +5436,7 @@ var Collection = class extends NodeBase {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyComment.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyComment.js
 var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
 function indentComment(comment, indent) {
   if (/^\n+$/.test(comment))
@@ -5445,7 +5445,7 @@ function indentComment(comment, indent) {
 }
 var lineComment = (str, indent, comment) => str.endsWith("\n") ? indentComment(comment, indent) : comment.includes("\n") ? "\n" + indentComment(comment, indent) : (str.endsWith(" ") ? "" : " ") + comment;
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/foldFlowLines.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/foldFlowLines.js
 var FOLD_FLOW = "flow";
 var FOLD_BLOCK = "block";
 var FOLD_QUOTED = "quoted";
@@ -5572,7 +5572,7 @@ function consumeMoreIndentedLines(text2, i, indent) {
   return end;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyString.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyString.js
 var getFoldOptions = (ctx, isBlock2) => ({
   indentAtStart: isBlock2 ? ctx.indent.length : ctx.indentAtStart,
   lineWidth: ctx.options.lineWidth,
@@ -5847,7 +5847,7 @@ function stringifyString(item, ctx, onComment, onChompKeep) {
   return res;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringify.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringify.js
 function createStringifyContext(doc, options) {
   const opt = Object.assign({
     blockQuote: true,
@@ -5960,7 +5960,7 @@ function stringify(item, ctx, onComment, onChompKeep) {
 ${ctx.indent}${str}`;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyPair.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyPair.js
 function stringifyPair({ key: key2, value }, ctx, onComment, onChompKeep) {
   const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
   let keyComment = isNode(key2) && key2.comment || null;
@@ -6083,14 +6083,14 @@ ${ctx.indent}`;
   return str;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/log.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/log.js
 function warn(logLevel, warning) {
   if (logLevel === "debug" || logLevel === "warn") {
     console.warn(warning);
   }
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/merge.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/merge.js
 var MERGE_KEY = "<<";
 var merge = {
   identify: (value) => value === MERGE_KEY || typeof value === "symbol" && value.description === MERGE_KEY,
@@ -6140,7 +6140,7 @@ function resolveAliasValue(ctx, value) {
   return ctx && isAlias(value) ? value.resolve(ctx.doc, ctx) : value;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/addPairToJSMap.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/addPairToJSMap.js
 function addPairToJSMap(ctx, map2, { key: key2, value }) {
   if (isNode(key2) && key2.addToJSMap)
     key2.addToJSMap(ctx, map2, value);
@@ -6193,7 +6193,7 @@ function stringifyKey(key2, jsKey, ctx) {
   return JSON.stringify(jsKey);
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Pair.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/Pair.js
 function createPair(key2, value, ctx) {
   const k = createNode(key2, void 0, ctx);
   const v = createNode(value, void 0, ctx);
@@ -6222,7 +6222,7 @@ var Pair = class _Pair {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyCollection.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyCollection.js
 function stringifyCollection(collection, ctx, options) {
   const flow = ctx.inFlow ?? collection.flow;
   const stringify4 = flow ? stringifyFlowCollection : stringifyBlockCollection;
@@ -6364,7 +6364,7 @@ function addCommentBefore({ indent, options: { commentString } }, lines, comment
   }
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLMap.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLMap.js
 function findPair(items, key2) {
   const k = isScalar(key2) ? key2.value : key2;
   for (const it of items) {
@@ -6495,7 +6495,7 @@ var YAMLMap = class extends Collection {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/map.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/map.js
 var map = {
   collection: "map",
   default: true,
@@ -6509,7 +6509,7 @@ var map = {
   createNode: (schema4, obj, ctx) => YAMLMap.from(schema4, obj, ctx)
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLSeq.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/nodes/YAMLSeq.js
 var YAMLSeq = class extends Collection {
   static get tagName() {
     return "tag:yaml.org,2002:seq";
@@ -6613,7 +6613,7 @@ function asItemIndex(key2) {
   return typeof idx === "number" && Number.isInteger(idx) && idx >= 0 ? idx : null;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/seq.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/seq.js
 var seq = {
   collection: "seq",
   default: true,
@@ -6627,7 +6627,7 @@ var seq = {
   createNode: (schema4, obj, ctx) => YAMLSeq.from(schema4, obj, ctx)
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/string.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/string.js
 var string = {
   identify: (value) => typeof value === "string",
   default: true,
@@ -6639,7 +6639,7 @@ var string = {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/null.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/common/null.js
 var nullTag = {
   identify: (value) => value == null,
   createNode: () => new Scalar(null),
@@ -6650,7 +6650,7 @@ var nullTag = {
   stringify: ({ source }, ctx) => typeof source === "string" && nullTag.test.test(source) ? source : ctx.options.nullStr
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/bool.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/bool.js
 var boolTag = {
   identify: (value) => typeof value === "boolean",
   default: true,
@@ -6667,7 +6667,7 @@ var boolTag = {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyNumber.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyNumber.js
 function stringifyNumber({ format: format2, minFractionDigits, tag, value }) {
   if (typeof value === "bigint")
     return String(value);
@@ -6688,7 +6688,7 @@ function stringifyNumber({ format: format2, minFractionDigits, tag, value }) {
   return n;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/float.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/float.js
 var floatNaN = {
   identify: (value) => typeof value === "number",
   default: true,
@@ -6724,7 +6724,7 @@ var float = {
   stringify: stringifyNumber
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/int.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/int.js
 var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
 var intResolve = (str, offset, radix, { intAsBigInt }) => intAsBigInt ? BigInt(str) : parseInt(str.substring(offset), radix);
 function intStringify(node, radix, prefix) {
@@ -6760,7 +6760,7 @@ var intHex = {
   stringify: (node) => intStringify(node, 16, "0x")
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/schema.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/core/schema.js
 var schema = [
   map,
   seq,
@@ -6775,7 +6775,7 @@ var schema = [
   float
 ];
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/json/schema.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/json/schema.js
 function intIdentify2(value) {
   return typeof value === "bigint" || Number.isInteger(value);
 }
@@ -6833,7 +6833,7 @@ var jsonError = {
 };
 var schema2 = [map, seq].concat(jsonScalars, jsonError);
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/binary.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/binary.js
 var binary = {
   identify: (value) => value instanceof Uint8Array,
   // Buffer inherits from Uint8Array
@@ -6886,7 +6886,7 @@ var binary = {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/pairs.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/pairs.js
 function resolvePairs(seq2, onError) {
   if (isSeq(seq2)) {
     for (let i = 0; i < seq2.items.length; ++i) {
@@ -6952,7 +6952,7 @@ var pairs = {
   createNode: createPairs
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/omap.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/omap.js
 var YAMLOMap = class _YAMLOMap extends YAMLSeq {
   constructor() {
     super();
@@ -7018,7 +7018,7 @@ var omap = {
   createNode: (schema4, iterable, ctx) => YAMLOMap.from(schema4, iterable, ctx)
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
 function boolStringify({ value, source }, ctx) {
   const boolObj = value ? trueTag : falseTag;
   if (source && boolObj.test.test(source))
@@ -7042,7 +7042,7 @@ var falseTag = {
   stringify: boolStringify
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/float.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/float.js
 var floatNaN2 = {
   identify: (value) => typeof value === "number",
   default: true,
@@ -7081,7 +7081,7 @@ var float2 = {
   stringify: stringifyNumber
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/int.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/int.js
 var intIdentify3 = (value) => typeof value === "bigint" || Number.isInteger(value);
 function intResolve2(str, offset, radix, { intAsBigInt }) {
   const sign = str[0];
@@ -7150,7 +7150,7 @@ var intHex2 = {
   stringify: (node) => intStringify2(node, 16, "0x")
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/set.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/set.js
 var YAMLSet = class _YAMLSet extends YAMLMap {
   constructor(schema4) {
     super(schema4);
@@ -7229,7 +7229,7 @@ var set = {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/timestamp.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/timestamp.js
 function parseSexagesimal(str, asBigInt) {
   const sign = str[0];
   const parts = sign === "-" || sign === "+" ? str.substring(1) : str;
@@ -7308,7 +7308,7 @@ var timestamp = {
   stringify: ({ value }) => value?.toISOString().replace(/(T00:00:00)?\.000Z$/, "") ?? ""
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/schema.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/yaml-1.1/schema.js
 var schema3 = [
   map,
   seq,
@@ -7333,7 +7333,7 @@ var schema3 = [
   timestamp
 ];
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/tags.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/tags.js
 var schemas = /* @__PURE__ */ new Map([
   ["core", schema],
   ["failsafe", [map, seq, string]],
@@ -7404,7 +7404,7 @@ function getTags(customTags, schemaName, addMergeTag) {
   }, []);
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/Schema.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/schema/Schema.js
 var sortMapEntriesByKey = (a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 var Schema = class _Schema {
   constructor({ compat, customTags, merge: merge2, resolveKnownTags, schema: schema4, sortMapEntries, toStringDefaults }) {
@@ -7425,7 +7425,7 @@ var Schema = class _Schema {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyDocument.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/stringify/stringifyDocument.js
 function stringifyDocument(doc, options) {
   const lines = [];
   let hasDirectives = options.directives === true;
@@ -7496,7 +7496,7 @@ function stringifyDocument(doc, options) {
   return lines.join("\n") + "\n";
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/Document.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/doc/Document.js
 var Document = class _Document {
   constructor(value, replacer, options) {
     this.commentBefore = null;
@@ -7788,7 +7788,7 @@ function assertCollection(contents) {
   throw new Error("Expected a YAML collection as document contents");
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/errors.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/errors.js
 var YAMLError = class extends Error {
   constructor(name, pos, code, message) {
     super();
@@ -7844,7 +7844,7 @@ ${pointer}
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-props.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-props.js
 function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
   let spaceBefore = false;
   let atNewline = startOnNewline;
@@ -7972,7 +7972,7 @@ function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIn
   };
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-contains-newline.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-contains-newline.js
 function containsNewline(key2) {
   if (!key2)
     return null;
@@ -8008,7 +8008,7 @@ function containsNewline(key2) {
   }
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-flow-indent-check.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-flow-indent-check.js
 function flowIndentCheck(indent, fc, onError) {
   if (fc?.type === "flow-collection") {
     const end = fc.end[0];
@@ -8019,7 +8019,7 @@ function flowIndentCheck(indent, fc, onError) {
   }
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-map-includes.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-map-includes.js
 function mapIncludes(ctx, items, search) {
   const { uniqueKeys } = ctx.options;
   if (uniqueKeys === false)
@@ -8028,7 +8028,7 @@ function mapIncludes(ctx, items, search) {
   return items.some((pair) => isEqual(pair.key, search));
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-map.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-map.js
 var startColMsg = "All mapping items must start at the same column";
 function resolveBlockMap({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bm, onError, tag) {
   const NodeClass = tag?.nodeClass ?? YAMLMap;
@@ -8124,7 +8124,7 @@ function resolveBlockMap({ composeNode: composeNode2, composeEmptyNode: composeE
   return map2;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-seq.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-seq.js
 function resolveBlockSeq({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bs, onError, tag) {
   const NodeClass = tag?.nodeClass ?? YAMLSeq;
   const seq2 = new NodeClass(ctx.schema);
@@ -8166,7 +8166,7 @@ function resolveBlockSeq({ composeNode: composeNode2, composeEmptyNode: composeE
   return seq2;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-end.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-end.js
 function resolveEnd(end, offset, reqSpace, onError) {
   let comment = "";
   if (end) {
@@ -8203,7 +8203,7 @@ function resolveEnd(end, offset, reqSpace, onError) {
   return { comment, offset };
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-collection.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-collection.js
 var blockMsg = "Block collections are not allowed within flow collections";
 var isBlock = (token) => token && (token.type === "block-map" || token.type === "block-seq");
 function resolveFlowCollection({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, fc, onError, tag) {
@@ -8383,7 +8383,7 @@ function resolveFlowCollection({ composeNode: composeNode2, composeEmptyNode: co
   return coll;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-collection.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-collection.js
 function resolveCollection(CN2, ctx, token, onError, tagName, tag) {
   const coll = token.type === "block-map" ? resolveBlockMap(CN2, ctx, token, onError, tag) : token.type === "block-seq" ? resolveBlockSeq(CN2, ctx, token, onError, tag) : resolveFlowCollection(CN2, ctx, token, onError, tag);
   const Coll = coll.constructor;
@@ -8435,7 +8435,7 @@ function composeCollection(CN2, ctx, token, props, onError) {
   return node;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-scalar.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-block-scalar.js
 function resolveBlockScalar(ctx, scalar, onError) {
   const start = scalar.offset;
   const header = parseBlockScalarHeader(scalar, ctx.options.strict, onError);
@@ -8611,7 +8611,7 @@ function splitLines(source) {
   return lines;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-scalar.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/resolve-flow-scalar.js
 function resolveFlowScalar(scalar, strict, onError) {
   const { offset, type, source, end } = scalar;
   let _type;
@@ -8824,7 +8824,7 @@ function parseCharCode(source, offset, length, onError) {
   }
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-scalar.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-scalar.js
 function composeScalar(ctx, token, tagToken, onError) {
   const { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar(ctx, token, onError) : resolveFlowScalar(token, ctx.options.strict, onError);
   const tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
@@ -8895,7 +8895,7 @@ function findScalarTagByTest({ atKey, directives, schema: schema4 }, value, toke
   return tag;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-empty-scalar-position.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/util-empty-scalar-position.js
 function emptyScalarPosition(offset, before, pos) {
   if (before) {
     pos ?? (pos = before.length);
@@ -8919,7 +8919,7 @@ function emptyScalarPosition(offset, before, pos) {
   return offset;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-node.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-node.js
 var CN = { composeNode, composeEmptyNode };
 function composeNode(ctx, token, props, onError) {
   const atKey = ctx.atKey;
@@ -9012,7 +9012,7 @@ function composeAlias({ options }, { offset, source, end }, onError) {
   return alias;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-doc.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/compose-doc.js
 function composeDoc(options, directives, { offset, start, value, end }, onError) {
   const opts = Object.assign({ _directives: directives }, options);
   const doc = new Document(void 0, opts);
@@ -9045,7 +9045,7 @@ function composeDoc(options, directives, { offset, start, value, end }, onError)
   return doc;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/composer.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/compose/composer.js
 function getErrorPos(src) {
   if (typeof src === "number")
     return [src, src + 1];
@@ -9238,7 +9238,7 @@ ${end.comment}` : end.comment;
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst-visit.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst-visit.js
 var BREAK2 = /* @__PURE__ */ Symbol("break visit");
 var SKIP2 = /* @__PURE__ */ Symbol("skip children");
 var REMOVE2 = /* @__PURE__ */ Symbol("remove item");
@@ -9294,7 +9294,7 @@ function _visit(path, item, visitor) {
   return typeof ctrl === "function" ? ctrl(item, path) : ctrl;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/cst.js
 var BOM = "\uFEFF";
 var DOCUMENT = "";
 var FLOW_END = "";
@@ -9359,7 +9359,7 @@ function tokenType(source) {
   return null;
 }
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/lexer.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/lexer.js
 function isEmpty(ch) {
   switch (ch) {
     case void 0:
@@ -9941,7 +9941,7 @@ var Lexer = class {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/line-counter.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/line-counter.js
 var LineCounter = class {
   constructor() {
     this.lineStarts = [];
@@ -9966,7 +9966,7 @@ var LineCounter = class {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/parser.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/parse/parser.js
 function includesToken(list, type) {
   for (let i = 0; i < list.length; ++i)
     if (list[i].type === type)
@@ -10829,7 +10829,7 @@ var Parser = class {
   }
 };
 
-// node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/public-api.js
+// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/browser/dist/public-api.js
 function parseOptions(options) {
   const prettyErrors = options.prettyErrors !== false;
   const lineCounter = options.lineCounter || prettyErrors && new LineCounter() || null;
@@ -10855,7 +10855,7 @@ function parseDocument2(source, options = {}) {
   return doc;
 }
 
-// .commit-build-tmp/src/models/yaml-model.js
+// src/models/yaml-model.js
 var TAG_PREFIX = "tag:yaml.org,2002:";
 var SCALAR_TAGS = /* @__PURE__ */ new Set([
   TAG_PREFIX + "str",
@@ -10998,7 +10998,7 @@ function isStructuredYaml(text2) {
   return !!(parsed.ok && parsed.value !== null && typeof parsed.value === "object");
 }
 
-// .commit-build-tmp/src/models/table-model.js
+// src/models/table-model.js
 function isObjectArray(tree, node) {
   if (!tree || !node || node.kind !== "array") return false;
   const ids = node.childIds;
@@ -11491,7 +11491,7 @@ function moveColumnWithinGroup(order, pinned, id, step) {
   return next;
 }
 
-// .commit-build-tmp/src/client/view-bridge.js
+// src/client/view-bridge.js
 var providers = /* @__PURE__ */ new WeakMap();
 var listeners = /* @__PURE__ */ new Set();
 function notify() {
@@ -11541,7 +11541,7 @@ function readViewData(tree, viewId) {
   }
 }
 
-// .commit-build-tmp/plugins/table-view/helpers.js
+// plugins/table-view/helpers.js
 function createTableHelpers({ h: h8, C: C2, isContainer: isContainer3, isObjectArray: isObjectArray2 }) {
   const objectArrayCache = /* @__PURE__ */ new WeakMap();
   function cachedIsObjectArray(tree, node) {
@@ -11922,7 +11922,7 @@ function createTableHelpers({ h: h8, C: C2, isContainer: isContainer3, isObjectA
   };
 }
 
-// .commit-build-tmp/plugins/table-view/layout-store.js
+// plugins/table-view/layout-store.js
 function createLayoutTools({ core, nodePath: nodePath3, normalizeTableLayout: normalizeTableLayout2 }) {
   function sameWidths(a, b) {
     if (!a || !b) return false;
@@ -12039,7 +12039,7 @@ function createLayoutTools({ core, nodePath: nodePath3, normalizeTableLayout: no
   };
 }
 
-// .commit-build-tmp/plugins/table-view.js
+// plugins/table-view.js
 var table_view_default = {
   id: "table-view",
   title: { zh: "表格视图", en: "Table view" },
@@ -13617,7 +13617,7 @@ var table_view_default = {
   }
 };
 
-// .commit-build-tmp/src/client/result-kit.js
+// src/client/result-kit.js
 import React from "react";
 var h = React.createElement;
 function paneTitle(entry, context) {
@@ -13917,7 +13917,7 @@ function ResultDock(props) {
   );
 }
 
-// .commit-build-tmp/plugins/search.js
+// plugins/search.js
 var search_default = {
   id: "search",
   title: { zh: "搜索筛选", en: "Search & filter" },
@@ -14678,7 +14678,7 @@ var search_default = {
   }
 };
 
-// .commit-build-tmp/plugins/copy-value.js
+// plugins/copy-value.js
 var copy_value_default = {
   id: "copy-value",
   title: { zh: "复制值", en: "Copy value" },
@@ -14777,7 +14777,7 @@ var copy_value_default = {
   }
 };
 
-// .commit-build-tmp/plugins/copy-path.js
+// plugins/copy-path.js
 var copy_path_default = {
   id: "copy-path",
   title: { zh: "复制路径", en: "Copy path" },
@@ -14813,7 +14813,7 @@ var copy_path_default = {
   }
 };
 
-// .commit-build-tmp/plugins/locate-source.js
+// plugins/locate-source.js
 var locate_source_default = {
   id: "locate-source",
   title: { zh: "定位源码", en: "Locate in source" },
@@ -14846,7 +14846,7 @@ var locate_source_default = {
   }
 };
 
-// .commit-build-tmp/plugins/source-editor.js
+// plugins/source-editor.js
 var MESSAGES = {
   en: {
     seTitle: "Source",
@@ -15009,7 +15009,7 @@ var source_editor_default = {
   }
 };
 
-// .commit-build-tmp/plugins/shortcuts.js
+// plugins/shortcuts.js
 var shortcuts_default = {
   id: "shortcuts",
   title: { zh: "快捷键导航", en: "Keyboard navigation" },
@@ -15102,7 +15102,7 @@ var shortcuts_default = {
   }
 };
 
-// .commit-build-tmp/plugins/expand-controls.js
+// plugins/expand-controls.js
 var expand_controls_default = {
   id: "expand-controls",
   title: { zh: "展开控制", en: "Expand controls" },
@@ -15259,7 +15259,7 @@ var expand_controls_default = {
   }
 };
 
-// .commit-build-tmp/plugins/sort-keys.js
+// plugins/sort-keys.js
 var sort_keys_default = {
   id: "sort-keys",
   title: { zh: "键名排序", en: "Sort keys" },
@@ -15350,7 +15350,7 @@ var sort_keys_default = {
   }
 };
 
-// .commit-build-tmp/plugins/rainbow-brackets.js
+// plugins/rainbow-brackets.js
 var rainbow_brackets_default = {
   id: "rainbow-brackets",
   title: { zh: "彩虹括号", en: "Rainbow brackets" },
@@ -15389,7 +15389,7 @@ var rainbow_brackets_default = {
   }
 };
 
-// .commit-build-tmp/src/models/key-summary-model.js
+// src/models/key-summary-model.js
 var KEY_SUMMARY_STORE = "json-tree-kit:key-summary:v2";
 var FILE_KEY_PREFIX = "json-tree-kit:";
 function typeName(value) {
@@ -15455,6 +15455,14 @@ function normalizeTemplate(raw, index = 0) {
     for (const entry of template.items) {
       if (!entry || typeof entry !== "object") continue;
       const item = normalizeItem(entry, items.length);
+      const labelKey = item.label.trim();
+      const existing = labelKey ? items.find((candidate) => candidate.label.trim() === labelKey) : null;
+      if (existing) {
+        for (const path of item.paths) {
+          if (!existing.paths.includes(path)) existing.paths.push(path);
+        }
+        continue;
+      }
       let uniqueId = item.id;
       let suffix = 1;
       while (seen.has(uniqueId)) {
@@ -15762,7 +15770,7 @@ function locateOriginalPath(locate2, aggregatePath) {
   return "";
 }
 
-// .commit-build-tmp/src/client/compact-json-tree.js
+// src/client/compact-json-tree.js
 var PATH_IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 function nodeJsonPath(tree, node) {
   const chain = [];
@@ -15987,39 +15995,86 @@ function createCompactJsonTree({ h: h8, C: C2, React: React10 }) {
   };
 }
 
-// .commit-build-tmp/plugins/key-summary/helpers.js
+// plugins/key-summary/helpers.js
 function featureCss(C2) {
   const p = "." + C2 + "-ks";
   return [
     p + "{font-size:12px;line-height:1.5}",
     p + "-count{font-weight:400;color:var(--jt-label-tertiary,#888)}",
-    p + "-configbtn{border:1px solid var(--jt-border-l1,#ccc);background:transparent;color:var(--jt-label-secondary,#555);border-radius:4px;padding:1px 8px;font:inherit;cursor:pointer;white-space:nowrap}",
+    p + "-configbtn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--jt-border-l1,#ccc);background:transparent;color:var(--jt-label-secondary,#555);border-radius:4px;padding:2px 6px;line-height:1;font:inherit;cursor:pointer;white-space:nowrap}",
+    p + "-configbtn svg," + p + "-menubtn svg{display:block;width:14px;height:14px}",
     p + "-configbtn:hover{color:var(--jt-label-primary,#222);border-color:var(--jt-border-l2,#aaa)}",
     p + '-configbtn[aria-expanded="true"]{color:var(--jt-brand-primary,#2563eb);border-color:var(--jt-brand-primary,#2563eb);background:color-mix(in srgb,var(--jt-brand-primary,#2563eb) 12%,transparent)}',
-    p + "-configbtn:focus-visible," + p + "-btn:focus-visible," + p + "-tab:focus-visible," + p + "-iconbtn:focus-visible{outline:2px solid var(--jt-brand-primary,#2563eb);outline-offset:1px}",
-    p + "-body{padding:0 10px 8px;display:flex;flex-direction:column;gap:6px}",
+    p + "-configbtn:focus-visible," + p + "-btn:focus-visible," + p + "-tab:focus-visible," + p + "-viewtab:focus-visible," + p + "-templatetab:focus-visible," + p + "-templatetabdel:focus-visible," + p + "-menuitem:focus-visible," + p + "-cellbtn:focus-visible," + p + "-iconbtn:focus-visible{outline:2px solid var(--jt-brand-primary,#2563eb);outline-offset:1px}",
+    "." + C2 + "-resultbody." + C2 + "-ks-body{overflow:hidden;scrollbar-gutter:auto}",
+    p + "-body{padding:0 10px 8px;display:flex;flex-direction:column;gap:6px;min-height:0}",
     p + "-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center}",
     p + "-select," + p + "-input{font:inherit;color:var(--jt-label-primary,#222);background:var(--jt-bg-base,transparent);border:1px solid var(--jt-border-l1,#ccc);border-radius:4px;padding:2px 6px;min-width:0}",
     p + "-input{width:110px}",
-    p + "-path{flex:1 1 200px;width:auto;min-height:22px;line-height:1.45;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}",
-    p + "-editor{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:6px;background:var(--jt-bg-layer-2,transparent)}",
-    p + "-items{display:flex;flex-direction:column;gap:4px;min-width:0}",
-    p + "-item{display:flex;gap:4px;align-items:center;min-width:0}",
-    p + "-signature{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline;font-size:11px;color:var(--jt-label-tertiary,#888)}",
-    p + "-sigtext{min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--jt-label-secondary,#555);overflow-wrap:anywhere}",
-    p + "-summary{display:flex;flex-direction:column;gap:2px;min-width:0}",
-    p + "-layout{display:flex;gap:8px;align-items:flex-start;min-width:0}",
-    p + "-tabs{flex:0 1 auto;max-width:42%;min-width:84px;max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:1px;padding-right:6px;border-right:1px solid var(--jt-border-l1,rgba(127,127,127,.25))}",
+    p + "-patheditarea{box-sizing:border-box;width:100%;min-height:22px;line-height:1.45;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}",
+    p + "-editbar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;padding:4px 6px;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:6px;background:var(--jt-bg-layer-2,transparent)}",
+    p + "-nameinput{flex:0 1 160px;width:auto;min-width:88px;font-weight:600}",
+    p + "-signature{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:11px;color:var(--jt-label-tertiary,#888)}",
+    p + "-barsig{flex:1 1 140px;min-width:0;flex-wrap:nowrap}",
+    p + "-sigtext{flex:0 1 auto;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--jt-label-secondary,#555);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    p + "-summary{flex:1 1 auto;display:flex;flex-direction:column;gap:2px;min-width:0;min-height:0}",
+    p + "-layout{flex:1 1 auto;display:flex;gap:8px;align-items:stretch;min-width:0;min-height:0;overflow:hidden}",
+    p + "-tabs{flex:0 1 auto;max-width:42%;min-width:84px;height:100%;max-height:none;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;display:flex;flex-direction:column;gap:1px;padding-right:6px;border-right:1px solid var(--jt-border-l1,rgba(127,127,127,.25))}",
     p + "-tab{display:flex;align-items:baseline;justify-content:space-between;gap:6px;width:100%;border:0;border-radius:4px;background:transparent;color:var(--jt-label-secondary,#555);font:inherit;text-align:left;padding:2px 6px;cursor:pointer;min-width:0}",
     p + "-tab:hover{background:var(--jt-interactive-bg-active,rgba(127,127,127,.1))}",
     p + '-tab[aria-selected="true"]{background:var(--jt-interactive-bg-active,rgba(127,127,127,.16));color:var(--jt-label-primary,#222);font-weight:600}',
     p + "-tablabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     p + "-tabcount{flex:none;font-size:11px;font-weight:400;color:var(--jt-label-tertiary,#888)}",
     p + '-tabcount[data-kind="invalid"]{color:#dc2626}',
-    p + "-detail{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}",
-    p + "-detailmeta{display:flex;align-items:baseline;gap:6px;min-width:0}",
-    p + "-aggpath{min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:var(--jt-label-tertiary,#888);overflow-wrap:anywhere}",
-    p + "-tree{margin-top:0;padding:4px 0;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:5px;background:var(--jt-bg-base,transparent);max-height:340px;overflow:auto;font-size:12px}",
+    p + "-edittabs{max-width:46%}",
+    p + "-editrow{display:flex;align-items:center;gap:3px;min-width:0;border-radius:4px;padding:1px 2px}",
+    p + "-editrow-selected{background:var(--jt-interactive-bg-active,rgba(127,127,127,.16))}",
+    p + "-labelinput{flex:1 1 auto;width:auto;min-width:0;padding:1px 5px}",
+    p + "-editadd{display:flex;flex-wrap:wrap;gap:4px;padding:4px 0 2px}",
+    p + "-patheditor{flex:none;display:flex;flex-direction:column;gap:3px;min-width:0;padding:4px 6px;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:6px;background:var(--jt-bg-layer-2,transparent)}",
+    p + "-patheditorhead{display:flex;align-items:center;justify-content:space-between;gap:4px 6px;flex-wrap:wrap;min-width:0}",
+    p + "-patheditorlabel{flex:none;font-size:11px;font-weight:600;color:var(--jt-label-secondary,#555)}",
+    p + "-smallbtn{font-size:11px;padding:1px 6px;white-space:nowrap}",
+    p + "-templatebar{flex:none;display:flex;align-items:center;gap:4px;min-width:0;padding-bottom:3px;border-bottom:1px solid var(--jt-border-l1,rgba(127,127,127,.25))}",
+    p + "-templatetabs{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;white-space:nowrap}",
+    p + "-templatetab{display:inline-flex;align-items:center;gap:4px;flex:none;max-width:200px;overflow:hidden;white-space:nowrap;border:0;border-bottom:2px solid transparent;border-radius:4px 4px 0 0;background:transparent;color:var(--jt-label-secondary,#555);font:inherit;line-height:1.4;padding:3px 9px;cursor:pointer}",
+    p + "-templatetab:hover{background:var(--jt-interactive-bg-active,rgba(127,127,127,.1));color:var(--jt-label-primary,#222)}",
+    p + '-templatetab[aria-selected="true"]{color:var(--jt-label-primary,#222);font-weight:600;border-bottom-color:var(--jt-brand-primary,#2563eb);background:color-mix(in srgb,var(--jt-brand-primary,#2563eb) 8%,transparent)}',
+    p + "-templatetab-unmatched{opacity:.55;font-style:italic}",
+    p + '-templatetab-unmatched[aria-selected="true"]{opacity:.8}',
+    p + "-templatetabwrap{flex:none;display:inline-flex;align-items:center;min-width:0}",
+    p + "-templatetabtag{flex:none;font-size:10px;font-style:normal;font-weight:400;line-height:1.3;padding:0 3px;border:1px solid currentColor;border-radius:3px}",
+    p + "-templatetabdel{flex:none;border:0;border-radius:3px;background:transparent;color:var(--jt-label-tertiary,#888);font:inherit;font-size:14px;line-height:1;padding:1px 4px;cursor:pointer}",
+    p + "-templatetabdel:hover{color:#dc2626;background:var(--jt-interactive-bg-active,rgba(127,127,127,.1))}",
+    p + "-templatetablabel{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}",
+    p + "-templatemenu{position:relative;flex:none}",
+    p + "-menubtn{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:2px 6px;line-height:1}",
+    p + "-menu{position:absolute;right:0;top:calc(100% + 2px);z-index:20;display:flex;flex-direction:column;gap:2px;min-width:170px;padding:4px;border:1px solid var(--jt-border-l2,#aaa);border-radius:6px;background:var(--jt-bg-layer-1,#fff);box-shadow:0 4px 12px rgba(0,0,0,.15)}",
+    p + "-menuitem{border:0;border-radius:4px;background:transparent;color:var(--jt-label-primary,#222);font:inherit;text-align:left;padding:3px 8px;cursor:pointer;white-space:nowrap}",
+    p + "-menuitem:hover:not(:disabled){background:var(--jt-interactive-bg-active,rgba(127,127,127,.12))}",
+    p + "-menuitem:disabled{opacity:.45;cursor:default}",
+    p + "-mismatch{flex:none;font-size:11px;color:var(--jt-label-tertiary,#888)}",
+    p + "-detail{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}",
+    p + "-detailhead{flex:none;display:flex;align-items:center;gap:6px;min-width:0}",
+    p + "-viewtabs{flex:none;display:inline-flex;align-items:center;gap:2px}",
+    p + "-viewtab{border:0;border-radius:4px;background:transparent;color:var(--jt-label-secondary,#555);font:inherit;font-size:11px;line-height:1.4;padding:1px 7px;cursor:pointer;white-space:nowrap}",
+    p + "-viewtab:hover{background:var(--jt-interactive-bg-active,rgba(127,127,127,.1));color:var(--jt-label-primary,#222)}",
+    p + '-viewtab[aria-selected="true"]{background:var(--jt-interactive-bg-active,rgba(127,127,127,.16));color:var(--jt-label-primary,#222);font-weight:600}',
+    p + "-aggpath{flex:1 1 auto;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:var(--jt-label-tertiary,#888);overflow-wrap:anywhere}",
+    p + "-tree{flex:1 1 auto;min-height:60px;margin-top:0;padding:4px 0;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:5px;background:var(--jt-bg-base,transparent);max-height:none;overflow:auto;scrollbar-width:thin;font-size:12px}",
+    p + "-tablewrap{flex:1 1 auto;min-height:60px;overflow:auto;scrollbar-width:thin;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:5px;background:var(--jt-bg-base,transparent)}",
+    p + "-table{border-collapse:separate;border-spacing:0;width:100%;font-size:11px;line-height:1.5}",
+    p + "-table th{position:sticky;top:0;z-index:1;background:var(--jt-bg-layer-1,#fff);color:var(--jt-label-secondary,#555);font-weight:600;text-align:left;white-space:nowrap;padding:3px 8px;border-bottom:1px solid var(--jt-border-l1,rgba(127,127,127,.25))}",
+    p + "-table td{padding:2px 8px;vertical-align:top;border-bottom:1px solid var(--jt-border-l1,rgba(127,127,127,.12));max-width:320px;overflow-wrap:anywhere}",
+    p + "-table tr:last-child td{border-bottom:0}",
+    p + "-table tbody tr:hover td{background:var(--jt-interactive-bg-active,rgba(127,127,127,.08))}",
+    p + "-rownum{width:1%;white-space:nowrap;text-align:right;color:var(--jt-label-tertiary,#888)}",
+    p + "-cellbtn{display:block;max-width:280px;margin:0;padding:0;border:0;border-radius:2px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    p + "-cellbtn:hover{text-decoration:underline}",
+    p + "-celljson{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;color:var(--jt-label-secondary,#555)}",
+    p + "-cellmissing{color:var(--jt-label-tertiary,#888)}",
+    p + "-textrow{flex:1 1 auto;min-height:60px;overflow:auto;scrollbar-width:thin;display:flex;gap:4px;align-items:flex-start;padding:4px 6px;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:5px;background:var(--jt-bg-base,transparent)}",
+    p + "-text{flex:1 1 auto;min-width:0;margin:0;color:var(--jt-label-primary,#222);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}",
     p + "-json{margin:0;padding:6px 8px;border:1px solid var(--jt-border-l1,rgba(127,127,127,.25));border-radius:5px;background:var(--jt-bg-base,transparent);color:var(--jt-label-primary,#222);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}",
     p + "-miss{color:var(--jt-label-tertiary,#888)}",
     p + "-error{color:#dc2626;font-size:11px;overflow-wrap:anywhere}",
@@ -16065,8 +16120,16 @@ function statusText(core, status) {
   }
   return text2;
 }
+function askConfirm(message) {
+  if (typeof window === "undefined" || typeof window.confirm !== "function") return false;
+  try {
+    return window.confirm(message) === true;
+  } catch (error) {
+    return false;
+  }
+}
 
-// .commit-build-tmp/src/models/zipkin-path-import.js
+// src/models/zipkin-path-import.js
 var PATH_STOP = /* @__PURE__ */ new Set([".", "[", "]", "(", ")", ",", ";", "|"]);
 var IDENT2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 function parseSteps(source) {
@@ -16262,7 +16325,7 @@ function templateFromImportData(raw, options = {}) {
   return { ok: false, error: "Unsupported template JSON" };
 }
 
-// .commit-build-tmp/plugins/key-summary/controller.js
+// plugins/key-summary/controller.js
 function readFileText(file) {
   try {
     if (file && typeof file.text === "function") return Promise.resolve(file.text());
@@ -16279,10 +16342,20 @@ function readFileText(file) {
   }
   return Promise.reject(new Error("FileReader unavailable"));
 }
+function uniqueTemplateName(templates, baseName2) {
+  const names = new Set(templates.map((template) => template.name));
+  if (!names.has(baseName2)) return baseName2;
+  for (let n = 2; n < 1e3; n++) {
+    const candidate = baseName2 + " (" + n + ")";
+    if (!names.has(candidate)) return candidate;
+  }
+  return baseName2 + " " + Date.now();
+}
 function createController(core) {
   const listeners2 = /* @__PURE__ */ new Set();
   const state = { config: loadConfig(core), settingsOpen: false, status: null };
   let itemSeq = 0;
+  let statusTimer = null;
   const getState = () => state;
   const subscribe = (listener) => {
     listeners2.add(listener);
@@ -16290,6 +16363,24 @@ function createController(core) {
   };
   const emit = () => {
     for (const listener of Array.from(listeners2)) listener();
+  };
+  const clearStatusTimer = () => {
+    if (statusTimer !== null) {
+      clearTimeout(statusTimer);
+      statusTimer = null;
+    }
+  };
+  const scheduleStatusDismiss = (status) => {
+    clearStatusTimer();
+    if (!status || status.kind !== "ok") return;
+    statusTimer = setTimeout(() => {
+      statusTimer = null;
+      if (state.status === status) {
+        state.status = null;
+        emit();
+      }
+    }, 3e3);
+    if (typeof statusTimer.unref === "function") statusTimer.unref();
   };
   const save = () => {
     try {
@@ -16315,6 +16406,7 @@ function createController(core) {
     if (!save()) state.status = { kind: "error", key: "ksStorageError", params: null };
     else if (status) state.status = status;
     else state.status = null;
+    scheduleStatusDismiss(state.status);
     emit();
   };
   const editTemplate = (templateId, change) => {
@@ -16342,16 +16434,33 @@ function createController(core) {
       emit();
       return null;
     }
-    const used = new Set(state.config.templates.map((template2) => template2.id));
-    const id = nextTemplateId(used);
+    const existingTemplates = state.config.templates;
+    const parsedName = parsed.name || core.translate("ksNewTemplateDefault");
+    const existingIndex = existingTemplates.findIndex((template2) => template2.name === parsedName);
+    let overwriteIndex = -1;
+    let targetName = parsedName;
+    if (existingIndex !== -1) {
+      const copyName = uniqueTemplateName(existingTemplates, parsedName);
+      const question = statusText(core, {
+        key: "ksImportOverwriteConfirm",
+        params: { name: parsedName, copy: copyName }
+      });
+      if (askConfirm(question)) {
+        overwriteIndex = existingIndex;
+      } else {
+        targetName = copyName;
+      }
+    }
+    const used = new Set(existingTemplates.map((template2) => template2.id));
+    const id = overwriteIndex !== -1 ? existingTemplates[overwriteIndex].id : nextTemplateId(used);
     const template = normalizeTemplate(
       {
         id,
-        name: parsed.name || core.translate("ksNewTemplateDefault"),
+        name: targetName,
         signature: typeof signature === "string" ? signature : "",
         items: parsed.items
       },
-      state.config.templates.length
+      overwriteIndex !== -1 ? overwriteIndex : existingTemplates.length
     );
     const files = Object.assign({}, state.config.files, {
       [fileKey]: { templateId: id, signature: template.signature }
@@ -16368,7 +16477,9 @@ function createController(core) {
       key: "ksImportedTemplate",
       params: { name: template.name, n: template.items.length }
     };
-    commit({ templates: state.config.templates.concat([template]), files, recent }, status);
+    state.settingsOpen = true;
+    const templates = overwriteIndex !== -1 ? existingTemplates.map((entry, index) => index === overwriteIndex ? template : entry) : existingTemplates.concat([template]);
+    commit({ templates, files, recent }, status);
     return template;
   };
   return {
@@ -16380,6 +16491,7 @@ function createController(core) {
     },
     setStatus(status) {
       state.status = status;
+      scheduleStatusDismiss(status);
       emit();
     },
     applyTemplate(fileKey, templateId, signature) {
@@ -16474,20 +16586,122 @@ function createController(core) {
   };
 }
 
-// .commit-build-tmp/plugins/key-summary.js
+// plugins/key-summary.js
 var EMPTY_EVALUATION = { rows: [], totalHits: 0 };
+function rawCellValueText(value) {
+  if (value === void 0) return "";
+  if (value === null) return "null";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  try {
+    const compact = JSON.stringify(value);
+    return compact == null ? String(value) : compact;
+  } catch (error) {
+    return String(value);
+  }
+}
 function selectionLabel(node, core) {
   if (!node) return "";
   if (node.parentId === void 0 || node.parentId < 0) return core.translate("ksRootLabel");
   if (node.inArray) return core.translate("ksArrayItemLabel").replace("{n}", String(node.key));
   return String(node.key == null ? "" : node.key);
 }
+var PATH_IDENT2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function memberPath(base, key2) {
+  return PATH_IDENT2.test(key2) ? base + "." + key2 : base + "[" + JSON.stringify(key2) + "]";
+}
+function buildKeyTable(value) {
+  if (isPlainObject(value)) {
+    return {
+      hasIndex: false,
+      columns: [
+        { key: "field", labelKey: "ksTableField", kind: "field" },
+        { key: "value", labelKey: "ksTableValue", kind: "value" }
+      ],
+      rows: Object.keys(value).map((key2) => ({
+        index: null,
+        cells: [
+          { value: key2, relativePath: memberPath("$", key2), kind: "field", present: true },
+          {
+            value: value[key2],
+            relativePath: memberPath("$", key2),
+            kind: isPlainObject(value[key2]) || Array.isArray(value[key2]) ? "json" : "value",
+            present: true
+          }
+        ]
+      }))
+    };
+  }
+  if (!Array.isArray(value)) return null;
+  const objectRows = value.filter(isPlainObject).length;
+  const otherRows = value.length - objectRows;
+  if (objectRows > 0 && otherRows > 0) return null;
+  if (objectRows === 0) {
+    return {
+      hasIndex: true,
+      columns: [{ key: "value", labelKey: "ksTableValue", kind: "value" }],
+      rows: value.map((item, index) => ({
+        index,
+        cells: [
+          {
+            value: item,
+            relativePath: "$[" + index + "]",
+            kind: isPlainObject(item) || Array.isArray(item) ? "json" : "value",
+            present: true
+          }
+        ]
+      }))
+    };
+  }
+  const keys = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const item of value) {
+    for (const key2 of Object.keys(item)) {
+      if (seen.has(key2)) continue;
+      seen.add(key2);
+      keys.push(key2);
+    }
+  }
+  return {
+    hasIndex: true,
+    columns: keys.map((key2) => ({ key: key2, labelKey: null, kind: "value" })),
+    rows: value.map((item, index) => ({
+      index,
+      cells: keys.map((key2) => {
+        const present = Object.prototype.hasOwnProperty.call(item, key2);
+        const cellValue = item[key2];
+        return {
+          value: cellValue,
+          relativePath: memberPath("$[" + index + "]", key2),
+          kind: isPlainObject(cellValue) || Array.isArray(cellValue) ? "json" : "value",
+          present
+        };
+      })
+    }))
+  };
+}
+function viewModesFor(value, table) {
+  if (Array.isArray(value)) return table ? ["table", "json"] : ["json"];
+  if (isPlainObject(value)) return ["json", "table"];
+  return ["json", "text"];
+}
+function defaultViewMode(value, table) {
+  if (Array.isArray(value) && table) return "table";
+  if (isPlainObject(value)) return "json";
+  return "json";
+}
 var MESSAGES2 = {
   en: {
     ksTitle: "Key info",
     ksHits: "{n} matches",
     ksConfigure: "Configure",
+    ksDone: "Done",
     ksTemplate: "Template",
+    ksTemplateTabs: "Templates",
+    ksTemplateMenu: "Add template",
     ksAuto: "Auto-match",
     ksNone: "No template",
     ksNewTemplate: "New template from this data",
@@ -16496,6 +16710,11 @@ var MESSAGES2 = {
     ksDeletedTemplate: "Template deleted",
     ksDeleteTemplate: "Delete template",
     ksNoTemplateToDelete: "No template to delete",
+    ksDeleteTemplateConfirm: 'Delete template "{name}"?',
+    ksImportOverwriteConfirm: 'A template named "{name}" already exists. OK overwrites it; Cancel saves it as "{copy}".',
+    ksMismatchShort: "Unmatched",
+    ksMismatchTag: "does not match this data",
+    ksTemplateMismatch: "This template was created for a different data structure; results may be incomplete or empty.",
     ksTemplateName: "Template name",
     ksNoTemplate: "No template matches this data structure. Create one, then add the fields you care about.",
     ksNoItems: 'No items yet. Click "Configure" to add labels and JSONPath expressions.',
@@ -16503,20 +16722,30 @@ var MESSAGES2 = {
     ksUseCurrentSignature: "Use current structure",
     ksUseCurrentSignatureHint: "Make this template match the current data structure",
     ksEmptySignature: "(none)",
-    ksAddItem: "Add item",
+    ksAddItem: "Add label",
     ksAddFromSelection: "Add from selection",
+    ksAddSelectedPath: "Add selected node path",
+    ksEditEmpty: 'No labels yet. Use "Add label" on the left to start.',
     ksNeedSelection: "Select a node in the tree first",
     ksItemLabel: "Label",
     ksItemPath: "JSONPath",
     ksItemPathHint: "One JSONPath per line",
-    ksRemoveItem: "Remove item",
+    ksRemoveItem: "Remove label",
     ksImport: "Import",
+    ksImportTemplate: "Import template…",
     ksImportFile: "Choose a JSON file to import",
     ksImportedTemplate: "Imported template: {name} ({n} items)",
     ksImportedTemplateSkipped: "Imported template: {name} ({n} items, {skipped} paths skipped)",
     ksImportFailed: "Import failed: could not read the template JSON",
     ksInvalidPath: "Invalid JSONPath",
     ksNoHits: "No matches",
+    ksViewModes: "Display mode",
+    ksViewJson: "JSON",
+    ksViewTable: "Table",
+    ksViewText: "Text",
+    ksTableField: "Field",
+    ksTableValue: "Value",
+    ksNoRows: "No rows to show",
     ksLocate: "Reveal in tree",
     ksClose: "Collapse key info",
     ksStorageError: "Could not save configuration to browser storage",
@@ -16528,7 +16757,10 @@ var MESSAGES2 = {
     ksTitle: "关键信息",
     ksHits: "{n} 项命中",
     ksConfigure: "配置",
+    ksDone: "完成",
     ksTemplate: "模板",
+    ksTemplateTabs: "模板",
+    ksTemplateMenu: "添加模板",
     ksAuto: "自动匹配",
     ksNone: "无模板",
     ksNewTemplate: "从当前数据新建模板",
@@ -16537,6 +16769,11 @@ var MESSAGES2 = {
     ksDeletedTemplate: "已删除模板",
     ksDeleteTemplate: "删除模板",
     ksNoTemplateToDelete: "没有可删除的模板",
+    ksDeleteTemplateConfirm: "确定删除模板“{name}”？",
+    ksImportOverwriteConfirm: "已有同名模板“{name}”。点“确定”覆盖原模板；点“取消”另存为“{copy}”。",
+    ksMismatchShort: "不匹配",
+    ksMismatchTag: "与当前数据不匹配",
+    ksTemplateMismatch: "此模板对应的数据结构与当前文档不同，结果可能不完整或为空。",
     ksTemplateName: "模板名称",
     ksNoTemplate: "当前数据结构没有匹配的模板。新建一个，再添加你要关注的字段。",
     ksNoItems: "还没有条目。点击“配置”添加标签和 JSONPath。",
@@ -16544,20 +16781,30 @@ var MESSAGES2 = {
     ksUseCurrentSignature: "用当前结构",
     ksUseCurrentSignatureHint: "让此模板匹配当前数据结构",
     ksEmptySignature: "（空）",
-    ksAddItem: "添加条目",
+    ksAddItem: "添加标签",
     ksAddFromSelection: "从选中节点添加",
+    ksAddSelectedPath: "加入选中节点路径",
+    ksEditEmpty: "还没有标签。点击左侧的“添加标签”开始。",
     ksNeedSelection: "请先在树中选中一个节点",
     ksItemLabel: "标签",
     ksItemPath: "JSONPath",
     ksItemPathHint: "每行一条 JSONPath",
-    ksRemoveItem: "删除条目",
+    ksRemoveItem: "删除标签",
     ksImport: "导入",
+    ksImportTemplate: "导入模板…",
     ksImportFile: "选择要导入的 JSON 文件",
     ksImportedTemplate: "已导入模板：{name}（{n} 条）",
     ksImportedTemplateSkipped: "已导入模板：{name}（{n} 条，跳过 {skipped} 条路径）",
     ksImportFailed: "导入失败：无法读取模板 JSON",
     ksInvalidPath: "无效的 JSONPath",
     ksNoHits: "未命中",
+    ksViewModes: "展示方式",
+    ksViewJson: "JSON",
+    ksViewTable: "表格",
+    ksViewText: "文本",
+    ksTableField: "字段",
+    ksTableValue: "值",
+    ksNoRows: "没有可展示的行",
     ksLocate: "在树中定位",
     ksClose: "收起关键信息",
     ksStorageError: "无法保存配置到浏览器存储",
@@ -16579,6 +16826,23 @@ var key_summary_default = {
     const React10 = core.React;
     const { useState, useEffect, useMemo, useRef } = React10;
     const CompactJsonTree = createCompactJsonTree({ h: h8, C: C2, React: React10 });
+    const strokeProps = {
+      width: 14,
+      height: 14,
+      viewBox: "0 0 16 16",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 1.5,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      "aria-hidden": "true",
+      focusable: "false"
+    };
+    const icon = (kind) => {
+      if (kind === "plus") return h8("svg", strokeProps, h8("path", { d: "M8 3v10M3 8h10" }));
+      if (kind === "check") return h8("svg", strokeProps, h8("path", { d: "M3 8.4l3.2 3.2L13 4.6" }));
+      return h8("svg", strokeProps, h8("path", { d: "M11.1 2.4l2.5 2.5-7.9 7.9-3.1.7.7-3.1 7.8-8z" }));
+    };
     function useController(controller2) {
       const [, force] = useState(0);
       useEffect(() => {
@@ -16608,6 +16872,26 @@ var key_summary_default = {
       const template = resolved.template;
       const fileInputRef = useRef(null);
       const [picked, setPicked] = useState(null);
+      const [labelDraft, setLabelDraft] = useState(null);
+      const [nameDraft, setNameDraft] = useState(null);
+      const [viewChoices, setViewChoices] = useState({});
+      const [menuOpen, setMenuOpen] = useState(false);
+      const menuRef = useRef(null);
+      useEffect(() => {
+        if (!menuOpen) return void 0;
+        const closeOnOutside = (event) => {
+          if (menuRef.current && !menuRef.current.contains(event.target)) setMenuOpen(false);
+        };
+        const closeOnEscape = (event) => {
+          if (event.key === "Escape") setMenuOpen(false);
+        };
+        document.addEventListener("mousedown", closeOnOutside);
+        document.addEventListener("keydown", closeOnEscape);
+        return () => {
+          document.removeEventListener("mousedown", closeOnOutside);
+          document.removeEventListener("keydown", closeOnEscape);
+        };
+      }, [menuOpen]);
       const active = !!(context && context.resultActive);
       const evaluation = useMemo(() => {
         if (!active || !template || !rootNode) return EMPTY_EVALUATION;
@@ -16620,6 +16904,9 @@ var key_summary_default = {
         controller2.createTemplate(fileKey, name, signature);
         controller2.setSettingsOpen(true);
       };
+      const openImport = () => {
+        if (fileInputRef.current) fileInputRef.current.click();
+      };
       const addFromSelection = () => {
         if (!template) return;
         const node = core.getSelectedNode ? core.getSelectedNode() : context && context.selectedNode;
@@ -16628,14 +16915,16 @@ var key_summary_default = {
           controller2.setStatus({ kind: "error", key: "ksNeedSelection", params: null });
           return;
         }
-        controller2.addItem(template.id, {
+        const added = controller2.addItem(template.id, {
           label: selectionLabel(node, core),
           paths: [toJsonPath(rawPath)]
         });
+        if (added && added.id) setPicked({ templateId: template.id, itemId: added.id });
       };
       const statusNode = state.status ? h8(
         "div",
         {
+          key: "status",
           className: C2 + "-ks-status",
           "data-kind": state.status.kind,
           "data-ks-status": "true",
@@ -16643,210 +16932,332 @@ var key_summary_default = {
         },
         statusText(core, state.status)
       ) : null;
-      const templateSelect = h8(
-        "select",
-        {
-          className: C2 + "-ks-select",
-          "data-ks-template-select": "true",
-          "aria-label": core.translate("ksTemplate"),
-          title: core.translate("ksTemplate"),
-          value: resolved.explicitTemplateId,
-          onChange: (event) => controller2.applyTemplate(fileKey, event.target.value, signature)
-        },
-        h8(
-          "option",
-          { value: "" },
-          core.translate("ksAuto") + " (" + (resolved.autoTemplate ? resolved.autoTemplate.name : core.translate("ksNone")) + ")"
-        ),
-        resolved.templates.map((entry) => h8("option", { key: entry.id, value: entry.id }, entry.name))
-      );
-      const editor = state.settingsOpen ? h8(
+      const templateMismatch = !!template && !!signature && template.signature !== signature;
+      const deleteTemplate = (entry) => {
+        const question = statusText(core, { key: "ksDeleteTemplateConfirm", params: { name: entry.name } });
+        if (!askConfirm(question)) return;
+        controller2.deleteTemplate(entry.id);
+      };
+      const templateBar = resolved.templates.length ? h8(
         "div",
-        { className: C2 + "-ks-editor", "data-ks-editor": "true" },
+        { key: "templates", className: C2 + "-ks-templatebar", "data-ks-template-bar": "true" },
         h8(
           "div",
-          { className: C2 + "-ks-row" },
-          templateSelect,
-          h8(
-            "button",
-            {
-              type: "button",
-              className: C2 + "-ks-btn",
-              "data-ks-new-template": "true",
-              disabled: !rootNode,
-              onClick: createFromCurrent
-            },
-            core.translate("ksNewTemplate")
-          ),
-          h8(
-            "button",
-            {
-              type: "button",
-              className: C2 + "-ks-btn",
-              "data-ks-delete-template": "true",
-              disabled: !template,
-              title: template ? core.translate("ksDeleteTemplate") : core.translate("ksNoTemplateToDelete"),
-              onClick: () => {
-                if (template) controller2.deleteTemplate(template.id);
-              }
-            },
-            core.translate("ksDeleteTemplate")
-          ),
-          h8(
-            "button",
-            {
-              type: "button",
-              className: C2 + "-ks-btn",
-              "data-ks-import": "true",
-              onClick: () => {
-                if (fileInputRef.current) fileInputRef.current.click();
-              }
-            },
-            core.translate("ksImport")
-          ),
-          h8("input", {
-            ref: fileInputRef,
-            type: "file",
-            accept: ".json,application/json",
-            "aria-label": core.translate("ksImportFile"),
-            "data-ks-import-file": "true",
-            style: { display: "none" },
-            onChange: (event) => {
-              const input = event.target;
-              const file = input.files && input.files[0];
-              if (file) controller2.importFile(fileKey, file, signature);
-              input.value = "";
-            }
+          {
+            className: C2 + "-ks-templatetabs",
+            role: "tablist",
+            "aria-label": core.translate("ksTemplateTabs"),
+            "data-ks-template-tabs": "true"
+          },
+          resolved.templates.map((entry) => {
+            const matches = !!signature && entry.signature === signature;
+            const selected = !!template && template.id === entry.id;
+            return h8(
+              "span",
+              { key: entry.id, className: C2 + "-ks-templatetabwrap" },
+              h8(
+                "button",
+                {
+                  type: "button",
+                  role: "tab",
+                  "aria-selected": selected ? "true" : "false",
+                  className: C2 + "-ks-templatetab" + (matches ? "" : " " + C2 + "-ks-templatetab-unmatched"),
+                  "data-ks-template-tab": entry.id,
+                  "data-ks-template-matched": matches ? "true" : "false",
+                  title: entry.name + (matches ? "" : " · " + core.translate("ksMismatchTag")),
+                  onClick: () => {
+                    setMenuOpen(false);
+                    controller2.applyTemplate(fileKey, entry.id, signature);
+                  }
+                },
+                h8("span", { className: C2 + "-ks-templatetablabel" }, entry.name),
+                matches ? null : h8(
+                  "span",
+                  { className: C2 + "-ks-templatetabtag", "data-ks-template-unmatched-tag": "true" },
+                  core.translate("ksMismatchShort")
+                )
+              ),
+              selected ? h8(
+                "button",
+                {
+                  type: "button",
+                  className: C2 + "-ks-templatetabdel",
+                  "data-ks-delete-template": "true",
+                  title: core.translate("ksDeleteTemplate") + ": " + entry.name,
+                  "aria-label": core.translate("ksDeleteTemplate") + ": " + entry.name,
+                  onClick: () => deleteTemplate(entry)
+                },
+                "×"
+              ) : null
+            );
           })
         ),
-        !template ? h8("div", { className: C2 + "-ks-guide", "data-ks-guide": "true" }, core.translate("ksNoTemplate")) : h8(
-          React10.Fragment,
-          null,
+        h8(
+          "div",
+          { className: C2 + "-ks-templatemenu", ref: menuRef },
           h8(
-            "div",
-            { className: C2 + "-ks-row" },
-            h8("input", {
-              type: "text",
-              className: C2 + "-ks-input",
-              value: template.name,
-              placeholder: core.translate("ksTemplateName"),
-              title: core.translate("ksTemplateName"),
-              "aria-label": core.translate("ksTemplateName"),
-              "data-ks-template-name": "true",
-              onChange: (event) => controller2.updateTemplate(template.id, { name: event.target.value })
-            })
+            "button",
+            {
+              type: "button",
+              className: C2 + "-ks-btn " + C2 + "-ks-menubtn",
+              "data-ks-template-menu": "true",
+              "aria-haspopup": "menu",
+              "aria-expanded": menuOpen ? "true" : "false",
+              title: core.translate("ksTemplateMenu"),
+              "aria-label": core.translate("ksTemplateMenu"),
+              onClick: () => setMenuOpen((open) => !open)
+            },
+            icon("plus")
           ),
-          h8(
+          menuOpen ? h8(
             "div",
-            { className: C2 + "-ks-signature" },
-            h8("span", null, core.translate("ksSignature")),
-            h8(
-              "code",
-              { className: C2 + "-ks-sigtext", "data-ks-signature": "true" },
-              template.signature || core.translate("ksEmptySignature")
-            ),
-            template.signature !== signature && signature ? h8(
-              "button",
-              {
-                type: "button",
-                className: C2 + "-ks-btn",
-                "data-ks-use-signature": "true",
-                title: core.translate("ksUseCurrentSignatureHint"),
-                onClick: () => controller2.updateTemplate(template.id, { signature })
-              },
-              core.translate("ksUseCurrentSignature")
-            ) : null
-          ),
-          h8(
-            "div",
-            { className: C2 + "-ks-items" },
-            template.items.map(
-              (item, index) => h8(
-                "div",
-                {
-                  key: item.id || "item-" + index,
-                  className: C2 + "-ks-item",
-                  "data-ks-item": String(index)
-                },
-                h8("input", {
-                  type: "text",
-                  className: C2 + "-ks-input",
-                  value: item.label,
-                  placeholder: core.translate("ksItemLabel"),
-                  title: core.translate("ksItemLabel"),
-                  "aria-label": core.translate("ksItemLabel"),
-                  "data-ks-label-input": "true",
-                  onChange: (event) => controller2.updateItem(template.id, index, { label: event.target.value })
-                }),
-                h8("textarea", {
-                  className: C2 + "-ks-input " + C2 + "-ks-path",
-                  value: item.paths.join("\n"),
-                  placeholder: "$.data.orderId",
-                  title: core.translate("ksItemPathHint"),
-                  "aria-label": core.translate("ksItemPath"),
-                  spellCheck: false,
-                  rows: 1,
-                  "data-ks-path-input": "true",
-                  onChange: (event) => controller2.updateItem(template.id, index, {
-                    paths: event.target.value.split(/\r?\n/)
-                  })
-                }),
-                h8(
-                  "button",
-                  {
-                    type: "button",
-                    className: C2 + "-ks-iconbtn",
-                    "data-ks-remove-item": "true",
-                    title: core.translate("ksRemoveItem"),
-                    "aria-label": core.translate("ksRemoveItem"),
-                    onClick: () => controller2.removeItem(template.id, index)
-                  },
-                  "×"
-                )
-              )
-            )
-          ),
-          h8(
-            "div",
-            { className: C2 + "-ks-row" },
+            { className: C2 + "-ks-menu", role: "menu", "data-ks-template-menu-popup": "true" },
             h8(
               "button",
               {
                 type: "button",
-                className: C2 + "-ks-btn",
-                "data-ks-add": "true",
-                onClick: () => controller2.addItem(template.id)
+                role: "menuitem",
+                "data-ks-menuitem": "true",
+                className: C2 + "-ks-menuitem",
+                "data-ks-new-template": "true",
+                disabled: !rootNode,
+                onClick: () => {
+                  setMenuOpen(false);
+                  createFromCurrent();
+                }
               },
-              core.translate("ksAddItem")
+              core.translate("ksNewTemplate")
             ),
             h8(
               "button",
               {
                 type: "button",
-                className: C2 + "-ks-btn",
-                "data-ks-add-selected": "true",
-                onClick: addFromSelection
+                role: "menuitem",
+                "data-ks-menuitem": "true",
+                className: C2 + "-ks-menuitem",
+                "data-ks-import": "true",
+                onClick: () => {
+                  setMenuOpen(false);
+                  openImport();
+                }
               },
-              core.translate("ksAddFromSelection")
+              core.translate("ksImportTemplate")
             )
-          )
+          ) : null
+        ),
+        h8(
+          "button",
+          {
+            key: "configure",
+            type: "button",
+            className: C2 + "-ks-configbtn",
+            "aria-expanded": state.settingsOpen ? "true" : "false",
+            "data-key-summary-configure": "true",
+            title: state.settingsOpen ? core.translate("ksDone") : core.translate("ksConfigure"),
+            "aria-label": state.settingsOpen ? core.translate("ksDone") : core.translate("ksConfigure"),
+            onClick: () => controller2.setSettingsOpen(!state.settingsOpen)
+          },
+          state.settingsOpen ? icon("check") : icon("pencil")
+        )
+      ) : null;
+      const importInput = h8("input", {
+        key: "import-file",
+        ref: fileInputRef,
+        type: "file",
+        accept: ".json,application/json",
+        "aria-label": core.translate("ksImportFile"),
+        "data-ks-import-file": "true",
+        style: { display: "none" },
+        onChange: (event) => {
+          const input = event.target;
+          const file = input.files && input.files[0];
+          if (file) controller2.importFile(fileKey, file, signature);
+          input.value = "";
+        }
+      });
+      const newTemplateButton = (key2) => h8(
+        "button",
+        {
+          key: key2,
+          type: "button",
+          className: C2 + "-ks-btn",
+          "data-ks-new-template": "true",
+          disabled: !rootNode,
+          onClick: createFromCurrent
+        },
+        core.translate("ksNewTemplate")
+      );
+      const importButton = (key2) => h8(
+        "button",
+        { key: key2, type: "button", className: C2 + "-ks-btn", "data-ks-import": "true", onClick: openImport },
+        core.translate("ksImportTemplate")
+      );
+      const mismatchNotice = templateMismatch ? h8(
+        "div",
+        { key: "mismatch", className: C2 + "-ks-mismatch", role: "status", "data-ks-mismatch": "true" },
+        core.translate("ksTemplateMismatch")
+      ) : null;
+      const templateEditorBar = state.settingsOpen && template ? h8(
+        "div",
+        { key: "editor", className: C2 + "-ks-editbar", "data-ks-editor": "true" },
+        h8("input", {
+          type: "text",
+          className: C2 + "-ks-input " + C2 + "-ks-nameinput",
+          value: nameDraft && nameDraft.templateId === template.id ? nameDraft.value : template.name,
+          placeholder: core.translate("ksTemplateName"),
+          title: core.translate("ksTemplateName"),
+          "aria-label": core.translate("ksTemplateName"),
+          "data-ks-template-name": "true",
+          onChange: (event) => {
+            const value = event.target.value;
+            setNameDraft({ templateId: template.id, value });
+            controller2.updateTemplate(template.id, { name: value });
+          },
+          onBlur: () => setNameDraft((draft) => draft && draft.templateId === template.id ? null : draft)
+        }),
+        h8(
+          "div",
+          { className: C2 + "-ks-signature " + C2 + "-ks-barsig" },
+          h8("span", null, core.translate("ksSignature")),
+          h8(
+            "code",
+            {
+              className: C2 + "-ks-sigtext",
+              "data-ks-signature": "true",
+              title: template.signature || core.translate("ksEmptySignature")
+            },
+            template.signature || core.translate("ksEmptySignature")
+          ),
+          template.signature !== signature && signature ? h8(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-ks-btn",
+              "data-ks-use-signature": "true",
+              title: core.translate("ksUseCurrentSignatureHint"),
+              onClick: () => controller2.updateTemplate(template.id, { signature })
+            },
+            core.translate("ksUseCurrentSignature")
+          ) : null
         )
       ) : null;
       const rows = evaluation.rows.filter((row) => row.status !== "blank");
+      const editRows = template && state.settingsOpen ? evaluation.rows.length === template.items.length ? evaluation.rows : template.items.map((item, index) => ({
+        index,
+        id: item.id,
+        label: item.label,
+        paths: item.paths,
+        status: "blank",
+        errors: [],
+        matches: []
+      })) : [];
       const labelTextOf = (row) => row.label || row.paths[0] || core.translate("ksUntitledItem");
-      const pickedRow = picked && template && picked.templateId === template.id ? rows.find((row) => row.id === picked.itemId) || null : null;
-      const selectedRow = pickedRow || rows.find((row) => row.status === "ok") || rows[0] || null;
+      const visibleRows = state.settingsOpen ? editRows : rows;
+      const pickedRow = picked && template && picked.templateId === template.id ? visibleRows.find((row) => row.id === picked.itemId) || null : null;
+      const selectedRow = state.settingsOpen ? pickedRow || editRows[0] || null : pickedRow || rows.find((row) => row.status === "ok") || rows[0] || null;
+      const selectedItem = state.settingsOpen && selectedRow && template ? template.items[selectedRow.index] : null;
       const selectedPosition = selectedRow ? rows.indexOf(selectedRow) : -1;
       const aggregate = useMemo(
         () => selectedRow && selectedRow.matches.length > 0 ? aggregateMatches(selectedRow.matches) : null,
         [selectedRow]
       );
+      const aggregateTable = useMemo(() => aggregate ? buildKeyTable(aggregate.value) : null, [aggregate]);
+      const viewModes = aggregate ? viewModesFor(aggregate.value, aggregateTable) : [];
+      const viewKey = template && selectedRow ? template.id + ":" + selectedRow.id : "";
+      const rememberedView = viewKey ? viewChoices[viewKey] : null;
+      const activeView = aggregate ? viewModes.includes(rememberedView) ? rememberedView : defaultViewMode(aggregate.value, aggregateTable) : null;
+      const addLabel = () => {
+        if (!template) return;
+        const added = controller2.addItem(template.id);
+        if (added && added.id) setPicked({ templateId: template.id, itemId: added.id });
+      };
+      const removeEditRow = (row) => {
+        if (!template) return;
+        const neighbor = template.items[row.index + 1] || template.items[row.index - 1] || null;
+        controller2.removeItem(template.id, row.index);
+        if (labelDraft && labelDraft.itemId === row.id) setLabelDraft(null);
+        setPicked(neighbor && neighbor.id ? { templateId: template.id, itemId: neighbor.id } : null);
+      };
+      const appendSelectedPath = () => {
+        if (!template || !selectedRow || !selectedItem) return;
+        const node = core.getSelectedNode ? core.getSelectedNode() : context && context.selectedNode;
+        const rawPath = core.getSelectedPath ? core.getSelectedPath() : context && context.selectedPath;
+        if (!node || !rawPath) {
+          controller2.setStatus({ kind: "error", key: "ksNeedSelection", params: null });
+          return;
+        }
+        const nextPath = toJsonPath(rawPath);
+        const existing = Array.isArray(selectedItem.paths) ? selectedItem.paths : [];
+        const filled = existing.filter((value) => typeof value === "string" && value.trim() !== "");
+        if (filled.indexOf(nextPath) === -1) filled.push(nextPath);
+        controller2.updateItem(template.id, selectedRow.index, { paths: filled });
+      };
+      const renderEditRow = (row, position) => {
+        const isSelected = !!selectedRow && selectedRow.id === row.id;
+        let countText = "—";
+        if (row.status === "ok") countText = String(row.matches.length);
+        else if (row.errors.length > 0) countText = "!";
+        else if (row.status === "empty") countText = "0";
+        const draftValue = labelDraft && labelDraft.itemId === row.id ? labelDraft.value : row.label;
+        const selectRow = () => setPicked({ templateId: template.id, itemId: row.id });
+        return h8(
+          "div",
+          {
+            key: row.id || "item-" + row.index,
+            className: C2 + "-ks-editrow" + (isSelected ? " " + C2 + "-ks-editrow-selected" : ""),
+            "data-ks-item": String(row.index),
+            "data-ks-edit-row": "true"
+          },
+          h8("input", {
+            type: "text",
+            className: C2 + "-ks-input " + C2 + "-ks-labelinput",
+            value: draftValue,
+            placeholder: core.translate("ksItemLabel"),
+            title: core.translate("ksItemLabel"),
+            "aria-label": core.translate("ksItemLabel") + " " + (position + 1),
+            "data-ks-label-input": "true",
+            onFocus: selectRow,
+            onClick: selectRow,
+            onChange: (event) => {
+              const value = event.target.value;
+              setLabelDraft({ itemId: row.id, value });
+              controller2.updateItem(template.id, row.index, { label: value });
+            },
+            onBlur: () => setLabelDraft((draft) => draft && draft.itemId === row.id ? null : draft)
+          }),
+          h8(
+            "span",
+            {
+              className: C2 + "-ks-tabcount",
+              "data-ks-label-count": "true",
+              "data-kind": row.status === "ok" ? "ok" : row.errors.length > 0 ? "invalid" : "empty"
+            },
+            countText
+          ),
+          h8(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-ks-iconbtn",
+              "data-ks-remove-item": "true",
+              title: core.translate("ksRemoveItem"),
+              "aria-label": core.translate("ksRemoveItem"),
+              onClick: (event) => {
+                event.stopPropagation();
+                removeEditRow(row);
+              }
+            },
+            "×"
+          )
+        );
+      };
       const renderTab = (row, position) => {
         const labelText = labelTextOf(row);
         const isSelected = !!selectedRow && selectedRow.id === row.id;
         let countText = "—";
         if (row.status === "ok") countText = String(row.matches.length);
         else if (row.errors.length > 0) countText = "!";
+        else if (row.status === "empty") countText = "0";
         return h8(
           "button",
           {
@@ -16877,10 +17288,175 @@ var key_summary_default = {
           )
         );
       };
+      const VIEW_LABEL_KEYS = { json: "ksViewJson", table: "ksViewTable", text: "ksViewText" };
+      const renderTable = () => {
+        const table = aggregateTable;
+        if (!table || table.rows.length === 0) {
+          return h8(
+            "div",
+            { key: "table-empty", className: C2 + "-ks-miss", "data-ks-table-empty": "true" },
+            core.translate("ksNoRows")
+          );
+        }
+        const locateFor = (relativePath) => locateOriginalPath(aggregate.locate, relativePath);
+        const renderValue = (cell, key2) => {
+          const text2 = cell.present ? rawCellValueText(cell.value) : "—";
+          const absolute = cell.present ? locateFor(cell.relativePath) : "";
+          let className = C2 + "-ks-cell";
+          if (cell.kind === "json") className += " " + C2 + "-ks-celljson";
+          if (!cell.present) className += " " + C2 + "-ks-cellmissing";
+          if (absolute) {
+            return h8(
+              "button",
+              {
+                key: key2,
+                type: "button",
+                className: className + " " + C2 + "-ks-cellbtn",
+                "data-locate-path": absolute,
+                title: core.translate("ksLocate"),
+                "aria-label": core.translate("ksLocate"),
+                onClick: (event) => {
+                  event.stopPropagation();
+                  core.selectPath(absolute);
+                }
+              },
+              text2
+            );
+          }
+          return h8("span", { key: key2, className }, text2);
+        };
+        const columns = [
+          ...table.hasIndex ? [{ id: "__index", isIndex: true }] : [],
+          ...table.columns.map(
+            (column, columnIndex) => Object.assign({ id: "col-" + columnIndex, columnIndex }, column)
+          )
+        ];
+        const renderHeadCell = (column) => {
+          if (column.isIndex) return h8("th", { key: column.id, className: C2 + "-ks-rownum", scope: "col" }, "#");
+          return h8(
+            "th",
+            { key: column.id, scope: "col", title: column.labelKey ? void 0 : column.key },
+            column.labelKey ? core.translate(column.labelKey) : column.key
+          );
+        };
+        const renderBodyCell = (row, column) => {
+          if (column.isIndex) {
+            const rowAbsolute = locateFor("$[" + row.index + "]");
+            return h8(
+              "td",
+              { key: column.id, className: C2 + "-ks-rownum" },
+              rowAbsolute ? h8(
+                "button",
+                {
+                  type: "button",
+                  className: C2 + "-ks-cellbtn " + C2 + "-ks-celljson",
+                  "data-locate-path": rowAbsolute,
+                  title: core.translate("ksLocate"),
+                  "aria-label": core.translate("ksLocate"),
+                  onClick: (event) => {
+                    event.stopPropagation();
+                    core.selectPath(rowAbsolute);
+                  }
+                },
+                String(row.index)
+              ) : String(row.index)
+            );
+          }
+          return h8("td", { key: column.id }, renderValue(row.cells[column.columnIndex], "v"));
+        };
+        return h8(
+          "div",
+          { key: "table", className: C2 + "-ks-tablewrap", "data-ks-table-wrap": "true" },
+          h8(
+            "table",
+            { className: C2 + "-ks-table", "data-ks-table": "true" },
+            h8(
+              "thead",
+              null,
+              h8(
+                "tr",
+                null,
+                columns.map((column, ci) => renderHeadCell(column, ci))
+              )
+            ),
+            h8(
+              "tbody",
+              null,
+              table.rows.map(
+                (row, rowPosition) => h8(
+                  "tr",
+                  Object.assign({ key: "row-" + rowPosition }, { "data-ks-table-row": "true" }),
+                  columns.map((column, ci) => renderBodyCell(row, column, ci))
+                )
+              )
+            )
+          )
+        );
+      };
+      const renderText = () => {
+        const absolute = locateOriginalPath(aggregate.locate, "$");
+        return h8(
+          "div",
+          { key: "text", className: C2 + "-ks-textrow", "data-ks-text": "true" },
+          h8(
+            "pre",
+            { className: C2 + "-ks-text" },
+            aggregate.value === void 0 ? "—" : rawCellValueText(aggregate.value)
+          ),
+          absolute ? h8(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-ks-iconbtn " + C2 + "-ks-locatebtn",
+              "data-locate-path": absolute,
+              title: core.translate("ksLocate"),
+              "aria-label": core.translate("ksLocate"),
+              onClick: () => core.selectPath(absolute)
+            },
+            "↗"
+          ) : null
+        );
+      };
       const renderDetail = () => {
         if (!selectedRow) return null;
         const labelText = labelTextOf(selectedRow);
         const detailChildren = [];
+        if (state.settingsOpen && selectedItem) {
+          const paths = Array.isArray(selectedItem.paths) ? selectedItem.paths : [];
+          detailChildren.push(
+            h8(
+              "div",
+              { key: "patheditor", className: C2 + "-ks-patheditor", "data-ks-path-editor": "true" },
+              h8(
+                "div",
+                { className: C2 + "-ks-patheditorhead" },
+                h8("span", { className: C2 + "-ks-patheditorlabel" }, core.translate("ksItemPath")),
+                h8(
+                  "button",
+                  {
+                    type: "button",
+                    className: C2 + "-ks-btn " + C2 + "-ks-smallbtn",
+                    "data-ks-add-selected-path": "true",
+                    title: core.translate("ksAddSelectedPath"),
+                    onClick: appendSelectedPath
+                  },
+                  "＋ " + core.translate("ksAddSelectedPath")
+                )
+              ),
+              h8("textarea", {
+                className: C2 + "-ks-input " + C2 + "-ks-patheditarea",
+                value: paths.join("\n"),
+                placeholder: "$.data.orderId",
+                title: core.translate("ksItemPathHint"),
+                "aria-label": core.translate("ksItemPath"),
+                spellCheck: false,
+                rows: Math.min(4, Math.max(1, paths.length)),
+                "data-ks-path-input": "true",
+                onChange: (event) => controller2.updateItem(template.id, selectedRow.index, { paths: event.target.value.split(/\r?\n/) })
+              })
+            )
+          );
+        }
         for (let errorIndex = 0; errorIndex < selectedRow.errors.length; errorIndex += 1) {
           const error = selectedRow.errors[errorIndex];
           detailChildren.push(
@@ -16895,38 +17471,68 @@ var key_summary_default = {
           detailChildren.push(
             h8(
               "div",
-              { key: "meta", className: C2 + "-ks-detailmeta" },
+              { key: "head", className: C2 + "-ks-detailhead" },
               h8(
                 "code",
                 { className: C2 + "-ks-aggpath", "data-ks-agg-path": "true", title: aggregate.prefix },
                 aggregate.prefix
-              )
+              ),
+              viewModes.length > 1 ? h8(
+                "div",
+                {
+                  className: C2 + "-ks-viewtabs",
+                  role: "tablist",
+                  "aria-label": core.translate("ksViewModes"),
+                  "data-ks-view-tabs": "true"
+                },
+                viewModes.map(
+                  (mode) => h8(
+                    "button",
+                    {
+                      key: mode,
+                      type: "button",
+                      role: "tab",
+                      className: C2 + "-ks-viewtab",
+                      "aria-selected": activeView === mode ? "true" : "false",
+                      "data-ks-view-tab": mode,
+                      onClick: () => setViewChoices((previous) => Object.assign({}, previous, { [viewKey]: mode }))
+                    },
+                    core.translate(VIEW_LABEL_KEYS[mode])
+                  )
+                )
+              ) : null
             )
           );
-          let aggregateText;
-          try {
-            aggregateText = JSON.stringify(aggregate.value, null, 2);
-          } catch (error) {
-            aggregateText = String(aggregate.value);
+          if (activeView === "table") {
+            detailChildren.push(renderTable());
+          } else if (activeView === "text") {
+            detailChildren.push(renderText());
+          } else {
+            let aggregateText;
+            try {
+              aggregateText = JSON.stringify(aggregate.value, null, 2);
+            } catch (error) {
+              aggregateText = String(aggregate.value);
+            }
+            detailChildren.push(
+              h8(CompactJsonTree, {
+                key: "tree-" + (selectedRow.id || selectedRow.index),
+                value: aggregate.value,
+                ariaLabel: labelText,
+                className: C2 + "-ks-tree",
+                fallbackClassName: C2 + "-ks-json",
+                fallbackText: typeof aggregateText === "string" ? aggregateText : String(aggregate.value),
+                nodeLimit: 5e3,
+                defaultOpenDepth: 2,
+                treeAttributes: { "data-ks-tree": "true" },
+                fallbackAttributes: { "data-ks-tree": "true" },
+                locatePath: (relativePath) => locateOriginalPath(aggregate.locate, relativePath),
+                onLocate: (path) => core.selectPath(path),
+                locateLabel: core.translate("ksLocate")
+              })
+            );
           }
-          detailChildren.push(
-            h8(CompactJsonTree, {
-              key: "tree-" + (selectedRow.id || selectedRow.index),
-              value: aggregate.value,
-              ariaLabel: labelText,
-              className: C2 + "-ks-tree",
-              fallbackClassName: C2 + "-ks-json",
-              fallbackText: typeof aggregateText === "string" ? aggregateText : String(aggregate.value),
-              nodeLimit: 5e3,
-              defaultOpenDepth: 2,
-              treeAttributes: { "data-ks-tree": "true" },
-              fallbackAttributes: { "data-ks-tree": "true" },
-              locatePath: (relativePath) => locateOriginalPath(aggregate.locate, relativePath),
-              onLocate: (path) => core.selectPath(path),
-              locateLabel: core.translate("ksLocate")
-            })
-          );
-        } else if (selectedRow.errors.length === 0) {
+        } else if (selectedRow.errors.length === 0 && !(state.settingsOpen && selectedRow.status === "blank")) {
           detailChildren.push(
             h8("div", { key: "miss", className: C2 + "-ks-miss", "data-ks-miss": "true" }, core.translate("ksNoHits"))
           );
@@ -16935,54 +17541,76 @@ var key_summary_default = {
           "div",
           {
             className: C2 + "-ks-detail",
-            role: "tabpanel",
+            role: state.settingsOpen ? void 0 : "tabpanel",
             id: C2 + "-ks-detail",
-            "aria-labelledby": C2 + "-ks-tab-" + selectedPosition,
+            "aria-labelledby": state.settingsOpen ? void 0 : C2 + "-ks-tab-" + selectedPosition,
             "data-ks-detail": "true",
-            "data-ks-detail-label": labelText
+            "data-ks-detail-label": labelText,
+            "data-ks-view": activeView || ""
           },
           detailChildren
         );
       };
+      const labelColumn = state.settingsOpen ? h8(
+        "div",
+        {
+          className: C2 + "-ks-tabs " + C2 + "-ks-edittabs",
+          "aria-label": core.translate("ksItemLabel"),
+          "data-ks-labels": "true",
+          "data-ks-edit-list": "true"
+        },
+        editRows.map(renderEditRow),
+        h8(
+          "div",
+          { className: C2 + "-ks-editadd" },
+          h8(
+            "button",
+            { type: "button", className: C2 + "-ks-btn", "data-ks-add": "true", onClick: addLabel },
+            "＋ " + core.translate("ksAddItem")
+          ),
+          h8(
+            "button",
+            { type: "button", className: C2 + "-ks-btn", "data-ks-add-selected": "true", onClick: addFromSelection },
+            "＋ " + core.translate("ksAddFromSelection")
+          )
+        )
+      ) : h8(
+        "div",
+        {
+          className: C2 + "-ks-tabs",
+          role: "tablist",
+          "aria-label": core.translate("ksTitle"),
+          "aria-orientation": "vertical",
+          "data-ks-labels": "true"
+        },
+        rows.map(renderTab)
+      );
       const summaryView = template ? h8(
         "div",
-        { className: C2 + "-ks-summary", "data-ks-summary": "true" },
-        rows.length === 0 ? h8("div", { className: C2 + "-ks-empty", "data-ks-empty": "true" }, core.translate("ksNoItems")) : h8(
+        { key: "summary", className: C2 + "-ks-summary", "data-ks-summary": "true" },
+        templateEditorBar,
+        !state.settingsOpen && rows.length === 0 ? h8("div", { className: C2 + "-ks-empty", "data-ks-empty": "true" }, core.translate("ksNoItems")) : h8(
           "div",
           { className: C2 + "-ks-layout", "data-ks-layout": "true" },
-          h8(
+          labelColumn,
+          state.settingsOpen && !selectedRow ? h8(
             "div",
-            {
-              className: C2 + "-ks-tabs",
-              role: "tablist",
-              "aria-label": core.translate("ksTitle"),
-              "aria-orientation": "vertical",
-              "data-ks-labels": "true"
-            },
-            rows.map(renderTab)
-          ),
-          renderDetail()
+            { className: C2 + "-ks-detail " + C2 + "-ks-empty", "data-ks-empty": "true" },
+            core.translate("ksEditEmpty")
+          ) : renderDetail()
         )
-      ) : !state.settingsOpen ? h8(
+      ) : h8(
         "div",
-        { className: C2 + "-ks-guide", "data-ks-guide": "true" },
+        { key: "guide", className: C2 + "-ks-guide", "data-ks-guide": "true" },
         h8("span", null, core.translate("ksNoTemplate")),
         " ",
-        h8(
-          "button",
-          {
-            type: "button",
-            className: C2 + "-ks-btn",
-            "data-ks-new-template": "true",
-            disabled: !rootNode,
-            onClick: createFromCurrent
-          },
-          core.translate("ksNewTemplate")
-        )
-      ) : null;
+        newTemplateButton("new"),
+        " ",
+        importButton("import")
+      );
       const summary = active && template ? h8(
         "span",
-        { className: C2 + "-ks-count", "data-ks-count": "true" },
+        { key: "count", className: C2 + "-ks-count", "data-ks-count": "true" },
         template.name + " · " + core.translate("ksHits").replace("{n}", String(evaluation.totalHits))
       ) : null;
       return h8(
@@ -16992,17 +17620,6 @@ var key_summary_default = {
           className: C2 + "-ks",
           title: core.translate("ksTitle"),
           summary,
-          actions: h8(
-            "button",
-            {
-              type: "button",
-              className: C2 + "-ks-configbtn",
-              "aria-expanded": state.settingsOpen ? "true" : "false",
-              "data-key-summary-configure": "true",
-              onClick: () => controller2.setSettingsOpen(!state.settingsOpen)
-            },
-            core.translate("ksConfigure")
-          ),
           onClose: () => core.results.collapse(),
           closeAttrs: {
             title: core.translate("ksClose"),
@@ -17012,8 +17629,10 @@ var key_summary_default = {
           bodyClassName: C2 + "-ks-body",
           panelAttrs: { id: C2 + "-key-summary-panel", "data-key-summary": "true" }
         },
+        templateBar,
+        importInput,
         statusNode,
-        editor,
+        mismatchNotice,
         summaryView
       );
     }
@@ -17070,7 +17689,7 @@ var key_summary_default = {
   }
 };
 
-// .commit-build-tmp/src/client/query-model.js
+// src/client/query-model.js
 var import_json52 = __toESM(require_dist(), 1);
 var IDENT3 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 var MAX_RESULTS = 2e3;
@@ -17108,7 +17727,7 @@ function appendKey(base, key2) {
 function appendIndex(base, index) {
   return base + "[" + index + "]";
 }
-function isPlainObject(value) {
+function isPlainObject2(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 var QueryError = class extends Error {
@@ -17998,7 +18617,7 @@ function evalCall(node, candidate, root) {
   if (!arg.found) return { found: false, value: void 0 };
   if (typeof value === "string") return { found: true, value: Array.from(value).length };
   if (Array.isArray(value)) return { found: true, value: value.length };
-  if (isPlainObject(value)) return { found: true, value: Object.keys(value).length };
+  if (isPlainObject2(value)) return { found: true, value: Object.keys(value).length };
   return { found: false, value: void 0 };
 }
 function truthyFilter(node, candidate, root) {
@@ -18126,7 +18745,7 @@ function descendantKeyMatches(item, selector, out, counter, limit) {
     }
     return;
   }
-  if (!isPlainObject(value)) return;
+  if (!isPlainObject2(value)) return;
   const keys = Object.keys(value);
   for (let i = 0; i < keys.length; i++) {
     if (counter.count++ >= MAX_VISITS || out.length >= limit) return;
@@ -18157,7 +18776,7 @@ function applySelector(node, selector, out, counter, root, limit = MAX_RESULTS) 
   const value = node.value;
   switch (selector.kind) {
     case "key": {
-      if (isPlainObject(value) && Object.prototype.hasOwnProperty.call(value, selector.key)) {
+      if (isPlainObject2(value) && Object.prototype.hasOwnProperty.call(value, selector.key)) {
         out.push({ value: value[selector.key], path: appendKey(node.path, selector.key) });
       }
       break;
@@ -18173,7 +18792,7 @@ function applySelector(node, selector, out, counter, root, limit = MAX_RESULTS) 
         for (let i = 0; i < value.length && out.length < limit; i++) {
           out.push({ value: value[i], path: appendIndex(node.path, i) });
         }
-      } else if (isPlainObject(value)) {
+      } else if (isPlainObject2(value)) {
         const keys = Object.keys(value);
         for (let i = 0; i < keys.length && out.length < limit; i++) {
           out.push({ value: value[keys[i]], path: appendKey(node.path, keys[i]) });
@@ -18197,7 +18816,7 @@ function applySelector(node, selector, out, counter, root, limit = MAX_RESULTS) 
       const entries = [];
       if (Array.isArray(value)) {
         for (let i = 0; i < value.length; i++) entries.push({ child: value[i], path: appendIndex(node.path, i) });
-      } else if (isPlainObject(value)) {
+      } else if (isPlainObject2(value)) {
         for (const key2 of Object.keys(value)) entries.push({ child: value[key2], path: appendKey(node.path, key2) });
       }
       for (const entry of entries) {
@@ -18219,7 +18838,7 @@ function descendantApply(item, selector, out, counter, root, limit) {
       if (out.length >= limit || counter.count++ >= MAX_VISITS) return;
       descendantApply({ value: value[i], path: appendIndex(item.path, i) }, selector, out, counter, root, limit);
     }
-  } else if (isPlainObject(value)) {
+  } else if (isPlainObject2(value)) {
     const keys = Object.keys(value);
     for (let i = 0; i < keys.length; i++) {
       if (out.length >= limit || counter.count++ >= MAX_VISITS) return;
@@ -18323,10 +18942,10 @@ function parseQueryAst(expression, options = {}) {
   }
 }
 
-// .commit-build-tmp/src/models/query-table-model.js
+// src/models/query-table-model.js
 var QUERY_TABLE_MAX_ROWS = 200;
 var QUERY_TABLE_VALUE_COLUMN = "@value";
-function isPlainObject2(value) {
+function isPlainObject3(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 function positiveInteger(value, fallback) {
@@ -18360,7 +18979,7 @@ var QueryRowCells = class extends Map {
     if (!Array.isArray(path) || path.length === 0) return void 0;
     let current = this.value;
     for (let i = 0; i < path.length; i++) {
-      if (!isPlainObject2(current)) return void 0;
+      if (!isPlainObject3(current)) return void 0;
       const key2 = path[i];
       if (!Object.prototype.hasOwnProperty.call(current, key2)) return void 0;
       current = current[key2];
@@ -18402,7 +19021,7 @@ function buildQueryTable(matches, options) {
   const root = { children: /* @__PURE__ */ new Map() };
   for (let i = 0; i < sources.length; i++) {
     const value = sources[i].value;
-    if (!isPlainObject2(value)) continue;
+    if (!isPlainObject3(value)) continue;
     const keys = Object.keys(value);
     const stack2 = [];
     for (let j = keys.length - 1; j >= 0; j--) {
@@ -18428,7 +19047,7 @@ function buildQueryTable(matches, options) {
       }
       schema4.presentRows += 1;
       const child = item.value[item.key];
-      if (isPlainObject2(child)) {
+      if (isPlainObject3(child)) {
         schema4.objectRows += 1;
         const childKeys = Object.keys(child);
         if (childKeys.length > 0) schema4.hasChildren = true;
@@ -18470,7 +19089,7 @@ function buildQueryTable(matches, options) {
   }
   let hasNonObjectValue = false;
   for (let i = 0; i < sources.length; i++) {
-    if (!isPlainObject2(sources[i].value) && sources[i].value !== void 0) {
+    if (!isPlainObject3(sources[i].value) && sources[i].value !== void 0) {
       hasNonObjectValue = true;
       break;
     }
@@ -18494,7 +19113,7 @@ function buildQueryTable(matches, options) {
   }
   const rows = sources.map((source, index) => {
     let cells;
-    if (isPlainObject2(source.value)) {
+    if (isPlainObject3(source.value)) {
       cells = new QueryRowCells(source.value);
     } else {
       cells = /* @__PURE__ */ new Map();
@@ -18511,7 +19130,7 @@ function buildQueryTable(matches, options) {
   };
 }
 
-// .commit-build-tmp/plugins/query.js
+// plugins/query.js
 var MESSAGES3 = {
   en: {
     qryLabel: "Query",
@@ -20519,11 +21138,11 @@ var query_default = {
   }
 };
 
-// .commit-build-tmp/src/client/export-model.js
+// src/client/export-model.js
 function toJson(value, mode = "pretty") {
   return mode === "minified" ? JSON.stringify(value) : JSON.stringify(value, null, 2);
 }
-function isPlainObject3(value) {
+function isPlainObject4(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 function jsonlLine(value) {
@@ -20551,7 +21170,7 @@ function flattenEnabled(options) {
 }
 var ARRAY_JOIN = " | ";
 function isRecordArray(value) {
-  return Array.isArray(value) && value.length > 0 && value.every(isPlainObject3);
+  return Array.isArray(value) && value.length > 0 && value.every(isPlainObject4);
 }
 function flattenArrayCell(items) {
   if (items.length === 0) return "";
@@ -20566,7 +21185,7 @@ function flattenObjectRows(value, prefix) {
     const path = prefix ? prefix + "." + key2 : key2;
     const child = value[key2];
     let branches;
-    if (isPlainObject3(child) && Object.keys(child).length > 0) {
+    if (isPlainObject4(child) && Object.keys(child).length > 0) {
       branches = flattenObjectRows(child, path);
     } else if (isRecordArray(child)) {
       branches = [];
@@ -20622,7 +21241,7 @@ function toDelimited(value, delimiter, options) {
   const flatten = flattenEnabled(options);
   if (Array.isArray(value)) {
     if (value.length === 0) return { ok: true, csv: "", columns: [] };
-    if (value.every((item) => isPlainObject3(item))) {
+    if (value.every((item) => isPlainObject4(item))) {
       const rows = flatten ? flattenInputRows(value) : value;
       const table = flatTableLines(rows, delimiter);
       return { ok: true, csv: table.csv, columns: table.columns };
@@ -20645,7 +21264,7 @@ function toDelimited(value, delimiter, options) {
       error: label + " export supports an array of objects, an array of arrays or an array of values"
     };
   }
-  if (isPlainObject3(value)) {
+  if (isPlainObject4(value)) {
     const rows = flatten ? flattenObjectRows(value, "") : [value];
     const table = flatTableLines(rows, delimiter);
     return { ok: true, csv: table.csv, columns: table.columns };
@@ -20677,7 +21296,7 @@ function yamlScalar(value) {
 }
 function isEmptyContainer(value) {
   if (Array.isArray(value)) return value.length === 0;
-  if (isPlainObject3(value)) return Object.keys(value).length === 0;
+  if (isPlainObject4(value)) return Object.keys(value).length === 0;
   return false;
 }
 function isScalar2(value) {
@@ -20685,7 +21304,7 @@ function isScalar2(value) {
 }
 function yamlInline(value) {
   if (Array.isArray(value)) return "[]";
-  if (isPlainObject3(value)) return "{}";
+  if (isPlainObject4(value)) return "{}";
   return yamlScalar(value);
 }
 function yamlLines(value, indent, lines) {
@@ -20696,7 +21315,7 @@ function yamlLines(value, indent, lines) {
       return;
     }
     for (const item of value) {
-      if (isPlainObject3(item)) {
+      if (isPlainObject4(item)) {
         const keys = Object.keys(item);
         if (keys.length === 0) {
           lines.push(pad + "- {}");
@@ -20724,7 +21343,7 @@ function yamlLines(value, indent, lines) {
     }
     return;
   }
-  if (isPlainObject3(value)) {
+  if (isPlainObject4(value)) {
     const keys = Object.keys(value);
     if (keys.length === 0) {
       lines.push(pad + "{}");
@@ -20778,7 +21397,7 @@ function serializeForExport(value, format2, options = {}) {
   }
 }
 
-// .commit-build-tmp/plugins/export.js
+// plugins/export.js
 var MESSAGES4 = {
   en: {
     expTitle: "Export",
@@ -21216,7 +21835,7 @@ var export_default = {
   }
 };
 
-// .commit-build-tmp/src/client/strings-model.js
+// src/client/strings-model.js
 function decodeBase64(raw) {
   if (typeof raw !== "string") return null;
   let text2 = raw.trim().replace(/\s+/g, "");
@@ -21706,7 +22325,7 @@ function analyzeLiteral(value, now = Date.now()) {
   return results;
 }
 
-// .commit-build-tmp/plugins/strings.js
+// plugins/strings.js
 var MESSAGES5 = {
   en: {
     srmTitle: "Selected value helpers",
@@ -22166,7 +22785,7 @@ var strings_default = {
   }
 };
 
-// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/base.js
+// ../../node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/base.js
 var Diff = class {
   diff(oldStr, newStr, options = {}) {
     let callback;
@@ -22368,7 +22987,7 @@ var Diff = class {
   }
 };
 
-// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/character.js
+// ../../node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/character.js
 var CharacterDiff = class extends Diff {
 };
 var characterDiff = new CharacterDiff();
@@ -22376,7 +22995,7 @@ function diffChars(oldStr, newStr, options) {
   return characterDiff.diff(oldStr, newStr, options);
 }
 
-// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/util/string.js
+// ../../node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/util/string.js
 function longestCommonPrefix(str1, str2) {
   let i;
   for (i = 0; i < str1.length && i < str2.length; i++) {
@@ -22504,7 +23123,7 @@ function leadingAndTrailingWs(string2, segmenter) {
   return [head, tail];
 }
 
-// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/word.js
+// ../../node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/word.js
 var extendedWordChars = "a-zA-Z0-9_\\u{AD}\\u{C0}-\\u{D6}\\u{D8}-\\u{F6}\\u{F8}-\\u{2C6}\\u{2C8}-\\u{2D7}\\u{2DE}-\\u{2FF}\\u{1E00}-\\u{1EFF}";
 var tokenizeIncludingWhitespace = new RegExp(`[${extendedWordChars}]+|\\s+|[^${extendedWordChars}]`, "ug");
 var WordDiff = class extends Diff {
@@ -22641,7 +23260,7 @@ function diffWordsWithSpace(oldStr, newStr, options) {
   return wordsWithSpaceDiff.diff(oldStr, newStr, options);
 }
 
-// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/line.js
+// ../../node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/line.js
 var LineDiff = class extends Diff {
   constructor() {
     super(...arguments);
@@ -22689,7 +23308,7 @@ function tokenize(value, options) {
   return retLines;
 }
 
-// node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/patch/create.js
+// ../../node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/patch/create.js
 function needsQuoting(s) {
   for (let i = 0; i < s.length; i++) {
     if (s[i] < " " || s[i] > "~" || s[i] === '"' || s[i] === "\\") {
@@ -22948,7 +23567,7 @@ function splitLines2(text2) {
   return result;
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff-header-names.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff-header-names.js
 var quotedAtStart = /^"(?:[^"\\]|\\.)*"/;
 var wholeQuoted = /^"(?:[^"\\]|\\.)*"$/;
 var lineTerminator = /[\n\r\u2028\u2029]/;
@@ -23109,7 +23728,7 @@ function stripTimestamp(path) {
   return path.slice(0, start);
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/types.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/types.js
 var LineType;
 (function(LineType2) {
   LineType2["INSERT"] = "insert";
@@ -23136,7 +23755,7 @@ var ColorSchemeType;
   ColorSchemeType2["LIGHT"] = "light";
 })(ColorSchemeType || (ColorSchemeType = {}));
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff-parser.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff-parser.js
 function getExtension(filename, language) {
   const filenameParts = filename.split(".");
   return filenameParts.length > 1 ? filenameParts[filenameParts.length - 1] : language;
@@ -23564,7 +24183,7 @@ function parse4(diffInput, config = {}) {
   return files;
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/utils.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/utils.js
 var specials = [
   "-",
   "[",
@@ -23606,7 +24225,7 @@ function max(arr) {
   return max2;
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/rematch.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/rematch.js
 function levenshtein(a, b) {
   if (a.length === 0) {
     return b.length;
@@ -23690,7 +24309,7 @@ function newMatcherFn(distance2) {
   return group;
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/render-utils.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/render-utils.js
 var CSSLineClass = {
   INSERTS: "d2h-ins",
   DELETES: "d2h-del",
@@ -23951,7 +24570,7 @@ function diffHighlight(diffLine1, diffLine2, isCombined, config = {}, budget = {
   };
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/file-list-renderer.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/file-list-renderer.js
 var baseTemplatesPath = "file-summary";
 var iconsBaseTemplatesPath = "icon";
 var defaultFileListRendererConfig = {
@@ -23981,7 +24600,7 @@ var FileListRenderer = class {
   }
 };
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/line-by-line-renderer.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/line-by-line-renderer.js
 var defaultLineByLineRendererConfig = Object.assign(Object.assign({}, defaultRenderConfig), { renderNothingWhenEmpty: false, matchingMaxComparisons: 2500, maxLineSizeInBlockForComparison: 200 });
 var genericTemplatesPath = "generic";
 var baseTemplatesPath2 = "line-by-line";
@@ -24156,7 +24775,7 @@ var LineByLineRenderer = class {
   }
 };
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/side-by-side-renderer.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/side-by-side-renderer.js
 var defaultSideBySideRendererConfig = Object.assign(Object.assign({}, defaultRenderConfig), { renderNothingWhenEmpty: false, matchingMaxComparisons: 2500, maxLineSizeInBlockForComparison: 200 });
 var genericTemplatesPath2 = "generic";
 var baseTemplatesPath3 = "side-by-side";
@@ -24373,13 +24992,13 @@ var SideBySideRenderer = class {
   }
 };
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/hoganjs-utils.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/hoganjs-utils.js
 var import_hogan2 = __toESM(require_hogan());
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html-templates.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html-templates.js
 var import_hogan = __toESM(require_hogan());
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/template-functions.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/template-functions.js
 var lambdaFound = new Error("A template value is a function, which Hogan renders as a lambda");
 function notLambda(value) {
   if (typeof value === "function")
@@ -24440,7 +25059,7 @@ function renderFunction(render) {
   };
 }
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html-templates.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html-templates.js
 var defaultTemplates = {};
 var renderFunctions = {};
 defaultTemplates["file-summary-line"] = new import_hogan.default.Template({ code: function(c, p, i) {
@@ -25271,7 +25890,7 @@ renderFunctions["tag-file-renamed"] = renderFunction(() => {
   return o;
 });
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/hoganjs-utils.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/hoganjs-utils.js
 var HoganJsUtils = class {
   constructor({ compiledTemplates = {}, rawTemplates = {} }) {
     const compiledRawTemplates = Object.entries(rawTemplates).reduce((previousTemplates, [name, templateString]) => {
@@ -25302,7 +25921,7 @@ var HoganJsUtils = class {
   }
 };
 
-// node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html.js
+// ../../node_modules/.pnpm/diff2html@3.8.17/node_modules/diff2html/lib-esm/diff2html.js
 var defaultDiff2HtmlConfig = Object.assign(Object.assign(Object.assign({}, defaultLineByLineRendererConfig), defaultSideBySideRendererConfig), { outputFormat: OutputFormatType.LINE_BY_LINE, drawFileList: true });
 function html(diffInput, configuration = {}) {
   const config = Object.assign(Object.assign({}, defaultDiff2HtmlConfig), configuration);
@@ -25315,10 +25934,10 @@ function html(diffInput, configuration = {}) {
   return fileList + diffOutput;
 }
 
-// .commit-build-tmp/src/client/diff2html-css.js
+// src/client/diff2html-css.js
 var DIFF2HTML_CSS = ':host,:root{--d2h-bg-color:#fff;--d2h-border-color:#ddd;--d2h-dim-color:rgba(0,0,0,.3);--d2h-line-border-color:#eee;--d2h-file-header-bg-color:#f7f7f7;--d2h-file-header-border-color:#d8d8d8;--d2h-empty-placeholder-bg-color:#f1f1f1;--d2h-empty-placeholder-border-color:#e1e1e1;--d2h-selected-color:#c8e1ff;--d2h-ins-bg-color:#dfd;--d2h-ins-border-color:#b4e2b4;--d2h-ins-highlight-bg-color:#97f295;--d2h-ins-label-color:#399839;--d2h-del-bg-color:#fee8e9;--d2h-del-border-color:#e9aeae;--d2h-del-highlight-bg-color:#ffb6ba;--d2h-del-label-color:#c33;--d2h-change-del-color:#fdf2d0;--d2h-change-ins-color:#ded;--d2h-info-bg-color:#f8fafd;--d2h-info-border-color:#d5e4f2;--d2h-change-label-color:#d0b44c;--d2h-moved-label-color:#3572b0;--d2h-dark-color:#e6edf3;--d2h-dark-bg-color:#0d1117;--d2h-dark-border-color:#30363d;--d2h-dark-dim-color:#6e7681;--d2h-dark-line-border-color:#21262d;--d2h-dark-file-header-bg-color:#161b22;--d2h-dark-file-header-border-color:#30363d;--d2h-dark-empty-placeholder-bg-color:hsla(215,8%,47%,.1);--d2h-dark-empty-placeholder-border-color:#30363d;--d2h-dark-selected-color:rgba(56,139,253,.1);--d2h-dark-ins-bg-color:rgba(46,160,67,.15);--d2h-dark-ins-border-color:rgba(46,160,67,.4);--d2h-dark-ins-highlight-bg-color:rgba(46,160,67,.4);--d2h-dark-ins-label-color:#3fb950;--d2h-dark-del-bg-color:rgba(248,81,73,.1);--d2h-dark-del-border-color:rgba(248,81,73,.4);--d2h-dark-del-highlight-bg-color:rgba(248,81,73,.4);--d2h-dark-del-label-color:#f85149;--d2h-dark-change-del-color:rgba(210,153,34,.2);--d2h-dark-change-ins-color:rgba(46,160,67,.25);--d2h-dark-info-bg-color:rgba(56,139,253,.1);--d2h-dark-info-border-color:rgba(56,139,253,.4);--d2h-dark-change-label-color:#d29922;--d2h-dark-moved-label-color:#3572b0}.d2h-wrapper{text-align:left}.d2h-file-header{display:-webkit-box;display:-ms-flexbox;display:flex;height:35px;padding:5px 10px;border-bottom:1px solid #d8d8d8;border-bottom:1px solid var(--d2h-file-header-border-color);background-color:#f7f7f7;background-color:var(--d2h-file-header-bg-color);font-family:Source Sans Pro,Helvetica Neue,Helvetica,Arial,sans-serif}.d2h-file-header.d2h-sticky-header{position:sticky;top:0;z-index:1}.d2h-file-stats{display:-webkit-box;display:-ms-flexbox;display:flex;margin-left:auto;font-size:14px}.d2h-lines-added{text-align:right;border:1px solid #b4e2b4;border:1px solid var(--d2h-ins-border-color);border-radius:5px 0 0 5px;color:#399839;color:var(--d2h-ins-label-color);padding:2px;vertical-align:middle}.d2h-lines-deleted{text-align:left;border:1px solid #e9aeae;border:1px solid var(--d2h-del-border-color);border-radius:0 5px 5px 0;color:#c33;color:var(--d2h-del-label-color);padding:2px;vertical-align:middle;margin-left:1px}.d2h-file-name-wrapper{display:-webkit-box;display:-ms-flexbox;display:flex;-webkit-box-align:center;-ms-flex-align:center;align-items:center;width:100%;font-size:15px}.d2h-file-name{white-space:nowrap;text-overflow:ellipsis;overflow-x:hidden}.d2h-file-wrapper{position:relative;margin-bottom:1em}.d2h-file-collapse,.d2h-file-wrapper{border:1px solid #ddd;border:1px solid var(--d2h-border-color);border-radius:3px}.d2h-file-collapse{-webkit-box-pack:end;-ms-flex-pack:end;justify-content:flex-end;display:none;cursor:pointer;font-size:12px;-webkit-box-align:center;-ms-flex-align:center;align-items:center;padding:4px 8px}.d2h-file-collapse.d2h-selected{background-color:#c8e1ff;background-color:var(--d2h-selected-color)}.d2h-file-collapse-input{margin:0 4px 0 0}.d2h-diff-table{width:100%;border-collapse:collapse;font-family:Menlo,Consolas,monospace;font-size:13px}.d2h-files-diff{display:-webkit-box;display:-ms-flexbox;display:flex;width:100%}.d2h-file-diff{overflow-y:hidden}.d2h-file-diff.d2h-d-none,.d2h-files-diff.d2h-d-none{display:none}.d2h-file-side-diff{display:inline-block;overflow-x:scroll;overflow-y:hidden;width:50%}.d2h-code-line{width:calc(100% - 16em);padding:0 8em}.d2h-code-line,.d2h-code-side-line{display:inline-block;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.d2h-code-side-line{width:calc(100% - 9em);padding:0 4.5em}.d2h-code-line-ctn{display:inline-block;background:none;padding:0;word-wrap:normal;white-space:pre;-webkit-user-select:text;-moz-user-select:text;-ms-user-select:text;user-select:text;width:100%;vertical-align:middle}.d2h-code-line del,.d2h-code-side-line del{display:inline-block;margin-top:-1px;text-decoration:none;background-color:#ffb6ba;background-color:var(--d2h-del-highlight-bg-color);border-radius:.2em}.d2h-code-line ins,.d2h-code-side-line ins{display:inline-block;margin-top:-1px;text-decoration:none;background-color:#97f295;background-color:var(--d2h-ins-highlight-bg-color);border-radius:.2em;text-align:left}.d2h-code-line-prefix{display:inline;background:none;padding:0;word-wrap:normal;white-space:pre}.line-num1{float:left}.line-num1,.line-num2{-webkit-box-sizing:border-box;box-sizing:border-box;width:3.5em;overflow:hidden;text-overflow:ellipsis;padding:0 .5em}.line-num2{float:right}.d2h-code-linenumber{-webkit-box-sizing:border-box;box-sizing:border-box;width:7.5em;position:absolute;display:inline-block;background-color:#fff;background-color:var(--d2h-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);text-align:right;border:solid #eee;border:solid var(--d2h-line-border-color);border-width:0 1px 0 1px;cursor:pointer}.d2h-code-linenumber:after,.d2h-code-side-linenumber:after{content:"\\200b"}.d2h-code-side-linenumber{position:absolute;display:inline-block;-webkit-box-sizing:border-box;box-sizing:border-box;width:4em;background-color:#fff;background-color:var(--d2h-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);text-align:right;border:solid #eee;border:solid var(--d2h-line-border-color);border-width:0 1px 0 1px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;padding:0 .5em}.d2h-code-side-emptyplaceholder,.d2h-emptyplaceholder{background-color:#f1f1f1;background-color:var(--d2h-empty-placeholder-bg-color);border-color:#e1e1e1;border-color:var(--d2h-empty-placeholder-border-color)}.d2h-code-line-prefix,.d2h-code-linenumber,.d2h-code-side-linenumber,.d2h-emptyplaceholder{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.d2h-code-linenumber,.d2h-code-side-linenumber{direction:rtl}.d2h-del{background-color:#fee8e9;background-color:var(--d2h-del-bg-color);border-color:#e9aeae;border-color:var(--d2h-del-border-color)}.d2h-ins{background-color:#dfd;background-color:var(--d2h-ins-bg-color);border-color:#b4e2b4;border-color:var(--d2h-ins-border-color)}.d2h-info{background-color:#f8fafd;background-color:var(--d2h-info-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);border-color:#d5e4f2;border-color:var(--d2h-info-border-color)}.d2h-file-diff .d2h-del.d2h-change{background-color:#fdf2d0;background-color:var(--d2h-change-del-color)}.d2h-file-diff .d2h-ins.d2h-change{background-color:#ded;background-color:var(--d2h-change-ins-color)}.d2h-wrap-lines>.d2h-code-wrapper{width:100%;overflow-x:auto}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table{table-layout:fixed;min-width:16em}.d2h-files-diff.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table{min-width:24em}.d2h-files-diff.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>colgroup>col:nth-child(odd){width:4em}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td{vertical-align:top}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>.d2h-code-linenumber,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>.d2h-code-side-linenumber{position:static;display:table-cell}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line{display:block;width:auto;padding:0 .5em;white-space:break-spaces;word-wrap:anywhere}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td:not(.d2h-info)>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td:not(.d2h-info)>.d2h-code-side-line{display:-webkit-box;display:-ms-flexbox;display:flex;gap:1ch}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn{display:block;-webkit-box-flex:1;-ms-flex:1;flex:1;width:auto;min-width:0;white-space:inherit;word-wrap:inherit}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn>del,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn>ins,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn>del,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn>ins{display:inline}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line{white-space:normal}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line .d2h-file-list-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line .d2h-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line .d2h-file-list-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line .d2h-wrapper{white-space:normal;word-wrap:normal}.d2h-file-list-wrapper{margin-bottom:10px}.d2h-file-list-wrapper a{text-decoration:none}.d2h-file-list-wrapper a,.d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-moved-label-color)}.d2h-file-list-header{text-align:left}.d2h-file-list-title{font-weight:700}.d2h-file-list-line{display:-webkit-box;display:-ms-flexbox;display:flex;text-align:left}.d2h-file-list{display:block;list-style:none;padding:0;margin:0}.d2h-file-list>li{border-bottom:1px solid #ddd;border-bottom:var(--d2h-border-color) solid 1px;padding:5px 10px;margin:0}.d2h-file-list>li:last-child{border-bottom:none}.d2h-file-switch{display:none;font-size:10px;cursor:pointer}.d2h-icon{vertical-align:middle;margin-right:10px;fill:currentColor}.d2h-deleted{color:#c33;color:var(--d2h-del-label-color)}.d2h-added{color:#399839;color:var(--d2h-ins-label-color)}.d2h-changed{color:#d0b44c;color:var(--d2h-change-label-color)}.d2h-moved{color:#3572b0;color:var(--d2h-moved-label-color)}.d2h-tag{display:-webkit-box;display:-ms-flexbox;display:flex;font-size:10px;margin-left:5px;padding:0 2px;background-color:#fff;background-color:var(--d2h-bg-color)}.d2h-deleted-tag{border:1px solid #c33;border:var(--d2h-del-label-color) 1px solid}.d2h-added-tag{border:1px solid #399839;border:var(--d2h-ins-label-color) 1px solid}.d2h-changed-tag{border:1px solid #d0b44c;border:var(--d2h-change-label-color) 1px solid}.d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-moved-label-color) 1px solid}.d2h-file-viewer-files .d2h-file-list{max-height:40vh;overflow-y:auto}.d2h-file-viewer-files .d2h-file-list-line{cursor:pointer}.d2h-file-viewer-files .d2h-file-viewer-active{background-color:#c8e1ff;background-color:var(--d2h-selected-color)}.d2h-file-viewer-status{margin-bottom:10px;font-family:Source Sans Pro,Helvetica Neue,Helvetica,Arial,sans-serif;font-size:14px}.d2h-file-viewer-status:empty{display:none}.d2h-invisible{color:rgba(0,0,0,.3);color:var(--d2h-dim-color)}.d2h-dark-color-scheme{color:#e6edf3;color:var(--d2h-dark-color);background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-header{background-color:#161b22;background-color:var(--d2h-dark-file-header-bg-color);border-bottom:#30363d;border-bottom:var(--d2h-dark-file-header-border-color)}.d2h-dark-color-scheme .d2h-lines-added{border:1px solid rgba(46,160,67,.4);border:1px solid var(--d2h-dark-ins-border-color);color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-dark-color-scheme .d2h-lines-deleted{border:1px solid rgba(248,81,73,.4);border:1px solid var(--d2h-dark-del-border-color);color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-dark-color-scheme .d2h-code-line del,.d2h-dark-color-scheme .d2h-code-side-line del{background-color:rgba(248,81,73,.4);background-color:var(--d2h-dark-del-highlight-bg-color)}.d2h-dark-color-scheme .d2h-code-line ins,.d2h-dark-color-scheme .d2h-code-side-line ins{background-color:rgba(46,160,67,.4);background-color:var(--d2h-dark-ins-highlight-bg-color)}.d2h-dark-color-scheme .d2h-diff-tbody{border-color:#30363d;border-color:var(--d2h-dark-border-color)}.d2h-dark-color-scheme .d2h-code-side-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#6e7681;color:var(--d2h-dark-dim-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-dark-color-scheme .d2h-code-linenumber,.d2h-dark-color-scheme .d2h-info,.d2h-dark-color-scheme .d2h-invisible{color:#6e7681;color:var(--d2h-dark-dim-color)}.d2h-dark-color-scheme .d2h-files-diff .d2h-code-side-emptyplaceholder,.d2h-dark-color-scheme .d2h-files-diff .d2h-emptyplaceholder{--d2h-line-number-tint:var(--d2h-dark-empty-placeholder-bg-color);background-color:hsla(215,8%,47%,.1);background-color:var(--d2h-dark-empty-placeholder-bg-color);border-color:#30363d;border-color:var(--d2h-dark-empty-placeholder-border-color)}.d2h-dark-color-scheme .d2h-code-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-dark-color-scheme .d2h-del{--d2h-line-number-tint:var(--d2h-dark-del-bg-color);background-color:rgba(248,81,73,.1);background-color:var(--d2h-dark-del-bg-color);border-color:rgba(248,81,73,.4);border-color:var(--d2h-dark-del-border-color)}.d2h-dark-color-scheme .d2h-ins{--d2h-line-number-tint:var(--d2h-dark-ins-bg-color);background-color:rgba(46,160,67,.15);background-color:var(--d2h-dark-ins-bg-color);border-color:rgba(46,160,67,.4);border-color:var(--d2h-dark-ins-border-color)}.d2h-dark-color-scheme .d2h-info{--d2h-line-number-tint:var(--d2h-dark-info-bg-color);background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-info-bg-color);border-color:rgba(56,139,253,.4);border-color:var(--d2h-dark-info-border-color)}.d2h-dark-color-scheme .d2h-file-diff .d2h-del.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-del-color);background-color:rgba(210,153,34,.2);background-color:var(--d2h-dark-change-del-color)}.d2h-dark-color-scheme .d2h-file-diff .d2h-ins.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-ins-color);background-color:rgba(46,160,67,.25);background-color:var(--d2h-dark-change-ins-color)}.d2h-dark-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-linenumber,.d2h-dark-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-side-linenumber{background:-webkit-gradient(linear,left top,left bottom,from(transparent),to(transparent)),#0d1117;background:linear-gradient(transparent,transparent),#0d1117;background:linear-gradient(var(--d2h-line-number-tint,transparent),var(--d2h-line-number-tint,transparent)),var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-wrapper{border:1px solid #30363d;border:1px solid var(--d2h-dark-border-color)}.d2h-dark-color-scheme .d2h-file-collapse{border:1px solid #0d1117;border:1px solid var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-collapse.d2h-selected{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}.d2h-dark-color-scheme .d2h-file-list-wrapper a,.d2h-dark-color-scheme .d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-dark-color-scheme .d2h-file-list>li{border-bottom:1px solid #0d1117;border-bottom:var(--d2h-dark-bg-color) solid 1px}.d2h-dark-color-scheme .d2h-deleted{color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-dark-color-scheme .d2h-added{color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-dark-color-scheme .d2h-changed{color:#d29922;color:var(--d2h-dark-change-label-color)}.d2h-dark-color-scheme .d2h-moved{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-dark-color-scheme .d2h-tag{background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-deleted-tag{border:1px solid #f85149;border:var(--d2h-dark-del-label-color) 1px solid}.d2h-dark-color-scheme .d2h-added-tag{border:1px solid #3fb950;border:var(--d2h-dark-ins-label-color) 1px solid}.d2h-dark-color-scheme .d2h-changed-tag{border:1px solid #d29922;border:var(--d2h-dark-change-label-color) 1px solid}.d2h-dark-color-scheme .d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-dark-moved-label-color) 1px solid}.d2h-dark-color-scheme .d2h-file-viewer-files .d2h-file-viewer-active{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}@media(prefers-color-scheme:dark){.d2h-auto-color-scheme{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#e6edf3;color:var(--d2h-dark-color)}.d2h-auto-color-scheme .d2h-file-header{background-color:#161b22;background-color:var(--d2h-dark-file-header-bg-color);border-bottom:#30363d;border-bottom:var(--d2h-dark-file-header-border-color)}.d2h-auto-color-scheme .d2h-lines-added{border:1px solid rgba(46,160,67,.4);border:1px solid var(--d2h-dark-ins-border-color);color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-auto-color-scheme .d2h-lines-deleted{border:1px solid rgba(248,81,73,.4);border:1px solid var(--d2h-dark-del-border-color);color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-auto-color-scheme .d2h-code-line del,.d2h-auto-color-scheme .d2h-code-side-line del{background-color:rgba(248,81,73,.4);background-color:var(--d2h-dark-del-highlight-bg-color)}.d2h-auto-color-scheme .d2h-code-line ins,.d2h-auto-color-scheme .d2h-code-side-line ins{background-color:rgba(46,160,67,.4);background-color:var(--d2h-dark-ins-highlight-bg-color)}.d2h-auto-color-scheme .d2h-diff-tbody{border-color:#30363d;border-color:var(--d2h-dark-border-color)}.d2h-auto-color-scheme .d2h-code-side-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#6e7681;color:var(--d2h-dark-dim-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-auto-color-scheme .d2h-code-linenumber,.d2h-auto-color-scheme .d2h-info,.d2h-auto-color-scheme .d2h-invisible{color:#6e7681;color:var(--d2h-dark-dim-color)}.d2h-auto-color-scheme .d2h-files-diff .d2h-code-side-emptyplaceholder,.d2h-auto-color-scheme .d2h-files-diff .d2h-emptyplaceholder{--d2h-line-number-tint:var(--d2h-dark-empty-placeholder-bg-color);background-color:hsla(215,8%,47%,.1);background-color:var(--d2h-dark-empty-placeholder-bg-color);border-color:#30363d;border-color:var(--d2h-dark-empty-placeholder-border-color)}.d2h-auto-color-scheme .d2h-code-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-auto-color-scheme .d2h-del{--d2h-line-number-tint:var(--d2h-dark-del-bg-color);background-color:rgba(248,81,73,.1);background-color:var(--d2h-dark-del-bg-color);border-color:rgba(248,81,73,.4);border-color:var(--d2h-dark-del-border-color)}.d2h-auto-color-scheme .d2h-ins{--d2h-line-number-tint:var(--d2h-dark-ins-bg-color);background-color:rgba(46,160,67,.15);background-color:var(--d2h-dark-ins-bg-color);border-color:rgba(46,160,67,.4);border-color:var(--d2h-dark-ins-border-color)}.d2h-auto-color-scheme .d2h-info{--d2h-line-number-tint:var(--d2h-dark-info-bg-color);background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-info-bg-color);border-color:rgba(56,139,253,.4);border-color:var(--d2h-dark-info-border-color)}.d2h-auto-color-scheme .d2h-file-diff .d2h-del.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-del-color);background-color:rgba(210,153,34,.2);background-color:var(--d2h-dark-change-del-color)}.d2h-auto-color-scheme .d2h-file-diff .d2h-ins.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-ins-color);background-color:rgba(46,160,67,.25);background-color:var(--d2h-dark-change-ins-color)}.d2h-auto-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-linenumber,.d2h-auto-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-side-linenumber{background:-webkit-gradient(linear,left top,left bottom,from(transparent),to(transparent)),#0d1117;background:linear-gradient(transparent,transparent),#0d1117;background:linear-gradient(var(--d2h-line-number-tint,transparent),var(--d2h-line-number-tint,transparent)),var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-file-wrapper{border:1px solid #30363d;border:1px solid var(--d2h-dark-border-color)}.d2h-auto-color-scheme .d2h-file-collapse{border:1px solid #0d1117;border:1px solid var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-file-collapse.d2h-selected{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}.d2h-auto-color-scheme .d2h-file-list-wrapper a,.d2h-auto-color-scheme .d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-auto-color-scheme .d2h-file-list>li{border-bottom:1px solid #0d1117;border-bottom:var(--d2h-dark-bg-color) solid 1px}.d2h-dark-color-scheme .d2h-deleted{color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-auto-color-scheme .d2h-added{color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-auto-color-scheme .d2h-changed{color:#d29922;color:var(--d2h-dark-change-label-color)}.d2h-auto-color-scheme .d2h-moved{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-auto-color-scheme .d2h-tag{background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-deleted-tag{border:1px solid #f85149;border:var(--d2h-dark-del-label-color) 1px solid}.d2h-auto-color-scheme .d2h-added-tag{border:1px solid #3fb950;border:var(--d2h-dark-ins-label-color) 1px solid}.d2h-auto-color-scheme .d2h-changed-tag{border:1px solid #d29922;border:var(--d2h-dark-change-label-color) 1px solid}.d2h-auto-color-scheme .d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-dark-moved-label-color) 1px solid}.d2h-auto-color-scheme .d2h-file-viewer-files .d2h-file-viewer-active{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}}';
 
-// .commit-build-tmp/src/client/diff-model.js
+// src/client/diff-model.js
 var IDENT4 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 function appendKey2(base, key2) {
   return base + (IDENT4.test(key2) ? "." + key2 : "[" + JSON.stringify(key2) + "]");
@@ -25326,12 +25945,12 @@ function appendKey2(base, key2) {
 function appendIndex2(base, index) {
   return base + "[" + index + "]";
 }
-function isPlainObject4(value) {
+function isPlainObject5(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 function sortJsonKeys(value) {
   if (Array.isArray(value)) return value.map(sortJsonKeys);
-  if (isPlainObject4(value)) {
+  if (isPlainObject5(value)) {
     const sorted = {};
     for (const key2 of Object.keys(value).sort()) {
       Object.defineProperty(sorted, key2, {
@@ -25382,7 +26001,7 @@ function diffJson(left, right, options = {}) {
     if (Array.isArray(a) && Array.isArray(b)) {
       return a.length === b.length && a.every((item, index) => sameValue(item, b[index]));
     }
-    if (isPlainObject4(a) && isPlainObject4(b)) {
+    if (isPlainObject5(a) && isPlainObject5(b)) {
       const keys = Object.keys(a);
       return keys.length === Object.keys(b).length && keys.every((key2) => Object.prototype.hasOwnProperty.call(b, key2) && sameValue(a[key2], b[key2]));
     }
@@ -25523,8 +26142,8 @@ function diffJson(left, right, options = {}) {
     const removed = [];
     const added = [];
     changes.forEach((change, index) => {
-      if (change.type === "removed" && (isPlainObject4(change.left) || Array.isArray(change.left))) removed.push(index);
-      else if (change.type === "added" && (isPlainObject4(change.right) || Array.isArray(change.right))) {
+      if (change.type === "removed" && (isPlainObject5(change.left) || Array.isArray(change.left))) removed.push(index);
+      else if (change.type === "added" && (isPlainObject5(change.right) || Array.isArray(change.right))) {
         added.push(index);
       }
     });
@@ -25578,7 +26197,7 @@ function formatJsonLines(value, space = 2) {
   }
 }
 
-// .commit-build-tmp/plugins/diff.js
+// plugins/diff.js
 var DEBOUNCE_MS = 300;
 var FULL_LINE_LIMIT = 1500;
 var PATCH_LINE_LIMIT = 3e3;
@@ -26432,7 +27051,7 @@ var diff_default = {
   }
 };
 
-// .commit-build-tmp/src/models/schema-model.js
+// src/models/schema-model.js
 function deepEqual2(a, b) {
   if (a === b) return true;
   if (typeof a !== typeof b) return false;
@@ -26627,7 +27246,7 @@ var SINGLE_SCHEMA_KEYWORDS = [
 ];
 var ARRAY_SCHEMA_KEYWORDS = ["allOf", "anyOf", "oneOf", "prefixItems"];
 var MAP_SCHEMA_KEYWORDS = ["properties", "patternProperties", "$defs", "definitions", "dependentSchemas"];
-function isPlainObject5(value) {
+function isPlainObject6(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 function inspectJsonSchema(rootSchema) {
@@ -26652,7 +27271,7 @@ function inspectJsonSchema(rootSchema) {
       constrained = true;
       return;
     }
-    if (!isPlainObject5(rawSchema)) {
+    if (!isPlainObject6(rawSchema)) {
       addError(schemaPath, "schema must be an object or boolean");
       return;
     }
@@ -26666,8 +27285,8 @@ function inspectJsonSchema(rootSchema) {
     for (const keyword of CONSTRAINT_KEYWORDS) {
       if (!Object.prototype.hasOwnProperty.call(schema4, keyword)) continue;
       if (keyword === "required" && Array.isArray(schema4.required) && schema4.required.length === 0) continue;
-      if (keyword === "dependencies" && isPlainObject5(schema4.dependencies)) continue;
-      if (keyword === "dependentSchemas" && isPlainObject5(schema4.dependentSchemas)) continue;
+      if (keyword === "dependencies" && isPlainObject6(schema4.dependencies)) continue;
+      if (keyword === "dependentSchemas" && isPlainObject6(schema4.dependentSchemas)) continue;
       constrained = true;
     }
     if (schema4.additionalProperties === false) constrained = true;
@@ -26692,7 +27311,7 @@ function inspectJsonSchema(rootSchema) {
         const childPath = formatChildPath(schemaPath, keyword, false);
         if (typeof child === "boolean") {
           if (child === false) constrained = true;
-        } else if (!isPlainObject5(child)) {
+        } else if (!isPlainObject6(child)) {
           addError(childPath, '"' + keyword + '" must be a schema object or boolean');
         } else {
           walk(child, childPath);
@@ -26722,7 +27341,7 @@ function inspectJsonSchema(rootSchema) {
       if (!Object.prototype.hasOwnProperty.call(schema4, keyword)) continue;
       const map2 = schema4[keyword];
       const mapPath = formatChildPath(schemaPath, keyword, false);
-      if (!isPlainObject5(map2)) {
+      if (!isPlainObject6(map2)) {
         addError(mapPath, '"' + keyword + '" must be an object mapping names to schemas');
         continue;
       }
@@ -26733,7 +27352,7 @@ function inspectJsonSchema(rootSchema) {
     if (Object.prototype.hasOwnProperty.call(schema4, "dependencies")) {
       const deps = schema4.dependencies;
       const depsPath = formatChildPath(schemaPath, "dependencies", false);
-      if (!isPlainObject5(deps)) {
+      if (!isPlainObject6(deps)) {
         addError(depsPath, '"dependencies" must be an object');
       } else {
         for (const name of Object.keys(deps)) {
@@ -26750,7 +27369,7 @@ function inspectJsonSchema(rootSchema) {
       }
     }
   }
-  if (rootSchema !== true && rootSchema !== false && !isPlainObject5(rootSchema)) {
+  if (rootSchema !== true && rootSchema !== false && !isPlainObject6(rootSchema)) {
     addError("$", "a JSON Schema must be an object or boolean");
   } else {
     walk(rootSchema, "$");
@@ -27103,7 +27722,7 @@ function validateJsonSchema(value, schema4, options) {
   return { valid: errors.length === 0, schemaValid: true, errors, warnings: inspection.warnings };
 }
 
-// .commit-build-tmp/plugins/schema.js
+// plugins/schema.js
 var MESSAGES7 = {
   en: {
     scTitle: "JSON Schema",
@@ -27721,7 +28340,7 @@ var schema_default = {
   }
 };
 
-// .commit-build-tmp/src/models/typegen-model.js
+// src/models/typegen-model.js
 var SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema";
 var IDENTIFIER2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 var ORDER = { string: 0, number: 1, boolean: 2, array: 3, object: 4, null: 5 };
@@ -27913,7 +28532,7 @@ function generateJsonSchema(value, options = {}) {
   return JSON.stringify(schema4, null, 2) + "\n";
 }
 
-// .commit-build-tmp/plugins/typegen.js
+// plugins/typegen.js
 var MESSAGES8 = {
   en: {
     tgTitle: "Generate types",
@@ -28278,7 +28897,7 @@ var typegen_default = {
   }
 };
 
-// .commit-build-tmp/src/models/json-escape-model.js
+// src/models/json-escape-model.js
 function conversionError(code, message) {
   const error = new SyntaxError(message);
   error.code = code;
@@ -28318,7 +28937,7 @@ function unescapeJsonString(value, options) {
   }
 }
 
-// .commit-build-tmp/plugins/escape.js
+// plugins/escape.js
 var MESSAGES9 = {
   en: {
     esTitle: "JSON escape",
@@ -28712,7 +29331,7 @@ var escape_default = {
   }
 };
 
-// .commit-build-tmp/src/client/bundled-plugins.js
+// src/client/bundled-plugins.js
 var BUNDLED_PLUGINS = Object.freeze([
   table_view_default,
   search_default,
@@ -28734,7 +29353,7 @@ var BUNDLED_PLUGINS = Object.freeze([
   escape_default
 ]);
 
-// .commit-build-tmp/src/client/plugin-common.js
+// src/client/plugin-common.js
 var DEFAULT_VERSION = "1.6.2";
 var DEFAULT_API_VERSION = 4;
 var PLUGIN_NAMES = Object.freeze([
@@ -28762,7 +29381,7 @@ function warnHost(stage, error, logPrefix = "[json-tree-kit]") {
   }
 }
 
-// .commit-build-tmp/src/client/view-session.js
+// src/client/view-session.js
 function createViewSession({
   store,
   live,
@@ -29392,7 +30011,7 @@ function createViewSession({
   };
 }
 
-// .commit-build-tmp/src/client/plugin-kernel.js
+// src/client/plugin-kernel.js
 function createPluginStore({
   bundledPlugins = [],
   win,
@@ -29768,7 +30387,7 @@ function createPluginStore({
   };
 }
 
-// .commit-build-tmp/src/client/utils.js
+// src/client/utils.js
 import React2 from "react";
 var h2 = React2.createElement;
 function chevron() {
@@ -29848,7 +30467,7 @@ function errorMessage2(error) {
   return String(error == null ? "Unknown error" : error);
 }
 
-// .commit-build-tmp/src/client/app-theme.js
+// src/client/app-theme.js
 import React3 from "react";
 function normalizeTheme(value) {
   return value === "dark" || value === "light" ? value : "auto";
@@ -29901,7 +30520,7 @@ function createThemeController(initialTheme) {
   return { useResolvedTheme, setTheme, dispose, resolvedTheme };
 }
 
-// .commit-build-tmp/src/client/app-plugin-ui.js
+// src/client/app-plugin-ui.js
 import React4 from "react";
 var h3 = React4.createElement;
 function createPluginUi(pluginStore) {
@@ -30144,7 +30763,7 @@ function createPluginUi(pluginStore) {
   return { PluginManagerPanel, PluginItemHost, renderPluginAction, renderPluginPanel };
 }
 
-// .commit-build-tmp/src/client/app-row.js
+// src/client/app-row.js
 import React5 from "react";
 var h4 = React5.createElement;
 function createRowComponents({ renderPluginAction }) {
@@ -30298,7 +30917,7 @@ function createRowComponents({ renderPluginAction }) {
   return { Row, CloseRow };
 }
 
-// .commit-build-tmp/src/client/app-chrome.js
+// src/client/app-chrome.js
 import React6 from "react";
 var h5 = React6.createElement;
 function toolbarGlyph(name) {
@@ -30490,7 +31109,7 @@ function MoreToolsMenu(props) {
   );
 }
 
-// .commit-build-tmp/src/client/app-paste.js
+// src/client/app-paste.js
 import React7 from "react";
 var h6 = React7.createElement;
 var PASTE_FORMATS = ["json", "jsonc", "json5", "jsonl", "yaml"];
@@ -30633,7 +31252,7 @@ function renderPasteDialog(t, opts) {
   );
 }
 
-// .commit-build-tmp/src/client/app-paste-tab.js
+// src/client/app-paste-tab.js
 import React8 from "react";
 var h7 = React8.createElement;
 function createPasteTab({
@@ -30725,7 +31344,7 @@ function createPasteTab({
   return JsonPasteTab;
 }
 
-// .commit-build-tmp/src/client/app.js
+// src/client/app.js
 var FILTER_AUTO_OPEN_LIMIT = 2e3;
 function reportHostError(stage, error) {
   try {

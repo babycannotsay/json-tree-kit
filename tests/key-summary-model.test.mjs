@@ -61,10 +61,9 @@ test('normalizeTemplate keeps label/path items and drops malformed input', () =>
   assert.equal(template.name, '订单');
   assert.equal(template.signature, '{"a":"number"}');
   assert.deepEqual(template.items, [
-    { id: 'item-1', label: '金额', paths: [' $.amount '] },
+    { id: 'item-1', label: '金额', paths: [' $.amount ', '$.amount'] },
     { id: 'item-2', label: '多路径', paths: ['$.a', ' $.b ', '$.a'] },
-    { id: 'item-3', label: ' 金额 ', paths: ['$.amount'] },
-    { id: 'item-4', label: '', paths: [] },
+    { id: 'item-3', label: '', paths: [] },
   ]);
   assert.equal(normalizeItem(null).id, 'item-1');
   assert.deepEqual(normalizeItem({ id: 'x', label: 'A', path: '$.a' }), { id: 'x', label: 'A', paths: ['$.a'] });
@@ -74,6 +73,28 @@ test('normalizeTemplate keeps label/path items and drops malformed input', () =>
     paths: ['$.a', '$.b'],
   });
   assert.equal(nextTemplateId(new Set(['template-1', 'template-2'])), 'template-3');
+});
+
+test('normalizeTemplate folds repeated labels from older templates into one item', () => {
+  const template = normalizeTemplate({
+    id: 'old',
+    name: 'Zipkin',
+    signature: 'sig',
+    items: [
+      { id: 'a', label: '费用实例', path: '$.a' },
+      { id: 'b', label: '参与人', path: '$.b' },
+      { id: 'c', label: '费用实例', paths: ['$.c', '$.a', '$.d'] },
+      { id: 'd', label: ' 费用实例 ', path: '$.e' },
+      { id: 'e', label: '', path: '$.x' },
+      { id: 'f', label: '  ', path: '$.y' },
+    ],
+  });
+  assert.deepEqual(template.items, [
+    { id: 'a', label: '费用实例', paths: ['$.a', '$.c', '$.d', '$.e'] },
+    { id: 'b', label: '参与人', paths: ['$.b'] },
+    { id: 'e', label: '', paths: ['$.x'] },
+    { id: 'f', label: '  ', paths: ['$.y'] },
+  ]);
 });
 
 test('normalizeStore filters dangling bindings and recent picks; recent must match the template signature', () => {

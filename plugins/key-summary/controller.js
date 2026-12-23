@@ -7,7 +7,7 @@ import {
   normalizeTemplate,
 } from '../../src/models/key-summary-model.js';
 import { templateFromImportData } from '../../src/models/zipkin-path-import.js';
-import { loadConfig, summaryStoreKey } from './helpers.js';
+import { askConfirm, loadConfig, statusText, summaryStoreKey } from './helpers.js';
 
 function readFileText(file) {
   try {
@@ -26,10 +26,21 @@ function readFileText(file) {
   return Promise.reject(new Error('FileReader unavailable'));
 }
 
+function uniqueTemplateName(templates, baseName) {
+  const names = new Set(templates.map((template) => template.name));
+  if (!names.has(baseName)) return baseName;
+  for (let n = 2; n < 1000; n++) {
+    const candidate = baseName + ' (' + n + ')';
+    if (!names.has(candidate)) return candidate;
+  }
+  return baseName + ' ' + Date.now();
+}
+
 function createController(core) {
   const listeners = new Set();
   const state = { config: loadConfig(core), settingsOpen: false, status: null };
   let itemSeq = 0;
+  let statusTimer = null;
 
   const getState = () => state;
   const subscribe = (listener) => {
@@ -38,6 +49,24 @@ function createController(core) {
   };
   const emit = () => {
     for (const listener of Array.from(listeners)) listener();
+  };
+  const clearStatusTimer = () => {
+    if (statusTimer !== null) {
+      clearTimeout(statusTimer);
+      statusTimer = null;
+    }
+  };
+  const scheduleStatusDismiss = (status) => {
+    clearStatusTimer();
+    if (!status || status.kind !== 'ok') return;
+    statusTimer = setTimeout(() => {
+      statusTimer = null;
+      if (state.status === status) {
+        state.status = null;
+        emit();
+      }
+    }, 3000);
+    if (typeof statusTimer.unref === 'function') statusTimer.unref();
   };
   const save = () => {
     try {
@@ -63,6 +92,7 @@ function createController(core) {
     if (!save()) state.status = { kind: 'error', key: 'ksStorageError', params: null };
     else if (status) state.status = status;
     else state.status = null;
+    scheduleStatusDismiss(state.status);
     emit();
   };
   const editTemplate = (templateId, change) => {
@@ -90,16 +120,33 @@ function createController(core) {
       emit();
       return null;
     }
-    const used = new Set(state.config.templates.map((template) => template.id));
-    const id = nextTemplateId(used);
+    const existingTemplates = state.config.templates;
+    const parsedName = parsed.name || core.translate('ksNewTemplateDefault');
+    const existingIndex = existingTemplates.findIndex((template) => template.name === parsedName);
+    let overwriteIndex = -1;
+    let targetName = parsedName;
+    if (existingIndex !== -1) {
+      const copyName = uniqueTemplateName(existingTemplates, parsedName);
+      const question = statusText(core, {
+        key: 'ksImportOverwriteConfirm',
+        params: { name: parsedName, copy: copyName },
+      });
+      if (askConfirm(question)) {
+        overwriteIndex = existingIndex;
+      } else {
+        targetName = copyName;
+      }
+    }
+    const used = new Set(existingTemplates.map((template) => template.id));
+    const id = overwriteIndex !== -1 ? existingTemplates[overwriteIndex].id : nextTemplateId(used);
     const template = normalizeTemplate(
       {
         id,
-        name: parsed.name || core.translate('ksNewTemplateDefault'),
+        name: targetName,
         signature: typeof signature === 'string' ? signature : '',
         items: parsed.items,
       },
-      state.config.templates.length,
+      overwriteIndex !== -1 ? overwriteIndex : existingTemplates.length,
     );
     const files = Object.assign({}, state.config.files, {
       [fileKey]: { templateId: id, signature: template.signature },
@@ -119,7 +166,12 @@ function createController(core) {
             key: 'ksImportedTemplate',
             params: { name: template.name, n: template.items.length },
           };
-    commit({ templates: state.config.templates.concat([template]), files, recent }, status);
+    state.settingsOpen = true;
+    const templates =
+      overwriteIndex !== -1
+        ? existingTemplates.map((entry, index) => (index === overwriteIndex ? template : entry))
+        : existingTemplates.concat([template]);
+    commit({ templates, files, recent }, status);
     return template;
   };
 
@@ -132,6 +184,7 @@ function createController(core) {
     },
     setStatus(status) {
       state.status = status;
+      scheduleStatusDismiss(status);
       emit();
     },
     applyTemplate(fileKey, templateId, signature) {

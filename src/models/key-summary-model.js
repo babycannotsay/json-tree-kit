@@ -84,6 +84,19 @@ export function normalizeTemplate(raw, index = 0) {
     for (const entry of template.items) {
       if (!entry || typeof entry !== 'object') continue;
       const item = normalizeItem(entry, items.length);
+      /* One label is one tab. Older v2 builds stored every JSONPath as a
+         separate item with the same label; fold those items back together
+         (order-preserving, duplicate paths dropped) so old saved configs and
+         imported files show each label once. Blank labels stay separate
+         while the user is still naming a new item. */
+      const labelKey = item.label.trim();
+      const existing = labelKey ? items.find((candidate) => candidate.label.trim() === labelKey) : null;
+      if (existing) {
+        for (const path of item.paths) {
+          if (!existing.paths.includes(path)) existing.paths.push(path);
+        }
+        continue;
+      }
       let uniqueId = item.id;
       let suffix = 1;
       while (seen.has(uniqueId)) {
