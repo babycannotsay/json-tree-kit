@@ -7,27 +7,16 @@ import {
   locateOriginalPath,
   resolveConfig,
   structureSignature,
-  toJsonPath,
 } from '../src/models/key-summary-model.js';
+import { appendJsonPathKey, toJsonPath } from '../src/models/json-path.js';
+import { rawCellValueText } from '../src/models/cell-format.js';
+import { TableSurface } from '../src/client/table-kit.js';
 import { createCompactJsonTree } from '../src/client/compact-json-tree.js';
 import { ResultPanel } from '../src/client/result-kit.js';
 import { askConfirm, askTemplateName, featureCss, statusText } from './key-summary/helpers.js';
 import { createController } from './key-summary/controller.js';
 
 const EMPTY_EVALUATION = { rows: [], totalHits: 0 };
-
-function rawCellValueText(value) {
-  if (value === undefined) return '';
-  if (value === null) return 'null';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  try {
-    const compact = JSON.stringify(value);
-    return compact == null ? String(value) : compact;
-  } catch (error) {
-    return String(value);
-  }
-}
 
 function selectionLabel(node, core) {
   if (!node) return '';
@@ -36,14 +25,8 @@ function selectionLabel(node, core) {
   return String(node.key == null ? '' : node.key);
 }
 
-const PATH_IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function memberPath(base, key) {
-  return PATH_IDENT.test(key) ? base + '.' + key : base + '[' + JSON.stringify(key) + ']';
 }
 
 /* Shape a displayed value for the table view. Arrays of objects become one
@@ -62,10 +45,10 @@ function buildKeyTable(value) {
       rows: Object.keys(value).map((key) => ({
         index: null,
         cells: [
-          { value: key, relativePath: memberPath('$', key), kind: 'field', present: true },
+          { value: key, relativePath: appendJsonPathKey('$', key), kind: 'field', present: true },
           {
             value: value[key],
-            relativePath: memberPath('$', key),
+            relativePath: appendJsonPathKey('$', key),
             kind: isPlainObject(value[key]) || Array.isArray(value[key]) ? 'json' : 'value',
             present: true,
           },
@@ -113,7 +96,7 @@ function buildKeyTable(value) {
         const cellValue = item[key];
         return {
           value: cellValue,
-          relativePath: memberPath('$[' + index + ']', key),
+          relativePath: appendJsonPathKey('$[' + index + ']', key),
           kind: isPlainObject(cellValue) || Array.isArray(cellValue) ? 'json' : 'value',
           present,
         };
@@ -388,7 +371,10 @@ export default {
       const templateMismatch = !!template && !!signature && template.signature !== signature;
 
       const deleteTemplate = (entry) => {
-        const question = statusText(core, { key: 'ksDeleteTemplateConfirm', params: { name: entry.name } });
+        const question = statusText(core, {
+          key: 'ksDeleteTemplateConfirm',
+          params: { name: entry.name },
+        });
         if (!askConfirm(question)) return;
         controller.deleteTemplate(entry.id);
       };
@@ -410,7 +396,10 @@ export default {
                 const selected = !!template && template.id === entry.id;
                 return h(
                   'span',
-                  { key: entry.id, className: C + '-ks-templatetabwrap' },
+                  {
+                    key: entry.id,
+                    className: C + '-ks-templatetabwrap',
+                  },
                   h(
                     'button',
                     {
@@ -431,7 +420,10 @@ export default {
                       ? null
                       : h(
                           'span',
-                          { className: C + '-ks-templatetabtag', 'data-ks-template-unmatched-tag': 'true' },
+                          {
+                            className: C + '-ks-templatetabtag',
+                            'data-ks-template-unmatched-tag': 'true',
+                          },
                           core.translate('ksMismatchShort'),
                         ),
                   ),
@@ -472,7 +464,11 @@ export default {
               menuOpen
                 ? h(
                     'div',
-                    { className: C + '-ks-menu', role: 'menu', 'data-ks-template-menu-popup': 'true' },
+                    {
+                      className: C + '-ks-menu',
+                      role: 'menu',
+                      'data-ks-template-menu-popup': 'true',
+                    },
                     h(
                       'button',
                       {
@@ -557,14 +553,25 @@ export default {
       const importButton = (key) =>
         h(
           'button',
-          { key, type: 'button', className: C + '-ks-btn', 'data-ks-import': 'true', onClick: openImport },
+          {
+            key,
+            type: 'button',
+            className: C + '-ks-btn',
+            'data-ks-import': 'true',
+            onClick: openImport,
+          },
           core.translate('ksImportTemplate'),
         );
 
       const mismatchNotice = templateMismatch
         ? h(
             'div',
-            { key: 'mismatch', className: C + '-ks-mismatch', role: 'status', 'data-ks-mismatch': 'true' },
+            {
+              key: 'mismatch',
+              className: C + '-ks-mismatch',
+              role: 'status',
+              'data-ks-mismatch': 'true',
+            },
             core.translate('ksTemplateMismatch'),
           )
         : null;
@@ -865,34 +872,19 @@ export default {
           }
           return h('td', { key: column.id }, renderValue(row.cells[column.columnIndex], 'v'));
         };
-        return h(
-          'div',
-          { key: 'table', className: C + '-ks-tablewrap', 'data-ks-table-wrap': 'true' },
-          h(
-            'table',
-            { className: C + '-ks-table', 'data-ks-table': 'true' },
-            h(
-              'thead',
-              null,
-              h(
-                'tr',
-                null,
-                columns.map((column, ci) => renderHeadCell(column, ci)),
-              ),
-            ),
-            h(
-              'tbody',
-              null,
-              table.rows.map((row, rowPosition) =>
-                h(
-                  'tr',
-                  Object.assign({ key: 'row-' + rowPosition }, { 'data-ks-table-row': 'true' }),
-                  columns.map((column, ci) => renderBodyCell(row, column, ci)),
-                ),
-              ),
-            ),
-          ),
-        );
+        return h(TableSurface, {
+          key: 'table',
+          C,
+          variant: 'compact',
+          columns,
+          rows: table.rows,
+          renderHeadCell,
+          renderCell: renderBodyCell,
+          rowKey: (row, rowPosition) => 'row-' + rowPosition,
+          rowAttrs: () => ({ 'data-ks-table-row': 'true' }),
+          wrapAttrs: { 'data-ks-table-wrap': 'true' },
+          tableAttrs: { 'data-ks-table': 'true' },
+        });
       };
 
       const renderText = () => {
@@ -958,7 +950,9 @@ export default {
                 rows: Math.min(4, Math.max(1, paths.length)),
                 'data-ks-path-input': 'true',
                 onChange: (event) =>
-                  controller.updateItem(template.id, selectedRow.index, { paths: event.target.value.split(/\r?\n/) }),
+                  controller.updateItem(template.id, selectedRow.index, {
+                    paths: event.target.value.split(/\r?\n/),
+                  }),
               }),
             ),
           );
@@ -1075,12 +1069,22 @@ export default {
               { className: C + '-ks-editadd' },
               h(
                 'button',
-                { type: 'button', className: C + '-ks-btn', 'data-ks-add': 'true', onClick: addLabel },
+                {
+                  type: 'button',
+                  className: C + '-ks-btn',
+                  'data-ks-add': 'true',
+                  onClick: addLabel,
+                },
                 '＋ ' + core.translate('ksAddItem'),
               ),
               h(
                 'button',
-                { type: 'button', className: C + '-ks-btn', 'data-ks-add-selected': 'true', onClick: addFromSelection },
+                {
+                  type: 'button',
+                  className: C + '-ks-btn',
+                  'data-ks-add-selected': 'true',
+                  onClick: addFromSelection,
+                },
                 '＋ ' + core.translate('ksAddFromSelection'),
               ),
             ),

@@ -1,5 +1,6 @@
 /* Key-info templates: a structure signature plus label → JSONPath items.
    Pure data helpers; evaluation is injected so this module stays host-free. */
+import { appendJsonPathIndex, appendJsonPathKey, jsonPathKeySegment } from './json-path.js';
 
 export const KEY_SUMMARY_STORE = 'json-tree-kit:key-summary:v2';
 export const FILE_KEY_PREFIX = 'json-tree-kit:';
@@ -40,13 +41,8 @@ export function structureSignature(value) {
 }
 
 /* Tree-model paths omit the leading `$`; key-info items always store
-   absolute JSONPath expressions. */
-export function toJsonPath(path) {
-  const raw = typeof path === 'string' ? path.trim() : '';
-  if (!raw || raw === '$') return '$';
-  if (raw.startsWith('$')) return raw;
-  return raw.startsWith('[') ? '$' + raw : '$.' + raw;
-}
+   absolute JSONPath expressions. The normalizer lives in json-path.js. */
+export { toJsonPath } from './json-path.js';
 
 export function nextTemplateId(used) {
   const taken = used instanceof Set ? used : new Set(used || []);
@@ -263,16 +259,10 @@ export function evaluateTemplate(rootValue, template, evaluate) {
   return { rows, totalHits };
 }
 
-const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-
-function formatKeySegment(base, key) {
-  return base + (IDENT.test(key) ? '.' + key : '[' + JSON.stringify(key) + ']');
-}
-
 function formatSegments(segments, base = '$') {
   let out = base;
   for (const segment of segments) {
-    out = segment.index !== undefined ? out + '[' + segment.index + ']' : formatKeySegment(out, segment.key);
+    out = segment.index !== undefined ? appendJsonPathIndex(out, segment.index) : appendJsonPathKey(out, segment.key);
   }
   return out;
 }
@@ -418,7 +408,7 @@ function materializeAggregate(node, aggregatePath, originalPath, locate) {
       childOriginal = originalPath + '[' + segment.index + ']';
     } else {
       key = segment.key;
-      suffix = IDENT.test(key) ? '.' + key : '[' + JSON.stringify(key) + ']';
+      suffix = jsonPathKeySegment(key);
       childOriginal = originalPath + suffix;
     }
     const childAggregate = aggregatePath + suffix;

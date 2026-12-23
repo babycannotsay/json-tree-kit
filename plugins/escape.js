@@ -3,6 +3,21 @@
 import { escapeJsonString, unescapeJsonString } from '../src/models/json-escape-model.js';
 import { ResultPanel } from '../src/client/result-kit.js';
 
+/* Characters rendered in the result preview before the complete text has to
+   be requested explicitly. Copy always uses the full conversion result. */
+export const ESCAPE_PREVIEW_LIMIT = 100000;
+
+/* JSON.parse can only yield an object/array (the only values the main tree can
+   open) when the first non-whitespace character is `{` or `[`. */
+function startsWithJsonContainer(text) {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code === 32 || code === 9 || code === 10 || code === 13) continue;
+    return code === 123 || code === 91;
+  }
+  return false;
+}
+
 const MESSAGES = {
   en: {
     esTitle: 'JSON escape',
@@ -33,6 +48,9 @@ const MESSAGES = {
       'With surrounding quotes on, the input must be a complete JSON string starting and ending with double quotes',
     esInvalidString: 'This is not a valid complete JSON string literal',
     esInvalidContent: 'This text contains characters or escape sequences that cannot appear after unescaping',
+    esPreviewTruncated: 'Preview shows the first {shown} of {total} characters. Copy still copies the full result.',
+    esShowFullPreview: 'Show full preview',
+    esCollapsePreview: 'Collapse preview',
   },
   zh: {
     esTitle: 'JSON 转义',
@@ -62,6 +80,9 @@ const MESSAGES = {
     esMissingQuotes: '开启外围引号时，输入必须是以双引号开始和结束的完整 JSON 字符串',
     esInvalidString: '输入不是合法的完整 JSON 字符串字面量',
     esInvalidContent: '输入包含不能作为反转义结果出现的字符，或非法转义序列',
+    esPreviewTruncated: '仅预览前 {shown} / {total} 个字符；复制仍会得到完整结果。',
+    esShowFullPreview: '显示完整预览',
+    esCollapsePreview: '收起预览',
   },
 };
 
@@ -109,22 +130,23 @@ export default {
 .${C}-es-opt{display:inline-flex;align-items:center;gap:5px;color:var(--jt-label-secondary);font-size:11px;cursor:pointer;white-space:nowrap}
 .${C}-es-opt input{margin:0;accent-color:var(--jt-brand-primary)}
 .${C}-es-hint{color:var(--jt-label-tertiary);font-size:10.5px;line-height:1.45}
-.${C}-es-body{padding:8px 10px}
-.${C}-es-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.${C}-es-field{min-width:0}
-.${C}-es-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;min-height:24px;margin-bottom:4px}
+.${C}-es-body{display:flex;flex-direction:column;padding:8px 10px}
+.${C}-es-grid{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px;min-height:0}
+.${C}-es-field{display:flex;flex-direction:column;min-width:0;min-height:0}
+.${C}-es-head{flex:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;min-height:24px;margin-bottom:4px}
 .${C}-es-caption{color:var(--jt-label-secondary);font-size:10.5px;font-weight:600}
 .${C}-es-action{display:inline-flex;align-items:center;justify-content:center;min-height:24px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:10.5px;white-space:nowrap;cursor:pointer}
 .${C}-es-action:hover:not(:disabled){border-color:var(--jt-border-l2);background:var(--jt-bg-layer-2)}
 .${C}-es-action:disabled{opacity:.45;cursor:not-allowed}
-.${C}-es-input,.${C}-es-output{box-sizing:border-box;width:100%;min-height:88px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:11.5px/1.5 var(--jt-font-mono,ui-monospace,monospace);tab-size:2}
-.${C}-es-input{padding:8px 9px;resize:vertical}
-.${C}-es-output{margin:0;padding:8px 9px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;cursor:text}
+.${C}-es-input,.${C}-es-output{flex:1 1 0;box-sizing:border-box;width:100%;min-height:88px;border:1px solid var(--jt-border-l1);border-radius:6px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:11.5px/1.5 var(--jt-font-mono,ui-monospace,monospace);tab-size:2;overscroll-behavior:contain}
+.${C}-es-input{padding:8px 9px;resize:none;overflow:auto}
+.${C}-es-output{margin:0;padding:8px 9px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;cursor:text}
 .${C}-es-output:empty::before{content:attr(data-placeholder);color:var(--jt-label-tertiary);pointer-events:none}
 .${C}-es-output[data-error="true"]{color:var(--jt-state-error-primary)}
 .${C}-es-input:focus-visible,.${C}-es-output:focus-visible,.${C}-es-action:focus-visible,.${C}-es-seg button:focus-visible,.${C}-es-opt input:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C}-es .${C}-resultstatus[data-error="false"]{color:var(--jt-state-success-primary)}
-@media (max-width:620px){.${C}-es-grid{grid-template-columns:minmax(0,1fr)}}
+.${C}-es-preview-note{margin:-2px 0 4px}
+@media (max-width:620px){.${C}-es-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}}
 `);
 
     function ToggleButton() {
@@ -162,19 +184,33 @@ export default {
       const [quotes, setQuotes] = useState(true);
       const [input, setInput] = useState('');
       const [notice, setNotice] = useState(null);
+      /* The conversion whose full text was explicitly expanded for preview.
+         Any input/option change yields a new conversion object, which falls
+         back to the capped preview automatically. */
+      const [expandedConversion, setExpandedConversion] = useState(null);
       const uid = useId();
       const inputId = C + '-escape-' + uid + '-input';
       const quotesHintId = C + '-escape-' + uid + '-quotes';
       const outputId = C + '-escape-' + uid + '-output';
+      const previewNoteId = C + '-escape-' + uid + '-preview-note';
       const selectedNode = context.selectedNode || null;
       const selectedText = selectedNode && typeof selectedNode.value === 'string' ? selectedNode.value : null;
       const conversion = useMemo(() => convert(input, direction, quotes), [input, direction, quotes]);
       const errorKey = conversion.ok ? null : conversion.errorKey || null;
       const emptyResult = conversion.ok && conversion.text === '';
       const status = errorKey ? t(errorKey) : notice ? t(notice.key) : emptyResult ? t('esEmptyResult') : '';
-      const outputText = errorKey ? t(errorKey) : conversion.ok ? conversion.text : '';
+      const fullText = conversion.ok ? conversion.text : '';
+      const showFullPreview = conversion.ok && expandedConversion === conversion;
+      const truncated = conversion.ok && !showFullPreview && fullText.length > ESCAPE_PREVIEW_LIMIT;
+      const previewText = truncated ? fullText.slice(0, ESCAPE_PREVIEW_LIMIT) : fullText;
+      const previewNote = truncated
+        ? t('esPreviewTruncated')
+            .replace('{shown}', String(ESCAPE_PREVIEW_LIMIT))
+            .replace('{total}', String(fullText.length))
+        : '';
+      const outputText = errorKey ? t(errorKey) : conversion.ok ? previewText : '';
       const canOpenInTree = useMemo(() => {
-        if (!conversion.ok) return false;
+        if (!conversion.ok || !startsWithJsonContainer(conversion.text)) return false;
         try {
           const value = JSON.parse(conversion.text);
           return value !== null && typeof value === 'object';
@@ -351,6 +387,19 @@ export default {
                     t('esOpenTree'),
                   )
                 : null,
+              conversion.ok && fullText.length > ESCAPE_PREVIEW_LIMIT
+                ? h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: C + '-es-action',
+                      'data-escape-preview-toggle': 'true',
+                      'aria-pressed': showFullPreview ? 'true' : 'false',
+                      onClick: () => setExpandedConversion(showFullPreview ? null : conversion),
+                    },
+                    t(showFullPreview ? 'esCollapsePreview' : 'esShowFullPreview'),
+                  )
+                : null,
               h(
                 'button',
                 {
@@ -363,14 +412,27 @@ export default {
                 t('esCopy'),
               ),
             ),
+            truncated
+              ? h(
+                  'div',
+                  {
+                    id: previewNoteId,
+                    className: C + '-es-hint ' + C + '-es-preview-note',
+                    'data-escape-preview-note': 'true',
+                  },
+                  previewNote,
+                )
+              : null,
             h(
               'pre',
               {
                 className: C + '-es-output',
                 'data-escape-output': 'true',
+                'data-preview': truncated ? 'true' : 'false',
                 'data-error': errorKey ? 'true' : 'false',
                 'data-placeholder': outputPlaceholder,
                 'aria-labelledby': outputId,
+                'aria-describedby': truncated ? previewNoteId : undefined,
                 tabIndex: 0,
                 spellCheck: false,
               },

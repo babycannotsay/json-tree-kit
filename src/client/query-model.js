@@ -6,6 +6,7 @@
    avg, plus app/plugin-registered functions. */
 import JSON5 from 'json5';
 import { parse as parseJsonc } from 'jsonc-parser';
+import { appendJsonPathIndex, appendJsonPathKey, toJsonPath } from '../models/json-path.js';
 
 const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const MAX_RESULTS = 2000;
@@ -41,14 +42,6 @@ export function parseLooseDocument(text) {
     }
   }
   return { ok: false, error: 'Unable to parse this document as JSON, JSONC, JSON5 or JSONL' };
-}
-
-function appendKey(base, key) {
-  return base + (IDENT.test(key) ? '.' + key : '[' + JSON.stringify(key) + ']');
-}
-
-function appendIndex(base, index) {
-  return base + '[' + index + ']';
 }
 
 function isPlainObject(value) {
@@ -1112,7 +1105,7 @@ function descendantKeyMatches(item, selector, out, counter, limit) {
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
       if (counter.count++ >= MAX_VISITS || out.length >= limit) return;
-      const childPath = appendIndex(item.path, i);
+      const childPath = appendJsonPathIndex(item.path, i);
       if (selector.kind === 'wildcard') out.push({ value: value[i], path: childPath });
       if (value[i] !== null && typeof value[i] === 'object')
         descendantKeyMatches({ value: value[i], path: childPath }, selector, out, counter, limit);
@@ -1124,7 +1117,7 @@ function descendantKeyMatches(item, selector, out, counter, limit) {
   for (let i = 0; i < keys.length; i++) {
     if (counter.count++ >= MAX_VISITS || out.length >= limit) return;
     const key = keys[i];
-    const childPath = appendKey(item.path, key);
+    const childPath = appendJsonPathKey(item.path, key);
     if (selector.kind === 'wildcard' || key === selector.key) out.push({ value: value[key], path: childPath });
     if (value[key] !== null && typeof value[key] === 'object') {
       descendantKeyMatches({ value: value[key], path: childPath }, selector, out, counter, limit);
@@ -1153,25 +1146,26 @@ function applySelector(node, selector, out, counter, root, limit = MAX_RESULTS) 
   switch (selector.kind) {
     case 'key': {
       if (isPlainObject(value) && Object.prototype.hasOwnProperty.call(value, selector.key)) {
-        out.push({ value: value[selector.key], path: appendKey(node.path, selector.key) });
+        out.push({ value: value[selector.key], path: appendJsonPathKey(node.path, selector.key) });
       }
       break;
     }
     case 'index': {
       if (!Array.isArray(value)) break;
       const index = selector.index < 0 ? value.length + selector.index : selector.index;
-      if (index >= 0 && index < value.length) out.push({ value: value[index], path: appendIndex(node.path, index) });
+      if (index >= 0 && index < value.length)
+        out.push({ value: value[index], path: appendJsonPathIndex(node.path, index) });
       break;
     }
     case 'wildcard': {
       if (Array.isArray(value)) {
         for (let i = 0; i < value.length && out.length < limit; i++) {
-          out.push({ value: value[i], path: appendIndex(node.path, i) });
+          out.push({ value: value[i], path: appendJsonPathIndex(node.path, i) });
         }
       } else if (isPlainObject(value)) {
         const keys = Object.keys(value);
         for (let i = 0; i < keys.length && out.length < limit; i++) {
-          out.push({ value: value[keys[i]], path: appendKey(node.path, keys[i]) });
+          out.push({ value: value[keys[i]], path: appendJsonPathKey(node.path, keys[i]) });
         }
       }
       break;
@@ -1180,7 +1174,7 @@ function applySelector(node, selector, out, counter, root, limit = MAX_RESULTS) 
       if (!Array.isArray(value)) break;
       const indexes = sliceIndexes(value.length, selector.start, selector.end, selector.step);
       for (let i = 0; i < indexes.length && out.length < limit; i++) {
-        out.push({ value: value[indexes[i]], path: appendIndex(node.path, indexes[i]) });
+        out.push({ value: value[indexes[i]], path: appendJsonPathIndex(node.path, indexes[i]) });
       }
       break;
     }
@@ -1191,9 +1185,11 @@ function applySelector(node, selector, out, counter, root, limit = MAX_RESULTS) 
     case 'filter': {
       const entries = [];
       if (Array.isArray(value)) {
-        for (let i = 0; i < value.length; i++) entries.push({ child: value[i], path: appendIndex(node.path, i) });
+        for (let i = 0; i < value.length; i++)
+          entries.push({ child: value[i], path: appendJsonPathIndex(node.path, i) });
       } else if (isPlainObject(value)) {
-        for (const key of Object.keys(value)) entries.push({ child: value[key], path: appendKey(node.path, key) });
+        for (const key of Object.keys(value))
+          entries.push({ child: value[key], path: appendJsonPathKey(node.path, key) });
       }
       for (const entry of entries) {
         if (out.length >= limit || counter.count++ >= MAX_VISITS) break;
@@ -1215,14 +1211,21 @@ function descendantApply(item, selector, out, counter, root, limit) {
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
       if (out.length >= limit || counter.count++ >= MAX_VISITS) return;
-      descendantApply({ value: value[i], path: appendIndex(item.path, i) }, selector, out, counter, root, limit);
+      descendantApply(
+        { value: value[i], path: appendJsonPathIndex(item.path, i) },
+        selector,
+        out,
+        counter,
+        root,
+        limit,
+      );
     }
   } else if (isPlainObject(value)) {
     const keys = Object.keys(value);
     for (let i = 0; i < keys.length; i++) {
       if (out.length >= limit || counter.count++ >= MAX_VISITS) return;
       descendantApply(
-        { value: value[keys[i]], path: appendKey(item.path, keys[i]) },
+        { value: value[keys[i]], path: appendJsonPathKey(item.path, keys[i]) },
         selector,
         out,
         counter,
@@ -1311,18 +1314,13 @@ export function evaluateJsonPath(root, expression, options = {}) {
 }
 
 export function normalizeQueryPath(path) {
-  if (typeof path !== 'string') return '';
-  if (path === '$') return '$';
-  if (path.startsWith('$')) return path;
-  return '$.' + path;
+  return typeof path === 'string' ? toJsonPath(path) : '';
 }
 
 /* Turn a tree-model path (which omits the leading `$`, e.g. `items[0].tags`)
    into an absolute JSONPath. */
 export function absoluteQueryPath(path) {
-  if (typeof path !== 'string' || !path) return '$';
-  if (path === '$' || path.startsWith('$.') || path.startsWith('$[')) return path;
-  return path.startsWith('[') ? '$' + path : '$.' + path;
+  return typeof path === 'string' && path ? toJsonPath(path) : '$';
 }
 
 /* Rebase a match path produced by evaluating against a sub-root (for example

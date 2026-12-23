@@ -3,8 +3,21 @@ import { parseQueryAst, rebaseQueryPath } from '../src/client/query-model.js';
 import { isChineseLocale } from '../src/client/i18n.js';
 import { readViewData, subscribeViewData } from '../src/client/view-bridge.js';
 import { buildQueryTable } from '../src/models/query-table-model.js';
-import { invertColumnsVisibility, resolveVisibleColumns, showAllColumns } from '../src/models/table-model.js';
+import {
+  invertColumnsVisibility,
+  setColumnVisible as applyColumnVisibility,
+  showAllColumns,
+} from '../src/models/table-model.js';
+import {
+  ColumnExpandButton,
+  ColumnManagerControl,
+  TableSurface,
+  columnManagerAttrs,
+  columnTreeState,
+} from '../src/client/table-kit.js';
+import { cellValueKind, cellValueText, cellValueTitle } from '../src/models/cell-format.js';
 import { nodePath } from '../src/models/tree-model.js';
+import { toJsonPath } from '../src/models/json-path.js';
 import { createCompactJsonTree } from '../src/client/compact-json-tree.js';
 import { ResultPanel } from '../src/client/result-kit.js';
 
@@ -41,7 +54,6 @@ const MESSAGES = {
     qryTableShowColumn: 'Show column',
     qryTableColumnUnreachable: 'Expand its parent column to show this column',
     qryClear: 'Clear query',
-    qryCopyPath: 'Copy JSONPath',
     qryGenerate: 'Generate JSONPath',
     qryGenOperator: 'Operator',
     qryGenFunction: 'Function',
@@ -141,7 +153,6 @@ const MESSAGES = {
     qryTableShowColumn: '显示列',
     qryTableColumnUnreachable: '展开上级列后显示',
     qryClear: '清除查询',
-    qryCopyPath: '复制 JSONPath',
     qryGenerate: '生成JSONPath',
     qryGenOperator: '运算符',
     qryGenFunction: '函数',
@@ -279,12 +290,6 @@ function jsonPathFunctionDescription(fn) {
   return isChineseLocale() ? description.zh || description.en || '' : description.en || description.zh || '';
 }
 
-function asJsonPath(path) {
-  if (!path) return '';
-  if (path === '$' || path.startsWith('$.') || path.startsWith('$[')) return path;
-  return path.startsWith('[') ? '$' + path : '$.' + path;
-}
-
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 function pathFromSegments(segments) {
@@ -302,8 +307,8 @@ function pathFromSegments(segments) {
 }
 
 function filterTarget(path) {
-  const normalized = asJsonPath(path);
-  if (!normalized) return null;
+  if (!path) return null;
+  const normalized = toJsonPath(path);
   const parsed = parseQueryAst(normalized);
   if (!parsed.ok) return null;
   const segments = parsed.segments;
@@ -641,7 +646,11 @@ export default {
         if (state.query !== next) {
           state.query = next;
           emit();
-          core.patchState({ query: next });
+          /* Keep the JSONPath text out of the search box's saved `query`
+             slot: the search plugin reloads that slot whenever the tree is
+             rebuilt (for example after "Sort keys") and would run the
+             expression as a literal text filter. */
+          core.patchState({ jsonPathQuery: next });
         }
         if (next.trim()) store.open();
       },
@@ -661,7 +670,7 @@ export default {
         if (key === envKey) return;
         envKey = key;
         const saved = core.getSavedState();
-        const next = saved && typeof saved.query === 'string' ? saved.query : '';
+        const next = saved && typeof saved.jsonPathQuery === 'string' ? saved.jsonPathQuery : '';
         if (next !== state.query) {
           state.query = next;
           emit();
@@ -944,36 +953,6 @@ export default {
       });
     }
 
-    function queryTableCellText(value) {
-      if (value === null) return 'null';
-      if (typeof value === 'string') return JSON.stringify(value);
-      if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-      try {
-        const compact = JSON.stringify(value);
-        return compact == null ? String(value) : compact;
-      } catch (error) {
-        return String(value);
-      }
-    }
-
-    function queryTableCellTitle(value) {
-      if (value === null) return 'null';
-      if (typeof value === 'string') return value;
-      if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-      try {
-        const pretty = JSON.stringify(value, null, 2);
-        return pretty == null ? String(value) : pretty;
-      } catch (error) {
-        return '';
-      }
-    }
-
-    function queryTableCellKind(value) {
-      if (value === null) return 'null';
-      if (Array.isArray(value)) return 'array';
-      return typeof value;
-    }
-
     function QueryResultTable({ table }) {
       const [hidden, setHidden] = useState(() => new Set());
       const [expanded, setExpanded] = useState(() => new Set());
@@ -981,55 +960,33 @@ export default {
       const [managerQuery, setManagerQuery] = useState('');
       const [managerLimit, setManagerLimit] = useState(200);
       const [copiedColumn, setCopiedColumn] = useState(null);
-      const managerRef = useRef(null);
-      const managerInputRef = useRef(null);
       const copiedTimerRef = useRef(null);
       const byId = useMemo(() => {
         const map = new Map();
         for (const column of table.columns) map.set(column.id, column);
         return map;
       }, [table]);
-      const layout = useMemo(
-        () => resolveVisibleColumns(table.columns, { hidden, expanded }),
-        [table, hidden, expanded],
+      const columnTree = useMemo(
+        () => columnTreeState(table.columns, hidden, expanded, managerQuery),
+        [table.columns, hidden, expanded, managerQuery],
       );
-      const reachableIds = useMemo(() => new Set(layout.reachable.map((column) => column.id)), [layout]);
-      const expandedColumns = layout.reachable.filter((column) => column.hasChildren && expanded.has(column.id));
-      const managerMatches = useMemo(() => {
-        const needle = managerQuery.trim().toLowerCase();
-        if (needle) {
-          const included = new Set();
-          for (const column of table.columns) {
-            if (!column.label.toLowerCase().includes(needle)) continue;
-            included.add(column.id);
-            let parentId = column.parentId;
-            while (parentId != null) {
-              included.add(parentId);
-              const parent = byId.get(parentId);
-              parentId = parent ? parent.parentId : null;
-            }
-          }
-          return table.columns.filter((column) => included.has(column.id));
-        }
-        return table.columns.filter((column) => {
-          let parentId = column.parentId;
-          while (parentId != null) {
-            if (!expanded.has(parentId)) return false;
-            const parent = byId.get(parentId);
-            parentId = parent ? parent.parentId : null;
-          }
-          return true;
-        });
-      }, [table, byId, managerQuery, expanded]);
-      const managerScope = useMemo(() => {
-        const needle = managerQuery.trim().toLowerCase();
-        if (!needle) return managerMatches;
-        return managerMatches.filter((column) => column.label.toLowerCase().includes(needle));
-      }, [managerMatches, managerQuery]);
-      const managerAllShown = useMemo(() => {
-        if (managerScope.length === 0) return false;
-        return managerScope.every((column) => reachableIds.has(column.id) && !hidden.has(column.id));
-      }, [managerScope, reachableIds, hidden]);
+      const expandedColumns = columnTree.reachable.filter((column) => column.hasChildren && expanded.has(column.id));
+      const tr = (key) => core.translate(key);
+      const labels = {
+        manage: tr('qryTableManageColumns'),
+        search: tr('qryTableSearchColumns'),
+        selectAll: tr('qryTableSelectAllColumns'),
+        invert: tr('qryTableInvertColumns'),
+        noMatch: tr('qryTableNoMatch'),
+        more: tr('qryTableMore'),
+        expand: tr('qryTableExpandColumn'),
+        collapse: tr('qryTableCollapseColumn'),
+        copy: tr('qryTableCopyColumn'),
+        hide: tr('qryTableHideColumn'),
+        show: tr('qryTableShowColumn'),
+        unreachable: tr('qryTableColumnUnreachable'),
+      };
+      const renderLabel = (column) => (column.synthetic ? tr('qryTableValue') : column.label);
 
       useEffect(() => {
         const ids = new Set(table.columns.map((column) => column.id));
@@ -1041,7 +998,7 @@ export default {
         setExpanded((previous) => {
           const next = new Set();
           for (const id of previous) {
-            const column = ids.has(id) ? table.columns.find((entry) => entry.id === id) : null;
+            const column = ids.has(id) ? byId.get(id) : null;
             if (column && column.hasChildren) next.add(id);
           }
           return next.size === previous.size ? previous : next;
@@ -1049,30 +1006,7 @@ export default {
         setManagerOpen(false);
         setManagerQuery('');
         setManagerLimit(200);
-      }, [table]);
-
-      useEffect(() => {
-        if (!managerOpen) return undefined;
-        const onPointerDown = (event) => {
-          const wrap = managerRef.current;
-          if (wrap && event && event.target && !wrap.contains(event.target)) setManagerOpen(false);
-        };
-        const onKeyDown = (event) => {
-          if (event && event.key === 'Escape') {
-            event.stopPropagation();
-            setManagerOpen(false);
-          }
-        };
-        document.addEventListener('mousedown', onPointerDown, true);
-        document.addEventListener('keydown', onKeyDown);
-        if (managerInputRef.current && typeof managerInputRef.current.focus === 'function') {
-          managerInputRef.current.focus();
-        }
-        return () => {
-          document.removeEventListener('mousedown', onPointerDown, true);
-          document.removeEventListener('keydown', onKeyDown);
-        };
-      }, [managerOpen]);
+      }, [table, byId]);
 
       useEffect(
         () => () => {
@@ -1090,34 +1024,9 @@ export default {
         });
       };
       const setColumnVisible = (id, visible) => {
-        if (visible) {
-          setHidden((previous) => {
-            if (!previous.has(id)) return previous;
-            const next = new Set(previous);
-            next.delete(id);
-            return next;
-          });
-          setExpanded((previous) => {
-            let next = null;
-            let parentId = byId.get(id) ? byId.get(id).parentId : null;
-            while (parentId != null) {
-              if (!previous.has(parentId)) {
-                if (!next) next = new Set(previous);
-                next.add(parentId);
-              }
-              const parent = byId.get(parentId);
-              parentId = parent ? parent.parentId : null;
-            }
-            return next || previous;
-          });
-        } else {
-          setHidden((previous) => {
-            if (previous.has(id)) return previous;
-            const next = new Set(previous);
-            next.add(id);
-            return next;
-          });
-        }
+        const next = applyColumnVisibility(table.columns, { hidden, expanded }, id, visible);
+        setHidden(next.hidden);
+        setExpanded(next.expanded);
       };
       const copyColumnName = (id) => {
         const column = byId.get(id);
@@ -1130,7 +1039,7 @@ export default {
         const next = showAllColumns(
           table.columns,
           { hidden, expanded },
-          managerScope.map((column) => column.id),
+          columnTree.scope.map((column) => column.id),
         );
         setHidden(next.hidden);
         setExpanded(next.expanded);
@@ -1139,196 +1048,57 @@ export default {
         const next = invertColumnsVisibility(
           table.columns,
           { hidden, expanded },
-          managerScope.map((column) => column.id),
+          columnTree.scope.map((column) => column.id),
         );
         setHidden(next.hidden);
         setExpanded(next.expanded);
       };
 
-      const managerPanel = managerOpen
-        ? h(
-            'div',
-            {
-              className: C + '-qcolmanager',
-              role: 'dialog',
-              'aria-label': core.translate('qryTableManageColumns'),
-              'data-query-col-manager-popover': 'true',
-            },
-            [
-              h('input', {
-                key: 'search',
-                ref: managerInputRef,
-                type: 'search',
-                className: C + '-qcolmanager-search',
-                value: managerQuery,
-                placeholder: core.translate('qryTableSearchColumns'),
-                'aria-label': core.translate('qryTableSearchColumns'),
-                'data-query-col-manager-search': 'true',
-                spellCheck: false,
-                autoComplete: 'off',
-                onChange: (event) => {
-                  setManagerQuery(event && event.target ? String(event.target.value) : '');
-                  setManagerLimit(200);
-                },
-              }),
-              managerScope.length === 0
-                ? null
-                : h('div', { key: 'bulk', className: C + '-qcolmanager-bulk' }, [
-                    h(
-                      'button',
-                      {
-                        key: 'all',
-                        type: 'button',
-                        className: C + '-qcolmanager-bulk-btn',
-                        'data-query-col-manager-select-all': 'true',
-                        disabled: managerAllShown,
-                        onClick: selectAllManagerColumns,
-                      },
-                      core.translate('qryTableSelectAllColumns'),
-                    ),
-                    h(
-                      'button',
-                      {
-                        key: 'invert',
-                        type: 'button',
-                        className: C + '-qcolmanager-bulk-btn',
-                        'data-query-col-manager-invert': 'true',
-                        onClick: invertManagerColumns,
-                      },
-                      core.translate('qryTableInvertColumns'),
-                    ),
-                  ]),
-              managerMatches.length === 0
-                ? h('div', { key: 'empty', className: C + '-qcolmanager-empty' }, core.translate('qryTableNoMatch'))
-                : h(
-                    'div',
-                    { key: 'list', className: C + '-qcolmanager-list' },
-                    managerMatches.slice(0, managerLimit).map((column) => {
-                      const isHidden = hidden.has(column.id);
-                      const isReachable = reachableIds.has(column.id);
-                      const isExpanded = expanded.has(column.id);
-                      const isShown = isReachable && !isHidden;
-                      const toggleTitle = isExpanded
-                        ? core.translate('qryTableCollapseColumn')
-                        : core.translate('qryTableExpandColumn');
-                      return h(
-                        'div',
-                        {
-                          key: column.id,
-                          className: C + '-qcolmanager-item',
-                          'data-query-col-manager-id': column.id,
-                          'data-hidden': isHidden ? 'true' : 'false',
-                          'data-reachable': isReachable ? 'true' : 'false',
-                          style: { paddingLeft: Math.min(column.depth - 1, 10) * 12 + 'px' },
-                        },
-                        [
-                          column.hasChildren
-                            ? h(
-                                'button',
-                                {
-                                  key: 'toggle',
-                                  type: 'button',
-                                  className: C + '-qcolmanager-toggle',
-                                  'data-query-col-manager-toggle': column.id,
-                                  'aria-expanded': isExpanded ? 'true' : 'false',
-                                  'aria-label': toggleTitle + ': ' + column.label,
-                                  title: toggleTitle + ': ' + column.label,
-                                  onClick: () => toggleExpanded(column.id),
-                                },
-                                isExpanded ? '▾' : '▸',
-                              )
-                            : h('span', {
-                                key: 'toggle',
-                                className: C + '-qcolmanager-spacer',
-                                'aria-hidden': true,
-                              }),
-                          h('input', {
-                            key: 'check',
-                            type: 'checkbox',
-                            className: C + '-qcolmanager-check',
-                            checked: isShown,
-                            'data-query-col-manager-visible': column.id,
-                            'aria-label':
-                              (isShown ? core.translate('qryTableHideColumn') : core.translate('qryTableShowColumn')) +
-                              ': ' +
-                              column.label,
-                            onChange: (event) =>
-                              setColumnVisible(column.id, !!(event && event.target && event.target.checked)),
-                          }),
-                          h(
-                            'span',
-                            {
-                              key: 'label',
-                              className: C + '-qcolmanager-label',
-                              'data-query-col-manager-label': column.label,
-                              title: isReachable
-                                ? column.label
-                                : column.label + ' — ' + core.translate('qryTableColumnUnreachable'),
-                            },
-                            column.synthetic ? core.translate('qryTableValue') : column.label,
-                          ),
-                          h(
-                            'button',
-                            {
-                              key: 'copy',
-                              type: 'button',
-                              className: C + '-qcolmanager-copy',
-                              'data-query-col-manager-copy': column.id,
-                              title: core.translate('qryTableCopyColumn') + ': ' + column.label,
-                              'aria-label': core.translate('qryTableCopyColumn') + ': ' + column.label,
-                              onClick: () => copyColumnName(column.id),
-                            },
-                            copiedColumn === column.id ? '✓' : '⧉',
-                          ),
-                        ],
-                      );
-                    }),
-                  ),
-              managerMatches.length > managerLimit
-                ? h(
-                    'button',
-                    {
-                      key: 'more',
-                      type: 'button',
-                      className: C + '-qcolmanager-btn',
-                      'data-query-col-manager-more': 'true',
-                      onClick: () => setManagerLimit((value) => value + 200),
-                    },
-                    core.translate('qryTableMore'),
-                  )
-                : null,
-            ],
-          )
-        : null;
-
       const toolbar = h(
         'div',
         { className: C + '-querytable-toolbar', 'data-query-table-toolbar': 'true' },
-        h(
-          'div',
-          { className: C + '-qcolmanager-wrap', ref: managerRef },
-          h(
-            'button',
-            {
-              type: 'button',
-              className: C + '-qcolmanager-btn',
-              'data-query-table-column-manager': 'true',
-              'aria-haspopup': 'dialog',
-              'aria-expanded': managerOpen ? 'true' : 'false',
-              title: core.translate('qryTableManageColumns'),
-              onClick: () => setManagerOpen((open) => !open),
-            },
-            core.translate('qryTableManageColumns') + ' (' + layout.visible.length + '/' + table.columns.length + ')',
-          ),
-          managerPanel,
-        ),
+        h(ColumnManagerControl, {
+          key: 'manager',
+          C,
+          classPrefix: 'qcolmanager',
+          columns: table.columns,
+          tree: columnTree,
+          hidden,
+          expanded,
+          copiedColumn,
+          query: managerQuery,
+          onQueryChange: (value) => {
+            setManagerQuery(value);
+            setManagerLimit(200);
+          },
+          limit: managerLimit,
+          onMore: () => setManagerLimit((value) => value + 200),
+          labels,
+          renderLabel,
+          onToggleExpand: toggleExpanded,
+          onSetVisible: setColumnVisible,
+          onSelectAll: selectAllManagerColumns,
+          onInvert: invertManagerColumns,
+          onCopyColumn: copyColumnName,
+          open: managerOpen,
+          onOpenChange: (next) => {
+            if (next) {
+              setManagerQuery('');
+              setManagerLimit(200);
+            }
+            setManagerOpen(next);
+          },
+          wrapClassName: C + '-qcolmanager-wrap',
+          triggerClassName: C + '-qcolmanager-btn',
+          triggerAttrs: { 'data-query-table-column-manager': 'true' },
+          triggerTitle: labels.manage,
+          managerLabel: labels.manage,
+          attrs: columnManagerAttrs('data-query-col-manager'),
+          moreButtonClassName: C + '-qcolmanager-btn',
+        }),
         expandedColumns.length
-          ? h('div', { className: C + '-querytable-expanded', 'data-query-table-expanded': 'true' }, [
-              h(
-                'span',
-                { key: 'label', className: C + '-querytable-expanded-label' },
-                core.translate('qryTableExpandedColumns'),
-              ),
+          ? h('div', { key: 'expanded', className: C + '-querytable-expanded', 'data-query-table-expanded': 'true' }, [
+              h('span', { key: 'label', className: C + '-querytable-expanded-label' }, tr('qryTableExpandedColumns')),
               ...expandedColumns.map((column) =>
                 h(
                   'button',
@@ -1337,8 +1107,8 @@ export default {
                     type: 'button',
                     className: C + '-querytable-expanded-chip',
                     'data-collapse-column': column.id,
-                    title: core.translate('qryTableCollapseColumn') + ': ' + column.label,
-                    'aria-label': core.translate('qryTableCollapseColumn') + ': ' + column.label,
+                    title: tr('qryTableCollapseColumn') + ': ' + column.label,
+                    'aria-label': tr('qryTableCollapseColumn') + ': ' + column.label,
                     onClick: () => toggleExpanded(column.id),
                   },
                   [
@@ -1351,145 +1121,116 @@ export default {
           : null,
       );
 
-      const head = h(
-        'thead',
-        null,
-        h(
-          'tr',
-          null,
-          h('th', { scope: 'col', 'data-query-table-path': 'true' }, core.translate('qryTablePath')),
-          layout.visible.map((column) =>
-            h(
-              'th',
-              {
-                key: column.id,
-                scope: 'col',
-                title: column.label,
-                'data-query-table-column': column.label,
-                'data-col-id': column.id,
-                className: C + '-querytable-th',
-              },
-              h(
-                'div',
-                { className: C + '-querytable-th-inner' },
-                column.hasChildren
-                  ? h('button', {
-                      type: 'button',
-                      className: C + '-querytable-th-expand',
-                      'data-col-expand': column.id,
-                      'aria-expanded': expanded.has(column.id) ? 'true' : 'false',
-                      'aria-label':
-                        (expanded.has(column.id)
-                          ? core.translate('qryTableCollapseColumn')
-                          : core.translate('qryTableExpandColumn')) +
-                        ': ' +
-                        column.label,
-                      title:
-                        (expanded.has(column.id)
-                          ? core.translate('qryTableCollapseColumn')
-                          : core.translate('qryTableExpandColumn')) +
-                        ': ' +
-                        column.label,
-                      onClick: (event) => {
-                        if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-                        toggleExpanded(column.id);
-                      },
-                    })
-                  : null,
-                column.hasChildren
-                  ? h(
-                      'button',
-                      {
-                        type: 'button',
-                        className: C + '-querytable-th-label ' + C + '-querytable-th-label-btn',
-                        title:
-                          (expanded.has(column.id)
-                            ? core.translate('qryTableCollapseColumn')
-                            : core.translate('qryTableExpandColumn')) +
-                          ': ' +
-                          column.label,
-                        onClick: (event) => {
-                          if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-                          toggleExpanded(column.id);
-                        },
-                      },
-                      column.synthetic ? core.translate('qryTableValue') : column.label,
-                    )
-                  : h(
-                      'span',
-                      { className: C + '-querytable-th-label' },
-                      column.synthetic ? core.translate('qryTableValue') : column.label,
-                    ),
-                h(
+      const renderHeadCell = (column, columnIndex) => {
+        if (columnIndex === 0) {
+          return h('th', { key: 'path', scope: 'col', 'data-query-table-path': 'true' }, tr('qryTablePath'));
+        }
+        const isExpanded = expanded.has(column.id);
+        const shownLabel = renderLabel(column);
+        return h(
+          'th',
+          {
+            key: column.id,
+            scope: 'col',
+            title: column.label,
+            'data-query-table-column': column.label,
+            'data-col-id': column.id,
+            className: C + '-querytable-th',
+          },
+          h(
+            'div',
+            { className: C + '-querytable-th-inner' },
+            column.hasChildren
+              ? h(ColumnExpandButton, {
+                  key: 'expand',
+                  column,
+                  expanded: isExpanded,
+                  onToggle: toggleExpanded,
+                  labels: { expand: labels.expand, collapse: labels.collapse },
+                  className: C + '-querytable-th-expand',
+                  attrs: { 'data-col-expand': column.id },
+                })
+              : null,
+            column.hasChildren
+              ? h(
                   'button',
                   {
                     type: 'button',
-                    className: C + '-querytable-th-copy',
-                    'data-col-copy': column.id,
-                    title: core.translate('qryTableCopyColumn') + ': ' + column.label,
-                    'aria-label': core.translate('qryTableCopyColumn') + ': ' + column.label,
+                    className: C + '-querytable-th-label ' + C + '-querytable-th-label-btn',
+                    title: (isExpanded ? labels.collapse : labels.expand) + ': ' + column.label,
                     onClick: (event) => {
                       if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-                      copyColumnName(column.id);
+                      toggleExpanded(column.id);
                     },
                   },
-                  copiedColumn === column.id ? h('span', { className: C + '-querytable-th-copy-done' }, '✓') : null,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      const body = h(
-        'tbody',
-        null,
-        table.rows.map((row) =>
-          h(
-            'tr',
-            {
-              key: row.index,
-              'data-query-table-row': String(row.index),
-            },
+                  shownLabel,
+                )
+              : h('span', { className: C + '-querytable-th-label' }, shownLabel),
             h(
-              'td',
-              null,
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: C + '-querytable-path',
-                  title: row.path || '$',
-                  'data-query-path': row.path || '$',
-                  onClick: () => core.selectPath(row.path || '$'),
+              'button',
+              {
+                type: 'button',
+                className: C + '-querytable-th-copy',
+                'data-col-copy': column.id,
+                title: labels.copy + ': ' + column.label,
+                'aria-label': labels.copy + ': ' + column.label,
+                onClick: (event) => {
+                  if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                  copyColumnName(column.id);
                 },
-                row.path || '$',
-              ),
+              },
+              copiedColumn === column.id ? h('span', { className: C + '-querytable-th-copy-done' }, '✓') : null,
             ),
-            layout.visible.map((column) => {
-              if (!row.cells.has(column.id)) {
-                return h('td', { key: column.id, 'data-missing': 'true' }, '—');
-              }
-              const value = row.cells.get(column.id);
-              return h(
-                'td',
-                {
-                  key: column.id,
-                  title: queryTableCellTitle(value),
-                  'data-kind': queryTableCellKind(value),
-                },
-                queryTableCellText(value),
-              );
-            }),
           ),
-        ),
-      );
+        );
+      };
+
+      const renderBodyCell = (row, column, columnIndex) => {
+        if (columnIndex === 0) {
+          return h(
+            'td',
+            { key: 'path' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: C + '-querytable-path',
+                title: row.path || '$',
+                'data-query-path': row.path || '$',
+                onClick: () => core.selectPath(row.path || '$'),
+              },
+              row.path || '$',
+            ),
+          );
+        }
+        if (!row.cells.has(column.id)) {
+          return h('td', { key: column.id, 'data-missing': 'true' }, '—');
+        }
+        const value = row.cells.get(column.id);
+        return h(
+          'td',
+          { key: column.id, title: cellValueTitle(value), 'data-kind': cellValueKind(value) },
+          cellValueText(value),
+        );
+      };
+
       const notes = [];
       if (table.truncatedRows) notes.push(core.translate('qryTableRowsTruncated'));
       return h(
         'div',
         { className: C + '-querytableresult', 'data-json-tree-query-table': 'true' },
         toolbar,
-        h('div', { className: C + '-querytablewrap' }, h('table', { className: C + '-querytable' }, head, body)),
+        h(TableSurface, {
+          key: 'table',
+          C,
+          variant: 'query',
+          columns: ['#', ...columnTree.visible],
+          rows: table.rows,
+          renderHeadCell,
+          renderCell: renderBodyCell,
+          rowKey: (row) => row.index,
+          rowAttrs: (row) => ({ 'data-query-table-row': String(row.index) }),
+        }),
         notes.length
           ? h('div', { className: C + '-querytablenote', 'data-query-table-truncated': 'true' }, notes.join(' · '))
           : null,
@@ -1508,7 +1249,7 @@ export default {
       const scopeNode = tableNode || (tree && tree.nodes ? tree.nodes[tree.rootId] : null);
       const rootValue = scopeNode ? scopeNode.value : undefined;
       const tableScope = !!tableNode;
-      const scopePath = tableNode ? asJsonPath(nodePath(tree, tableNode)) : '$';
+      const scopePath = tableNode ? toJsonPath(nodePath(tree, tableNode)) : '$';
       const result = useMemo(() => {
         const expression = query.trim();
         if (!expression || !tree) return null;
@@ -1633,31 +1374,6 @@ export default {
           : showTable
             ? h(QueryResultTable, { table })
             : h(QueryResultTree, { value: resultValue, json }),
-      );
-    }
-
-    function CopyJsonPathButton() {
-      const [copied, setCopied] = useState(false);
-      useEffect(() => {
-        if (!copied) return undefined;
-        const timer = setTimeout(() => setCopied(false), 1400);
-        return () => clearTimeout(timer);
-      }, [copied]);
-      const label = core.translate('qryCopyPath');
-      return h(
-        'button',
-        {
-          type: 'button',
-          className: C + '-copy',
-          'data-json-tree-query-copy-jsonpath': 'true',
-          title: label,
-          'aria-label': label,
-          onClick: () => {
-            const path = asJsonPath(core.getSelectedPath());
-            if (path && core.copy(path)) setCopied(true);
-          },
-        },
-        copied ? core.translate('copied') : label,
       );
     }
 
@@ -2169,11 +1885,6 @@ export default {
       title: () => core.translate('qryTitle'),
       render: (context) => h(QueryPanel, { context }),
     });
-    const stopFooter = core.footer.add({
-      id: 'query-copy-jsonpath',
-      when: () => !!core.getSelectedNode(),
-      render: () => h(CopyJsonPathButton),
-    });
     const stopGenerateFooter = core.footer.add({
       id: 'query-generate-jsonpath',
       when: () => {
@@ -2190,11 +1901,6 @@ export default {
       }
       try {
         stopPanel();
-      } catch (error) {
-        /* ignore */
-      }
-      try {
-        stopFooter();
       } catch (error) {
         /* ignore */
       }

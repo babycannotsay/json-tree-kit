@@ -281,3 +281,102 @@ test('escape keeps strict errors, empty string results and copy failure explicit
     clipboard.restore();
   }
 });
+
+test('escape caps large previews, copies the complete result and can show the full preview on demand', async () => {
+  const clipboard = captureClipboard();
+  try {
+    const LIMIT = 100000;
+    const { container } = mount({ ok: true });
+    await screen.findByRole('tree');
+    const panel = await openPanel(container);
+    const input = panel.querySelector('[data-escape-input]');
+    const output = panel.querySelector('[data-escape-output]');
+    const copy = panel.querySelector('[data-escape-copy]');
+    const quotes = panel.querySelector('[data-escape-quotes]');
+    const raw = ('line "quoted" \\path\t\n' + 'x'.repeat(40)).repeat(Math.ceil(120000 / 60)).slice(0, 120007);
+    const expected = JSON.stringify(raw);
+    assert.ok(expected.length > LIMIT);
+
+    fireEvent.change(input, { target: { value: raw } });
+    const note = await waitFor(() => {
+      const value = panel.querySelector('[data-escape-preview-note]');
+      assert.ok(value);
+      return value;
+    });
+    assert.equal(output.textContent, expected.slice(0, LIMIT));
+    assert.equal(output.getAttribute('data-preview'), 'true');
+    assert.equal(output.getAttribute('aria-describedby'), note.id);
+    assert.ok(note.textContent.includes(String(LIMIT)));
+    assert.ok(note.textContent.includes(String(expected.length)));
+    assert.match(note.textContent, /Copy still copies the full result|复制仍会得到完整结果/);
+    const toggle = panel.querySelector('[data-escape-preview-toggle]');
+    assert.ok(toggle);
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+    assert.match(toggle.textContent, /Show full preview|显示完整预览/);
+    assert.equal(panel.querySelector('[data-escape-status]').textContent, '');
+
+    fireEvent.click(copy);
+    assert.deepEqual(clipboard.writes, [expected]);
+
+    fireEvent.click(toggle);
+    await waitFor(() => {
+      assert.equal(output.textContent, expected);
+      assert.equal(output.getAttribute('data-preview'), 'false');
+      assert.equal(Boolean(panel.querySelector('[data-escape-preview-note]')), false);
+      assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+      assert.match(toggle.textContent, /Collapse preview|收起预览/);
+    });
+
+    fireEvent.click(toggle);
+    await waitFor(() => {
+      assert.equal(output.textContent, expected.slice(0, LIMIT));
+      assert.equal(output.getAttribute('data-preview'), 'true');
+      assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+    });
+
+    fireEvent.click(toggle);
+    await waitFor(() => assert.equal(output.textContent, expected));
+    fireEvent.change(input, { target: { value: raw + '!' } });
+    const nextExpected = JSON.stringify(raw + '!');
+    await waitFor(() => {
+      assert.equal(output.textContent, nextExpected.slice(0, LIMIT));
+      assert.equal(output.getAttribute('data-preview'), 'true');
+      assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+      assert.ok(panel.querySelector('[data-escape-preview-note]').textContent.includes(String(nextExpected.length)));
+    });
+
+    /* A capped unescape result that is still valid JSON content keeps the
+       "Open in main tree" action, which works on the complete result. */
+    const jsonText = '{"items":[' + Array.from({ length: 20000 }, (_, i) => '"item-' + i + '"').join(',') + ']}';
+    assert.ok(jsonText.length > LIMIT);
+    fireEvent.change(input, { target: { value: JSON.stringify(jsonText) } });
+    fireEvent.click(panel.querySelector('[data-escape-mode="unescape"]'));
+    await waitFor(() => {
+      assert.equal(output.getAttribute('data-error'), 'false');
+      assert.equal(output.textContent, jsonText.slice(0, LIMIT));
+      assert.ok(panel.querySelector('[data-escape-open-tree]'));
+      assert.ok(panel.querySelector('[data-escape-preview-note]'));
+    });
+
+    /* With quotes off only `{` / `[` results (after optional whitespace) can be
+       opened in the tree; other valid JSON scalars never offer the action. */
+    fireEvent.click(quotes);
+    const contentCases = [
+      ['123', '123', false],
+      ['true', 'true', false],
+      ['plain', 'plain', false],
+      ['  \\n {\\"a\\":1}', '  \n {"a":1}', true],
+      ['[1,2]', '[1,2]', true],
+    ];
+    for (const [content, decoded, opensInTree] of contentCases) {
+      fireEvent.change(input, { target: { value: content } });
+      await waitFor(() => {
+        assert.equal(output.getAttribute('data-error'), 'false');
+        assert.equal(output.textContent, decoded);
+        assert.equal(Boolean(panel.querySelector('[data-escape-open-tree]')), opensInTree);
+      });
+    }
+  } finally {
+    clipboard.restore();
+  }
+});

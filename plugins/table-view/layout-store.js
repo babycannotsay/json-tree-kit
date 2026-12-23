@@ -1,4 +1,6 @@
-/* Optional per-table column layout persistence and table downloads. */
+/* Optional per-table column layout persistence and table file names. */
+import { fileBaseFromStorageKey } from '../../src/client/download.js';
+
 export function createLayoutTools({ core, nodePath, normalizeTableLayout }) {
   function sameWidths(a, b) {
     if (!a || !b) return false;
@@ -91,38 +93,9 @@ export function createLayoutTools({ core, nodePath, normalizeTableLayout }) {
     return writeTableLayoutStore(tables);
   }
 
-  function tryTableDownload(fileName, text, mime) {
-    try {
-      if (
-        typeof document === 'undefined' ||
-        typeof Blob === 'undefined' ||
-        typeof URL === 'undefined' ||
-        typeof URL.createObjectURL !== 'function'
-      )
-        return false;
-      const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      link.style.display = 'none';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      if (typeof URL.revokeObjectURL === 'function') setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return true;
-    } catch (error) {
-      return false;
-    }
-  }
-
   function tableFileBase() {
-    let source = typeof core.getStorageKey === 'function' ? String(core.getStorageKey() || '') : '';
-    if (typeof core.storagePrefix === 'string' && core.storagePrefix && source.indexOf(core.storagePrefix) === 0) {
-      source = source.slice(core.storagePrefix.length);
-    }
-    const clean = source.split(/[\\/]/).pop() || '';
-    const base = clean.replace(/\.(json|jsonc|json5|jsonl|ndjson)$/i, '');
-    return base || 'document';
+    const source = typeof core.getStorageKey === 'function' ? String(core.getStorageKey() || '') : '';
+    return fileBaseFromStorageKey(source, core.storagePrefix, 'document');
   }
 
   return {
@@ -134,7 +107,6 @@ export function createLayoutTools({ core, nodePath, normalizeTableLayout }) {
     loadTableLayout,
     saveTableLayout,
     removeTableLayout,
-    tryTableDownload,
     tableFileBase,
   };
 }

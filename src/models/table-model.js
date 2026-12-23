@@ -2,6 +2,8 @@
    object field path (not a pre-flattened leaf list), so object columns can be
    expanded on demand without a depth or column-count ceiling. Row cells are
    resolved lazily from the source tree; only requested cells are cached. */
+import { isContainer, nodePath } from './tree-model.js';
+import { appendJsonPathKey } from './json-path.js';
 
 function isObjectArray(tree, node) {
   if (!tree || !node || node.kind !== 'array') return false;
@@ -14,44 +16,13 @@ function isObjectArray(tree, node) {
   return true;
 }
 
-function isContainer(node) {
-  return !!node && (node.kind === 'object' || node.kind === 'array');
-}
-
-function nodePath(tree, node) {
-  const chain = [];
-  let current = node;
-  while (current && current.parentId >= 0) {
-    chain.push(current);
-    current = tree.nodes[current.parentId];
-  }
-  chain.reverse();
-  let out = '';
-  for (let i = 0; i < chain.length; i++) {
-    const item = chain[i];
-    if (item.inArray) {
-      out += '[' + item.key + ']';
-    } else {
-      const key = String(item.key);
-      if (/^[A-Za-z_$][\w$]*$/.test(key)) out += (out ? '.' : '') + key;
-      else out += '[' + JSON.stringify(key) + ']';
-    }
-  }
-  return out || '$';
-}
-
 function columnId(path) {
   return 'p:' + JSON.stringify(path);
 }
 
 export function columnLabel(path) {
   let out = '';
-  for (let i = 0; i < path.length; i++) {
-    const key = path[i];
-    const simple = /^[A-Za-z_$][\w$]*$/.test(key);
-    if (simple) out += (out ? '.' : '') + key;
-    else out += '[' + JSON.stringify(key) + ']';
-  }
+  for (let i = 0; i < path.length; i++) out = appendJsonPathKey(out, path[i]);
   return out;
 }
 
@@ -500,6 +471,17 @@ export function invertColumnsVisibility(columns, layout, ids) {
     else turningOn.push(column);
   }
   for (const column of turningOn) showBranch(column, byId, hidden, expanded);
+  return { hidden, expanded };
+}
+
+/* Single-column checkbox: showing a column reveals and expands its ancestor
+   chain; hiding it only hides that column's branch. */
+export function setColumnVisible(columns, layout, id, visible) {
+  const { byId, hidden, expanded } = managerLayout(columns, layout);
+  const column = byId.get(id);
+  if (!column) return { hidden, expanded };
+  if (visible) showBranch(column, byId, hidden, expanded);
+  else hidden.add(id);
   return { hidden, expanded };
 }
 

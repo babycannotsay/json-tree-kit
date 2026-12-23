@@ -2,6 +2,7 @@
    from the current root value or selected subtree, with copy and download. */
 import { generateTypeScript, generateJsonSchema } from '../src/models/typegen-model.js';
 import { ResultPanel } from '../src/client/result-kit.js';
+import { tryDownloadFile } from '../src/client/download.js';
 
 const MESSAGES = {
   en: {
@@ -47,30 +48,6 @@ const MESSAGES = {
     tgError: '生成类型失败',
   },
 };
-
-function tryDownload(fileName, text, mime) {
-  try {
-    if (
-      typeof document === 'undefined' ||
-      typeof Blob === 'undefined' ||
-      typeof URL === 'undefined' ||
-      typeof URL.createObjectURL !== 'function'
-    )
-      return false;
-    const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    if (typeof URL.revokeObjectURL === 'function') setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return true;
-  } catch (error) {
-    return false;
-  }
-}
 
 function fileBase(context, core) {
   let source = typeof context.storageKey === 'string' && context.storageKey ? context.storageKey : '';
@@ -212,7 +189,7 @@ export default {
         }
         const fileName = base + suffix + (format === 'typescript' ? '.ts' : '.schema.json');
         const mime = format === 'typescript' ? 'text/typescript' : 'application/schema+json';
-        if (tryDownload(fileName, text, mime)) {
+        if (tryDownloadFile(fileName, text, mime)) {
           setNotice({ ok: true, key: 'tgDownloaded' });
           return;
         }

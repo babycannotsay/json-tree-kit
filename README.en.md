@@ -204,6 +204,8 @@ The "Export" dropdown provides scope, format and copy / download:
 - "More tools → Escape" opens the shared results dock's "JSON escape" tab with an explicit Escape / Unescape direction. "Include surrounding double quotes" switches between a complete JSON string literal and only the string content.
 - Strictly follows JSON string syntax: escaping uses `JSON.stringify`, and unescaping uses standard JSON parsing (supports `\uXXXX` and surrogate pairs; rejects raw line breaks, unescaped quotes and invalid escapes). It converts exactly one layer and does not perform recursive decoding or Java, HTML, URL or SQL escaping.
 - With a string node selected, "Use selected string" fills in its decoded value. Results are previewed and copied only and never written back to the document. Empty input is a no-op; a valid empty string `""` explicitly reports an empty result.
+- Results longer than 100,000 characters preview only the first 100,000 characters with a truncation notice; "Show full preview" / "Collapse preview" switches between the two. Copy and "Open in main tree" always use the complete result, and changing the input, direction or surrounding-quotes option returns to the capped preview automatically.
+- The input box and the result area each scroll inside their own frame, so a long result never pushes the whole results dock taller; drag the resize handle at the top of the results dock to change the shared panel height.
 - When the unescaped result is an object or array (valid JSON text), "Open in main tree" temporarily shows it; "Back to original document" at the top restores the original tree without renaming or saving the original document.
 
 ### String Decoders (`strings`)
@@ -377,8 +379,8 @@ This package is the host-agnostic viewer and plugin kernel and contains no DSH d
 ```bash
 pnpm install
 pnpm run build         # rebuild unminified and minified dist bundles plus sourcemaps
-pnpm test              # Node unit / component / contract tests (281 tests)
-pnpm run test:browser  # Playwright browser smoke, axe accessibility and demo checks (6 tests)
+pnpm test              # Node unit / component / contract tests (279 tests)
+pnpm run test:browser  # Playwright browser smoke, axe accessibility and demo checks (5 tests)
 pnpm run test:coverage # coverage thresholds: lines 85 / branches 75 / functions 80
 pnpm run lint          # ESLint
 pnpm run format:check  # Prettier check (pnpm run format rewrites files)
@@ -387,4 +389,4 @@ pnpm run verify        # build, licenses, docs, lint, format, coverage tests and
 pnpm run licenses      # regenerate THIRD-PARTY-LICENSES.md after dependency changes
 ```
 
-After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 287 tests (281 Node tests and 6 real-browser smoke / demo tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.
+After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 288 tests (282 Node tests and 6 real-browser smoke / demo tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.

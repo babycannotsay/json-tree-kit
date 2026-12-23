@@ -1,5 +1,8 @@
 /* Table cell formatting, toolbar glyphs, header cells and JSON highlighting. */
-export function createTableHelpers({ h, C, isContainer, isObjectArray }) {
+import { cellValueText, cellValueTitle } from '../../src/models/cell-format.js';
+import { ColumnExpandButton } from '../../src/client/table-kit.js';
+
+export function createTableHelpers({ h, C, isObjectArray }) {
   /* isObjectArray walks every child of an array node. The row action asks
        for it on every visible row and the toolbar availability check asks on
        every render, so memoize per tree+node; a new tree (file change, tree
@@ -18,38 +21,16 @@ export function createTableHelpers({ h, C, isContainer, isObjectArray }) {
     return value;
   }
 
-  function primitiveText(node) {
-    if (node.kind === 'string') return JSON.stringify(node.value);
-    if (node.kind === 'null') return 'null';
-    return String(node.value);
-  }
-
   /* ----------------------------------------------------------------- glyphs */
 
   function tableCellText(node) {
     if (!node) return '';
-    if (isContainer(node)) {
-      try {
-        const compact = JSON.stringify(node.value);
-        return compact == null ? String(node.value) : compact;
-      } catch (error) {
-        return '';
-      }
-    }
-    return primitiveText(node);
+    return cellValueText(node.value);
   }
 
   function tableCellTitle(node) {
     if (!node) return '';
-    if (isContainer(node)) {
-      try {
-        const pretty = JSON.stringify(node.value, null, 2);
-        return pretty == null ? String(node.value) : pretty;
-      } catch (error) {
-        return '';
-      }
-    }
-    return node.kind === 'string' ? node.value : primitiveText(node);
+    return cellValueTitle(node.value);
   }
 
   function shortPrimitive(value) {
@@ -162,23 +143,16 @@ export function createTableHelpers({ h, C, isContainer, isObjectArray }) {
         'div',
         { className: C + '-th-inner' },
         column.hasChildren
-          ? h(
-              'button',
-              {
-                type: 'button',
-                className: C + '-th-expand-btn',
-                'data-col-expand': id,
-                'aria-expanded': state.expanded ? 'true' : 'false',
-                'aria-label':
-                  (state.expanded ? t('tableCollapseColumn') : t('tableExpandColumn')) + ': ' + column.label,
-                title: (state.expanded ? t('tableCollapseColumn') : t('tableExpandColumn')) + ': ' + column.label,
-                onClick: (event) => {
-                  if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-                  handlers.toggleExpand(id);
-                },
-              },
-              state.expanded ? '▾' : '▸',
-            )
+          ? h(ColumnExpandButton, {
+              key: 'expand',
+              column,
+              expanded: !!state.expanded,
+              onToggle: handlers.toggleExpand,
+              labels: { expand: t('tableExpandColumn'), collapse: t('tableCollapseColumn') },
+              className: C + '-th-expand-btn',
+              attrs: { 'data-col-expand': id },
+              glyph: state.expanded ? '▾' : '▸',
+            })
           : null,
         h(
           'button',
@@ -403,7 +377,6 @@ export function createTableHelpers({ h, C, isContainer, isObjectArray }) {
 
   return {
     cachedIsObjectArray,
-    primitiveText,
     tableCellText,
     tableCellTitle,
     shortPrimitive,

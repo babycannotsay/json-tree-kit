@@ -1,4 +1,5 @@
 /* copy-value — built-in JSON viewer feature, shipped as a bundled local plugin. */
+import { nodeClipboardText } from '../src/models/clipboard-model.js';
 
 export default {
   id: 'copy-value',
@@ -8,10 +9,6 @@ export default {
     const h = core.h;
     const C = core.prefix;
     const { useState, useEffect, useRef } = core.React;
-
-    function isContainer(node) {
-      return node.kind === 'object' || node.kind === 'array';
-    }
 
     function copyGlyph() {
       return h(
@@ -69,12 +66,7 @@ export default {
           tabIndex: -1,
           onClick: (event) => {
             if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-            const branch = isContainer(node);
-            const payload = branch
-              ? JSON.stringify(node.value, null, 2)
-              : node.kind === 'string'
-                ? node.value
-                : String(node.value);
+            const payload = nodeClipboardText(node);
             if (!core.copy(payload)) return;
             setCopied(true);
             if (timerRef.current) clearTimeout(timerRef.current);

@@ -1,6 +1,8 @@
 /* Pure helpers that recognise common encoded values: Base64, hex, URL encoding, HTML entities, escape sequences,
    query strings, Data URIs, JWT, timestamps, ISO dates and embedded JSON. */
 
+import { unescapeJsonString } from '../models/json-escape-model.js';
+
 function decodeBase64(raw) {
   if (typeof raw !== 'string') return null;
   let text = raw.trim().replace(/\s+/g, '');
@@ -105,8 +107,8 @@ function decodeEscaped(raw) {
   const text = raw.trim();
   if (text.length >= 2 && text[0] === '"' && text[text.length - 1] === '"') {
     try {
-      const parsed = JSON.parse(text);
-      if (typeof parsed === 'string' && parsed !== '' && parsed !== text) return parsed;
+      const parsed = unescapeJsonString(text);
+      if (parsed !== '' && parsed !== text) return parsed;
     } catch (error) {
       /* fall through to loose escape handling */
     }

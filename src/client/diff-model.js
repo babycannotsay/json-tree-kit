@@ -1,14 +1,5 @@
 /* Pure recursive JSON diff producing viewer-compatible paths. */
-
-const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-
-function appendKey(base, key) {
-  return base + (IDENT.test(key) ? '.' + key : '[' + JSON.stringify(key) + ']');
-}
-
-function appendIndex(base, index) {
-  return base + '[' + index + ']';
-}
+import { appendJsonPathIndex, appendJsonPathKey } from '../models/json-path.js';
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -95,7 +86,7 @@ export function diffJson(left, right, options = {}) {
     const max = Math.max(a.length, b.length);
     for (let i = 0; i < max; i++) {
       if (walkTruncated) return;
-      const childPath = appendIndex(path, i);
+      const childPath = appendJsonPathIndex(path, i);
       if (i >= a.length) {
         if (!record(childPath, 'added', undefined, b[i])) return;
       } else if (i >= b.length) {
@@ -166,7 +157,7 @@ export function diffJson(left, right, options = {}) {
       for (let newIndex = newStart; newIndex < newEnd; newIndex++) {
         if (moveByNew.has(newIndex)) {
           const oldIndex = moveByNew.get(newIndex);
-          if (!moved(appendIndex(path, oldIndex), appendIndex(path, newIndex), b[newIndex])) return;
+          if (!moved(appendJsonPathIndex(path, oldIndex), appendJsonPathIndex(path, newIndex), b[newIndex])) return;
         } else {
           remainingNew.push(newIndex);
         }
@@ -174,17 +165,17 @@ export function diffJson(left, right, options = {}) {
       const paired = Math.min(remainingOld.length, remainingNew.length);
       for (let k = 0; k < paired; k++) {
         if (walkTruncated) return;
-        walk(a[remainingOld[k]], b[remainingNew[k]], appendIndex(path, remainingNew[k]));
+        walk(a[remainingOld[k]], b[remainingNew[k]], appendJsonPathIndex(path, remainingNew[k]));
       }
       for (let k = paired; k < remainingOld.length; k++) {
         if (walkTruncated) return;
         const oldIndex = remainingOld[k];
-        if (!record(appendIndex(path, oldIndex), 'removed', a[oldIndex], undefined)) return;
+        if (!record(appendJsonPathIndex(path, oldIndex), 'removed', a[oldIndex], undefined)) return;
       }
       for (let k = paired; k < remainingNew.length; k++) {
         if (walkTruncated) return;
         const newIndex = remainingNew[k];
-        if (!record(appendIndex(path, newIndex), 'added', undefined, b[newIndex])) return;
+        if (!record(appendJsonPathIndex(path, newIndex), 'added', undefined, b[newIndex])) return;
       }
     };
 
@@ -206,7 +197,7 @@ export function diffJson(left, right, options = {}) {
       const keys = Array.from(new Set([...Object.keys(a), ...Object.keys(b)])).sort();
       for (const key of keys) {
         if (walkTruncated) return;
-        const childPath = appendKey(path, key);
+        const childPath = appendJsonPathKey(path, key);
         const inA = Object.prototype.hasOwnProperty.call(a, key);
         const inB = Object.prototype.hasOwnProperty.call(b, key);
         if (!inB) {

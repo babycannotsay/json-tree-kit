@@ -1,6 +1,7 @@
 /* search — built-in JSON viewer feature, shipped as a bundled local plugin. */
 
 import { ResultPanel } from '../src/client/result-kit.js';
+import { nodePath } from '../src/models/tree-model.js';
 
 export default {
   id: 'search',
@@ -38,10 +39,6 @@ export default {
         }
       }
       return tokens;
-    }
-
-    function nodePath(tree, node) {
-      return pathTokens(tree, node).join('') || '$';
     }
 
     /* Long result paths keep their leaf end on screen: only the head is

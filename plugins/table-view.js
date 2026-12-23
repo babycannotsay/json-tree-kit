@@ -10,13 +10,15 @@ import {
   nodePath,
   normalizeTableLayout,
   reconcileColumnOrder,
-  resolveVisibleColumns,
-  serializeTableRows,
+  setColumnVisible as applyColumnVisibility,
   showAllColumns,
   sortTableRows,
   toggleColumnPinned,
 } from '../src/models/table-model.js';
 import { registerViewData } from '../src/client/view-bridge.js';
+import { ColumnManagerControl, TableSurface, columnManagerAttrs, columnTreeState } from '../src/client/table-kit.js';
+import { jsonClipboardText } from '../src/models/clipboard-model.js';
+import { deliverExportText, serializeTableScope } from './export.js';
 import { createTableHelpers } from './table-view/helpers.js';
 import { createLayoutTools } from './table-view/layout-store.js';
 
@@ -42,15 +44,8 @@ export default {
       highlightJson,
     } = createTableHelpers({ h, C, isContainer, isObjectArray });
 
-    const {
-      sameWidths,
-      tableLayoutId,
-      loadTableLayout,
-      saveTableLayout,
-      removeTableLayout,
-      tryTableDownload,
-      tableFileBase,
-    } = createLayoutTools({ core, nodePath, normalizeTableLayout });
+    const { sameWidths, tableLayoutId, loadTableLayout, saveTableLayout, removeTableLayout, tableFileBase } =
+      createLayoutTools({ core, nodePath, normalizeTableLayout });
 
     function TableView(props) {
       const { tree, node, t, onBack, onReveal, onOpenChild, nested, filterMatches, active } = props;
@@ -91,8 +86,6 @@ export default {
       const [resizingId, setResizingId] = useState(null);
       const headRefs = useRef(new Map());
       const filterInputRef = useRef(null);
-      const managerRef = useRef(null);
-      const managerInputRef = useRef(null);
       const dragRef = useRef(null);
       const resizeRef = useRef(null);
       const tableWrapRef = useRef(null);
@@ -100,51 +93,12 @@ export default {
       const pinnedRef = useRef(pinned);
       const lastNodeIdRef = useRef(node.id);
       const effectiveOrder = useMemo(() => reconcileColumnOrder(info.columns, order), [info, order]);
-      const visibilityLayout = useMemo(
-        () => ({ order: effectiveOrder, hidden, expanded }),
-        [effectiveOrder, hidden, expanded],
+      const columnTree = useMemo(
+        () => columnTreeState(info.columns, hidden, expanded, managerQuery, effectiveOrder),
+        [info.columns, hidden, expanded, managerQuery, effectiveOrder],
       );
-      const visibleResult = useMemo(
-        () => resolveVisibleColumns(info.columns, visibilityLayout),
-        [info, visibilityLayout],
-      );
-      const displayColumns = visibleResult.visible;
-      const reachableIds = useMemo(() => new Set(visibleResult.reachable.map((column) => column.id)), [visibleResult]);
-      const managerMatches = useMemo(() => {
-        const query = managerQuery.trim().toLowerCase();
-        if (query) {
-          const included = new Set();
-          for (const column of info.columns) {
-            if (!column.label.toLowerCase().includes(query)) continue;
-            included.add(column.id);
-            let parentId = column.parentId;
-            while (parentId != null) {
-              included.add(parentId);
-              const parent = columnById.get(parentId);
-              parentId = parent ? parent.parentId : null;
-            }
-          }
-          return info.columns.filter((column) => included.has(column.id));
-        }
-        return info.columns.filter((column) => {
-          let parentId = column.parentId;
-          while (parentId != null) {
-            if (!expanded.has(parentId)) return false;
-            const parent = columnById.get(parentId);
-            parentId = parent ? parent.parentId : null;
-          }
-          return true;
-        });
-      }, [info, columnById, managerQuery, expanded]);
-      const managerScope = useMemo(() => {
-        const query = managerQuery.trim().toLowerCase();
-        if (!query) return managerMatches;
-        return managerMatches.filter((column) => column.label.toLowerCase().includes(query));
-      }, [managerMatches, managerQuery]);
-      const managerAllShown = useMemo(() => {
-        if (managerScope.length === 0) return false;
-        return managerScope.every((column) => reachableIds.has(column.id) && !hidden.has(column.id));
-      }, [managerScope, reachableIds, hidden]);
+      const displayColumns = columnTree.visible;
+      const managerScope = columnTree.scope;
       orderRef.current = effectiveOrder;
       pinnedRef.current = pinned;
 
@@ -263,39 +217,10 @@ export default {
         };
       }, [filterOpenId]);
       useEffect(() => {
-        if (!managerOpen) return undefined;
-        const doc =
-          (tableWrapRef.current && tableWrapRef.current.ownerDocument) ||
-          (typeof document !== 'undefined' ? document : null);
-        if (!doc || typeof doc.addEventListener !== 'function') return undefined;
-        const wrap = managerRef.current;
-        const onOutside = (event) => {
-          const target = event && event.target;
-          if (wrap && target && typeof wrap.contains === 'function' && wrap.contains(target)) return;
-          setManagerOpen(false);
-        };
-        const onKeyDown = (event) => {
-          if (event && event.key === 'Escape') setManagerOpen(false);
-        };
-        doc.addEventListener('mousedown', onOutside);
-        doc.addEventListener('click', onOutside);
-        doc.addEventListener('keydown', onKeyDown);
-        return () => {
-          doc.removeEventListener('mousedown', onOutside);
-          doc.removeEventListener('click', onOutside);
-          doc.removeEventListener('keydown', onKeyDown);
-        };
-      }, [managerOpen]);
-      useEffect(() => {
         if (!filterOpenId) return;
         const input = filterInputRef.current;
         if (input && typeof input.focus === 'function') input.focus();
       }, [filterOpenId]);
-      useEffect(() => {
-        if (!managerOpen) return;
-        const input = managerInputRef.current;
-        if (input && typeof input.focus === 'function') input.focus();
-      }, [managerOpen]);
 
       useEffect(() => {
         if (!detail) return undefined;
@@ -356,46 +281,13 @@ export default {
       /* Showing a child makes its whole ancestor chain visible and expanded,
          so a checkbox never turns on a column that is still unreachable. */
       const setColumnVisible = (id, visible) => {
-        const column = columnById.get(id);
-        if (!column) return;
-        if (visible) {
-          setHidden((previous) => {
-            const next = new Set(previous);
-            let changed = false;
-            let current = column;
-            while (current) {
-              if (next.delete(current.id)) changed = true;
-              current = current.parentId != null ? columnById.get(current.parentId) : null;
-            }
-            return changed ? next : previous;
-          });
-          setExpanded((previous) => {
-            const next = new Set(previous);
-            let changed = false;
-            let parentId = column.parentId;
-            while (parentId != null) {
-              const parent = columnById.get(parentId);
-              if (!parent) break;
-              if (!next.has(parentId)) {
-                next.add(parentId);
-                changed = true;
-              }
-              parentId = parent.parentId;
-            }
-            return changed ? next : previous;
-          });
-          return;
-        }
-        setHidden((previous) => {
-          if (previous.has(id)) return previous;
-          const next = new Set(previous);
-          next.add(id);
-          return next;
-        });
-        setFilterOpenId((previous) => (previous === id ? null : previous));
+        const next = applyColumnVisibility(info.columns, { hidden, expanded }, id, visible);
+        setHidden(next.hidden);
+        setExpanded(next.expanded);
+        if (!visible) setFilterOpenId((previous) => (previous === id ? null : previous));
       };
-      const toggleManager = () => {
-        if (managerOpen) {
+      const handleManagerOpenChange = (next) => {
+        if (!next) {
           setManagerOpen(false);
           return;
         }
@@ -567,27 +459,28 @@ export default {
         setPersistLayout(false);
       };
       const exportTable = (mode) => {
-        let text;
-        try {
-          text = serializeTableRows(sortedRows, displayColumns, exportFormat);
-        } catch (serializeError) {
+        const result = serializeTableScope({ tableRows: sortedRows, columns: displayColumns }, exportFormat);
+        if (!result.ok) {
           setExportStatus({ ok: false, key: 'tableExportFailed' });
           return;
         }
+        const outcome = deliverExportText(core, mode, {
+          text: result.tableText,
+          fileName: tableFileBase() + '.' + result.extension,
+          mime: result.mime,
+        });
         if (mode === 'copy') {
-          const ok = core.copy(text);
+          const ok = outcome === 'copied';
           setExportStatus({ ok, key: ok ? 'copied' : 'tableExportFailed' });
           return;
         }
-        const extension = exportFormat === 'tsv' ? 'tsv' : 'csv';
-        const mime = extension === 'tsv' ? 'text/tab-separated-values' : 'text/csv';
-        const downloaded = tryTableDownload(tableFileBase() + '.' + extension, text, mime);
-        if (downloaded) {
-          setExportStatus({ ok: true, key: 'tableExportDownloaded' });
-          return;
-        }
-        const copied = core.copy(text);
-        setExportStatus({ ok: copied, key: copied ? 'tableExportFallback' : 'tableExportFailed' });
+        const key =
+          outcome === 'downloaded'
+            ? 'tableExportDownloaded'
+            : outcome === 'downloadCopied'
+              ? 'tableExportFallback'
+              : 'tableExportFailed';
+        setExportStatus({ ok: outcome !== 'failed', key });
       };
 
       useEffect(() => {
@@ -808,171 +701,54 @@ export default {
             t('tableCols'),
         ),
       );
-      const managerPanel = managerOpen
-        ? h(
-            'div',
-            {
-              className: C + '-colmanager',
-              role: 'dialog',
-              'aria-label': t('tableManageColumns'),
-              'data-table-column-manager-popover': 'true',
-            },
-            [
-              h('input', {
-                key: 'search',
-                ref: managerInputRef,
-                type: 'search',
-                className: C + '-colmanager-search',
-                value: managerQuery,
-                placeholder: t('tableSearchColumns'),
-                'aria-label': t('tableSearchColumns'),
-                'data-table-column-search': 'true',
-                spellCheck: false,
-                autoComplete: 'off',
-                onChange: (event) => {
-                  setManagerQuery(event && event.target ? String(event.target.value) : '');
-                  setManagerLimit(200);
-                },
-              }),
-              managerScope.length === 0
-                ? null
-                : h('div', { key: 'bulk', className: C + '-colmanager-bulk' }, [
-                    h(
-                      'button',
-                      {
-                        key: 'all',
-                        type: 'button',
-                        className: C + '-colmanager-bulk-btn',
-                        'data-table-column-select-all': 'true',
-                        disabled: managerAllShown,
-                        onClick: selectAllManagerColumns,
-                      },
-                      t('tableSelectAllColumns'),
-                    ),
-                    h(
-                      'button',
-                      {
-                        key: 'invert',
-                        type: 'button',
-                        className: C + '-colmanager-bulk-btn',
-                        'data-table-column-invert': 'true',
-                        onClick: invertManagerColumns,
-                      },
-                      t('tableInvertColumns'),
-                    ),
-                  ]),
-              managerMatches.length === 0
-                ? h('div', { key: 'empty', className: C + '-colmanager-empty' }, t('noMatch'))
-                : h(
-                    'div',
-                    { key: 'list', className: C + '-colmanager-list' },
-                    managerMatches.slice(0, managerLimit).map((column) => {
-                      const isHidden = hidden.has(column.id);
-                      const isReachable = reachableIds.has(column.id);
-                      const isExpanded = expanded.has(column.id);
-                      const isShown = isReachable && !isHidden;
-                      const toggleTitle = isExpanded ? t('tableCollapseColumn') : t('tableExpandColumn');
-                      return h(
-                        'div',
-                        {
-                          key: column.id,
-                          className: C + '-colmanager-item',
-                          'data-col-manager-id': column.id,
-                          'data-hidden': isHidden ? 'true' : 'false',
-                          'data-reachable': isReachable ? 'true' : 'false',
-                          style: { paddingLeft: Math.min(column.depth - 1, 10) * 12 + 'px' },
-                        },
-                        [
-                          column.hasChildren
-                            ? h(
-                                'button',
-                                {
-                                  key: 'toggle',
-                                  type: 'button',
-                                  className: C + '-colmanager-toggle',
-                                  'data-col-manager-toggle': column.id,
-                                  'aria-expanded': isExpanded ? 'true' : 'false',
-                                  'aria-label': toggleTitle + ': ' + column.label,
-                                  title: toggleTitle + ': ' + column.label,
-                                  onClick: () => toggleExpanded(column.id),
-                                },
-                                isExpanded ? '▾' : '▸',
-                              )
-                            : h('span', { key: 'toggle', className: C + '-colmanager-spacer', 'aria-hidden': true }),
-                          h('input', {
-                            key: 'check',
-                            type: 'checkbox',
-                            className: C + '-colmanager-check',
-                            checked: isShown,
-                            'data-col-manager-visible': column.id,
-                            'aria-label': (isShown ? t('tableHideColumn') : t('tableShowColumn')) + ': ' + column.label,
-                            onChange: (event) =>
-                              setColumnVisible(column.id, !!(event && event.target && event.target.checked)),
-                          }),
-                          h(
-                            'span',
-                            {
-                              key: 'label',
-                              className: C + '-colmanager-label',
-                              'data-col-manager-label': column.label,
-                              title: isReachable ? column.label : column.label + ' — ' + t('tableColumnUnreachable'),
-                            },
-                            column.label,
-                          ),
-                          h(
-                            'button',
-                            {
-                              key: 'copy',
-                              type: 'button',
-                              className: C + '-colmanager-copy',
-                              'data-col-manager-copy': column.id,
-                              title: t('tableCopyColumn') + ': ' + column.label,
-                              'aria-label': t('tableCopyColumn') + ': ' + column.label,
-                              onClick: () => copyColumnName(column.id),
-                            },
-                            copiedColumn === column.id ? '✓' : '⧉',
-                          ),
-                        ],
-                      );
-                    }),
-                  ),
-              managerMatches.length > managerLimit
-                ? h(
-                    'button',
-                    {
-                      key: 'more',
-                      type: 'button',
-                      className: C + '-btn',
-                      'data-table-column-more': 'true',
-                      onClick: () => setManagerLimit((value) => value + 200),
-                    },
-                    t('tableMore'),
-                  )
-                : null,
-            ],
-          )
-        : null;
       const controls = h(
         'div',
         { className: C + '-table-controls', 'data-table-controls': 'true' },
-        h(
-          'div',
-          { className: C + '-table-colmanager-wrap', ref: managerRef },
-          h(
-            'button',
-            {
-              type: 'button',
-              className: C + '-btn',
-              'data-table-column-manager': 'true',
-              'aria-haspopup': 'dialog',
-              'aria-expanded': managerOpen ? 'true' : 'false',
-              title: t('tableManageColumns'),
-              onClick: toggleManager,
-            },
-            t('tableManageColumns') + ' (' + displayColumns.length + '/' + info.columns.length + ')',
-          ),
-          managerPanel,
-        ),
+        h(ColumnManagerControl, {
+          key: 'manager',
+          C,
+          classPrefix: 'colmanager',
+          columns: info.columns,
+          tree: columnTree,
+          hidden,
+          expanded,
+          copiedColumn,
+          query: managerQuery,
+          onQueryChange: (value) => {
+            setManagerQuery(value);
+            setManagerLimit(200);
+          },
+          limit: managerLimit,
+          onMore: () => setManagerLimit((value) => value + 200),
+          labels: {
+            manage: t('tableManageColumns'),
+            search: t('tableSearchColumns'),
+            selectAll: t('tableSelectAllColumns'),
+            invert: t('tableInvertColumns'),
+            noMatch: t('noMatch'),
+            more: t('tableMore'),
+            expand: t('tableExpandColumn'),
+            collapse: t('tableCollapseColumn'),
+            copy: t('tableCopyColumn'),
+            hide: t('tableHideColumn'),
+            show: t('tableShowColumn'),
+            unreachable: t('tableColumnUnreachable'),
+          },
+          onToggleExpand: toggleExpanded,
+          onSetVisible: setColumnVisible,
+          onSelectAll: selectAllManagerColumns,
+          onInvert: invertManagerColumns,
+          onCopyColumn: copyColumnName,
+          open: managerOpen,
+          onOpenChange: handleManagerOpenChange,
+          wrapClassName: C + '-table-colmanager-wrap',
+          triggerClassName: C + '-btn',
+          triggerAttrs: { 'data-table-column-manager': 'true' },
+          triggerTitle: t('tableManageColumns'),
+          managerLabel: t('tableManageColumns'),
+          attrs: columnManagerAttrs('data-table-column', 'data-col-manager', 'data-table-column-manager-popover'),
+          moreButtonClassName: C + '-btn',
+        }),
         h(
           'label',
           { className: C + '-table-persist', title: t('tablePersistHint') },
@@ -1066,7 +842,7 @@ export default {
       const expandedColumns = expanded.size
         ? effectiveOrder
             .map((id) => columnById.get(id))
-            .filter((column) => column && expanded.has(column.id) && reachableIds.has(column.id))
+            .filter((column) => column && expanded.has(column.id) && columnTree.reachableIds.has(column.id))
         : [];
       const expandedBar = expandedColumns.length
         ? h(
@@ -1098,210 +874,191 @@ export default {
             ],
           )
         : null;
-      const headRow = h('tr', null, [
-        h(
-          'th',
-          {
-            key: '#',
-            ref: (el) => setHeadRef('#', el),
-            className: C + '-th ' + C + '-th-idx' + (lastPinnedId === null ? ' ' + C + '-pin-edge' : ''),
-            scope: 'col',
-            style:
-              customWidths['#'] == null
-                ? undefined
-                : {
-                    width: customWidths['#'] + 'px',
-                    minWidth: customWidths['#'] + 'px',
-                    maxWidth: customWidths['#'] + 'px',
-                  },
-          },
-          '#',
-          h('span', {
-            role: 'separator',
-            className: C + '-th-resize',
-            'data-col-resize': '#',
-            'aria-orientation': 'vertical',
-            'aria-label': t('tableResizeColumn'),
-            title: t('tableResizeColumn'),
-            tabIndex: 0,
-            onPointerDown: (event) => handlers.resizeStart(event, '#'),
-            onDoubleClick: (event) => {
-              if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-              handlers.resizeReset('#');
-            },
-            onKeyDown: (event) => handlers.resizeKey(event, '#'),
-          }),
-        ),
-        ...displayColumns.map((column, index) =>
-          tableHeadButton(
-            column,
-            sort,
-            pinned.has(column.id),
-            {
-              offset: pinned.has(column.id) ? offsets.get(column.id) : null,
-              pinEdge: column.id === lastPinnedId,
-              dragging: dragId === column.id,
-              drop: dropHint && dropHint.targetId === column.id ? (dropHint.before ? 'before' : 'after') : null,
-              resizing: resizingId === column.id,
-              width: customWidths[column.id] == null ? null : customWidths[column.id],
-              filterValue: columnFilters[column.id] || '',
-              filterActive: typeof columnFilters[column.id] === 'string' && columnFilters[column.id].trim().length > 0,
-              filterOpen: filterOpenId === column.id,
-              filterEnd: index === displayColumns.length - 1,
-              expanded: expanded.has(column.id),
-              copied: copiedColumn === column.id,
-            },
-            t,
-            handlers,
-          ),
-        ),
-      ]);
-      const bodyRows = visible.map((row) =>
-        h(
-          'tr',
-          {
-            key: row.id,
-            className: C + '-tr',
-            'data-row': 'true',
-          },
-          [
-            h(
-              'td',
-              {
-                key: '#',
-                className: C + '-td ' + C + '-td-idx' + (lastPinnedId === null ? ' ' + C + '-pin-edge' : ''),
-                style:
-                  customWidths['#'] == null
-                    ? undefined
-                    : {
-                        width: customWidths['#'] + 'px',
-                        minWidth: customWidths['#'] + 'px',
-                        maxWidth: customWidths['#'] + 'px',
-                      },
-              },
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: C + '-row-btn',
-                  title: t('copyRow'),
-                  'data-copied': copiedRow === row.id ? 'true' : 'false',
-                  onClick: () => {
-                    if (core.copy(JSON.stringify(row.value, null, 2))) setCopiedRow(row.id);
-                  },
+      const indexHead = h(
+        'th',
+        {
+          key: '#',
+          ref: (el) => setHeadRef('#', el),
+          className: C + '-th ' + C + '-th-idx' + (lastPinnedId === null ? ' ' + C + '-pin-edge' : ''),
+          scope: 'col',
+          style:
+            customWidths['#'] == null
+              ? undefined
+              : {
+                  width: customWidths['#'] + 'px',
+                  minWidth: customWidths['#'] + 'px',
+                  maxWidth: customWidths['#'] + 'px',
                 },
-                copiedRow === row.id ? '✓' : String(row.index),
-              ),
-            ),
-            ...displayColumns.map((column) => {
-              const cell = row.cells.get(column.id);
-              const cellPinned = pinned.has(column.id);
-              const cellClass =
-                C +
-                '-td' +
-                (cellPinned ? ' ' + C + '-td-pin' : '') +
-                (column.id === lastPinnedId ? ' ' + C + '-pin-edge' : '');
-              const customWidth = customWidths[column.id];
-              const cellStyle =
-                cellPinned || customWidth != null
-                  ? Object.assign(
-                      {},
-                      cellPinned ? { left: offsets.get(column.id) + 'px' } : null,
-                      customWidth == null
-                        ? null
-                        : { width: customWidth + 'px', minWidth: customWidth + 'px', maxWidth: customWidth + 'px' },
-                    )
-                  : undefined;
-              if (!cell) {
-                return h(
-                  'td',
-                  { key: column.id, className: cellClass, style: cellStyle },
-                  h('span', { className: C + '-table-empty' }, '—'),
-                );
-              }
-              const container = isContainer(cell);
-              if (container) {
-                const count = cell.kind === 'array' ? cell.value.length : Object.keys(cell.value).length;
-                const preview = containerPreview(cell.value, cell.kind);
-                const subtable = typeof onOpenChild === 'function' && cachedIsObjectArray(tree, cell);
-                return h(
-                  'td',
-                  {
-                    key: column.id,
-                    className: cellClass,
-                    style: cellStyle,
-                  },
-                  h(
-                    'button',
-                    {
-                      type: 'button',
-                      className: C + '-table-cell',
-                      title: (subtable ? t('tableOpenSubtable') : t('tableCellDetails')) + ' · ' + tableCellTitle(cell),
-                      'data-cell-container': cell.kind,
-                      'data-subtable': subtable ? 'true' : 'false',
-                      onClick: (event) => {
-                        if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-                        if (subtable) {
-                          onOpenChild(cell.id);
-                          return;
-                        }
-                        setCopiedDetail(false);
-                        setDetail({ node: cell, column: column.label, rowId: row.id });
-                      },
-                    },
-                    h(
-                      'span',
-                      { className: C + '-table-cell-kind' },
-                      subtable ? '▦' : cell.kind === 'array' ? '[…]' : '{…}',
-                    ),
-                    h(
-                      'span',
-                      { className: C + '-table-cell-count' },
-                      count + ' ' + t(cell.kind === 'array' ? 'tableItems' : 'tableFields'),
-                    ),
-                    preview ? h('span', { className: C + '-table-cell-preview' }, preview) : null,
-                  ),
-                );
-              }
-              return h(
-                'td',
-                {
-                  key: column.id,
-                  className: cellClass,
-                  style: cellStyle,
-                  title: tableCellTitle(cell),
-                },
-                h(
-                  'span',
-                  {
-                    className: C + '-prim' + (container ? ' ' + C + '-table-container' : ''),
-                    'data-kind': cell.kind,
-                  },
-                  tableCellText(cell),
-                ),
-              );
-            }),
-          ],
-        ),
+        },
+        '#',
+        h('span', {
+          role: 'separator',
+          className: C + '-th-resize',
+          'data-col-resize': '#',
+          'aria-orientation': 'vertical',
+          'aria-label': t('tableResizeColumn'),
+          title: t('tableResizeColumn'),
+          tabIndex: 0,
+          onPointerDown: (event) => handlers.resizeStart(event, '#'),
+          onDoubleClick: (event) => {
+            if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+            handlers.resizeReset('#');
+          },
+          onKeyDown: (event) => handlers.resizeKey(event, '#'),
+        }),
       );
-      if (!bodyRows.length && (filteredRowIds || hasColumnFilters)) {
-        bodyRows.push(
-          h(
-            'tr',
-            { key: '__no_match', className: C + '-tr ' + C + '-table-nomatch' },
+      const headColumns = ['#', ...displayColumns];
+      const renderHeadCell = (column, columnIndex) => {
+        if (columnIndex === 0) return indexHead;
+        return tableHeadButton(
+          column,
+          sort,
+          pinned.has(column.id),
+          {
+            offset: pinned.has(column.id) ? offsets.get(column.id) : null,
+            pinEdge: column.id === lastPinnedId,
+            dragging: dragId === column.id,
+            drop: dropHint && dropHint.targetId === column.id ? (dropHint.before ? 'before' : 'after') : null,
+            resizing: resizingId === column.id,
+            width: customWidths[column.id] == null ? null : customWidths[column.id],
+            filterValue: columnFilters[column.id] || '',
+            filterActive: typeof columnFilters[column.id] === 'string' && columnFilters[column.id].trim().length > 0,
+            filterOpen: filterOpenId === column.id,
+            filterEnd: columnIndex === displayColumns.length,
+            expanded: expanded.has(column.id),
+            copied: copiedColumn === column.id,
+          },
+          t,
+          handlers,
+        );
+      };
+      const renderBodyCell = (row, column, columnIndex) => {
+        if (columnIndex === 0) {
+          return h(
+            'td',
+            {
+              key: '#',
+              className: C + '-td ' + C + '-td-idx' + (lastPinnedId === null ? ' ' + C + '-pin-edge' : ''),
+              style:
+                customWidths['#'] == null
+                  ? undefined
+                  : {
+                      width: customWidths['#'] + 'px',
+                      minWidth: customWidths['#'] + 'px',
+                      maxWidth: customWidths['#'] + 'px',
+                    },
+            },
             h(
-              'td',
-              { className: C + '-td', colSpan: displayColumns.length + 1, 'data-table-no-match': 'true' },
-              t('noMatch'),
+              'button',
+              {
+                type: 'button',
+                className: C + '-row-btn',
+                title: t('copyRow'),
+                'data-copied': copiedRow === row.id ? 'true' : 'false',
+                onClick: () => {
+                  if (core.copy(jsonClipboardText(row.value))) setCopiedRow(row.id);
+                },
+              },
+              copiedRow === row.id ? '✓' : String(row.index),
             ),
+          );
+        }
+        const cell = row.cells.get(column.id);
+        const cellPinned = pinned.has(column.id);
+        const cellClass =
+          C +
+          '-td' +
+          (cellPinned ? ' ' + C + '-td-pin' : '') +
+          (column.id === lastPinnedId ? ' ' + C + '-pin-edge' : '');
+        const customWidth = customWidths[column.id];
+        const cellStyle =
+          cellPinned || customWidth != null
+            ? Object.assign(
+                {},
+                cellPinned ? { left: offsets.get(column.id) + 'px' } : null,
+                customWidth == null
+                  ? null
+                  : { width: customWidth + 'px', minWidth: customWidth + 'px', maxWidth: customWidth + 'px' },
+              )
+            : undefined;
+        if (!cell) {
+          return h(
+            'td',
+            { key: column.id, className: cellClass, style: cellStyle },
+            h('span', { className: C + '-table-empty' }, '—'),
+          );
+        }
+        const container = isContainer(cell);
+        if (container) {
+          const count = cell.kind === 'array' ? cell.value.length : Object.keys(cell.value).length;
+          const preview = containerPreview(cell.value, cell.kind);
+          const subtable = typeof onOpenChild === 'function' && cachedIsObjectArray(tree, cell);
+          return h(
+            'td',
+            { key: column.id, className: cellClass, style: cellStyle },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: C + '-table-cell',
+                title: (subtable ? t('tableOpenSubtable') : t('tableCellDetails')) + ' · ' + tableCellTitle(cell),
+                'data-cell-container': cell.kind,
+                'data-subtable': subtable ? 'true' : 'false',
+                onClick: (event) => {
+                  if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                  if (subtable) {
+                    onOpenChild(cell.id);
+                    return;
+                  }
+                  setCopiedDetail(false);
+                  setDetail({ node: cell, column: column.label, rowId: row.id });
+                },
+              },
+              h('span', { className: C + '-table-cell-kind' }, subtable ? '▦' : cell.kind === 'array' ? '[…]' : '{…}'),
+              h(
+                'span',
+                { className: C + '-table-cell-count' },
+                count + ' ' + t(cell.kind === 'array' ? 'tableItems' : 'tableFields'),
+              ),
+              preview ? h('span', { className: C + '-table-cell-preview' }, preview) : null,
+            ),
+          );
+        }
+        return h(
+          'td',
+          { key: column.id, className: cellClass, style: cellStyle, title: tableCellTitle(cell) },
+          h(
+            'span',
+            { className: C + '-prim' + (container ? ' ' + C + '-table-container' : ''), 'data-kind': cell.kind },
+            tableCellText(cell),
           ),
         );
-      }
-      const table = h(
-        'div',
-        { className: C + '-table-wrap', ref: tableWrapRef },
-        h('table', { className: C + '-table' }, h('thead', null, headRow), h('tbody', null, bodyRows)),
-      );
+      };
+      const noMatchRow =
+        !visible.length && (filteredRowIds || hasColumnFilters)
+          ? h(
+              'tr',
+              { key: '__no_match', className: C + '-tr ' + C + '-table-nomatch' },
+              h(
+                'td',
+                { className: C + '-td', colSpan: displayColumns.length + 1, 'data-table-no-match': 'true' },
+                t('noMatch'),
+              ),
+            )
+          : null;
+      const table = h(TableSurface, {
+        key: 'table',
+        C,
+        variant: 'table',
+        columns: headColumns,
+        rows: visible,
+        renderHeadCell,
+        renderCell: renderBodyCell,
+        rowKey: (row) => row.id,
+        rowAttrs: () => ({ className: C + '-tr', 'data-row': 'true' }),
+        wrapRef: tableWrapRef,
+        emptyRow: noMatchRow,
+      });
       const rowCounts = [visible.length];
       if (columnFilteredRows.length !== rowSource.length) rowCounts.push(columnFilteredRows.length);
       if (filteredRowIds) rowCounts.push(rowSource.length);
@@ -1323,7 +1080,7 @@ export default {
           : null,
       );
       const detailPath = detail ? nodePath(tree, detail.node) : '';
-      const detailPretty = detail ? JSON.stringify(detail.node.value, null, 2) : '';
+      const detailPretty = detail ? jsonClipboardText(detail.node.value) : '';
       const detailView = detail
         ? h(
             'div',

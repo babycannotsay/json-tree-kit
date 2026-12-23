@@ -1,10 +1,12 @@
 /* export — bundled plugin: copy or download the document, selection, JSONPath
    results or current table rows in JSON, JSONL/NDJSON, CSV/TSV or YAML form. */
 import { serializeForExport } from '../src/client/export-model.js';
-import { absoluteQueryPath, evaluateJsonPath, rebaseQueryPath } from '../src/client/query-model.js';
+import { evaluateJsonPath, rebaseQueryPath } from '../src/client/query-model.js';
 import { readViewData } from '../src/client/view-bridge.js';
 import { serializeTableRows } from '../src/models/table-model.js';
 import { nodePath } from '../src/models/tree-model.js';
+import { toJsonPath } from '../src/models/json-path.js';
+import { fileBaseFromStorageKey, tryDownloadFile } from '../src/client/download.js';
 
 const MESSAGES = {
   en: {
@@ -97,36 +99,34 @@ function allowsDelimitedScope(scope, rootValue, selectedNode) {
   return Array.isArray(rootValue);
 }
 
-function tryDownload(fileName, text, mime) {
+/* The one export implementation: serialization and delivery. The table view's
+   inline export buttons call these helpers so there is a single code path. */
+export function serializeTableScope(tableData, format) {
+  const delimiterFormat = format === 'tsv' ? 'tsv' : 'csv';
   try {
-    if (
-      typeof document === 'undefined' ||
-      typeof Blob === 'undefined' ||
-      typeof URL === 'undefined' ||
-      typeof URL.createObjectURL !== 'function'
-    )
-      return false;
-    const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    if (typeof URL.revokeObjectURL === 'function') setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return true;
+    return {
+      ok: true,
+      tableText: serializeTableRows(tableData.tableRows, tableData.columns, delimiterFormat),
+      extension: delimiterFormat,
+      mime: delimiterFormat === 'tsv' ? 'text/tab-separated-values' : 'text/csv',
+    };
   } catch (error) {
-    return false;
+    return { ok: false, error: error && error.message ? String(error.message) : String(error) };
   }
+}
+
+/* Deliver already serialized text: copy, or download with clipboard fallback.
+   Returns 'copied' | 'downloaded' | 'downloadCopied' | 'failed'. */
+export function deliverExportText(core, mode, payload) {
+  if (mode === 'copy') return core.copy(payload.text) ? 'copied' : 'failed';
+  if (tryDownloadFile(payload.fileName, payload.text, payload.mime)) return 'downloaded';
+  return core.copy(payload.text) ? 'downloadCopied' : 'failed';
 }
 
 function fileBase(context, core) {
   let source = typeof context.storageKey === 'string' && context.storageKey ? context.storageKey : '';
   if (!source && typeof core.getStorageKey === 'function') source = String(core.getStorageKey() || '');
-  const clean = source.split(/[\\/]/).pop() || 'document.json';
-  const base = clean.replace(/\.(json|jsonc|json5|jsonl|ndjson)$/i, '');
-  return base || 'document';
+  return fileBaseFromStorageKey(source, core.storagePrefix, 'document');
 }
 
 export default {
@@ -197,13 +197,13 @@ export default {
         }
         if (scope === 'query') {
           const saved = core.getSavedState();
-          const expression = saved && typeof saved.query === 'string' ? saved.query.trim() : '';
+          const expression = saved && typeof saved.jsonPathQuery === 'string' ? saved.jsonPathQuery.trim() : '';
           if (!expression) return { ok: false, error: core.translate('expQueryEmpty') };
           /* Match the query panel: in a table view `$` is the table node
              currently shown (the drilled subtable when nested), otherwise
              the document root. Result paths stay document-root based. */
           const queryRoot = tableNode || (tree.nodes ? tree.nodes[tree.rootId] : null);
-          const queryScopePath = tableNode ? absoluteQueryPath(nodePath(tree, tableNode)) : '$';
+          const queryScopePath = tableNode ? toJsonPath(nodePath(tree, tableNode)) : '$';
           const result = evaluateJsonPath(queryRoot ? queryRoot.value : undefined, expression);
           if (!result || !result.ok) {
             return {
@@ -226,13 +226,7 @@ export default {
           const data = tableData;
           if (!data || !Array.isArray(data.rows)) return { ok: false, error: core.translate('expNoTable') };
           if ((format === 'csv' || format === 'tsv') && Array.isArray(data.tableRows)) {
-            const delimiterFormat = format === 'tsv' ? 'tsv' : 'csv';
-            return {
-              ok: true,
-              tableText: serializeTableRows(data.tableRows, data.columns, delimiterFormat),
-              extension: delimiterFormat,
-              mime: delimiterFormat === 'tsv' ? 'text/tab-separated-values' : 'text/csv',
-            };
+            return serializeTableScope(data, format);
           }
           return { ok: true, value: data.rows };
         }
@@ -279,20 +273,27 @@ export default {
       const handleCopy = () => {
         const result = serialize();
         if (!result) return;
-        const ok = core.copy(result.text);
-        setStatus({ ok, key: ok ? 'expCopied' : 'expError' });
+        const outcome = deliverExportText(core, 'copy', { text: result.text });
+        setStatus({ ok: outcome === 'copied', key: outcome === 'copied' ? 'expCopied' : 'expError' });
       };
       const handleDownload = () => {
         const result = serialize();
         if (!result) return;
         const fileName = fileBase(context, core) + '.' + (result.extension || spec.ext);
-        const downloaded = tryDownload(fileName, result.text, result.mime || spec.mime);
-        if (downloaded) {
+        const outcome = deliverExportText(core, 'download', {
+          text: result.text,
+          fileName,
+          mime: result.mime || spec.mime,
+        });
+        if (outcome === 'downloaded') {
           setStatus({ ok: true, key: 'expDownloaded' });
           return;
         }
-        const copied = core.copy(result.text);
-        setStatus({ ok: copied, key: copied ? 'expDownloadFailedCopied' : 'expError' });
+        if (outcome === 'downloadCopied') {
+          setStatus({ ok: true, key: 'expDownloadFailedCopied' });
+          return;
+        }
+        setStatus({ ok: false, key: 'expError' });
       };
       return h(
         'div',

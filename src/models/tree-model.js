@@ -1,5 +1,6 @@
 import JSON5 from 'json5';
 import { parse as parseJsonc, parseTree, printParseErrorCode } from 'jsonc-parser';
+import { appendJsonPathIndex, appendJsonPathKey } from './json-path.js';
 
 /* JSON tree model: decoding, tolerant parsing, value tree, row projection, paths and persisted-expansion codecs. */
 function decodeContent(content) {
@@ -963,13 +964,7 @@ function nodePath(tree, node) {
   let out = '';
   for (let i = 0; i < chain.length; i++) {
     const item = chain[i];
-    if (item.inArray) {
-      out += '[' + item.key + ']';
-    } else {
-      const key = String(item.key);
-      if (/^[A-Za-z_$][\w$]*$/.test(key)) out += (out ? '.' : '') + key;
-      else out += '[' + JSON.stringify(key) + ']';
-    }
+    out = item.inArray ? appendJsonPathIndex(out, item.key) : appendJsonPathKey(out, String(item.key));
   }
   return out || '$';
 }

@@ -1,24 +1,10 @@
 /* Shared compact interactive JSON tree used by plugin panels. */
-import { buildTree, computeRows, defaultExpanded, isContainer, primitiveText } from '../models/tree-model.js';
-
-const PATH_IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+import { buildTree, computeRows, defaultExpanded, isContainer, nodePath, primitiveText } from '../models/tree-model.js';
+import { toJsonPath } from '../models/json-path.js';
 
 /* Canonical absolute path (`$.a[0].b`) of a node inside a built tree. */
 function nodeJsonPath(tree, node) {
-  const chain = [];
-  let current = node;
-  while (current && current.parentId >= 0) {
-    chain.push(current);
-    current = tree.nodes[current.parentId] || null;
-  }
-  let path = '$';
-  for (let i = chain.length - 1; i >= 0; i -= 1) {
-    const item = chain[i];
-    if (item.inArray) path += '[' + item.key + ']';
-    else if (PATH_IDENT.test(String(item.key))) path += '.' + item.key;
-    else path += '[' + JSON.stringify(String(item.key)) + ']';
-  }
-  return path;
+  return toJsonPath(nodePath(tree, node));
 }
 
 export function createCompactJsonTree({ h, C, React }) {

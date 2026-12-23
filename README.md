@@ -204,6 +204,8 @@ function Preview({ text, path, onChange }) {
 - 工具栏“更多工具 → 转义”在共享结果区打开“JSON 转义”页，明确选择转义或反转义；可选是否包含外围双引号：开启时处理完整 JSON 字符串字面量，关闭时只处理字符串内容。
 - 严格遵循 JSON 字符串语法：转义使用 `JSON.stringify`，反转义按标准 JSON 解析（支持 `\uXXXX` 与代理对，拒绝裸换行、裸引号和非法转义）。只转换一层，不递归解码，也不做 Java、HTML、URL 或 SQL 转义。
 - 选中字符串节点后可用“使用选中字符串”填入其解码后的值。结果只预览和复制，不会写回文档；输入为空时无操作，合法空字符串 `""` 会明确报告为空结果。
+- 结果超过 100,000 个字符时，默认只预览前 100,000 个字符并显示截断说明；可用“显示完整预览 / 收起预览”切换，复制与“在主树打开”始终使用完整结果，输入、方向或外围引号选项变化后自动回到截断预览。
+- 输入框与结果区各自在框内独立滚动，结果再长也不会撑高整个结果面板；面板整体高度用结果区顶部的拖动条调整。
 - 反转义结果若是对象或数组（合法 JSON 文本），可点击“在主树打开”临时查看；点击顶部“返回原文档”恢复原树，不会改名或保存原文档。
 
 ### 值解析（`strings`）
@@ -376,8 +378,8 @@ const prefixPlugin = {
 ```bash
 pnpm install
 pnpm run build        # 重建 dist 下的未压缩/压缩产物与 sourcemap
-pnpm test             # Node 单元 / 组件 / 契约测试（281 项）
-pnpm run test:browser # Playwright 真实浏览器冒烟与 axe 可访问性检查（6 项）
+pnpm test             # Node 单元 / 组件 / 契约测试（279 项）
+pnpm run test:browser # Playwright 真实浏览器冒烟与 axe 可访问性检查（5 项）
 pnpm run test:coverage # 覆盖率门槛：行 85 / 分支 75 / 函数 80
 pnpm run lint         # ESLint
 pnpm run format:check # Prettier 检查（pnpm run format 自动格式化）
@@ -386,4 +388,4 @@ pnpm run verify       # 构建、许可、文档一致性、lint、格式、覆�
 pnpm run licenses     # 依赖变化后重新生成 THIRD-PARTY-LICENSES.md
 ```
 
-修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 287 项（Node 测试 281 项，真实浏览器冒烟与 demo 检查 6 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。
+修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 288 项（Node 测试 282 项，真实浏览器冒烟与 demo 检查 6 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。
