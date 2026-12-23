@@ -23,7 +23,6 @@ export function createPluginStore({
   apiVersion = DEFAULT_API_VERSION,
   storagePrefix = 'json-tree-kit:',
   globalName = 'JsonTreeKitPlugins',
-  logPrefix = '[json-tree-kit]',
 } = {}) {
   const host = win !== undefined ? win : typeof window !== 'undefined' ? window : undefined;
   const pluginStoreKey = storagePrefix + 'plugins:v1';

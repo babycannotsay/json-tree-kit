@@ -65,7 +65,6 @@ export function createJsonTree(options = {}) {
     typeof options.storageKeyPrefix === 'string' && options.storageKeyPrefix ? options.storageKeyPrefix : STORE_PREFIX;
   const globalName =
     typeof options.globalName === 'string' && options.globalName ? options.globalName : 'JsonTreeKitPlugins';
-  const logPrefix = typeof options.logPrefix === 'string' && options.logPrefix ? options.logPrefix : '[json-tree-kit]';
   const extraPlugins = Array.isArray(options.extraPlugins)
     ? options.extraPlugins.filter(
         (plugin) => plugin && typeof plugin.id === 'string' && typeof plugin.activate === 'function',
@@ -84,7 +83,6 @@ export function createJsonTree(options = {}) {
     apiVersion: API_VERSION,
     storagePrefix,
     globalName,
-    logPrefix,
   });
   const { reportPluginError, clearPluginError, ensurePluginsLoaded, notifyPluginChange } = pluginStore;
 

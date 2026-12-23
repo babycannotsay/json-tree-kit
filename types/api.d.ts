@@ -1,5 +1,5 @@
 /**
- * Public type declarations for json-tree-kit 0.1.6.
+ * Public type declarations for json-tree-kit 0.1.7.
  *
  * The package ships framework-neutral declarations: no dependency on
  * `@types/react` is required. Components are typed as callable components
@@ -451,7 +451,6 @@ export interface JsonTreePluginStoreOptions {
   apiVersion?: number;
   storagePrefix?: string;
   globalName?: string;
-  logPrefix?: string;
 }
 
 export interface JsonTreePluginStore {
@@ -551,8 +550,6 @@ export interface JsonTreeOptions {
   extraPlugins?: readonly JsonTreePlugin[];
   /** Custom JSONPath functions shared with every plugin and query in this viewer. */
   jsonPathFunctions?: JsonTreeJsonPathFunctionMap;
-  /** Console log prefix; defaults to `[json-tree-kit]`. */
-  logPrefix?: string;
 }
 
 export interface JsonTreeRoot {

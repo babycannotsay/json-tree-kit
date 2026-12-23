@@ -22,10 +22,10 @@ export function errorMessage(error) {
 /* Housekeeping failures (subscriber notifications, disposers, cleanup
    callbacks) have no error surface of their own; log them instead of
    swallowing them so a broken plugin leaves a trace in the console. */
-export function warnHost(stage, error, logPrefix = '[json-tree-kit]') {
+export function warnHost(stage, error) {
   try {
     if (typeof console !== 'undefined' && typeof console.warn === 'function') {
-      console.warn(logPrefix + ' ' + stage + ':', error);
+      console.warn('[json-tree-kit] ' + stage + ':', error);
     }
   } catch (ignored) {
     /* reporting must never break teardown */

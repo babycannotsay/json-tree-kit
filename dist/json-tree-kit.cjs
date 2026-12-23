@@ -2070,7 +2070,7 @@ var ROW_H = 20;
 var OVERSCAN = 30;
 var FALLBACK_ROWS = 60;
 var EXTENSIONS = ["json", "jsonc", "json5", "jsonl", "ndjson"];
-var VERSION = "0.1.6";
+var VERSION = "0.1.7";
 var API_VERSION = 3;
 
 // src/client/style.js
@@ -29303,10 +29303,10 @@ function errorMessage(error) {
   if (error && typeof error.message === "string" && error.message) return error.message;
   return String(error == null ? "Unknown error" : error);
 }
-function warnHost(stage, error, logPrefix = "[json-tree-kit]") {
+function warnHost(stage, error) {
   try {
     if (typeof console !== "undefined" && typeof console.warn === "function") {
-      console.warn(logPrefix + " " + stage + ":", error);
+      console.warn("[json-tree-kit] " + stage + ":", error);
     }
   } catch (ignored) {
   }
@@ -29951,8 +29951,7 @@ function createPluginStore({
   version = DEFAULT_VERSION,
   apiVersion = DEFAULT_API_VERSION,
   storagePrefix = "json-tree-kit:",
-  globalName = "JsonTreeKitPlugins",
-  logPrefix = "[json-tree-kit]"
+  globalName = "JsonTreeKitPlugins"
 } = {}) {
   const host = win !== void 0 ? win : typeof window !== "undefined" ? window : void 0;
   const pluginStoreKey = storagePrefix + "plugins:v1";
@@ -31291,7 +31290,6 @@ function createJsonTree(options = {}) {
   const useLayoutEffect = typeof import_react10.default.useLayoutEffect === "function" ? import_react10.default.useLayoutEffect : useEffect;
   const storagePrefix = typeof options.storageKeyPrefix === "string" && options.storageKeyPrefix ? options.storageKeyPrefix : STORE_PREFIX;
   const globalName = typeof options.globalName === "string" && options.globalName ? options.globalName : "JsonTreeKitPlugins";
-  const logPrefix = typeof options.logPrefix === "string" && options.logPrefix ? options.logPrefix : "[json-tree-kit]";
   const extraPlugins = Array.isArray(options.extraPlugins) ? options.extraPlugins.filter(
     (plugin) => plugin && typeof plugin.id === "string" && typeof plugin.activate === "function"
   ) : [];
@@ -31306,8 +31304,7 @@ function createJsonTree(options = {}) {
     version: VERSION,
     apiVersion: API_VERSION,
     storagePrefix,
-    globalName,
-    logPrefix
+    globalName
   });
   const { reportPluginError, clearPluginError, ensurePluginsLoaded, notifyPluginChange } = pluginStore;
   pluginStore.installGlobalPluginApi();
