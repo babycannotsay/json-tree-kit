@@ -14,6 +14,7 @@ test('ESM build exports the standalone API', async () => {
   assert.equal(typeof mod.createJsonTree, 'function');
   assert.equal(typeof mod.default, 'function');
   assert.equal(typeof mod.createPluginStore, 'function');
+  assert.equal(typeof mod.detectPasteFormat, 'function');
   assert.equal(mod.VERSION, pkg.version);
   assert.equal(mod.API_VERSION, 3);
 });
@@ -40,6 +41,7 @@ test('IIFE build bundles React and exposes window.JsonTreeKit', () => {
   vm.runInNewContext(source, sandbox, { filename: 'dist/json-tree-kit.iife.js' });
   assert.ok(sandbox.JsonTreeKit, 'global JsonTreeKit should be defined');
   assert.equal(typeof sandbox.JsonTreeKit.createJsonTree, 'function');
+  assert.equal(typeof sandbox.JsonTreeKit.detectPasteFormat, 'function');
   assert.equal(typeof sandbox.JsonTreeKit.VERSION, 'string');
   assert.equal(sandbox.JsonTreeKit.VERSION, pkg.version);
   assert.doesNotMatch(source, /__ModuleLoader__/);

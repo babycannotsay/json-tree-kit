@@ -10,49 +10,15 @@ export function createPasteTab({
   useLocaleTick,
   useResolvedTheme,
   JsonTreeBodyStandalone,
-  createPastedEntry,
   pastePath,
-  renderPasteDialog,
+  usePasteController,
 }) {
   function JsonPasteTab() {
     useLocaleTick();
     const themeName = useResolvedTheme();
     const t = React.useCallback((key) => resolveText(null, key), []);
-    const [pasted, setPasted] = React.useState(null);
-    const [pasteOpen, setPasteOpen] = React.useState(false);
-    const [pasteText, setPasteText] = React.useState('');
-    const [pasteError, setPasteError] = React.useState('');
-    const [pasteFormat, setPasteFormat] = React.useState('json');
-    const submit = () => {
-      const created = createPastedEntry(pasteText, pasteFormat);
-      if (!created.ok) {
-        setPasteError(t('pasteInvalid') + (created.message ? '：' + created.message : ''));
-        return;
-      }
-      setPasteError('');
-      setPasteOpen(false);
-      setPasted(created.entry);
-    };
-    const modal = renderPasteDialog(t, {
-      open: pasteOpen,
-      text: pasteText,
-      format: pasteFormat,
-      error: pasteError,
-      onFormat: (value) => {
-        setPasteFormat(value);
-        setPasteError('');
-      },
-      onClose: () => {
-        setPasteOpen(false);
-        setPasteError('');
-      },
-      onText: (value) => setPasteText(value),
-      onClear: () => {
-        setPasteText('');
-        setPasteError('');
-      },
-      onSubmit: submit,
-    });
+    const paste = usePasteController(t);
+    const pasted = paste.pasted;
     return h(
       'div',
       { className: C + '-pastetab ' + C, 'data-paste-tab': 'true', 'data-theme': themeName },
@@ -70,13 +36,7 @@ export function createPasteTab({
                 className: C + '-modebtn',
                 'data-paste-tab-edit': 'true',
                 'data-mode-action': 'true',
-                onClick: () => {
-                  setPasteText(pasted.text);
-                  setPasteFormat(pasted.format || 'json');
-                  setPasted(null);
-                  setPasteError('');
-                  setPasteOpen(true);
-                },
+                onClick: paste.edit,
               },
               t('pasteEdit'),
             )
@@ -89,7 +49,7 @@ export function createPasteTab({
                 className: C + '-modebtn',
                 'data-paste-tab-clear': 'true',
                 'data-mode-action': 'true',
-                onClick: () => setPasted(null),
+                onClick: paste.close,
               },
               t('pasteNew'),
             )
@@ -101,16 +61,12 @@ export function createPasteTab({
             className: C + '-modebtn',
             'data-paste-tab-open': 'true',
             'data-mode-action': 'true',
-            onClick: () => {
-              setPasteFormat('json');
-              setPasteError('');
-              setPasteOpen(true);
-            },
+            onClick: paste.open,
           },
           t('pasteJson'),
         ),
       ),
-      modal,
+      paste.modal,
       pasted
         ? h(
             'div',
@@ -134,11 +90,7 @@ export function createPasteTab({
                 type: 'button',
                 className: C + '-btn',
                 'data-paste-tab-start': 'true',
-                onClick: () => {
-                  setPasteFormat('json');
-                  setPasteError('');
-                  setPasteOpen(true);
-                },
+                onClick: paste.open,
               },
               t('pasteJson'),
             ),

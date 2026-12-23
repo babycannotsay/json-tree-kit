@@ -45,6 +45,8 @@ export interface JsonTreeViewProps {
   size?: number;
   /** Last-modified timestamp supplied by the host. */
   mtimeMs?: number;
+  /** Hide the built-in "Paste JSON" toolbar action and its dialog. */
+  hidePaste?: boolean;
   /** Notified when a tree node is mapped to a source location. Line/column start at 1; offset is 0-based. */
   onLocateSource?: (line: number, column: number, offset: number) => void;
 }
@@ -57,7 +59,6 @@ export interface JsonTreeViewProps {
 export interface JsonTreeBodyProps extends Omit<JsonTreeViewProps, 'content'> {
   content?: JsonTreeContent | null;
   hidden?: boolean;
-  hidePaste?: boolean;
   hidePluginUi?: boolean;
   styleOwnedByParent?: boolean;
   /** Translator override; defaults to the package i18n resolver. */
@@ -655,6 +656,22 @@ export function unescapeJsonString(value: string, options?: JsonTreeEscapeOption
 export function parseYaml<T = unknown>(text: string): JsonTreeYamlParseResult<T>;
 /** True when `text` is valid safe YAML whose root value is an object or array. */
 export function isStructuredYaml(text: string): boolean;
+
+export type JsonTreePasteFormat = 'json' | 'jsonc' | 'json5' | 'jsonl' | 'yaml';
+/** Formats accepted by the built-in "Paste JSON" dialog. */
+export const PASTE_FORMATS: readonly JsonTreePasteFormat[];
+/** Return the first format that can parse `text`, preferring `preferred` while it is still valid. */
+export function detectPasteFormat(text: string, preferred?: string | null): JsonTreePasteFormat | null;
+export interface JsonTreePastedEntry {
+  id: string;
+  text: string;
+  format: JsonTreePasteFormat;
+}
+export type JsonTreeCreatePastedEntryResult = { ok: true; entry: JsonTreePastedEntry } | { ok: false; message: string };
+/** Validate pasted text against a selected format (unknown formats fall back to JSON) and wrap it as an entry. */
+export function createPastedEntry(text: string, format?: string): JsonTreeCreatePastedEntryResult;
+/** Synthetic path with an extension matching the entry format, e.g. `pasted-<id>.yaml`. */
+export function pastePath(entry: JsonTreePastedEntry): string;
 
 export function buildTree(rootValue: unknown): JsonTreeModel;
 export function computeRows(

@@ -114,7 +114,7 @@ The UI ships with Chinese and English. Plugins can add dictionaries with `core.l
 
 Text source order: `text` → `content` string → `content.kind === 'text'` → `content.kind === 'bytes'`.
 
-`JsonTreeBody` additionally accepts `hidden`, `hidePaste`, `hidePluginUi`, `styleOwnedByParent`, `t` and `pluginHost` / `pluginLiveRef` for host embedding, hiding parts of the UI or taking over styles.
+`JsonTreeView` / `mount` and `JsonTreeBody` both accept `hidePaste`: when `true`, the toolbar "Paste JSON" button is hidden and the top-level view does not render its dialog. `JsonTreeBody` additionally accepts `hidden`, `hidePluginUi`, `styleOwnedByParent`, `t` and `pluginHost` / `pluginLiveRef` for host embedding, hiding parts of the UI or taking over styles.
 
 **Paste viewing**: the toolbar "Paste JSON" action supports JSON / JSONC / JSON5 / JSONL / YAML and automatically switches to a format that can parse the current text as you type; the format can also be chosen manually. YAML is auto-detected only for a root object or array in the safe subset; plain scalars can be imported by selecting YAML manually. Content is kept in memory only. `JsonPasteTab` is a standalone paste tab that takes no props.
 
@@ -125,6 +125,7 @@ Text source order: `text` → `content` string → `content.kind === 'text'` →
 - `createJsonTree` (default export); `createPluginStore`, `createViewSession`
 - `parseDocument(text, tolerant?)`, `parseJsonl(text, tolerant?)`
 - `parseYaml(text)`, `isStructuredYaml(text)`
+- `PASTE_FORMATS`, `detectPasteFormat(text, preferred?)`, `createPastedEntry(text, format)`, `pastePath(entry)`
 - `buildTree`, `computeRows`, `defaultExpanded`, `nodePath`, `findNodeByPath`
 - `inferType`, `mergeTypes`, `generateTypeScript`, `generateJsonSchema`
 - `escapeJsonString(value, options?)`, `unescapeJsonString(value, options?)`
@@ -375,8 +376,8 @@ This package is the host-agnostic viewer and plugin kernel and contains no DSH d
 ```bash
 pnpm install
 pnpm run build         # rebuild unminified and minified dist bundles plus sourcemaps
-pnpm test              # Node unit / component / contract tests (274 tests)
-pnpm run test:browser  # Playwright browser smoke and axe accessibility (3 tests)
+pnpm test              # Node unit / component / contract tests (275 tests)
+pnpm run test:browser  # Playwright browser smoke, axe accessibility and demo checks (6 tests)
 pnpm run test:coverage # coverage thresholds: lines 85 / branches 75 / functions 80
 pnpm run lint          # ESLint
 pnpm run format:check  # Prettier check (pnpm run format rewrites files)
@@ -385,4 +386,4 @@ pnpm run verify        # build, licenses, docs, lint, format, coverage tests and
 pnpm run licenses      # regenerate THIRD-PARTY-LICENSES.md after dependency changes
 ```
 
-After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 277 tests (274 Node tests and 3 real-browser smoke tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.
+After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 281 tests (275 Node tests and 6 real-browser smoke / demo tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.

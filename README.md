@@ -114,7 +114,7 @@ function Preview({ text, path, onChange }) {
 
 文本来源顺序：`text` → `content` 字符串 → `content.kind === 'text'` → `content.kind === 'bytes'`。
 
-`JsonTreeBody` 额外接受 `hidden`、`hidePaste`、`hidePluginUi`、`styleOwnedByParent`、`t`、`pluginHost` / `pluginLiveRef`，用于宿主嵌入、隐藏部分 UI 或接管样式。
+`JsonTreeView` / `mount` 与 `JsonTreeBody` 都接受 `hidePaste`：设为 `true` 时隐藏工具栏的“粘贴 JSON”按钮，外层视图也不会渲染对应弹窗。`JsonTreeBody` 还额外接受 `hidden`、`hidePluginUi`、`styleOwnedByParent`、`t`、`pluginHost` / `pluginLiveRef`，用于宿主嵌入、隐藏部分 UI 或接管样式。
 
 **粘贴查看**：工具栏“粘贴 JSON”支持 JSON / JSONC / JSON5 / JSONL / YAML，输入时会自动切换到能解析当前内容的格式，也可手动选择；YAML 只在根为对象或数组且属于安全子集时自动识别，纯标量可手动选择 YAML 导入。内容只保存在内存中。`JsonPasteTab` 是无 props 的独立粘贴页签。
 
@@ -125,6 +125,7 @@ function Preview({ text, path, onChange }) {
 - `createJsonTree`（默认导出）；`createPluginStore`、`createViewSession`
 - `parseDocument(text, tolerant?)`、`parseJsonl(text, tolerant?)`
 - `parseYaml(text)`、`isStructuredYaml(text)`
+- `PASTE_FORMATS`、`detectPasteFormat(text, preferred?)`、`createPastedEntry(text, format)`、`pastePath(entry)`
 - `buildTree`、`computeRows`、`defaultExpanded`、`nodePath`、`findNodeByPath`
 - `inferType`、`mergeTypes`、`generateTypeScript`、`generateJsonSchema`
 - `escapeJsonString(value, options?)`、`unescapeJsonString(value, options?)`
@@ -374,8 +375,8 @@ const prefixPlugin = {
 ```bash
 pnpm install
 pnpm run build        # 重建 dist 下的未压缩/压缩产物与 sourcemap
-pnpm test             # Node 单元 / 组件 / 契约测试（274 项）
-pnpm run test:browser # Playwright 真实浏览器冒烟与 axe 可访问性检查（3 项）
+pnpm test             # Node 单元 / 组件 / 契约测试（275 项）
+pnpm run test:browser # Playwright 真实浏览器冒烟、axe 可访问性检查与 demo 检查（6 项）
 pnpm run test:coverage # 覆盖率门槛：行 85 / 分支 75 / 函数 80
 pnpm run lint         # ESLint
 pnpm run format:check # Prettier 检查（pnpm run format 自动格式化）
@@ -384,4 +385,4 @@ pnpm run verify       # 构建、许可、文档一致性、lint、格式、覆�
 pnpm run licenses     # 依赖变化后重新生成 THIRD-PARTY-LICENSES.md
 ```
 
-修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 277 项（Node 测试 274 项，真实浏览器冒烟 3 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。
+修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 281 项（Node 测试 275 项，真实浏览器冒烟与 demo 检查 6 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。

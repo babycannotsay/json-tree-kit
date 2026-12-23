@@ -186,6 +186,77 @@ export function createJsonTree(options = {}) {
     }
   }
 
+  /* One paste state machine shared by the standalone body, the sidebar view
+     and the standalone paste tab. Callers keep their own chrome (buttons,
+     labels, layout) and only share the dialog state and submit/edit rules. */
+  function usePasteController(t, options = {}) {
+    const disabled = !!options.disabled;
+    const resetKey = options.resetKey;
+    const [pasted, setPasted] = useState(null);
+    const [pasteOpen, setPasteOpen] = useState(false);
+    const [pasteText, setPasteText] = useState('');
+    const [pasteError, setPasteError] = useState('');
+    const [pasteFormat, setPasteFormat] = useState('json');
+    useEffect(() => {
+      if (resetKey === undefined) return;
+      setPasted(null);
+      setPasteOpen(false);
+      setPasteError('');
+      setPasteFormat('json');
+    }, [resetKey]);
+    useEffect(() => {
+      if (!disabled) return;
+      setPasteOpen(false);
+      setPasteError('');
+    }, [disabled]);
+    const openPaste = () => {
+      if (disabled) return;
+      setPasteFormat('json');
+      setPasteError('');
+      setPasteOpen(true);
+    };
+    const submitPaste = () => {
+      const created = createPastedEntry(pasteText, pasteFormat);
+      if (!created.ok) {
+        setPasteError(t('pasteInvalid') + (created.message ? '：' + created.message : ''));
+        return;
+      }
+      setPasteError('');
+      setPasteOpen(false);
+      setPasted(created.entry);
+    };
+    const editPasted = () => {
+      if (disabled || !pasted) return;
+      setPasteText(pasted.text);
+      setPasteFormat(pasted.format || 'json');
+      setPasted(null);
+      setPasteError('');
+      setPasteOpen(true);
+    };
+    const closePasted = () => setPasted(null);
+    const modal = renderPasteDialog(t, {
+      open: pasteOpen && !disabled,
+      text: pasteText,
+      format: pasteFormat,
+      error: pasteError,
+      onFormat: (value) => {
+        setPasteFormat(value);
+        setPasteError('');
+      },
+      onClose: () => {
+        setPasteOpen(false);
+        setPasteError('');
+      },
+      onText: (value) => setPasteText(value),
+      onClear: () => {
+        setPasteText('');
+        setPasteError('');
+      },
+      onSubmit: submitPaste,
+    });
+    return { pasted, modal, open: openPaste, edit: editPasted, close: closePasted };
+  }
+
   /* ------------------------------------------------------------------- body */
 
   function JsonTreeBodyCore(props) {
@@ -283,11 +354,13 @@ export function createJsonTree(options = {}) {
     const [pluginsOpen, setPluginsOpen] = useState(false);
     const toolbarRef = useRef(null);
     const toolbarLayout = useToolbarLayout(toolbarRef);
-    const [pasteOpen, setPasteOpen] = useState(false);
-    const [pasteText, setPasteText] = useState('');
-    const [pasteError, setPasteError] = useState('');
-    const [pasteFormat, setPasteFormat] = useState('json');
-    const [pasted, setPasted] = useState(null);
+    const {
+      pasted,
+      modal: pasteModal,
+      open: openPaste,
+      edit: editPaste,
+      close: closePasted,
+    } = usePasteController(t, { disabled: !!props.hidePaste });
     const [range, setRange] = useState({ start: 0, end: FALLBACK_ROWS });
     const [heightsTick, setHeightsTick] = useState(0);
     const scrollEl = useRef(null);
@@ -1205,9 +1278,7 @@ export function createJsonTree(options = {}) {
                 props.onRequestPaste();
                 return;
               }
-              setPasteFormat('json');
-              setPasteError('');
-              setPasteOpen(true);
+              openPaste();
             },
           },
           toolbarGlyph('paste'),
@@ -1254,36 +1325,6 @@ export function createJsonTree(options = {}) {
       }),
     );
 
-    const submitPaste = () => {
-      const created = createPastedEntry(pasteText, pasteFormat);
-      if (!created.ok) {
-        setPasteError(t('pasteInvalid') + (created.message ? '：' + created.message : ''));
-        return;
-      }
-      setPasteError('');
-      setPasteOpen(false);
-      setPasted(created.entry);
-    };
-    const pasteModal = renderPasteDialog(t, {
-      open: pasteOpen,
-      text: pasteText,
-      format: pasteFormat,
-      error: pasteError,
-      onFormat: (value) => {
-        setPasteFormat(value);
-        setPasteError('');
-      },
-      onClose: () => {
-        setPasteOpen(false);
-        setPasteError('');
-      },
-      onText: (value) => setPasteText(value),
-      onClear: () => {
-        setPasteText('');
-        setPasteError('');
-      },
-      onSubmit: submitPaste,
-    });
     const openedBanner = activeOpened
       ? h(
           'div',
@@ -1435,7 +1476,7 @@ export function createJsonTree(options = {}) {
               type: 'button',
               className: C + '-btn',
               'data-paste-back': 'true',
-              onClick: () => setPasted(null),
+              onClick: closePasted,
             },
             t('pasteBack'),
           ),
@@ -1445,12 +1486,7 @@ export function createJsonTree(options = {}) {
               type: 'button',
               className: C + '-btn',
               'data-paste-edit': 'true',
-              onClick: () => {
-                setPasteText(pasted.text);
-                setPasteFormat(pasted.format || 'json');
-                setPasted(null);
-                setPasteOpen(true);
-              },
+              onClick: editPaste,
             },
             t('pasteEdit'),
           ),
@@ -1583,10 +1619,6 @@ export function createJsonTree(options = {}) {
       const stored = MODE_STORE.get(modeKey);
       setModeState(typeof stored === 'string' && stored ? stored : 'tree');
       setSourceTarget(null);
-      setPasted(null);
-      setPasteOpen(false);
-      setPasteError('');
-      setPasteFormat('json');
     }, [modeKey]);
     const activeModeEntry =
       mode !== 'tree'
@@ -1638,11 +1670,14 @@ export function createJsonTree(options = {}) {
       },
       [setMode, sourceModeAvailable],
     );
-    const [pasted, setPasted] = useState(null);
-    const [pasteOpen, setPasteOpen] = useState(false);
-    const [pasteText, setPasteText] = useState('');
-    const [pasteError, setPasteError] = useState('');
-    const [pasteFormat, setPasteFormat] = useState('json');
+    const hidePaste = !!props.hidePaste;
+    const {
+      pasted,
+      modal: sidebarPasteModal,
+      open: openPaste,
+      edit: editPaste,
+      close: closePasted,
+    } = usePasteController(t, { disabled: hidePaste, resetKey: modeKey });
     /* The host's props.content only refreshes when the sidebar itself
      reloads; after an in-place save we keep the saved text here, so a
      remounted source editor (after switching to tree and back) must be
@@ -1690,6 +1725,7 @@ export function createJsonTree(options = {}) {
       onReload: props.onReload,
       onLocateSource: sourceModeAvailable ? onLocateSource : undefined,
       hidePluginUi: false,
+      hidePaste,
       styleOwnedByParent: true,
       hidden: pasted != null,
       t,
@@ -1698,42 +1734,8 @@ export function createJsonTree(options = {}) {
       hostMode: activeModeEntry ? mode : 'tree',
       hostModeContextFor: modeContextFor,
       onHostModeChange: setMode,
-      onRequestPaste: () => {
-        setPasteFormat('json');
-        setPasteError('');
-        setPasteOpen(true);
-      },
+      onRequestPaste: hidePaste ? undefined : openPaste,
       hostPanel: sourceContent,
-    });
-    const submitSidebarPaste = () => {
-      const created = createPastedEntry(pasteText, pasteFormat);
-      if (!created.ok) {
-        setPasteError(t('pasteInvalid') + (created.message ? '：' + created.message : ''));
-        return;
-      }
-      setPasteError('');
-      setPasteOpen(false);
-      setPasted(created.entry);
-    };
-    const sidebarPasteModal = renderPasteDialog(t, {
-      open: pasteOpen,
-      text: pasteText,
-      format: pasteFormat,
-      error: pasteError,
-      onFormat: (value) => {
-        setPasteFormat(value);
-        setPasteError('');
-      },
-      onClose: () => {
-        setPasteOpen(false);
-        setPasteError('');
-      },
-      onText: (value) => setPasteText(value),
-      onClear: () => {
-        setPasteText('');
-        setPasteError('');
-      },
-      onSubmit: submitSidebarPaste,
     });
     const pastedView = pasted
       ? h(
@@ -1763,7 +1765,7 @@ export function createJsonTree(options = {}) {
               'data-sidebar-paste-back': 'true',
               'data-mode-action': 'true',
               title: t('pasteBackFile'),
-              onClick: () => setPasted(null),
+              onClick: closePasted,
             },
             '← ' + t('pasteBackFile'),
           ),
@@ -1775,13 +1777,7 @@ export function createJsonTree(options = {}) {
               className: C + '-modebtn',
               'data-sidebar-paste-edit': 'true',
               'data-mode-action': 'true',
-              onClick: () => {
-                setPasteText(pasted.text);
-                setPasteFormat(pasted.format || 'json');
-                setPasted(null);
-                setPasteError('');
-                setPasteOpen(true);
-              },
+              onClick: editPaste,
             },
             t('pasteEdit'),
           ),
@@ -1803,9 +1799,8 @@ export function createJsonTree(options = {}) {
     useLocaleTick,
     useResolvedTheme,
     JsonTreeBodyStandalone,
-    createPastedEntry,
     pastePath,
-    renderPasteDialog,
+    usePasteController,
   });
 
   /* -------------------------------------------------------------- controller */

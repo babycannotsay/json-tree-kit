@@ -140,6 +140,258 @@
         flex: 1 1 auto;
         min-height: 0;
       }
+      [hidden] {
+        display: none !important;
+      }
+      .bar button.primary {
+        border-color: #3b6ef5;
+        background: #3b6ef5;
+        color: #fff;
+      }
+      .bar button.primary:hover {
+        border-color: #2f5ed8;
+        background: #2f5ed8;
+        color: #fff;
+      }
+      body[data-theme='dark'] .bar button.primary {
+        border-color: #3b6ef5;
+        background: #3b6ef5;
+        color: #fff;
+      }
+      body[data-theme='dark'] .bar button.primary:hover {
+        border-color: #5c86f7;
+        background: #5c86f7;
+      }
+      .empty {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        min-height: 0;
+        padding: 24px;
+        overflow: auto;
+      }
+      .empty-zone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        max-width: 560px;
+        padding: 36px 24px;
+        border: 1.5px dashed #c4cbd7;
+        border-radius: 12px;
+        background: #fafbfc;
+        text-align: center;
+        cursor: pointer;
+      }
+      .empty-zone:hover,
+      .empty-zone:focus-visible {
+        border-color: #3b6ef5;
+        background: rgba(59, 110, 245, 0.05);
+        outline: none;
+      }
+      body[data-theme='dark'] .empty-zone {
+        border-color: #4b5160;
+        background: #232529;
+      }
+      body[data-theme='dark'] .empty-zone:hover,
+      body[data-theme='dark'] .empty-zone:focus-visible {
+        border-color: #5c86f7;
+      }
+      .empty-title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .empty-hint {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.6;
+        color: #6b7280;
+      }
+      body[data-theme='dark'] .empty-hint {
+        color: #9aa1ad;
+      }
+      .empty-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .empty-actions button {
+        font: inherit;
+        font-size: 13px;
+        padding: 8px 16px;
+        border: 1px solid #cfd5df;
+        border-radius: 8px;
+        background: #fff;
+        color: inherit;
+        cursor: pointer;
+      }
+      .empty-actions button:hover {
+        border-color: #3b6ef5;
+        color: #3b6ef5;
+      }
+      .empty-actions button.primary {
+        border-color: #3b6ef5;
+        background: #3b6ef5;
+        color: #fff;
+      }
+      .empty-actions button.primary:hover {
+        border-color: #2f5ed8;
+        background: #2f5ed8;
+        color: #fff;
+      }
+      body[data-theme='dark'] .empty-actions button {
+        border-color: #444955;
+        background: #2a2d33;
+      }
+      body[data-theme='dark'] .empty-actions button:hover {
+        border-color: #5c86f7;
+        color: #5c86f7;
+      }
+      body[data-theme='dark'] .empty-actions button.primary,
+      body[data-theme='dark'] .empty-actions button.primary:hover {
+        border-color: #3b6ef5;
+        background: #3b6ef5;
+        color: #fff;
+      }
+      .empty-samples {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px 10px;
+        max-width: 640px;
+        font-size: 12px;
+        text-align: center;
+        color: #6b7280;
+      }
+      body[data-theme='dark'] .empty-samples {
+        color: #9aa1ad;
+      }
+      .empty-samples button {
+        font: inherit;
+        font-size: 12px;
+        padding: 2px 4px;
+        border: none;
+        background: none;
+        color: #3b6ef5;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        cursor: pointer;
+      }
+      body[data-theme='dark'] .empty-samples button {
+        color: #7c9cff;
+      }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(15, 23, 42, 0.45);
+      }
+      .modal {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: min(640px, 100%);
+        max-height: 100%;
+        padding: 16px;
+        border-radius: 12px;
+        background: #fff;
+        color: #1f2329;
+        box-shadow: 0 18px 48px rgba(15, 23, 42, 0.3);
+      }
+      body[data-theme='dark'] .modal {
+        background: #1e1f22;
+        color: #e6e8ec;
+      }
+      .modal h2 {
+        margin: 0;
+        font-size: 15px;
+      }
+      .modal textarea {
+        flex: 1 1 auto;
+        min-height: 220px;
+        width: 100%;
+        resize: vertical;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.5;
+        padding: 10px;
+        border: 1px solid #cfd5df;
+        border-radius: 8px;
+        background: #fafbfc;
+        color: inherit;
+      }
+      body[data-theme='dark'] .modal textarea {
+        border-color: #444955;
+        background: #232529;
+      }
+      .paste-error {
+        margin: 0;
+        font-size: 12px;
+        color: #d64545;
+      }
+      .paste-format {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #5b6472;
+      }
+      .paste-format select {
+        font: inherit;
+        padding: 3px 8px;
+        border: 1px solid #cfd5df;
+        border-radius: 6px;
+        background: #fff;
+        color: #1f2329;
+      }
+      body[data-theme='dark'] .paste-format {
+        color: #9aa3b2;
+      }
+      body[data-theme='dark'] .paste-format select {
+        border-color: #444955;
+        background: #232529;
+        color: #e6e8ec;
+      }
+      .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .modal-actions button {
+        font: inherit;
+        font-size: 12.5px;
+        padding: 6px 14px;
+        border: 1px solid #cfd5df;
+        border-radius: 7px;
+        background: #fff;
+        color: inherit;
+        cursor: pointer;
+      }
+      .modal-actions button.primary {
+        border-color: #3b6ef5;
+        background: #3b6ef5;
+        color: #fff;
+      }
+      body[data-theme='dark'] .modal-actions button {
+        border-color: #444955;
+        background: #2a2d33;
+      }
+      body[data-theme='dark'] .modal-actions button.primary {
+        border-color: #3b6ef5;
+        background: #3b6ef5;
+      }
       code {
         font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
         font-size: 11.5px;
@@ -161,9 +413,11 @@
             ><button type="button" id="fileBtn">打开 JSON 文件</button
             ><input id="fileInput" type="file" accept=".json,.jsonc,.json5,.jsonl,.ndjson,application/json,text/plain"
           /></span>
+          <button type="button" id="pasteBtn" class="primary">粘贴 JSON</button>
           <label
             ><span id="sampleLabel">示例</span>
             <select id="sampleSelect">
+              <option value="" selected>选择示例…</option>
               <option value="object">嵌套对象 / 数组</option>
               <option value="table">对象数组（表格视图）</option>
               <option value="jsonl">JSONL 文本</option>
@@ -187,8 +441,44 @@
             </select>
           </label>
           <span class="status" id="status"></span>
+          <button type="button" id="undoBtn" hidden>撤销</button>
         </div>
-        <div id="viewer"></div>
+        <div id="empty" class="empty">
+          <div id="emptyZone" class="empty-zone" role="button" tabindex="0">
+            <h2 class="empty-title" id="emptyTitle">粘贴 JSON，直接查看</h2>
+            <p class="empty-hint" id="emptyHint">按 Ctrl+V 粘贴剪贴板中的 JSON / JSONL，或点击这里输入</p>
+            <div class="empty-actions">
+              <button type="button" id="emptyPasteBtn" class="primary">粘贴 JSON</button>
+              <button type="button" id="emptyFileBtn">打开 JSON 文件</button>
+            </div>
+          </div>
+          <div class="empty-samples">
+            <span id="emptySamplesLabel">没有数据？试试示例：</span>
+            <span id="emptySampleLinks"></span>
+          </div>
+        </div>
+        <div id="viewer" hidden></div>
+      </div>
+    </div>
+    <div id="pasteOverlay" class="overlay" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
+        <h2 id="pasteTitle">粘贴 JSON</h2>
+        <textarea id="pasteInput" spellcheck="false" autocomplete="off" aria-label="JSON 文本"></textarea>
+        <label class="paste-format">
+          <span id="pasteFormatLabel">格式</span>
+          <select id="pasteFormatSelect">
+            <option value="json">JSON</option>
+            <option value="jsonc">JSONC</option>
+            <option value="json5">JSON5</option>
+            <option value="jsonl">JSONL / NDJSON</option>
+            <option value="yaml">YAML</option>
+          </select>
+        </label>
+        <p id="pasteError" class="paste-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="button" id="pasteCancel">取消</button>
+          <button type="button" id="pasteSubmit" class="primary">查看</button>
+        </div>
       </div>
     </div>
     <script src="../dist/json-tree-kit.iife.js"></script>
@@ -276,9 +566,32 @@
             sampleLabel: '示例',
             themeLabel: '主题',
             langLabel: '语言',
+            themeLabels: { auto: '跟随系统', light: '浅色', dark: '深色' },
+            langLabels: { auto: '自动', zh: '中文', en: 'English' },
             loaded: '已加载',
             edited: '源码已修改',
             chars: '字符',
+            pasteBtn: '粘贴 JSON',
+            pasteHint: '粘贴 JSON / JSONC / JSON5 / JSONL / YAML 直接查看（也可按 Ctrl+V）',
+            samplePlaceholder: '选择示例…',
+            sampleLabels: {
+              object: '嵌套对象 / 数组',
+              table: '对象数组（表格视图）',
+              jsonl: 'JSONL 文本',
+              strings: '字符串解析（Base64 / URL / 转义 / 时间等）',
+            },
+            undo: '撤销',
+            undoTitle: '恢复上一次的内容',
+            emptyTitle: '粘贴 JSON，直接查看',
+            emptyHint: '按 Ctrl+V 粘贴 JSON / JSONC / JSON5 / JSONL / YAML，或点击这里输入',
+            emptySamples: '没有数据？试试示例：',
+            pasteTitle: '粘贴 JSON / 其他格式',
+            pastePlaceholder: '在此粘贴 JSON / JSONC / JSON5 / JSONL / YAML 文本…（Ctrl+Enter 查看）',
+            pasteFormat: '格式',
+            pasteCancel: '取消',
+            pasteSubmit: '查看',
+            pasteEmpty: '请先粘贴 JSON 文本',
+            pasteInvalid: '无法解析为 JSON 数据',
           },
           en: {
             subtitle: 'Standalone JSON / JSONL tree viewer · one IIFE bundle for any HTML page',
@@ -286,9 +599,33 @@
             sampleLabel: 'Sample',
             themeLabel: 'Theme',
             langLabel: 'Language',
+            themeLabels: { auto: 'System', light: 'Light', dark: 'Dark' },
+            langLabels: { auto: 'Auto', zh: '中文', en: 'English' },
             loaded: 'Loaded',
             edited: 'Source edited',
             chars: 'chars',
+            pasteBtn: 'Paste JSON',
+            pasteHint: 'Paste JSON / JSONC / JSON5 / JSONL / YAML to view it right away (Ctrl+V also works)',
+            samplePlaceholder: 'Pick a sample…',
+            sampleLabels: {
+              object: 'Nested object / array',
+              table: 'Object array (table view)',
+              jsonl: 'JSONL text',
+              strings: 'String decoding (Base64 / URL / escape / time …)',
+            },
+            undo: 'Undo',
+            undoTitle: 'Restore the previous content',
+            emptyTitle: 'Paste JSON to view it',
+            emptyHint:
+              'Press Ctrl+V to paste JSON / JSONC / JSON5 / JSONL / YAML from the clipboard, or click here to type',
+            emptySamples: 'Nothing yet? Try a sample:',
+            pasteTitle: 'Paste JSON or another format',
+            pastePlaceholder: 'Paste JSON / JSONC / JSON5 / JSONL / YAML text here… (Ctrl+Enter to view)',
+            pasteFormat: 'Format',
+            pasteCancel: 'Cancel',
+            pasteSubmit: 'View',
+            pasteEmpty: 'Paste some text first',
+            pasteInvalid: 'Cannot parse as JSON data',
           },
         };
 
@@ -298,7 +635,14 @@
           theme: 'auto',
         });
 
-        var current = { name: '', text: '', chars: 0 };
+        var STORE_KEY = 'json-tree-kit-demo:session';
+        var SAMPLE_IDS = ['object', 'table', 'jsonl', 'strings'];
+
+        var current = { name: '', text: '', chars: 0, edited: false, loaded: false };
+        var previous = null;
+        var pasteOpen = false;
+        var pasteFormat = 'json';
+        var saveTimer = null;
         var localeMode = 'auto';
         var themeMode = 'auto';
         var $ = function (id) {
@@ -313,16 +657,57 @@
           var dict = TEXT[resolvedLocale()];
           $('subtitle').textContent = dict.subtitle;
           $('fileBtn').textContent = dict.fileBtn;
+          $('pasteBtn').textContent = dict.pasteBtn;
+          $('pasteBtn').title = dict.pasteHint;
+          $('undoBtn').textContent = dict.undo;
+          $('undoBtn').title = dict.undoTitle;
           $('sampleLabel').textContent = dict.sampleLabel;
+          var select = $('sampleSelect');
+          select.options[0].textContent = dict.samplePlaceholder;
+          SAMPLE_IDS.forEach(function (id) {
+            var option = select.querySelector('option[value="' + id + '"]');
+            if (option) option.textContent = dict.sampleLabels[id];
+          });
           $('themeLabel').textContent = dict.themeLabel;
           $('langLabel').textContent = dict.langLabel;
-          renderStatus(current.edited);
+          ['auto', 'light', 'dark'].forEach(function (id) {
+            var themeOption = $('themeSelect').querySelector('option[value="' + id + '"]');
+            if (themeOption) themeOption.textContent = dict.themeLabels[id];
+          });
+          ['auto', 'zh', 'en'].forEach(function (id) {
+            var langOption = $('langSelect').querySelector('option[value="' + id + '"]');
+            if (langOption) langOption.textContent = dict.langLabels[id];
+          });
+          $('emptyTitle').textContent = dict.emptyTitle;
+          $('emptyHint').textContent = dict.emptyHint;
+          $('emptyPasteBtn').textContent = dict.pasteBtn;
+          $('emptyFileBtn').textContent = dict.fileBtn;
+          $('emptySamplesLabel').textContent = dict.emptySamples;
+          var links = $('emptySampleLinks');
+          links.textContent = '';
+          SAMPLE_IDS.forEach(function (id) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.setAttribute('data-sample', id);
+            button.textContent = dict.sampleLabels[id];
+            links.appendChild(button);
+          });
+          $('pasteTitle').textContent = dict.pasteTitle;
+          $('pasteInput').placeholder = dict.pastePlaceholder;
+          $('pasteInput').setAttribute('aria-label', dict.pasteTitle);
+          $('pasteFormatLabel').textContent = dict.pasteFormat;
+          $('pasteFormatSelect').setAttribute('aria-label', dict.pasteFormat);
+          $('pasteCancel').textContent = dict.pasteCancel;
+          $('pasteSubmit').textContent = dict.pasteSubmit;
+          renderStatus();
         }
-        function renderStatus(edited) {
+        function renderStatus() {
           var dict = TEXT[resolvedLocale()];
           var parts = [];
-          if (current.name) parts.push((edited ? dict.edited : dict.loaded) + ': ' + current.name);
-          parts.push(current.chars + ' ' + dict.chars);
+          if (current.loaded) {
+            parts.push((current.edited ? dict.edited : dict.loaded) + ': ' + current.name);
+            parts.push(current.chars + ' ' + dict.chars);
+          }
           $('status').textContent = parts.join(' · ');
         }
         function applyTheme() {
@@ -332,37 +717,124 @@
           document.body.dataset.theme = dark ? 'dark' : 'light';
           app.setTheme(themeMode);
         }
+        function copyDoc(doc) {
+          return {
+            name: String(doc.name || ''),
+            text: String(doc.text || ''),
+            chars: typeof doc.text === 'string' ? doc.text.length : 0,
+            edited: !!doc.edited,
+            loaded: !!doc.loaded,
+          };
+        }
+        function saveSession() {
+          if (saveTimer) {
+            clearTimeout(saveTimer);
+            saveTimer = null;
+          }
+          try {
+            if (!current.loaded && !previous) sessionStorage.removeItem(STORE_KEY);
+            else sessionStorage.setItem(STORE_KEY, JSON.stringify({ current: current, previous: previous }));
+          } catch (error) {
+            /* storage unavailable: persistence is best-effort */
+          }
+        }
+        function saveSessionSoon() {
+          if (saveTimer) clearTimeout(saveTimer);
+          saveTimer = setTimeout(saveSession, 250);
+        }
+        function restoreSession() {
+          try {
+            var raw = sessionStorage.getItem(STORE_KEY);
+            if (!raw) return false;
+            var saved = JSON.parse(raw);
+            if (!saved || !saved.current || typeof saved.current.text !== 'string' || !saved.current.loaded) {
+              return false;
+            }
+            if (!saved.current.name && !saved.current.text) return false;
+            current = copyDoc(saved.current);
+            current.loaded = true;
+            previous = null;
+            if (saved.previous && typeof saved.previous === 'object') {
+              previous = copyDoc(saved.previous);
+              previous.loaded = saved.previous.loaded !== false && !!(previous.name || previous.text);
+            }
+            return true;
+          } catch (error) {
+            return false;
+          }
+        }
 
         var handle = app.mount('#viewer', {
           text: '',
-          path: 'samples/nested.json',
+          path: '',
+          hidePaste: true,
           onChange: function (text) {
             current.text = text;
             current.chars = text.length;
             current.edited = true;
-            renderStatus(true);
+            current.loaded = true;
+            renderStatus();
+            saveSessionSoon();
           },
         });
 
-        function load(text, name) {
-          current = { name: name, text: text, chars: text.length, edited: false };
-          handle.update({ text: text, path: name });
-          renderStatus(false);
+        function syncChrome() {
+          $('empty').hidden = current.loaded;
+          $('viewer').hidden = !current.loaded;
+          $('undoBtn').hidden = !previous;
+          renderStatus();
+        }
+
+        function renderCurrent() {
+          handle.update({
+            text: current.loaded ? current.text : '',
+            path: current.loaded ? current.name : '',
+          });
+          syncChrome();
+          saveSession();
+        }
+
+        function replaceDocument(doc) {
+          previous = copyDoc(current);
+          current = copyDoc({ name: doc.name, text: doc.text, loaded: true });
+          renderCurrent();
         }
 
         function loadSample(id) {
           var sample = SAMPLES[id] || SAMPLES.object;
-          load(sample.text != null ? sample.text : JSON.stringify(sample.data, null, 2), sample.name);
+          replaceDocument({
+            name: sample.name,
+            text: sample.text != null ? sample.text : JSON.stringify(sample.data, null, 2),
+          });
+          $('sampleSelect').value = '';
+        }
+
+        function undo() {
+          if (!previous) return;
+          current = previous;
+          previous = null;
+          renderCurrent();
+        }
+
+        function pasteText(text) {
+          if (typeof text !== 'string' || !text.trim()) return false;
+          var format = window.JsonTreeKit.detectPasteFormat(text);
+          if (!format) {
+            openPaste(text);
+            return false;
+          }
+          replaceDocument({ name: 'pasted.' + format, text: text });
+          return true;
         }
 
         $('sampleSelect').addEventListener('change', function (e) {
-          loadSample(e.target.value);
+          if (e.target.value) loadSample(e.target.value);
         });
         $('fileInput').addEventListener('change', function (e) {
           var file = e.target.files && e.target.files[0];
           if (!file) return;
           var read = function (text) {
-            load(text, file.name);
+            replaceDocument({ name: file.name, text: text });
           };
           if (typeof file.text === 'function') file.text().then(read);
           else {
@@ -373,6 +845,126 @@
             reader.readAsText(file);
           }
           e.target.value = '';
+        });
+        function setPasteFormat(format) {
+          pasteFormat = window.JsonTreeKit.PASTE_FORMATS.indexOf(format) >= 0 ? format : 'json';
+          $('pasteFormatSelect').value = pasteFormat;
+        }
+        function showPasteError(message) {
+          $('pasteError').textContent = message;
+          $('pasteError').hidden = false;
+        }
+        function openPaste(initialText) {
+          pasteOpen = true;
+          $('pasteOverlay').hidden = false;
+          $('pasteInput').value = typeof initialText === 'string' ? initialText : '';
+          setPasteFormat('json');
+          $('pasteError').hidden = true;
+          $('pasteError').textContent = '';
+          if (
+            typeof initialText === 'string' &&
+            initialText.trim() &&
+            !window.JsonTreeKit.detectPasteFormat(initialText)
+          ) {
+            showPasteError(TEXT[resolvedLocale()].pasteInvalid);
+          }
+          setTimeout(function () {
+            try {
+              $('pasteInput').focus();
+            } catch (error) {
+              /* focus is best-effort */
+            }
+          }, 0);
+        }
+        function closePaste() {
+          pasteOpen = false;
+          $('pasteOverlay').hidden = true;
+          $('pasteInput').value = '';
+          $('pasteError').hidden = true;
+        }
+        function submitPaste() {
+          var dict = TEXT[resolvedLocale()];
+          var text = $('pasteInput').value;
+          if (!text.trim()) {
+            showPasteError(dict.pasteEmpty);
+            $('pasteInput').focus();
+            return;
+          }
+          var created = window.JsonTreeKit.createPastedEntry(text, pasteFormat);
+          if (!created.ok) {
+            showPasteError(dict.pasteInvalid + (created.message ? '：' + created.message : ''));
+            return;
+          }
+          closePaste();
+          replaceDocument({ name: 'pasted.' + created.entry.format, text: created.entry.text });
+        }
+        $('pasteBtn').addEventListener('click', function () {
+          openPaste();
+        });
+        $('emptyPasteBtn').addEventListener('click', function () {
+          openPaste();
+        });
+        $('emptyFileBtn').addEventListener('click', function () {
+          $('fileInput').click();
+        });
+        $('emptyZone').addEventListener('click', function (event) {
+          if (event.target && event.target.closest && event.target.closest('button')) return;
+          openPaste();
+        });
+        $('emptyZone').addEventListener('keydown', function (event) {
+          if (event.target !== $('emptyZone')) return;
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openPaste();
+          }
+        });
+        $('emptySampleLinks').addEventListener('click', function (event) {
+          var target = event.target;
+          var id = target && target.getAttribute ? target.getAttribute('data-sample') : null;
+          if (id) loadSample(id);
+        });
+        $('undoBtn').addEventListener('click', undo);
+        $('pasteCancel').addEventListener('click', closePaste);
+        $('pasteSubmit').addEventListener('click', submitPaste);
+        $('pasteInput').addEventListener('input', function () {
+          var detected = window.JsonTreeKit.detectPasteFormat($('pasteInput').value, pasteFormat);
+          if (detected && detected !== pasteFormat) setPasteFormat(detected);
+          $('pasteError').hidden = true;
+        });
+        $('pasteFormatSelect').addEventListener('change', function (event) {
+          setPasteFormat(event.target.value);
+          $('pasteError').hidden = true;
+        });
+        $('pasteInput').addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            closePaste();
+          } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            submitPaste();
+          }
+        });
+        $('pasteOverlay').addEventListener('mousedown', function (event) {
+          if (event.target === $('pasteOverlay')) closePaste();
+        });
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && pasteOpen) closePaste();
+        });
+        document.addEventListener('paste', function (event) {
+          if (pasteOpen) return;
+          var node = event.target;
+          var element = node && node.nodeType === 1 ? node : node && node.parentElement;
+          if (element) {
+            var tag = element.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if (element.isContentEditable) return;
+            if (typeof element.closest === 'function' && element.closest('[contenteditable]')) return;
+          }
+          var data = event.clipboardData || window.clipboardData;
+          var text = data ? data.getData('text/plain') || data.getData('Text') : '';
+          if (!text || !text.trim()) return;
+          event.preventDefault();
+          pasteText(text);
         });
         $('themeSelect').addEventListener('change', function (e) {
           themeMode = e.target.value;
@@ -394,7 +986,8 @@
 
         applyStaticText();
         applyTheme();
-        loadSample('object');
+        if (restoreSession()) renderCurrent();
+        else syncChrome();
       })();
     </script>
   </body>

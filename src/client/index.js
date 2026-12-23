@@ -16,3 +16,4 @@ export {
 export { inferType, mergeTypes, generateTypeScript, generateJsonSchema } from '../models/typegen-model.js';
 export { escapeJsonString, unescapeJsonString } from '../models/json-escape-model.js';
 export { parseYaml, isStructuredYaml } from '../models/yaml-model.js';
+export { PASTE_FORMATS, detectPasteFormat, createPastedEntry, pastePath } from './app-paste.js';

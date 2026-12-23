@@ -77,6 +77,20 @@ test('all views share one view switch and the toolbar survives table and source 
   assert.ok(screen.getByRole('tree'));
 });
 
+test('hidePaste on the outer viewer removes the paste action and its dialog', async () => {
+  const visible = mount({ alpha: 1 });
+  await screen.findByRole('tree');
+  fireEvent.click(visible.container.querySelector('[data-paste-json]'));
+  assert.ok(document.querySelector('[data-paste-modal]'), 'the paste action opens its dialog by default');
+  cleanup();
+  document.body.innerHTML = '';
+
+  const hidden = mount({ alpha: 1 }, { hidePaste: true });
+  await screen.findByRole('tree');
+  assert.equal(Boolean(hidden.container.querySelector('[data-paste-json]')), false);
+  assert.equal(Boolean(document.querySelector('[data-paste-modal]')), false);
+});
+
 test('filter and JSONPath share one slot switch and keep their own inputs', async () => {
   const { container } = mount({ alpha: 1, beta: { needle: 'found' } });
   await screen.findByRole('tree');
