@@ -4,7 +4,7 @@
 
 可独立嵌入任意页面的 JSON / JSONC / JSON5 / JSONL 查看器，并支持 YAML（安全子集）导入，自带插件内核和 18 个内置功能插件。
 
-- 版本 `0.1.5`，插件 API 版本 `API_VERSION = 3`
+- 版本 `0.1.6`，插件 API 版本 `API_VERSION = 3`
 - 样式随组件以 `<style>` 注入，无独立 CSS 文件
 - ESM / CJS 需要宿主提供 React 19；IIFE 已内置 React，可直接用 `<script>` 引入
 - 完整类型声明见 [`types/api.d.ts`](types/api.d.ts)
@@ -97,7 +97,7 @@ function Preview({ text, path, onChange }) {
 | `setTheme(theme)`                    | 设置当前实例主题，不持久化                 |
 | `dispose()`                          | 清理主题监听，不卸载 React 根              |
 | `pluginStore`                        | 插件内核存储                               |
-| `version` / `apiVersion`             | `'0.1.5'` / `3`                            |
+| `version` / `apiVersion`             | `'0.1.6'` / `3`                            |
 
 ### 组件 Props
 
@@ -388,4 +388,4 @@ pnpm run verify       # 构建、许可、文档一致性、lint、格式、覆�
 pnpm run licenses     # 依赖变化后重新生成 THIRD-PARTY-LICENSES.md
 ```
 
-修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 288 项（Node 测试 282 项，真实浏览器冒烟与 demo 检查 6 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。
+修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 289 项（Node 测试 283 项，真实浏览器冒烟与 demo 检查 6 项）。构建由 [`scripts/build.mjs`](scripts/build.mjs) 完成：发布入口指向压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时输出未压缩调试版 `json-tree-kit.esm.js` / `json-tree-kit.cjs` / `json-tree-kit.iife.js`。第三方许可文本汇总在 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。`package.json` 的 `files` 白名单决定 npm 发布内容。

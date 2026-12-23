@@ -4,7 +4,7 @@ English | [简体中文](README.md)
 
 An embeddable JSON / JSONC / JSON5 / JSONL viewer for any page with safe-subset YAML import, a plugin kernel and 18 built-in feature plugins.
 
-- Version `0.1.5`, plugin API version `API_VERSION = 3`
+- Version `0.1.6`, plugin API version `API_VERSION = 3`
 - Styles are injected with the component as `<style>`; there is no separate CSS file
 - ESM / CJS requires React 19 from the host; the IIFE bundles React and can be loaded with a `<script>` tag
 - Full type declarations are in [`types/api.d.ts`](types/api.d.ts)
@@ -97,7 +97,7 @@ The UI ships with Chinese and English. Plugins can add dictionaries with `core.l
 | `setTheme(theme)`                    | Set the theme for this instance; not persisted                                |
 | `dispose()`                          | Remove theme listeners; does not unmount the React root                       |
 | `pluginStore`                        | Plugin kernel store                                                           |
-| `version` / `apiVersion`             | `'0.1.5'` / `3`                                                               |
+| `version` / `apiVersion`             | `'0.1.6'` / `3`                                                               |
 
 ### Component Props
 
@@ -389,4 +389,4 @@ pnpm run verify        # build, licenses, docs, lint, format, coverage tests and
 pnpm run licenses      # regenerate THIRD-PARTY-LICENSES.md after dependency changes
 ```
 
-After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 288 tests (282 Node tests and 6 real-browser smoke / demo tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.
+After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; there are currently 289 tests (283 Node tests and 6 real-browser smoke / demo tests). [`scripts/build.mjs`](scripts/build.mjs) emits minified `json-tree-kit.esm.min.js`, `json-tree-kit.min.cjs` and `json-tree-kit.iife.min.js` (with linked `.map` files) as the published entry points, alongside unminified debug builds `json-tree-kit.esm.js`, `json-tree-kit.cjs` and `json-tree-kit.iife.js`. Third-party license texts are collected in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The `files` whitelist in `package.json` controls what is published to npm.

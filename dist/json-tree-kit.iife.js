@@ -16572,7 +16572,7 @@ var JsonTreeKit = (() => {
   var OVERSCAN = 30;
   var FALLBACK_ROWS = 60;
   var EXTENSIONS = ["json", "jsonc", "json5", "jsonl", "ndjson"];
-  var VERSION = "0.1.5";
+  var VERSION = "0.1.6";
   var API_VERSION = 3;
 
   // src/client/style.js

@@ -1,5 +1,5 @@
 /**
- * Public type declarations for json-tree-kit 0.1.5.
+ * Public type declarations for json-tree-kit 0.1.6.
  *
  * The package ships framework-neutral declarations: no dependency on
  * `@types/react` is required. Components are typed as callable components
