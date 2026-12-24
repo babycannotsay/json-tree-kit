@@ -1,6 +1,7 @@
 /* Shared compact interactive JSON tree used by plugin panels. */
 import { buildTree, computeRows, defaultExpanded, isContainer, nodePath, primitiveText } from '../models/tree-model.js';
 import { toJsonPath } from '../models/json-path.js';
+import { stringifyJsonPreview } from '../models/json-preview.js';
 
 /* Canonical absolute path (`$.a[0].b`) of a node inside a built tree. */
 function nodeJsonPath(tree, node) {
@@ -40,6 +41,8 @@ export function createCompactJsonTree({ h, C, React }) {
     className,
     fallbackClassName,
     fallbackText,
+    fallbackTextLimit,
+    fallbackNote,
     nodeLimit = 2000,
     defaultOpenDepth,
     treeAttributes,
@@ -48,29 +51,59 @@ export function createCompactJsonTree({ h, C, React }) {
     onLocate,
     locateLabel,
   }) {
-    const tree = useMemo(() => buildTree(value), [value]);
-    const [openIds, setOpenIds] = useState(() => initialOpenIds(tree, defaultOpenDepth));
+    const tree = useMemo(() => buildTree(value, { maxNodes: nodeLimit + 1 }), [value, nodeLimit]);
+    const tooLarge = !!(tree.truncated || tree.nodes.length > nodeLimit);
+    const [openIds, setOpenIds] = useState(() => (tooLarge ? new Set() : initialOpenIds(tree, defaultOpenDepth)));
     useEffect(() => {
+      if (tooLarge) return;
       setOpenIds(initialOpenIds(tree, defaultOpenDepth));
-    }, [tree, defaultOpenDepth]);
-    const rows = useMemo(() => computeRows(tree, null, openIds), [tree, openIds]);
+    }, [tree, defaultOpenDepth, tooLarge]);
+    const rows = useMemo(() => (tooLarge ? [] : computeRows(tree, null, openIds)), [tree, openIds, tooLarge]);
     const plainJson = useMemo(() => {
+      /* Callers that do not opt into bounded previews keep the historical
+         `data-json` attribute on the plain-text fallback. */
+      if (tooLarge && fallbackTextLimit != null) return '';
       try {
         const text = JSON.stringify(value);
         return typeof text === 'string' ? text : '';
       } catch (error) {
         return '';
       }
-    }, [value]);
-    if (tree.nodes.length > nodeLimit) {
-      const text = typeof fallbackText === 'string' ? fallbackText : JSON.stringify(value, null, 2);
+    }, [value, tooLarge, fallbackTextLimit]);
+    const fallback = useMemo(() => {
+      if (!tooLarge) return null;
+      const limit =
+        typeof fallbackTextLimit === 'number' && fallbackTextLimit > 0 ? Math.floor(fallbackTextLimit) : Infinity;
+      if (typeof fallbackText === 'string') {
+        const truncated = fallbackText.length > limit;
+        return { text: truncated ? fallbackText.slice(0, limit) : fallbackText, truncated };
+      }
+      if (limit !== Infinity) return stringifyJsonPreview(value, limit);
+      let text;
+      try {
+        text = JSON.stringify(value, null, 2);
+      } catch (error) {
+        text = String(value);
+      }
+      return { text: typeof text === 'string' ? text : String(value), truncated: false };
+    }, [tooLarge, value, fallbackText, fallbackTextLimit]);
+    if (tooLarge && fallback) {
+      const preAttrs = Object.assign({}, fallbackAttributes || {}, {
+        key: 'json',
+        className: fallbackClassName,
+      });
+      if (fallbackTextLimit == null) preAttrs['data-json'] = plainJson;
+      const pre = h('pre', preAttrs, fallback.text);
+      if (!fallback.truncated) return pre;
       return h(
-        'pre',
-        Object.assign({}, fallbackAttributes || {}, {
-          className: fallbackClassName,
-          'data-json': plainJson,
-        }),
-        text,
+        React.Fragment,
+        null,
+        h(
+          'div',
+          { key: 'note', className: C + '-previewnote', 'data-json-preview-note': 'true' },
+          fallbackNote || 'Preview truncated',
+        ),
+        pre,
       );
     }
     const toggle = (id) => {

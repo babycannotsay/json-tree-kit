@@ -1,0 +1,176 @@
+{
+  "generatedAt": "2026-12-24T15:45:00.018Z",
+  "label": "current",
+  "browser": "159.0.4402.72",
+  "node": "v24.19.0",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "scenarios": [
+    "filter-from-object-root",
+    "recursive-from-object-root",
+    "prefix-to-small-value",
+    "filter-from-array-root",
+    "pause-on-large-prefixes"
+  ],
+  "note": "real keyboard typing into a 280k-node document; input->paint via requestAnimationFrame after each input event; long tasks >50ms via PerformanceObserver",
+  "results": [
+    {
+      "name": "filter-from-object-root",
+      "label": "root object: type $.items[?(@.latencyMs > 450)].id",
+      "query": "$.items[?(@.latencyMs > 450)].id",
+      "textBytes": 4407887,
+      "timing": {
+        "typingMs": 1461,
+        "keystrokes": 32,
+        "inputToPaintMedianMs": 6.2,
+        "inputToPaintMaxMs": 16,
+        "longTasks": 0,
+        "longestTaskMs": 0,
+        "totalLongTaskMs": 0,
+        "maxFrameGapMs": 66.7,
+        "gapsOver100Ms": 0
+      },
+      "dom": {
+        "queryResult": true,
+        "interactiveTree": true,
+        "fallbackPre": false,
+        "matchText": "1960 matches",
+        "treeRows": 601,
+        "resultChars": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "recursive-from-object-root",
+      "label": "root object: type $..latencyMs",
+      "query": "$..latencyMs",
+      "textBytes": 4407887,
+      "timing": {
+        "typingMs": 536,
+        "keystrokes": 12,
+        "inputToPaintMedianMs": 7.2,
+        "inputToPaintMaxMs": 14.5,
+        "longTasks": 0,
+        "longestTaskMs": 0,
+        "totalLongTaskMs": 0,
+        "maxFrameGapMs": 67.3,
+        "gapsOver100Ms": 0
+      },
+      "dom": {
+        "queryResult": true,
+        "interactiveTree": true,
+        "fallbackPre": false,
+        "matchText": "2000 matches",
+        "treeRows": 601,
+        "resultChars": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "prefix-to-small-value",
+      "label": "root object: type $.items[0].user.name",
+      "query": "$.items[0].user.name",
+      "textBytes": 4407887,
+      "timing": {
+        "typingMs": 920,
+        "keystrokes": 20,
+        "inputToPaintMedianMs": 6.4,
+        "inputToPaintMaxMs": 16,
+        "longTasks": 0,
+        "longestTaskMs": 0,
+        "totalLongTaskMs": 0,
+        "maxFrameGapMs": 17,
+        "gapsOver100Ms": 0
+      },
+      "dom": {
+        "queryResult": true,
+        "interactiveTree": true,
+        "fallbackPre": false,
+        "matchText": "1 matches",
+        "treeRows": 4,
+        "resultChars": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "filter-from-array-root",
+      "label": "root array: type $[?(@.latencyMs > 450)].id",
+      "query": "$[?(@.latencyMs > 450)].id",
+      "textBytes": 4407827,
+      "timing": {
+        "typingMs": 1217,
+        "keystrokes": 26,
+        "inputToPaintMedianMs": 5.9,
+        "inputToPaintMaxMs": 15.6,
+        "longTasks": 1,
+        "longestTaskMs": 54,
+        "totalLongTaskMs": 54,
+        "maxFrameGapMs": 66.7,
+        "gapsOver100Ms": 0
+      },
+      "dom": {
+        "queryResult": true,
+        "interactiveTree": true,
+        "fallbackPre": false,
+        "matchText": "1960 matches",
+        "treeRows": 601,
+        "resultChars": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "pause-on-large-prefixes",
+      "label": "root object: type $, pause; .items, pause; [0].user.name (exercises oversized previews)",
+      "query": "$.items[0].user.name",
+      "textBytes": 4407887,
+      "steps": [
+        {
+          "input": "$",
+          "matchText": "1 matches",
+          "interactiveTree": false,
+          "fallbackPre": true,
+          "previewNote": "The result is too large to render as a tree; showing the first 100000 characters. Copy or export for the full result.",
+          "resultChars": 100000
+        },
+        {
+          "input": "$.items",
+          "matchText": "1 matches",
+          "interactiveTree": false,
+          "fallbackPre": true,
+          "previewNote": "The result is too large to render as a tree; showing the first 100000 characters. Copy or export for the full result.",
+          "resultChars": 100000
+        },
+        {
+          "input": "$.items[0].user.name",
+          "matchText": "1 matches",
+          "interactiveTree": true,
+          "fallbackPre": false,
+          "previewNote": "",
+          "resultChars": 0
+        }
+      ],
+      "timing": {
+        "typingMs": 3046,
+        "keystrokes": 20,
+        "inputToPaintMedianMs": 7.5,
+        "inputToPaintMaxMs": 16.7,
+        "longTasks": 0,
+        "longestTaskMs": 0,
+        "totalLongTaskMs": 0,
+        "maxFrameGapMs": 33.4,
+        "gapsOver100Ms": 0
+      },
+      "dom": {
+        "queryResult": true,
+        "interactiveTree": true,
+        "fallbackPre": false,
+        "matchText": "1 matches",
+        "treeRows": 4,
+        "resultChars": 0
+      },
+      "errors": []
+    }
+  ]
+}

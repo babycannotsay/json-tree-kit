@@ -132,7 +132,7 @@ const Preview = ({ text, path, onChange }) => <app.JsonTreeView text={text} path
 ### JSONPath 查询（`query`）
 
 - 支持 `$`、`.key` / `['key']`、`*`、下标、切片、联合、递归 `..`、过滤表达式（比较、`=~` / `!~`、逻辑、括号、`@` / `$`），以及 `in`、`length` / `count` / `match` / `search` / `value` / `sum` / `min` / `max` / `avg` 和自定义函数；详见输入框 `?` 与[限制](#限制)。
-- 结果显示在共享结果区，数组匹配可切表格（列树、就地展开与列搜索 / 显隐，仅显示前 200 行）；表格及下钻子表也可查询，`$` 指当前表格节点，点击可切回树定位并显示查询根。“生成 JSONPath”面板可组合运算符、函数与值并先预览。底栏“复制路径”由内置 `copy-path` 插件提供，查询插件不再重复添加“复制 JSONPath”。
+- 结果显示在共享结果区，数组匹配可切表格（列树、就地展开与列搜索 / 显隐，仅显示前 200 行）；表格及下钻子表也可查询，`$` 指当前表格节点，点击可切回树定位并显示查询根。“生成 JSONPath”面板可组合运算符、函数与值并先预览。底栏“复制路径”由内置 `copy-path` 插件提供，查询插件不再重复添加“复制 JSONPath”。输入停顿约 140ms 后才重新求值，输入框始终即时响应；清空立即生效。结果超过 50000 个节点时不再构造可交互树，只预览前 100000 个字符（完整命中仍可复制 / 导出）。
 - 结果工具条的“合并结果”开关默认关闭，显示标准 JSONPath 的原始命中列表 `[{ path, value }, ...]`；开启后按命中路径把节点还原为最小公共子树下的合并 JSON（与关键信息同一套聚合和定位规则，公共前缀作为合并起点显示），表格视图切换为合并后的记录表（对象→字段/值，对象数组→每项一行，数组→单值列）。合并是展示层派生：重复命中合并、稀疏数组下标压缩、命中节点本身是对象时按整个对象显示；命中计数仍是叶节点命中数。合并不能用于表格的混合数组时只提供 JSON 树。
 - 查询结果工具条提供“复制”和“导出”，载荷跟随“合并结果”开关：关闭时复制 / 导出全部已求得命中的 `[{ path, value }, ...]`（文档根绝对路径，保留顺序与重复），开启时只复制 / 导出合并后的 JSON 值本身（不包前缀）。格式包括 JSON（格式化 / 压缩）、JSONL、NDJSON、YAML；当前输出为数组时才可用 CSV / TSV，CSV 可拍平嵌套对象，合并值不是数组时 CSV / TSV 禁用并回退到格式化 JSON。复制 / 导出覆盖全部已求得命中（与求值上限一致），界面列表仍只显示前 200 条；超过 200 条时工具条提示总数，结果触及求值上限时提示导出可能不完整。下载文件名使用 `名称.query.*` / `名称.merged.*`，下载失败回退为复制；无命中时复制 / 导出禁用。查询结果不再出现在“导出”菜单的范围里。
 
@@ -277,7 +277,7 @@ const prefixPlugin = {
 ```bash
 pnpm install
 pnpm run build        # 重建 dist 未压缩 / 压缩产物与 sourcemap
-pnpm test             # Node 单元 / 组件 / 契约测试（283 项）
+pnpm test             # Node 单元 / 组件 / 契约测试（306 项）
 pnpm run test:browser # Playwright 浏览器冒烟、demo 与 axe 可访问性检查（6 项）
 pnpm run test:coverage # 覆盖率门槛：行 85 / 分支 75 / 函数 80
 pnpm run lint         # ESLint
@@ -287,5 +287,5 @@ pnpm run verify       # 构建、许可、文档一致性、lint、格式、覆�
 pnpm run licenses     # 依赖变化后重新生成 THIRD-PARTY-LICENSES.md
 ```
 
-修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 305 项（Node 299 项、真实浏览器 6 项）。npm 发布入口为 `dist/` 下的压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时保留未压缩调试版；第三方许可详见 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)，发布内容由 `package.json` 的 `files` 白名单决定。
+修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 312 项（Node 306 项、真实浏览器 6 项）。npm 发布入口为 `dist/` 下的压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时保留未压缩调试版；第三方许可详见 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)，发布内容由 `package.json` 的 `files` 白名单决定。
 *** End Patch

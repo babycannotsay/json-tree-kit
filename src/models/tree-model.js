@@ -860,9 +860,19 @@ function containerPreview(value, kind) {
   return parts.join(', ');
 }
 
-function buildTree(rootValue) {
+/* Build the flat node list lazily bounded: when `options.maxNodes` is given
+   the walk stops after that many nodes and sets `truncated: true`, so callers
+   that only need to know "too large to render" do not walk a huge subtree. */
+function buildTree(rootValue, options) {
+  const requested = options && typeof options.maxNodes === 'number' ? options.maxNodes : Infinity;
+  const maxNodes = Number.isFinite(requested) && requested >= 0 ? Math.floor(requested) : Infinity;
   const nodes = [];
+  let truncated = false;
   const visit = (key, value, depth, parentId, inArray) => {
+    if (nodes.length >= maxNodes) {
+      truncated = true;
+      return -1;
+    }
     const id = nodes.length;
     const kind = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
     const node = {
@@ -881,11 +891,17 @@ function buildTree(rootValue) {
     if (kind === 'array' || kind === 'object') {
       const childIds = [];
       if (kind === 'array') {
-        for (let i = 0; i < value.length; i++) childIds.push(visit(i, value[i], depth + 1, id, true));
+        for (let i = 0; i < value.length; i++) {
+          const childId = visit(i, value[i], depth + 1, id, true);
+          if (childId < 0) break;
+          childIds.push(childId);
+        }
       } else {
         const keys = Object.keys(value);
         for (let i = 0; i < keys.length; i++) {
-          childIds.push(visit(keys[i], value[keys[i]], depth + 1, id, false));
+          const childId = visit(keys[i], value[keys[i]], depth + 1, id, false);
+          if (childId < 0) break;
+          childIds.push(childId);
         }
       }
       node.childIds = childIds;
@@ -895,7 +911,7 @@ function buildTree(rootValue) {
     return id;
   };
   const rootId = visit('', rootValue, 0, -1, false);
-  return { nodes, rootId };
+  return truncated ? { nodes, rootId, truncated: true } : { nodes, rootId };
 }
 
 function computeRows(tree, expanded, openSet) {

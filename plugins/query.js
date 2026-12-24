@@ -37,6 +37,8 @@ const MESSAGES = {
     qryNoMatch: 'No matches',
     qryError: 'Query error',
     qryTruncated: 'Only the first matches are shown',
+    qryPreviewTruncated:
+      'The result is too large to render as a tree; showing the first {n} characters. Copy or export for the full result.',
     qryViewLabel: 'Result display',
     qryViewTree: 'Tree',
     qryViewTable: 'Table',
@@ -164,6 +166,7 @@ const MESSAGES = {
     qryNoMatch: '无匹配结果',
     qryError: '查询错误',
     qryTruncated: '仅显示前部分匹配',
+    qryPreviewTruncated: '结果过大，无法逐节点展示；仅预览前 {n} 个字符，完整结果仍可复制或导出。',
     qryViewLabel: '结果展示方式',
     qryViewTree: '树',
     qryViewTable: '表格',
@@ -281,6 +284,8 @@ const MESSAGES = {
 };
 
 const DISPLAY_LIMIT = 200;
+const QUERY_DEBOUNCE_MS = 140;
+const QUERY_PREVIEW_CHARS = 100000;
 const QUERY_FORMAT_LABELS = {
   'json-pretty': 'qryFmtPretty',
   'json-min': 'qryFmtMin',
@@ -592,6 +597,7 @@ export default {
 .${C}-querygenbtn:disabled{opacity:.45;cursor:default}
 .${C}-querygenbtn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C}-queryjson{margin:0;padding:6px 8px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-primary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.${C}-previewnote{margin:0 0 4px;padding:5px 8px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-layer-2);color:var(--jt-label-secondary);font-size:11px;line-height:1.5}
 .${C}-querymsg{padding:6px 6px 4px;color:var(--jt-label-secondary)}
 .${C}-querymsg[data-error="true"]{color:var(--jt-state-error-primary)}
 .${C}-queryviews{flex:none;margin-left:auto;display:inline-flex;align-items:stretch;border:1px solid var(--jt-border-l1);border-radius:5px;overflow:hidden;background:var(--jt-bg-base)}
@@ -770,6 +776,25 @@ export default {
       const [query, setQuery] = useState(store.getQuery);
       useEffect(() => store.subscribe(() => setQuery(store.getQuery())), []);
       return query;
+    }
+
+    /* Typing must not run the evaluator or rebuild the result tree: a prefix
+       such as `$` or `$.items` can match a huge intermediate value. Keep the
+       input immediate and only evaluate the expression once typing pauses.
+       Clearing the query takes effect right away. */
+    function useDebouncedQuery(query, delay) {
+      const [debounced, setDebounced] = useState('');
+      const empty = String(query).trim() === '';
+      useEffect(() => {
+        if (empty) {
+          setDebounced('');
+          return undefined;
+        }
+        if (query === debounced) return undefined;
+        const timer = setTimeout(() => setDebounced(query), delay);
+        return () => clearTimeout(timer);
+      }, [query, debounced, delay, empty]);
+      return empty ? '' : debounced;
     }
 
     function useJsonPathRevision() {
@@ -1022,13 +1047,14 @@ export default {
       );
     }
 
-    function QueryResultTree({ value, json }) {
+    function QueryResultTree({ value }) {
       return h(CompactJsonTree, {
         value,
         ariaLabel: core.translate('qryTitle'),
         className: C + '-querytree',
         fallbackClassName: C + '-queryjson',
-        fallbackText: json,
+        fallbackTextLimit: QUERY_PREVIEW_CHARS,
+        fallbackNote: core.translate('qryPreviewTruncated').replace('{n}', String(QUERY_PREVIEW_CHARS)),
         nodeLimit: 50000,
         defaultOpenDepth: 1,
         treeAttributes: {
@@ -1326,18 +1352,13 @@ export default {
     }
 
     function QueryMergedResultTree({ value, aggregate }) {
-      let fallback;
-      try {
-        fallback = JSON.stringify(value, null, 2);
-      } catch (error) {
-        fallback = String(value);
-      }
       return h(CompactJsonTree, {
         value,
         ariaLabel: core.translate('qryTitle'),
         className: C + '-querytree',
         fallbackClassName: C + '-queryjson',
-        fallbackText: typeof fallback === 'string' ? fallback : String(value),
+        fallbackTextLimit: QUERY_PREVIEW_CHARS,
+        fallbackNote: core.translate('qryPreviewTruncated').replace('{n}', String(QUERY_PREVIEW_CHARS)),
         nodeLimit: 50000,
         defaultOpenDepth: 1,
         treeAttributes: {
@@ -1451,6 +1472,7 @@ export default {
 
     function QueryPanel({ context }) {
       const query = useQuery();
+      const evaluatedQuery = useDebouncedQuery(query, QUERY_DEBOUNCE_MS);
       const jsonPathRevision = useJsonPathRevision();
       const tree = context.tree;
       const tableData = useTableViewData(tree);
@@ -1463,10 +1485,10 @@ export default {
       const tableScope = !!tableNode;
       const scopePath = tableNode ? toJsonPath(nodePath(tree, tableNode)) : '$';
       const result = useMemo(() => {
-        const expression = query.trim();
+        const expression = evaluatedQuery.trim();
         if (!expression || !tree) return null;
         return core.jsonpath.evaluate(rootValue, expression);
-      }, [query, rootValue, tree, jsonPathRevision]);
+      }, [evaluatedQuery, rootValue, tree, jsonPathRevision]);
       /* All evaluated matches with document-root paths. The raw view and
          copying/exporting use all of them (capped only by the evaluator); the
          on-screen raw list/table still renders at most DISPLAY_LIMIT rows. */
@@ -1514,6 +1536,10 @@ export default {
       }, [query, merge]);
       const title = core.translate('qryTitle');
       if (!result) {
+        /* Non-empty input with no evaluated result yet is the debounce window:
+           keep the pane quiet instead of flashing the "enter a query" empty
+           state before the first result arrives. */
+        if (query.trim()) return null;
         return h(ResultPanel, {
           id: 'query',
           title,
@@ -1545,7 +1571,6 @@ export default {
       const activeTable = showMerged ? mergedTable : table;
       const tableAvailable = !!activeTable;
       const showTable = view === 'table' && tableAvailable;
-      const json = JSON.stringify(resultValue, null, 2);
       const canExport = matches.length > 0 && (!merge || !!aggregate);
       const spec = exportFormatSpec(format);
       const formatLabel = (id) => core.translate(QUERY_FORMAT_LABELS[id] || 'qryFmtPretty');
@@ -1808,7 +1833,7 @@ export default {
       } else if (showMerged) {
         body = h(QueryMergedResultTree, { value: aggregate.value, aggregate });
       } else {
-        body = h(QueryResultTree, { value: resultValue, json });
+        body = h(QueryResultTree, { value: resultValue });
       }
       return h(
         ResultPanel,

@@ -129,3 +129,29 @@ node bench/profile-mount.mjs records-20k   # CDP CPU profile + trace 细分挂�
 - 1MB 转义的首帧下降约三分之一、逐字输入从 155ms 降到 85ms 且长任务消失；5MB 首帧约减半、逐字输入约降到三分之一。
 - 剩余成本主要来自超大 `<textarea>` 自身的原生布局：单独用原生非受控 textarea（含 `wrap="off"` 试验）逐字输入，1MB 约 61–82ms、5MB 约 240–345ms/字符。要再往下压只能改输入形态（分段/只读/文件导入）或延后预览更新（方案 B），本轮未做。
 - 方案 D 的收益只在反转义标量/纯文本时可见（约 1–3ms/0.6MB），大 JSON 仍需完整校验解析 59ms 左右。
+
+---
+
+## 2026-12-24 JSONPath 输入卡顿：防抖求值与有界预览
+
+背景：在 280k 节点文档上输入 `$` / `$.items` 等前缀时，`$` 会命中整个文档、`$.items` 会命中 2 万条记录。旧实现每次按键都在 `QueryPanel` 同步求值、`JSON.stringify(resultValue, null, 2)`、在 `CompactJsonTree` 中先完整 `buildTree` 再判断 `nodeLimit`，最后把 7.8MB 文本和压缩 `data-json` 属性交给 `<pre>`。Node 模型层单次 `$`：求值 0.3ms、`buildTree` 73ms、pretty stringify 23ms；真实浏览器含 DOM/布局每按键约 1.3–1.6s。
+
+改动：
+
+1. **输入即时、求值防抖** — [`plugins/query.js`](../plugins/query.js)：输入框仍由共享 store 立即更新；结果面板使用 140ms 防抖后的表达式求值，连续按键不再触发求值/结果树重建。清空立即回到空态；首次结果到达前不闪烁“请输入查询”。
+2. **结果树按节点预算提前停止** — [`src/models/tree-model.js`](../src/models/tree-model.js)、[`src/client/compact-json-tree.js`](../src/client/compact-json-tree.js)：`buildTree(rootValue, { maxNodes })` 到预算即停止并标记 `truncated`；`CompactJsonTree` 只建到 `nodeLimit + 1` 个节点，不再先完整遍历再回退。
+3. **有界 JSON 预览** — 新增 [`src/models/json-preview.js`](../src/models/json-preview.js)：`stringifyJsonPreview(value, maxChars)` 逐字符生成与 `JSON.stringify(value, null, 2)` 一致的前缀，到额度立即停止，不分配完整字符串。查询结果超过 50000 节点时只渲染前 100000 字符并显示提示（原始视图与合并视图均如此），不再把整份压缩 JSON 写入 `data-json`；复制 / 导出逻辑不变。`QueryPanel` 与 `QueryMergedResultTree` 移除了渲染期的完整 pretty stringify。
+
+复现：`node bench/query-input.mjs`（Edge 159.0.4402.72 headless、1280×800、生产版 IIFE、20k 条记录 / 280k 节点 / 4.4MB；真实键盘输入，每字符 30ms）。原始数据见 [results/query-input.json](results/query-input.json)。基线为同一脚本改动前单次采样。
+
+| 场景（280k 节点）                          | 按键→绘制中位数（前 → 后） | 最大按键→绘制（前 → 后） | 长任务 >50ms（前 → 后）     | 最长帧间隔（前 → 后） |
+| ------------------------------------------ | -------------------------- | ------------------------ | --------------------------- | --------------------- |
+| 根对象：`$.items[?(@.latencyMs > 450)].id` | 6.8 → 6.2ms                | 1595 → 16ms              | 5 个 / 3237ms → 0           | 1583 → 67ms           |
+| 根对象：`$..latencyMs`                     | 5.6 → 7.2ms                | 1599 → 14.5ms            | 2 个 / 1609ms → 0           | 1583 → 67ms           |
+| 根对象：`$.items[0].user.name`             | 8.9 → 6.4ms                | 1486 → 16ms              | 4 个 / 2994ms → 0           | 1483 → 17ms           |
+| 根数组：`$[?(@.latencyMs > 450)].id`       | 8.1 → 5.9ms                | 1545 → 15.6ms            | 3 个 / 1618ms → 1 个 / 54ms | 1533 → 67ms           |
+| 停顿在 `$`、`$.items` 后继续输入（新增）   | — → 7.5ms                  | — → 16.7ms               | — → 0                       | — → 33ms              |
+
+“停顿在重前缀”场景逐步输入 `$`（停 700ms）→ `.items`（停 700ms）→ `[0].user.name`：两次停顿后均为 100000 字符 `<pre>` 加截断提示，DOM 不再出现整棵结果树或超长属性；最终小结果仍显示交互树。防抖期间按键立即回显，结果在停顿约 140ms 后到达。
+
+新增测试：[`tests/json-preview.test.mjs`](../tests/json-preview.test.mjs)（前缀一致性、预算截断、循环输入）、[`tests/query-input-preview.test.mjs`](../tests/query-input-preview.test.mjs)（输入即时/停顿求值、清空即时、超大前缀预览有界且无 `data-json`）、[`tests/tree-model.test.mjs`](../tests/tree-model.test.mjs)（`maxNodes` 预算）。`pnpm test` 306 项全通过。

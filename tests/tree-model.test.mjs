@@ -219,3 +219,24 @@ test('100k-node array builds and resolves paths without a full scan regression',
   const rows = computeRows(tree, new Set([0]), null);
   assert.ok(rows.length >= 1);
 });
+
+test('buildTree stops at maxNodes and reports truncation', () => {
+  const value = { items: [1, 2, 3], other: { a: 1 } };
+  const full = buildTree(value);
+  assert.equal(full.truncated, undefined);
+  assert.equal(full.nodes.length, 7);
+
+  const exact = buildTree(value, { maxNodes: full.nodes.length });
+  assert.equal(exact.truncated, undefined);
+  assert.equal(exact.nodes.length, full.nodes.length);
+
+  const partial = buildTree(value, { maxNodes: 3 });
+  assert.equal(partial.nodes.length, 3);
+  assert.equal(partial.truncated, true);
+  assert.equal(partial.rootId, 0);
+
+  const none = buildTree(value, { maxNodes: 0 });
+  assert.equal(none.nodes.length, 0);
+  assert.equal(none.truncated, true);
+  assert.equal(none.rootId, -1);
+});

@@ -4421,9 +4421,16 @@ function containerPreview(value, kind) {
   }
   return parts.join(", ");
 }
-function buildTree(rootValue) {
+function buildTree(rootValue, options) {
+  const requested = options && typeof options.maxNodes === "number" ? options.maxNodes : Infinity;
+  const maxNodes = Number.isFinite(requested) && requested >= 0 ? Math.floor(requested) : Infinity;
   const nodes = [];
+  let truncated = false;
   const visit4 = (key2, value, depth, parentId, inArray) => {
+    if (nodes.length >= maxNodes) {
+      truncated = true;
+      return -1;
+    }
     const id = nodes.length;
     const kind = value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
     const node = {
@@ -4442,11 +4449,17 @@ function buildTree(rootValue) {
     if (kind === "array" || kind === "object") {
       const childIds = [];
       if (kind === "array") {
-        for (let i = 0; i < value.length; i++) childIds.push(visit4(i, value[i], depth + 1, id, true));
+        for (let i = 0; i < value.length; i++) {
+          const childId = visit4(i, value[i], depth + 1, id, true);
+          if (childId < 0) break;
+          childIds.push(childId);
+        }
       } else {
         const keys = Object.keys(value);
         for (let i = 0; i < keys.length; i++) {
-          childIds.push(visit4(keys[i], value[keys[i]], depth + 1, id, false));
+          const childId = visit4(keys[i], value[keys[i]], depth + 1, id, false);
+          if (childId < 0) break;
+          childIds.push(childId);
         }
       }
       node.childIds = childIds;
@@ -4456,7 +4469,7 @@ function buildTree(rootValue) {
     return id;
   };
   const rootId = visit4("", rootValue, 0, -1, false);
-  return { nodes, rootId };
+  return truncated ? { nodes, rootId, truncated: true } : { nodes, rootId };
 }
 function computeRows(tree, expanded, openSet) {
   const rows = [];
@@ -17006,6 +17019,90 @@ function buildKeyTable(value) {
   };
 }
 
+// src/models/json-preview.js
+function stringifyJsonPreview(value, maxChars = Infinity) {
+  const limit = typeof maxChars === "number" && maxChars >= 0 ? Math.floor(maxChars) : Infinity;
+  const parts = [];
+  const seen = /* @__PURE__ */ new Set();
+  let length = 0;
+  let truncated = false;
+  const indents = [""];
+  const indentFor = (depth) => {
+    while (indents.length <= depth) indents.push(indents[indents.length - 1] + "  ");
+    return indents[depth];
+  };
+  const push = (text2) => {
+    if (truncated || !text2) return;
+    const remaining = limit - length;
+    if (text2.length > remaining) {
+      if (remaining > 0) {
+        parts.push(text2.slice(0, remaining));
+        length += remaining;
+      }
+      truncated = true;
+      return;
+    }
+    parts.push(text2);
+    length += text2.length;
+  };
+  const write = (current, depth) => {
+    if (truncated) return;
+    if (current === null || typeof current !== "object") {
+      if (typeof current === "number") {
+        push(Number.isFinite(current) ? String(current) : "null");
+      } else if (typeof current === "string" || typeof current === "boolean") {
+        push(JSON.stringify(current));
+      } else if (typeof current === "bigint") {
+        throw new TypeError("Do not know how to serialize a BigInt");
+      } else {
+        push("null");
+      }
+      return;
+    }
+    if (seen.has(current)) throw new TypeError("Converting circular structure to JSON");
+    seen.add(current);
+    const isArray = Array.isArray(current);
+    const keys = isArray ? null : Object.keys(current).filter((key2) => {
+      const entry = current[key2];
+      return entry !== void 0 && typeof entry !== "function" && typeof entry !== "symbol";
+    });
+    if (isArray ? current.length === 0 : keys.length === 0) {
+      push(isArray ? "[]" : "{}");
+      seen.delete(current);
+      return;
+    }
+    push(isArray ? "[\n" : "{\n");
+    const childIndent = indentFor(depth + 1);
+    const count = isArray ? current.length : keys.length;
+    for (let index = 0; index < count && !truncated; index += 1) {
+      if (index > 0) push(",\n");
+      const child = isArray ? current[index] : current[keys[index]];
+      if (!isArray) {
+        push(childIndent);
+        push(JSON.stringify(keys[index]));
+        push(": ");
+      } else {
+        push(childIndent);
+      }
+      if (child !== null && typeof child === "object") {
+        write(child, depth + 1);
+      } else if (isArray && (child === void 0 || typeof child === "function" || typeof child === "symbol")) {
+        push("null");
+      } else {
+        write(child, depth + 1);
+      }
+    }
+    if (!truncated) {
+      push("\n");
+      push(indentFor(depth));
+      push(isArray ? "]" : "}");
+    }
+    seen.delete(current);
+  };
+  write(value, 0);
+  return { text: parts.join(""), truncated };
+}
+
 // src/client/compact-json-tree.js
 function nodeJsonPath(tree, node) {
   return toJsonPath(nodePath(tree, node));
@@ -17040,6 +17137,8 @@ function createCompactJsonTree({ h: h9, C: C2, React: React11 }) {
     className,
     fallbackClassName,
     fallbackText,
+    fallbackTextLimit,
+    fallbackNote,
     nodeLimit = 2e3,
     defaultOpenDepth,
     treeAttributes,
@@ -17048,29 +17147,56 @@ function createCompactJsonTree({ h: h9, C: C2, React: React11 }) {
     onLocate,
     locateLabel
   }) {
-    const tree = useMemo(() => buildTree(value), [value]);
-    const [openIds, setOpenIds] = useState(() => initialOpenIds(tree, defaultOpenDepth));
+    const tree = useMemo(() => buildTree(value, { maxNodes: nodeLimit + 1 }), [value, nodeLimit]);
+    const tooLarge = !!(tree.truncated || tree.nodes.length > nodeLimit);
+    const [openIds, setOpenIds] = useState(() => tooLarge ? /* @__PURE__ */ new Set() : initialOpenIds(tree, defaultOpenDepth));
     useEffect(() => {
+      if (tooLarge) return;
       setOpenIds(initialOpenIds(tree, defaultOpenDepth));
-    }, [tree, defaultOpenDepth]);
-    const rows = useMemo(() => computeRows(tree, null, openIds), [tree, openIds]);
+    }, [tree, defaultOpenDepth, tooLarge]);
+    const rows = useMemo(() => tooLarge ? [] : computeRows(tree, null, openIds), [tree, openIds, tooLarge]);
     const plainJson = useMemo(() => {
+      if (tooLarge && fallbackTextLimit != null) return "";
       try {
         const text2 = JSON.stringify(value);
         return typeof text2 === "string" ? text2 : "";
       } catch (error) {
         return "";
       }
-    }, [value]);
-    if (tree.nodes.length > nodeLimit) {
-      const text2 = typeof fallbackText === "string" ? fallbackText : JSON.stringify(value, null, 2);
+    }, [value, tooLarge, fallbackTextLimit]);
+    const fallback = useMemo(() => {
+      if (!tooLarge) return null;
+      const limit = typeof fallbackTextLimit === "number" && fallbackTextLimit > 0 ? Math.floor(fallbackTextLimit) : Infinity;
+      if (typeof fallbackText === "string") {
+        const truncated = fallbackText.length > limit;
+        return { text: truncated ? fallbackText.slice(0, limit) : fallbackText, truncated };
+      }
+      if (limit !== Infinity) return stringifyJsonPreview(value, limit);
+      let text2;
+      try {
+        text2 = JSON.stringify(value, null, 2);
+      } catch (error) {
+        text2 = String(value);
+      }
+      return { text: typeof text2 === "string" ? text2 : String(value), truncated: false };
+    }, [tooLarge, value, fallbackText, fallbackTextLimit]);
+    if (tooLarge && fallback) {
+      const preAttrs = Object.assign({}, fallbackAttributes || {}, {
+        key: "json",
+        className: fallbackClassName
+      });
+      if (fallbackTextLimit == null) preAttrs["data-json"] = plainJson;
+      const pre = h9("pre", preAttrs, fallback.text);
+      if (!fallback.truncated) return pre;
       return h9(
-        "pre",
-        Object.assign({}, fallbackAttributes || {}, {
-          className: fallbackClassName,
-          "data-json": plainJson
-        }),
-        text2
+        React11.Fragment,
+        null,
+        h9(
+          "div",
+          { key: "note", className: C2 + "-previewnote", "data-json-preview-note": "true" },
+          fallbackNote || "Preview truncated"
+        ),
+        pre
       );
     }
     const toggle = (id) => {
@@ -20809,6 +20935,7 @@ var MESSAGES4 = {
     qryNoMatch: "No matches",
     qryError: "Query error",
     qryTruncated: "Only the first matches are shown",
+    qryPreviewTruncated: "The result is too large to render as a tree; showing the first {n} characters. Copy or export for the full result.",
     qryViewLabel: "Result display",
     qryViewTree: "Tree",
     qryViewTable: "Table",
@@ -20928,6 +21055,7 @@ var MESSAGES4 = {
     qryNoMatch: "无匹配结果",
     qryError: "查询错误",
     qryTruncated: "仅显示前部分匹配",
+    qryPreviewTruncated: "结果过大，无法逐节点展示；仅预览前 {n} 个字符，完整结果仍可复制或导出。",
     qryViewLabel: "结果展示方式",
     qryViewTree: "树",
     qryViewTable: "表格",
@@ -21038,6 +21166,8 @@ var MESSAGES4 = {
   }
 };
 var DISPLAY_LIMIT = 200;
+var QUERY_DEBOUNCE_MS = 140;
+var QUERY_PREVIEW_CHARS = 1e5;
 var QUERY_FORMAT_LABELS = {
   "json-pretty": "qryFmtPretty",
   "json-min": "qryFmtMin",
@@ -21324,6 +21454,7 @@ var query_default = {
 .${C2}-querygenbtn:disabled{opacity:.45;cursor:default}
 .${C2}-querygenbtn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C2}-queryjson{margin:0;padding:6px 8px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-primary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.${C2}-previewnote{margin:0 0 4px;padding:5px 8px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-layer-2);color:var(--jt-label-secondary);font-size:11px;line-height:1.5}
 .${C2}-querymsg{padding:6px 6px 4px;color:var(--jt-label-secondary)}
 .${C2}-querymsg[data-error="true"]{color:var(--jt-state-error-primary)}
 .${C2}-queryviews{flex:none;margin-left:auto;display:inline-flex;align-items:stretch;border:1px solid var(--jt-border-l1);border-radius:5px;overflow:hidden;background:var(--jt-bg-base)}
@@ -21495,6 +21626,20 @@ var query_default = {
       const [query, setQuery] = useState(store.getQuery);
       useEffect(() => store.subscribe(() => setQuery(store.getQuery())), []);
       return query;
+    }
+    function useDebouncedQuery(query, delay) {
+      const [debounced, setDebounced] = useState("");
+      const empty = String(query).trim() === "";
+      useEffect(() => {
+        if (empty) {
+          setDebounced("");
+          return void 0;
+        }
+        if (query === debounced) return void 0;
+        const timer = setTimeout(() => setDebounced(query), delay);
+        return () => clearTimeout(timer);
+      }, [query, debounced, delay, empty]);
+      return empty ? "" : debounced;
     }
     function useJsonPathRevision() {
       const [, forceRender] = useState(0);
@@ -21728,13 +21873,14 @@ var query_default = {
         ) : null
       );
     }
-    function QueryResultTree({ value, json }) {
+    function QueryResultTree({ value }) {
       return h9(CompactJsonTree, {
         value,
         ariaLabel: core.translate("qryTitle"),
         className: C2 + "-querytree",
         fallbackClassName: C2 + "-queryjson",
-        fallbackText: json,
+        fallbackTextLimit: QUERY_PREVIEW_CHARS,
+        fallbackNote: core.translate("qryPreviewTruncated").replace("{n}", String(QUERY_PREVIEW_CHARS)),
         nodeLimit: 5e4,
         defaultOpenDepth: 1,
         treeAttributes: {
@@ -22015,18 +22161,13 @@ var query_default = {
       );
     }
     function QueryMergedResultTree({ value, aggregate }) {
-      let fallback;
-      try {
-        fallback = JSON.stringify(value, null, 2);
-      } catch (error) {
-        fallback = String(value);
-      }
       return h9(CompactJsonTree, {
         value,
         ariaLabel: core.translate("qryTitle"),
         className: C2 + "-querytree",
         fallbackClassName: C2 + "-queryjson",
-        fallbackText: typeof fallback === "string" ? fallback : String(value),
+        fallbackTextLimit: QUERY_PREVIEW_CHARS,
+        fallbackNote: core.translate("qryPreviewTruncated").replace("{n}", String(QUERY_PREVIEW_CHARS)),
         nodeLimit: 5e4,
         defaultOpenDepth: 1,
         treeAttributes: {
@@ -22132,6 +22273,7 @@ var query_default = {
     }
     function QueryPanel({ context }) {
       const query = useQuery();
+      const evaluatedQuery = useDebouncedQuery(query, QUERY_DEBOUNCE_MS);
       const jsonPathRevision = useJsonPathRevision();
       const tree = context.tree;
       const tableData = useTableViewData(tree);
@@ -22141,10 +22283,10 @@ var query_default = {
       const tableScope = !!tableNode;
       const scopePath = tableNode ? toJsonPath(nodePath(tree, tableNode)) : "$";
       const result = useMemo(() => {
-        const expression = query.trim();
+        const expression = evaluatedQuery.trim();
         if (!expression || !tree) return null;
         return core.jsonpath.evaluate(rootValue, expression);
-      }, [query, rootValue, tree, jsonPathRevision]);
+      }, [evaluatedQuery, rootValue, tree, jsonPathRevision]);
       const allMatches = useMemo(() => {
         if (!result || !result.ok) return [];
         return result.matches.map((match) => ({
@@ -22189,6 +22331,7 @@ var query_default = {
       }, [query, merge2]);
       const title = core.translate("qryTitle");
       if (!result) {
+        if (query.trim()) return null;
         return h9(ResultPanel, {
           id: "query",
           title,
@@ -22220,7 +22363,6 @@ var query_default = {
       const activeTable = showMerged ? mergedTable : table;
       const tableAvailable = !!activeTable;
       const showTable = view === "table" && tableAvailable;
-      const json = JSON.stringify(resultValue, null, 2);
       const canExport = matches.length > 0 && (!merge2 || !!aggregate);
       const spec = exportFormatSpec(format2);
       const formatLabel = (id) => core.translate(QUERY_FORMAT_LABELS[id] || "qryFmtPretty");
@@ -22451,7 +22593,7 @@ var query_default = {
       } else if (showMerged) {
         body = h9(QueryMergedResultTree, { value: aggregate.value, aggregate });
       } else {
-        body = h9(QueryResultTree, { value: resultValue, json });
+        body = h9(QueryResultTree, { value: resultValue });
       }
       return h9(
         ResultPanel,
