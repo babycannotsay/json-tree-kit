@@ -96,6 +96,30 @@ function readBlobText(blob) {
   });
 }
 
+function captureDownloads() {
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  const originalClick = window.HTMLAnchorElement.prototype.click;
+  const items = [];
+  let currentBlob = null;
+  URL.createObjectURL = (blob) => {
+    currentBlob = blob;
+    return 'blob:download-' + (items.length + 1);
+  };
+  URL.revokeObjectURL = () => {};
+  window.HTMLAnchorElement.prototype.click = function click() {
+    items.push({ blob: currentBlob, download: this.download, href: this.href });
+  };
+  return {
+    items,
+    restore() {
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+      window.HTMLAnchorElement.prototype.click = originalClick;
+    },
+  };
+}
+
 test('jsonl files render as an array of parsed lines', async () => {
   const { container } = mount('{"a":1}\n\n{"a":2}\n', { path: 'D:/tmp/sample.jsonl' });
   await screen.findByRole('tree');
@@ -135,7 +159,9 @@ test('query toolbar evaluates a JSONPath query and renders path/value pairs as a
     assert.ok(tree.textContent.includes('"b"'));
     assert.equal(Boolean(panel.querySelector('[data-query-path]')), false);
     assert.deepEqual(
-      Array.from(panel.querySelectorAll('button')).map((button) => button.getAttribute('data-json-tree-query-view')),
+      Array.from(panel.querySelectorAll('[data-json-tree-query-view]')).map((button) =>
+        button.getAttribute('data-json-tree-query-view'),
+      ),
       ['tree', 'table'],
     );
   });
@@ -1256,7 +1282,7 @@ test('export bar offers all scopes and formats, with CSV flattening opt-in for a
   assert.ok(scope);
   assert.deepEqual(
     Array.from(scope.querySelectorAll('option')).map((el) => el.value),
-    ['document', 'selection', 'query', 'table'],
+    ['document', 'selection', 'table'],
   );
   assert.equal(Boolean(container.querySelector('[data-export-flatten]')), false);
   assert.equal(Boolean(container.querySelector('[data-export-csv-hint]')), false);
@@ -1422,31 +1448,253 @@ test('export scope copies the selected subtree and CSV flattens nested objects w
   }
 });
 
-test('export scope can serialize JSONPath query results as path/value pairs', async () => {
+test('query results copy and export raw matches by default, following the chosen format', async () => {
   const clipboard = captureClipboard();
+  const downloads = captureDownloads();
   try {
-    const { container } = mount({
-      items: [
-        { name: 'a', price: 5 },
-        { name: 'b', price: 20 },
-        { name: 'c', price: 30 },
-      ],
-    });
+    const { container } = mount(
+      {
+        items: [
+          { name: 'a', price: 5 },
+          { name: 'b', price: 20 },
+          { name: 'c', price: 30 },
+        ],
+      },
+      { path: 'D:/tmp/query-raw.json' },
+    );
     const input = await waitFor(() => container.querySelector('[data-json-tree-query-input]'));
     fireEvent.change(input, { target: { value: '$.items[?(@.price > 10)].name' } });
-    await waitFor(() => assert.ok(container.querySelector('[data-json-tree-query-tree]')));
-    fireEvent.change(container.querySelector('[data-export-scope]'), { target: { value: 'query' } });
-    fireEvent.change(container.querySelector('[data-export-format]'), { target: { value: 'json-min' } });
-    fireEvent.click(container.querySelector('[data-export-copy]'));
+    const panel = await waitFor(() => {
+      const element = container.querySelector('[data-json-tree-query]');
+      assert.ok(element && element.querySelector('[data-json-tree-query-tree]'));
+      return element;
+    });
+    const mergeBox = panel.querySelector('[data-query-merge]');
+    assert.ok(mergeBox, 'the merge toggle should be shown on query results');
+    assert.equal(mergeBox.checked, false, 'raw JSONPath matches are the default');
+    assert.equal(Boolean(panel.querySelector('[data-query-merged-root]')), false);
+    assert.equal(panel.querySelector('[data-query-scope]').getAttribute('data-query-scope'), 'document');
+
+    fireEvent.change(panel.querySelector('[data-query-export-format]'), { target: { value: 'json-min' } });
+    fireEvent.click(panel.querySelector('[data-query-copy]'));
     await waitFor(() => assert.equal(clipboard.writes.length, 1));
     assert.deepEqual(JSON.parse(clipboard.writes[0]), [
       { path: '$.items[1].name', value: 'b' },
       { path: '$.items[2].name', value: 'c' },
     ]);
-    fireEvent.change(container.querySelector('[data-export-format]'), { target: { value: 'csv' } });
-    fireEvent.click(container.querySelector('[data-export-copy]'));
+    assert.match(panel.querySelector('[data-query-export-status]').textContent, /Copied|已复制/);
+
+    fireEvent.click(panel.querySelector('[data-query-export]'));
+    await waitFor(() => assert.equal(downloads.items.length, 1));
+    assert.equal(downloads.items[0].download, 'query-raw.query.json');
+    assert.deepEqual(JSON.parse(await readBlobText(downloads.items[0].blob)), JSON.parse(clipboard.writes[0]));
+    assert.match(panel.querySelector('[data-query-export-status]').textContent, /Exported|已导出/);
+
+    fireEvent.change(panel.querySelector('[data-query-export-format]'), { target: { value: 'csv' } });
+    fireEvent.click(panel.querySelector('[data-query-copy]'));
     await waitFor(() => assert.equal(clipboard.writes.length, 2));
     assert.equal(clipboard.writes[1], 'path,value\n$.items[1].name,b\n$.items[2].name,c');
+
+    /* The export toolbar no longer duplicates the query-result scope. */
+    const exportScopes = Array.from(container.querySelectorAll('[data-export-scope] option')).map(
+      (option) => option.value,
+    );
+    assert.deepEqual(exportScopes, ['document', 'selection', 'table']);
+    assert.equal(Boolean(container.querySelector('[data-export-scope] option[value="query"]')), false);
+  } finally {
+    downloads.restore();
+    clipboard.restore();
+  }
+});
+
+test('query results merge matches by path, switch to a merged table and copy/export merged JSON', async () => {
+  const clipboard = captureClipboard();
+  const downloads = captureDownloads();
+  try {
+    const { container } = mount(
+      {
+        users: [
+          { id: 1, name: 'Alice', secret: 'hidden' },
+          { id: 2, name: 'Bob' },
+        ],
+      },
+      { path: 'D:/tmp/query-merged.json' },
+    );
+    const input = await waitFor(() => container.querySelector('[data-json-tree-query-input]'));
+    fireEvent.change(input, { target: { value: '$.users[*]["id","name"]' } });
+    const panel = await waitFor(() => {
+      const element = container.querySelector('[data-json-tree-query]');
+      assert.ok(element && element.querySelector('[data-json-tree-query-tree]'));
+      return element;
+    });
+
+    fireEvent.click(panel.querySelector('[data-query-merge]'));
+    await waitFor(() => {
+      assert.equal(panel.getAttribute('data-query-merged'), 'true');
+      const tree = panel.querySelector('[data-query-merged-tree]');
+      assert.ok(tree);
+      assert.deepEqual(JSON.parse(tree.getAttribute('data-json')), [
+        { id: 1, name: 'Alice' },
+        { id: 2, name: 'Bob' },
+      ]);
+      assert.equal(panel.querySelector('[data-query-merged-root]').textContent.includes('$.users'), true);
+      assert.match(tree.textContent, /Alice/);
+      assert.doesNotMatch(tree.textContent, /hidden/);
+      assert.match(panel.querySelector('[data-query-match-count]').textContent, /4 matches/);
+    });
+
+    fireEvent.click(panel.querySelector('[data-json-tree-query-view="table"]'));
+    await waitFor(() => {
+      const table = panel.querySelector('[data-query-merged-table]');
+      assert.ok(table, 'the merged view expects a record table');
+      assert.deepEqual(
+        Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent),
+        ['#', 'id', 'name'],
+      );
+      assert.equal(table.querySelectorAll('tbody tr').length, 2);
+      assert.deepEqual(
+        Array.from(table.querySelectorAll('tbody [data-locate-path]')).map((el) => el.getAttribute('data-locate-path')),
+        ['$.users[0]', '$.users[0].id', '$.users[0].name', '$.users[1]', '$.users[1].id', '$.users[1].name'],
+      );
+    });
+
+    fireEvent.change(panel.querySelector('[data-query-export-format]'), { target: { value: 'json-min' } });
+    fireEvent.click(panel.querySelector('[data-query-copy]'));
+    await waitFor(() => assert.equal(clipboard.writes.length, 1));
+    assert.deepEqual(JSON.parse(clipboard.writes[0]), [
+      { id: 1, name: 'Alice' },
+      { id: 2, name: 'Bob' },
+    ]);
+    assert.deepEqual(
+      JSON.parse(clipboard.writes[0]),
+      [
+        { id: 1, name: 'Alice' },
+        { id: 2, name: 'Bob' },
+      ],
+      'the copied payload is the merged value only, without a prefix wrapper',
+    );
+    fireEvent.click(panel.querySelector('[data-query-export]'));
+    await waitFor(() => assert.equal(downloads.items.length, 1));
+    assert.equal(downloads.items[0].download, 'query-merged.merged.json');
+    assert.deepEqual(JSON.parse(await readBlobText(downloads.items[0].blob)), JSON.parse(clipboard.writes[0]));
+
+    fireEvent.change(panel.querySelector('[data-query-export-format]'), { target: { value: 'csv' } });
+    fireEvent.click(panel.querySelector('[data-query-copy]'));
+    await waitFor(() => assert.equal(clipboard.writes.length, 2));
+    assert.equal(clipboard.writes[1], 'id,name\n1,Alice\n2,Bob');
+
+    /* Turning merge off restores the standard match table and export payload. */
+    fireEvent.click(panel.querySelector('[data-query-merge]'));
+    await waitFor(() => {
+      assert.equal(panel.getAttribute('data-query-merged'), 'false');
+      assert.equal(Boolean(panel.querySelector('[data-query-merged-table]')), false);
+      assert.ok(panel.querySelector('[data-json-tree-query-table]'));
+      assert.equal(Boolean(panel.querySelector('[data-query-merged-root]')), false);
+    });
+    fireEvent.change(panel.querySelector('[data-query-export-format]'), { target: { value: 'json-min' } });
+    fireEvent.click(panel.querySelector('[data-query-copy]'));
+    await waitFor(() => assert.equal(clipboard.writes.length, 3));
+    assert.deepEqual(JSON.parse(clipboard.writes[2]), [
+      { path: '$.users[0].id', value: 1 },
+      { path: '$.users[0].name', value: 'Alice' },
+      { path: '$.users[1].id', value: 2 },
+      { path: '$.users[1].name', value: 'Bob' },
+    ]);
+  } finally {
+    downloads.restore();
+    clipboard.restore();
+  }
+});
+
+test('merged query results that are not arrays disable CSV and use field rows in table view', async () => {
+  const clipboard = captureClipboard();
+  try {
+    const { container } = mount({ user: { id: 1, name: 'Ada' }, other: true });
+    const input = await waitFor(() => container.querySelector('[data-json-tree-query-input]'));
+    fireEvent.change(input, { target: { value: '$.user' } });
+    const panel = await waitFor(() => {
+      const element = container.querySelector('[data-json-tree-query]');
+      assert.ok(element && element.querySelector('[data-json-tree-query-tree]'));
+      return element;
+    });
+    fireEvent.change(panel.querySelector('[data-query-export-format]'), { target: { value: 'csv' } });
+    await waitFor(() =>
+      assert.equal(panel.querySelector('[data-query-export-format] option[value="csv"]').disabled, false),
+    );
+    fireEvent.click(panel.querySelector('[data-query-merge]'));
+    await waitFor(() => {
+      assert.equal(panel.getAttribute('data-query-merged'), 'true');
+      assert.equal(panel.querySelector('[data-query-export-format]').value, 'json-pretty');
+      assert.equal(panel.querySelector('[data-query-export-format] option[value="csv"]').disabled, true);
+      assert.equal(panel.querySelector('[data-query-export-format] option[value="tsv"]').disabled, true);
+      assert.match(panel.querySelector('[data-query-export-format]').getAttribute('title'), /CSV|array/i);
+      assert.equal(panel.querySelector('[data-query-merged-root]').textContent.includes('$.user'), true);
+    });
+
+    fireEvent.click(panel.querySelector('[data-json-tree-query-view="table"]'));
+    await waitFor(() => {
+      const table = panel.querySelector('[data-query-merged-table]');
+      assert.ok(table);
+      assert.deepEqual(
+        Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent),
+        ['Field', 'value'],
+      );
+      assert.deepEqual(
+        Array.from(table.querySelectorAll('tbody tr')).map((tr) => tr.textContent),
+        ['id1', 'nameAda'],
+      );
+    });
+    fireEvent.change(panel.querySelector('[data-query-export-format]'), { target: { value: 'json-min' } });
+    fireEvent.click(panel.querySelector('[data-query-copy]'));
+    await waitFor(() => assert.equal(clipboard.writes.length, 1));
+    assert.deepEqual(JSON.parse(clipboard.writes[0]), { id: 1, name: 'Ada' });
+  } finally {
+    clipboard.restore();
+  }
+});
+
+test('query copy and export include all evaluated matches beyond the 200-row view limit', async () => {
+  const clipboard = captureClipboard();
+  try {
+    const items = Array.from({ length: 250 }, (_, index) => ({ value: index + 1 }));
+    const { container } = mount({ items });
+    const input = await waitFor(() => container.querySelector('[data-json-tree-query-input]'));
+    fireEvent.change(input, { target: { value: '$.items[*].value' } });
+    const panel = await waitFor(() => {
+      const element = container.querySelector('[data-json-tree-query]');
+      assert.ok(element && element.querySelector('[data-json-tree-query-tree]'));
+      return element;
+    });
+    assert.match(panel.querySelector('[data-query-match-count]').textContent, /250 matches/);
+    const note = panel.querySelector('[data-query-export-note]');
+    assert.ok(note);
+    assert.match(note.textContent, /all 250 evaluated matches/);
+    assert.match(note.textContent, /first 200/);
+
+    fireEvent.change(panel.querySelector('[data-query-export-format]'), { target: { value: 'json-min' } });
+    fireEvent.click(panel.querySelector('[data-query-copy]'));
+    await waitFor(() => assert.equal(clipboard.writes.length, 1));
+    const raw = JSON.parse(clipboard.writes[0]);
+    assert.equal(raw.length, 250);
+    assert.deepEqual(raw[249], { path: '$.items[249].value', value: 250 });
+
+    fireEvent.click(panel.querySelector('[data-query-merge]'));
+    await waitFor(() => assert.equal(panel.getAttribute('data-query-merged'), 'true'));
+    fireEvent.click(panel.querySelector('[data-query-copy]'));
+    await waitFor(() => assert.equal(clipboard.writes.length, 2));
+    const merged = JSON.parse(clipboard.writes[1]);
+    assert.equal(merged.length, 250, 'merged export also uses all evaluated matches');
+    assert.deepEqual(merged[0], { value: 1 });
+    assert.deepEqual(merged[249], { value: 250 });
+
+    fireEvent.click(panel.querySelector('[data-json-tree-query-view="table"]'));
+    await waitFor(() => {
+      const table = panel.querySelector('[data-query-merged-table]');
+      assert.ok(table);
+      assert.equal(table.querySelectorAll('tbody tr').length, 200);
+      assert.match(panel.querySelector('[data-query-table-rows]').textContent, /250 rows/);
+      assert.ok(panel.querySelector('[data-query-table-truncated]'));
+    });
   } finally {
     clipboard.restore();
   }
@@ -1488,7 +1736,7 @@ test('export scope copies current table rows after search filtering and sorting'
   }
 });
 
-test('export scope reports unavailable selection, query and table data', async () => {
+test('export scope reports unavailable selection and table data', async () => {
   const clipboard = captureClipboard();
   try {
     const { container } = mount({ a: 1 });
@@ -1499,9 +1747,6 @@ test('export scope reports unavailable selection, query and table data', async (
     await waitFor(() =>
       assert.match(container.querySelector('[data-export-status], [role="alert"]').textContent, /select a tree node/i),
     );
-    fireEvent.change(scope, { target: { value: 'query' } });
-    fireEvent.click(copy);
-    await waitFor(() => assert.match(container.querySelector('[role="alert"]').textContent, /JSONPath query/i));
     fireEvent.change(scope, { target: { value: 'table' } });
     fireEvent.click(copy);
     await waitFor(() => assert.match(container.querySelector('[role="alert"]').textContent, /table view/i));

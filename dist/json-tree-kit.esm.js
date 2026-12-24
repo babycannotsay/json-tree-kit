@@ -12193,1258 +12193,6 @@ function serializeForExport(value, format2, options = {}) {
   }
 }
 
-// src/client/query-model.js
-var import_json52 = __toESM(require_dist(), 1);
-var IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-var MAX_RESULTS = 2e3;
-var MAX_VISITS = 5e4;
-function parseLooseDocument(text2) {
-  if (typeof text2 !== "string") return { ok: false, error: "No document text" };
-  const source = text2.replace(/^\uFEFF/, "");
-  if (!source.trim()) return { ok: false, error: "Empty document" };
-  try {
-    return { ok: true, value: JSON.parse(source), format: "json" };
-  } catch (error) {
-  }
-  try {
-    const errors = [];
-    const value = parse2(source, errors, { allowTrailingComma: true });
-    if (errors.length === 0) return { ok: true, value, format: "jsonc" };
-  } catch (error) {
-  }
-  try {
-    return { ok: true, value: import_json52.default.parse(source), format: "json5" };
-  } catch (error) {
-  }
-  const lines = source.split(/\r?\n/).filter((line) => line.trim());
-  if (lines.length > 1) {
-    try {
-      return { ok: true, value: lines.map((line) => JSON.parse(line)), format: "jsonl" };
-    } catch (error) {
-    }
-  }
-  return { ok: false, error: "Unable to parse this document as JSON, JSONC, JSON5 or JSONL" };
-}
-function isPlainObject2(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-var QueryError = class extends Error {
-};
-var ALLOWED_REGEX_FLAGS = "imsu";
-var REGEX_FUNCTIONS = ["match", "search"];
-var BUILTIN_FUNCTIONS = Object.freeze(["length", "count", ...REGEX_FUNCTIONS, "value", "sum", "min", "max", "avg"]);
-var RESERVED_FUNCTION_NAMES = /* @__PURE__ */ new Set(["true", "false", "null", "$"]);
-var FUNCTION_REGISTRY = /* @__PURE__ */ Symbol("jsonPathFunctionRegistry");
-var CALL_IMPLEMENTATION = /* @__PURE__ */ Symbol("jsonPathCallImplementation");
-var BUILTIN_INFO = Object.freeze({
-  length: {
-    minArgs: 1,
-    maxArgs: 1,
-    description: {
-      en: "Length of a string (Unicode code points), array, or object (own keys).",
-      zh: "字符串字符数（Unicode 码点）、数组元素数或对象自有键数。"
-    },
-    example: "length(@.tags) > 0"
-  },
-  count: {
-    minArgs: 1,
-    maxArgs: 1,
-    description: {
-      en: "Number of nodes in a JSONPath query result (the nodelist itself, not the length of a value), e.g. count(@.tags[*]). Duplicate nodes count each time.",
-      zh: "统计 JSONPath 查询结果的节点数（节点列表本身，不是值的长度），例如 count(@.tags[*])；重复节点也分别计数。"
-    },
-    example: "count(@.tags[*]) == 2"
-  },
-  match: {
-    minArgs: 2,
-    maxArgs: 2,
-    description: {
-      en: "True when a string matches the whole regular expression. Also available as value.match(pattern).",
-      zh: "字符串完全匹配正则时返回 true；也可写成 value.match(pattern)。"
-    },
-    example: "match(@.name, /^A.*/)"
-  },
-  search: {
-    minArgs: 2,
-    maxArgs: 2,
-    description: {
-      en: "True when a string contains a regular expression match. Also available as value.search(pattern).",
-      zh: "字符串包含正则匹配时返回 true；也可写成 value.search(pattern)。"
-    },
-    example: "search(@.name, /Ada/)"
-  },
-  value: {
-    minArgs: 1,
-    maxArgs: 1,
-    description: {
-      en: "Returns the argument value unchanged; a missing path stays missing. == / != compare arrays and objects structurally.",
-      zh: "原样返回参数值，缺失的路径仍视为缺失；对数组和对象使用 == / != 会进行结构比较。"
-    },
-    example: "value(@.tags) == value($.expected)"
-  },
-  sum: {
-    minArgs: 1,
-    maxArgs: Infinity,
-    description: {
-      en: "Numeric sum of numbers, numeric arrays, or several numeric arguments. An empty array sums to 0.",
-      zh: "数字求和：接受数字、数字数组或若干数字参数；空数组结果为 0。"
-    },
-    example: "sum(@.prices) >= 100"
-  },
-  min: {
-    minArgs: 1,
-    maxArgs: Infinity,
-    description: {
-      en: "Numeric minimum of numbers, numeric arrays, or several numeric arguments. Empty arrays and non-numbers are missing.",
-      zh: "数字最小值：接受数字、数字数组或若干数字参数；空数组或非数字视为缺失。"
-    },
-    example: "min(@.scores) >= 60"
-  },
-  max: {
-    minArgs: 1,
-    maxArgs: Infinity,
-    description: {
-      en: "Numeric maximum of numbers, numeric arrays, or several numeric arguments. Empty arrays and non-numbers are missing.",
-      zh: "数字最大值：接受数字、数字数组或若干数字参数；空数组或非数字视为缺失。"
-    },
-    example: "max(@.scores) < 100"
-  },
-  avg: {
-    minArgs: 1,
-    maxArgs: Infinity,
-    description: {
-      en: "Arithmetic mean of numbers, numeric arrays, or several numeric arguments. Empty arrays and non-numbers are missing.",
-      zh: "数字平均值：接受数字、数字数组或若干数字参数；空数组或非数字视为缺失。"
-    },
-    example: "avg(@.scores) >= 60"
-  }
-});
-function builtinFunctionTable() {
-  const table = /* @__PURE__ */ new Map();
-  for (const name of BUILTIN_FUNCTIONS) {
-    table.set(name, Object.assign({ name, builtin: true }, BUILTIN_INFO[name]));
-  }
-  return table;
-}
-function normalizeFunctionDescription(description, name) {
-  if (description == null) return {};
-  if (typeof description === "string") return { en: description, zh: description };
-  if (typeof description !== "object" || Array.isArray(description)) {
-    throw new TypeError('JSONPath function "' + name + '": description must be a string or an { en, zh } object');
-  }
-  const normalized = {};
-  for (const lang of ["en", "zh"]) {
-    const value = description[lang];
-    if (value === void 0) continue;
-    if (typeof value !== "string") {
-      throw new TypeError('JSONPath function "' + name + '": description.' + lang + " must be a string");
-    }
-    normalized[lang] = value;
-  }
-  return normalized;
-}
-function normalizeCustomFunction(name, definition) {
-  if (typeof name !== "string" || !IDENT.test(name) || RESERVED_FUNCTION_NAMES.has(name)) {
-    throw new TypeError('Invalid JSONPath function name "' + name + '"');
-  }
-  if (BUILTIN_FUNCTIONS.includes(name)) {
-    throw new Error('JSONPath function "' + name + '" is built in and cannot be replaced');
-  }
-  const source = typeof definition === "function" ? { fn: definition } : definition;
-  if (!source || typeof source !== "object" || Array.isArray(source) || typeof source.fn !== "function") {
-    throw new TypeError('JSONPath function "' + name + '" needs a fn function');
-  }
-  const minArgs = source.minArgs == null ? 0 : source.minArgs;
-  if (!Number.isInteger(minArgs) || minArgs < 0) {
-    throw new TypeError('JSONPath function "' + name + '": minArgs must be a non-negative integer');
-  }
-  const rawMax = source.maxArgs == null ? Infinity : source.maxArgs;
-  if (rawMax !== Infinity && (!Number.isInteger(rawMax) || rawMax < 0)) {
-    throw new TypeError('JSONPath function "' + name + '": maxArgs must be a non-negative integer or null');
-  }
-  if (rawMax < minArgs) {
-    throw new TypeError('JSONPath function "' + name + '": maxArgs must be at least minArgs');
-  }
-  if (source.example != null && typeof source.example !== "string") {
-    throw new TypeError('JSONPath function "' + name + '": example must be a string');
-  }
-  const normalized = {
-    name,
-    builtin: false,
-    custom: true,
-    minArgs,
-    maxArgs: rawMax,
-    fn: source.fn,
-    description: normalizeFunctionDescription(source.description, name)
-  };
-  if (source.example != null) normalized.example = source.example;
-  return normalized;
-}
-function functionTableFrom(source) {
-  if (source != null && (typeof source === "object" || typeof source === "function")) {
-    const getTable = source[FUNCTION_REGISTRY];
-    if (typeof getTable === "function") return getTable.call(source);
-  }
-  const table = builtinFunctionTable();
-  if (source == null) return table;
-  if (typeof source !== "object" || Array.isArray(source)) {
-    throw new TypeError("JSONPath functions must be a function registry or a map of function definitions");
-  }
-  for (const name of Object.keys(source)) {
-    const normalized = normalizeCustomFunction(name, source[name]);
-    if (table.has(normalized.name)) {
-      throw new Error('JSONPath function "' + normalized.name + '" is built in and cannot be replaced');
-    }
-    table.set(normalized.name, normalized);
-  }
-  return table;
-}
-function publicFunctionInfo(definition) {
-  const info = {
-    name: definition.name,
-    builtin: Boolean(definition.builtin),
-    minArgs: definition.minArgs,
-    maxArgs: Number.isFinite(definition.maxArgs) ? definition.maxArgs : null,
-    description: Object.assign({}, definition.description)
-  };
-  if (definition.example != null) info.example = definition.example;
-  return info;
-}
-function createJsonPathFunctionRegistry(initialFunctions) {
-  const custom = /* @__PURE__ */ new Map();
-  const listeners2 = /* @__PURE__ */ new Set();
-  let revision = 0;
-  if (initialFunctions != null) {
-    for (const name of Object.keys(initialFunctions)) {
-      custom.set(name, normalizeCustomFunction(name, initialFunctions[name]));
-    }
-  }
-  const emit = () => {
-    for (const listener of Array.from(listeners2)) {
-      try {
-        listener();
-      } catch (error) {
-      }
-    }
-  };
-  const change = () => {
-    revision += 1;
-    emit();
-  };
-  const internalTable = () => {
-    const table = builtinFunctionTable();
-    for (const [name, definition] of custom) table.set(name, definition);
-    return table;
-  };
-  const registry = {
-    registerFunction(name, definition) {
-      if (typeof name !== "string" || !IDENT.test(name) || RESERVED_FUNCTION_NAMES.has(name)) {
-        throw new TypeError('Invalid JSONPath function name "' + String(name) + '"');
-      }
-      if (BUILTIN_FUNCTIONS.includes(name)) {
-        throw new Error('JSONPath function "' + name + '" is built in and cannot be replaced');
-      }
-      if (custom.has(name)) throw new Error('JSONPath function "' + name + '" is already registered');
-      const normalized = normalizeCustomFunction(name, definition);
-      custom.set(name, normalized);
-      change();
-      let active = true;
-      return () => {
-        if (!active) return;
-        active = false;
-        if (custom.get(name) !== normalized) return;
-        custom.delete(name);
-        change();
-      };
-    },
-    listFunctions() {
-      const result = [];
-      for (const definition of builtinFunctionTable().values()) result.push(publicFunctionInfo(definition));
-      for (const definition of custom.values()) result.push(publicFunctionInfo(definition));
-      return result;
-    },
-    getRevision() {
-      return revision;
-    },
-    subscribe(listener) {
-      if (typeof listener !== "function") throw new TypeError("JSONPath function listener must be a function");
-      listeners2.add(listener);
-      return () => listeners2.delete(listener);
-    },
-    evaluate(root, expression, options = {}) {
-      return evaluateJsonPath(root, expression, Object.assign({}, options, { functions: registry }));
-    },
-    parse(expression) {
-      return parseQueryAst(expression, { functions: registry });
-    },
-    dispose() {
-      if (custom.size > 0) {
-        custom.clear();
-        change();
-      }
-      listeners2.clear();
-    }
-  };
-  Object.defineProperty(registry, FUNCTION_REGISTRY, {
-    value: internalTable
-  });
-  return registry;
-}
-function validateJsonPathFunctions(functions) {
-  functionTableFrom(functions);
-}
-function readRegexLiteral(s, pos) {
-  let i = pos + 1;
-  let pattern = "";
-  let inClass = false;
-  while (i < s.length) {
-    const ch = s[i];
-    if (ch === "\\") {
-      if (i + 1 >= s.length) break;
-      pattern += ch + s[i + 1];
-      i += 2;
-      continue;
-    }
-    if (ch === "\n" || ch === "\r") throw new QueryError("Unterminated regular expression");
-    if (ch === "[") inClass = true;
-    else if (ch === "]") inClass = false;
-    else if (ch === "/" && !inClass) {
-      i++;
-      let flags = "";
-      while (i < s.length && /[A-Za-z]/.test(s[i])) flags += s[i++];
-      return { pattern, flags, next: i };
-    }
-    pattern += ch;
-    i++;
-  }
-  throw new QueryError("Unterminated regular expression");
-}
-function compileRegex(pattern, flags, full) {
-  for (const flag of flags) {
-    if (!ALLOWED_REGEX_FLAGS.includes(flag)) {
-      throw new QueryError('Unsupported regular expression flag "' + flag + '" (use i, m, s or u)');
-    }
-  }
-  try {
-    return new RegExp(full ? "^(?:" + pattern + ")$" : pattern, flags);
-  } catch (error) {
-    const message = error && error.message ? error.message : String(error);
-    throw new QueryError(
-      /^Invalid regular expression/i.test(message) ? message : "Invalid regular expression: " + message
-    );
-  }
-}
-function regexFromNode(node, full) {
-  if (node.type === "regex") return compileRegex(node.pattern, node.flags, full);
-  if (node.type === "literal" && typeof node.value === "string") return compileRegex(node.value, "", full);
-  return null;
-}
-function readString(s, pos) {
-  const quote = s[pos];
-  let out = "";
-  let i = pos + 1;
-  while (i < s.length) {
-    const ch = s[i];
-    if (ch === quote) return { value: out, next: i + 1 };
-    if (ch !== "\\") {
-      out += ch;
-      i++;
-      continue;
-    }
-    i++;
-    if (i >= s.length) break;
-    const esc = s[i++];
-    if (esc === "n") out += "\n";
-    else if (esc === "r") out += "\r";
-    else if (esc === "t") out += "	";
-    else if (esc === "b") out += "\b";
-    else if (esc === "f") out += "\f";
-    else if (esc === "u") {
-      const hex = s.slice(i, i + 4);
-      if (!/^[0-9a-fA-F]{4}$/.test(hex)) throw new QueryError("Invalid unicode escape");
-      out += String.fromCharCode(parseInt(hex, 16));
-      i += 4;
-    } else out += esc;
-  }
-  throw new QueryError("Unterminated string literal");
-}
-function readName(s, pos) {
-  let end = pos;
-  while (end < s.length && !".[]".includes(s[end]) && !/\s/.test(s[end])) end++;
-  return { name: s.slice(pos, end), end };
-}
-function findBracketEnd(s, open) {
-  let depth = 0;
-  let quote = null;
-  for (let i = open + 1; i < s.length; i++) {
-    const ch = s[i];
-    if (quote) {
-      if (ch === "\\") {
-        i++;
-        continue;
-      }
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      continue;
-    }
-    if (ch === "/") {
-      i = readRegexLiteral(s, i).next - 1;
-      continue;
-    }
-    if (ch === "[" || ch === "(") {
-      depth++;
-      continue;
-    }
-    if (ch === ")" && depth > 0) {
-      depth--;
-      continue;
-    }
-    if (ch === "]") {
-      if (depth === 0) return i;
-      depth--;
-    }
-  }
-  throw new QueryError("Unclosed [");
-}
-function splitTopLevel(src) {
-  const parts = [];
-  let start = 0;
-  let depth = 0;
-  let quote = null;
-  for (let i = 0; i < src.length; i++) {
-    const ch = src[i];
-    if (quote) {
-      if (ch === "\\") {
-        i++;
-        continue;
-      }
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      continue;
-    }
-    if (ch === "/") {
-      i = readRegexLiteral(src, i).next - 1;
-      continue;
-    }
-    if (ch === "(" || ch === "[") {
-      depth++;
-      continue;
-    }
-    if (ch === ")" || ch === "]") {
-      depth = Math.max(0, depth - 1);
-      continue;
-    }
-    if (ch === "," && depth === 0) {
-      parts.push(src.slice(start, i));
-      start = i + 1;
-    }
-  }
-  parts.push(src.slice(start));
-  return parts;
-}
-function tokenizeFilter(src) {
-  const tokens = [];
-  let i = 0;
-  while (i < src.length) {
-    const ch = src[i];
-    if (/\s/.test(ch)) {
-      i++;
-      continue;
-    }
-    const start = i;
-    const two = src.slice(i, i + 2);
-    if (["&&", "||", "==", "!=", "<=", ">=", "=~", "!~"].includes(two)) {
-      i += 2;
-      tokens.push({ type: "op", value: two, start, end: i });
-      continue;
-    }
-    if (ch === "<" || ch === ">") {
-      i++;
-      tokens.push({ type: "op", value: ch, start, end: i });
-      continue;
-    }
-    if ("!()@.[],*:?".includes(ch)) {
-      i++;
-      tokens.push({ type: "punct", value: ch, start, end: i });
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      const read = readString(src, i);
-      i = read.next;
-      tokens.push({ type: "literal", value: read.value, start, end: i });
-      continue;
-    }
-    if (ch === "/") {
-      const read = readRegexLiteral(src, i);
-      i = read.next;
-      tokens.push({ type: "regex", pattern: read.pattern, flags: read.flags, start, end: i });
-      continue;
-    }
-    if (/[0-9-]/.test(ch) && (ch !== "-" || /[0-9]/.test(src[i + 1] || ""))) {
-      const match = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(src.slice(i));
-      if (!match) throw new QueryError("Invalid number at " + (i + 1));
-      i += match[0].length;
-      tokens.push({ type: "literal", value: Number(match[0]), start, end: i });
-      continue;
-    }
-    if (/[A-Za-z_$]/.test(ch)) {
-      let end = i;
-      while (end < src.length && /[A-Za-z0-9_$]/.test(src[end])) end++;
-      const word = src.slice(i, end);
-      i = end;
-      if (word === "true") tokens.push({ type: "literal", value: true, start, end: i });
-      else if (word === "false") tokens.push({ type: "literal", value: false, start, end: i });
-      else if (word === "null") tokens.push({ type: "literal", value: null, start, end: i });
-      else tokens.push({ type: "name", value: word, start, end: i });
-      continue;
-    }
-    throw new QueryError('Unexpected character "' + ch + '" in filter');
-  }
-  return tokens;
-}
-function parseFilter(src, functions) {
-  const tokens = tokenizeFilter(src);
-  let index = 0;
-  const peek = () => tokens[index];
-  const consume = (type, value) => {
-    const tok = tokens[index];
-    if (tok && tok.type === type && (value == null || tok.value === value)) {
-      index++;
-      return true;
-    }
-    return false;
-  };
-  const expect = (type, value) => {
-    if (!consume(type, value)) throw new QueryError('Expected "' + value + '" in filter');
-  };
-  function parseOr() {
-    let left = parseAnd();
-    while (consume("op", "||")) left = { type: "binary", op: "||", left, right: parseAnd() };
-    return left;
-  }
-  function parseAnd() {
-    let left = parseComparison();
-    while (consume("op", "&&")) left = { type: "binary", op: "&&", left, right: parseComparison() };
-    return left;
-  }
-  function parseComparison() {
-    let left = parseUnary();
-    const tok = peek();
-    if (tok && tok.type === "name" && tok.value === "in") {
-      index++;
-      return { type: "in", left, right: parseInRight() };
-    }
-    if (tok && tok.type === "op" && ["==", "!=", "<", "<=", ">", ">=", "=~", "!~"].includes(tok.value)) {
-      index++;
-      const right = parseUnary();
-      if (tok.value === "=~" || tok.value === "!~") {
-        const regex2 = regexFromNode(right, false);
-        if (!regex2) {
-          throw new QueryError(
-            'Operator "' + tok.value + '" needs a regular expression or string pattern on the right'
-          );
-        }
-        left = { type: "compare", op: tok.value, left, right, regex: regex2 };
-      } else left = { type: "compare", op: tok.value, left, right };
-    }
-    return left;
-  }
-  function parseInRight() {
-    if (peek() && peek().type === "punct" && peek().value === "[") {
-      index++;
-      const items = [];
-      if (consume("punct", "]")) return { type: "array", items };
-      while (true) {
-        const tok = peek();
-        if (!tok || tok.type !== "literal") {
-          throw new QueryError('Array literal after "in" accepts only string, number, boolean or null values');
-        }
-        index++;
-        items.push(tok.value);
-        if (consume("punct", "]")) break;
-        if (!consume("punct", ",")) throw new QueryError('Expected "," or "]" in array literal after "in"');
-      }
-      return { type: "array", items };
-    }
-    return parseUnary();
-  }
-  function parseUnary() {
-    if (consume("punct", "!")) return { type: "not", arg: parseUnary() };
-    return parsePrimary();
-  }
-  function parsePrimary() {
-    if (consume("punct", "(")) {
-      const inner = parseOr();
-      expect("punct", ")");
-      return inner;
-    }
-    if (consume("punct", "@")) {
-      return parseRef(false);
-    }
-    if (peek() && peek().type === "name" && peek().value === "$") {
-      index++;
-      return parseRef(true);
-    }
-    const tok = peek();
-    if (tok && tok.type === "name" && peekAt(1) && peekAt(1).type === "punct" && peekAt(1).value === "(") {
-      index++;
-      if (tok.value === "count") return parseCountCall();
-      return buildCall(tok.value, parseArgs(), null);
-    }
-    if (tok && tok.type === "regex") {
-      index++;
-      return { type: "regex", pattern: tok.pattern, flags: tok.flags };
-    }
-    if (tok && tok.type === "literal") {
-      index++;
-      return { type: "literal", value: tok.value };
-    }
-    throw new QueryError("Unexpected token in filter expression");
-  }
-  function peekAt(offset) {
-    return tokens[index + offset];
-  }
-  function makeCountNode(query) {
-    const definition = functions.get("count");
-    const node = { type: "call", name: "count", args: [], query };
-    Object.defineProperty(node, CALL_IMPLEMENTATION, { value: definition });
-    return node;
-  }
-  function parseCountCall() {
-    const openIndex = index;
-    let depth = 0;
-    let bracket = 0;
-    let closeIndex = -1;
-    let commas = 0;
-    for (let j = openIndex; j < tokens.length; j++) {
-      const token = tokens[j];
-      if (token.type !== "punct") continue;
-      if (token.value === "(") depth++;
-      else if (token.value === ")") {
-        depth--;
-        if (depth === 0) {
-          closeIndex = j;
-          break;
-        }
-      } else if (token.value === "[") bracket++;
-      else if (token.value === "]") bracket = Math.max(0, bracket - 1);
-      else if (token.value === "," && depth === 1 && bracket === 0) commas++;
-    }
-    if (closeIndex < 0) throw new QueryError("Unclosed count(...) call");
-    if (commas > 0 || closeIndex === openIndex + 1) {
-      throw new QueryError('Function "count" expects 1 argument(s)');
-    }
-    const first = tokens[openIndex + 1];
-    const last = tokens[closeIndex - 1];
-    const absolute = first.type === "name" && first.value === "$";
-    const relative = first.type === "punct" && first.value === "@";
-    if (!absolute && !relative) {
-      throw new QueryError('Function "count" needs a JSONPath query starting with @ or $ as its argument');
-    }
-    const raw = src.slice(first.start, last.end);
-    let segments;
-    try {
-      segments = parseQuery("$" + raw.slice(1), functions);
-    } catch (error) {
-      if (error instanceof QueryError) throw error;
-      throw new QueryError("Invalid query in count(): " + (error && error.message ? error.message : String(error)));
-    }
-    index = closeIndex + 1;
-    return makeCountNode({ root: absolute, segments });
-  }
-  function parseArgs() {
-    expect("punct", "(");
-    const args = [];
-    if (consume("punct", ")")) return args;
-    while (true) {
-      args.push(parseOr());
-      if (consume("punct", ")")) break;
-      expect("punct", ",");
-    }
-    return args;
-  }
-  function buildCall(name, args, base) {
-    const definition = functions.get(name);
-    if (!definition) {
-      throw new QueryError(
-        'Unknown function "' + name + '" (supported: ' + Array.from(functions.keys()).join(", ") + ")"
-      );
-    }
-    const finalArgs = base ? [base, ...args] : args;
-    const { minArgs, maxArgs } = definition;
-    if (finalArgs.length < minArgs || finalArgs.length > maxArgs) {
-      let expected;
-      if (minArgs === maxArgs) expected = String(minArgs);
-      else if (maxArgs === Infinity) expected = "at least " + minArgs;
-      else if (minArgs === 0) expected = "at most " + maxArgs;
-      else expected = minArgs + " to " + maxArgs;
-      throw new QueryError('Function "' + name + '" expects ' + expected + " argument(s)");
-    }
-    if (name === "count") {
-      throw new QueryError('Function "count" needs a JSONPath query starting with @ or $ as its argument');
-    }
-    const isRegexFn = REGEX_FUNCTIONS.includes(name);
-    if (isRegexFn) {
-      const regex2 = regexFromNode(finalArgs[1], name === "match");
-      if (!regex2) {
-        throw new QueryError(
-          'Function "' + name + '" needs a regular expression or string pattern as its second argument'
-        );
-      }
-      const regexNode = { type: "call", name, args: [finalArgs[0]], regex: regex2 };
-      Object.defineProperty(regexNode, CALL_IMPLEMENTATION, { value: definition });
-      return regexNode;
-    }
-    const callNode = { type: "call", name, args: finalArgs };
-    Object.defineProperty(callNode, CALL_IMPLEMENTATION, { value: definition });
-    return callNode;
-  }
-  function parseRef(root) {
-    const marker = root ? "$" : "@";
-    const segments = [];
-    while (true) {
-      if (consume("punct", ".")) {
-        const tok = peek();
-        if (tok && (tok.type === "name" || tok.type === "literal" && typeof tok.value === "string")) {
-          index++;
-          if (tok.type === "name" && peek() && peek().type === "punct" && peek().value === "(") {
-            return buildCall(
-              tok.value,
-              parseArgs(),
-              root ? { type: "ref", root: true, segments } : { type: "ref", segments }
-            );
-          }
-          segments.push({ kind: "key", key: tok.value });
-        } else {
-          throw new QueryError("Expected property name after " + marker + ".");
-        }
-      } else if (peek() && peek().type === "punct" && peek().value === "[") {
-        index++;
-        const content = [];
-        let depth = 1;
-        while (index < tokens.length && depth > 0) {
-          const tok = tokens[index++];
-          if (tok.type === "punct" && tok.value === "[") depth++;
-          if (tok.type === "punct" && tok.value === "]") {
-            depth--;
-            if (depth === 0) break;
-          }
-          content.push(tok);
-        }
-        if (content.length !== 1) throw new QueryError("Invalid subscript in filter path");
-        const only = content[0];
-        if (only.type === "literal" && (typeof only.value === "string" || typeof only.value === "number")) {
-          segments.push({ kind: "key", key: String(only.value) });
-        } else throw new QueryError("Invalid subscript in filter path");
-      } else break;
-    }
-    return root ? { type: "ref", root: true, segments } : { type: "ref", segments };
-  }
-  const ast = parseOr();
-  if (index < tokens.length) throw new QueryError("Unexpected trailing token in filter");
-  return ast;
-}
-function compareValues(op, left, right) {
-  if (op === "==") return deepEqual(left, right);
-  if (op === "!=") return !deepEqual(left, right);
-  if (left == null || right == null) return false;
-  if (op === "<") return left < right;
-  if (op === "<=") return left <= right;
-  if (op === ">") return left > right;
-  if (op === ">=") return left >= right;
-  return false;
-}
-function deepEqual(left, right) {
-  if (left === right) return true;
-  if (Number.isNaN(left) && Number.isNaN(right)) return true;
-  if (left == null || right == null) return left == null && right == null;
-  if (typeof left !== "object" || typeof right !== "object") return false;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
-    for (let i = 0; i < left.length; i++) {
-      if (!deepEqual(left[i], right[i])) return false;
-    }
-    return true;
-  }
-  const leftKeys = Object.keys(left);
-  const rightKeys = Object.keys(right);
-  if (leftKeys.length !== rightKeys.length) return false;
-  for (const key2 of leftKeys) {
-    if (!Object.prototype.hasOwnProperty.call(right, key2) || !deepEqual(left[key2], right[key2])) return false;
-  }
-  return true;
-}
-function evalFilter(node, candidate, root) {
-  switch (node.type) {
-    case "literal":
-      return Boolean(node.value);
-    case "ref": {
-      return resolveRef(node, candidate, root);
-    }
-    case "call":
-      return evalCall(node, candidate, root);
-    case "not":
-      return !truthyFilter(node.arg, candidate, root);
-    case "binary": {
-      if (node.op === "&&")
-        return truthyFilter(node.left, candidate, root) && truthyFilter(node.right, candidate, root);
-      return truthyFilter(node.left, candidate, root) || truthyFilter(node.right, candidate, root);
-    }
-    case "in": {
-      const left = filterOperand(node.left, candidate, root);
-      if (!left.found) return false;
-      let values;
-      if (node.right.type === "array") values = node.right.items;
-      else {
-        const right = filterOperand(node.right, candidate, root);
-        if (!right.found || !Array.isArray(right.value)) {
-          throw new QueryError('Operator "in" needs an array on the right');
-        }
-        values = right.value;
-      }
-      return values.some((value) => deepEqual(left.value, value));
-    }
-    case "compare": {
-      if (node.regex) {
-        const left2 = filterOperand(node.left, candidate, root);
-        if (!left2.found) return node.op === "!~";
-        const matched = typeof left2.value === "string" && node.regex.test(left2.value);
-        return node.op === "=~" ? matched : !matched;
-      }
-      const left = filterOperand(node.left, candidate, root);
-      const right = filterOperand(node.right, candidate, root);
-      if (isOperandNode(node.left) && !left.found) return node.op === "!=";
-      if (isOperandNode(node.right) && !right.found) return node.op === "!=";
-      return compareValues(node.op, left.value, right.value);
-    }
-    default:
-      return false;
-  }
-}
-function isOperandNode(node) {
-  return node.type === "ref" || node.type === "call";
-}
-function resolveRef(node, candidate, root) {
-  let value = node.root ? root : candidate;
-  for (const seg of node.segments) {
-    if (value == null || typeof value !== "object") return { found: false, value: void 0 };
-    if (Array.isArray(value)) {
-      const idx = Number(seg.key);
-      if (!Number.isInteger(idx) || idx < 0 || idx >= value.length) return { found: false, value: void 0 };
-      value = value[idx];
-    } else {
-      if (!Object.prototype.hasOwnProperty.call(value, seg.key)) return { found: false, value: void 0 };
-      value = value[seg.key];
-    }
-  }
-  return { found: true, value };
-}
-function evalCall(node, candidate, root) {
-  const definition = node[CALL_IMPLEMENTATION];
-  if (definition && definition.custom) {
-    const args = node.args.map((argNode) => filterOperand(argNode, candidate, root).value);
-    let result;
-    try {
-      result = definition.fn(args, { root, current: candidate });
-      if (result && typeof result.then === "function") {
-        throw new Error("functions must return a value synchronously");
-      }
-    } catch (error) {
-      const message = error && error.message ? error.message : String(error);
-      throw new QueryError('Function "' + node.name + '" failed: ' + message);
-    }
-    return result === void 0 ? { found: false, value: void 0 } : { found: true, value: result };
-  }
-  if (node.name === "count") {
-    const evaluated = evaluateSegments(
-      root,
-      node.query.segments,
-      { limit: Infinity, dedupe: false },
-      node.query.root ? root : candidate
-    );
-    if (evaluated.truncated) throw new QueryError('Function "count" exceeded the query evaluation limit');
-    return { found: true, value: evaluated.matches.length };
-  }
-  const operands = node.args.map((argNode) => filterOperand(argNode, candidate, root));
-  const arg = operands[0] || { found: false, value: void 0 };
-  const value = arg.value;
-  if (node.name === "match" || node.name === "search") {
-    if (!arg.found || typeof value !== "string") return { found: true, value: false };
-    return { found: true, value: node.regex.test(value) };
-  }
-  if (node.name === "value") return arg;
-  if (node.name === "sum" || node.name === "min" || node.name === "max" || node.name === "avg") {
-    const numbers = [];
-    const collect = (entry) => {
-      if (Array.isArray(entry)) {
-        for (const item of entry) if (!collect(item)) return false;
-        return true;
-      }
-      if (typeof entry === "number" && Number.isFinite(entry)) {
-        numbers.push(entry);
-        return true;
-      }
-      return false;
-    };
-    for (const operand of operands) {
-      if (!operand.found || !collect(operand.value)) return { found: false, value: void 0 };
-    }
-    if (node.name === "sum") {
-      let total2 = 0;
-      for (const number of numbers) total2 += number;
-      return { found: true, value: total2 };
-    }
-    if (numbers.length === 0) return { found: false, value: void 0 };
-    if (node.name === "min" || node.name === "max") {
-      let result = numbers[0];
-      for (let i = 1; i < numbers.length; i++) {
-        result = node.name === "min" ? Math.min(result, numbers[i]) : Math.max(result, numbers[i]);
-      }
-      return { found: true, value: result };
-    }
-    let total = 0;
-    for (const number of numbers) total += number;
-    return { found: true, value: total / numbers.length };
-  }
-  if (!arg.found) return { found: false, value: void 0 };
-  if (typeof value === "string") return { found: true, value: Array.from(value).length };
-  if (Array.isArray(value)) return { found: true, value: value.length };
-  if (isPlainObject2(value)) return { found: true, value: Object.keys(value).length };
-  return { found: false, value: void 0 };
-}
-function truthyFilter(node, candidate, root) {
-  if (isOperandNode(node)) {
-    const result = evalFilter(node, candidate, root);
-    return result.found ? Boolean(result.value) : false;
-  }
-  return Boolean(evalFilter(node, candidate, root));
-}
-function filterOperand(node, candidate, root) {
-  if (isOperandNode(node)) return evalFilter(node, candidate, root);
-  if (node.type === "literal") return { found: true, value: node.value };
-  return { found: true, value: Boolean(evalFilter(node, candidate, root)) };
-}
-function parseBracketSelector(s, open, functions) {
-  const close = findBracketEnd(s, open);
-  const inner = s.slice(open + 1, close).trim();
-  if (!inner) throw new QueryError("Empty [] selector");
-  const next = close + 1;
-  if (inner === "*") return { segment: { kind: "wildcard" }, next };
-  if (inner.startsWith("?")) {
-    let expr = inner.slice(1).trim();
-    if (expr.startsWith("(")) {
-      let depth = 0;
-      let end = -1;
-      let quote = null;
-      for (let i = 0; i < expr.length; i++) {
-        const ch = expr[i];
-        if (quote) {
-          if (ch === "\\") {
-            i++;
-            continue;
-          }
-          if (ch === quote) quote = null;
-          continue;
-        }
-        if (ch === '"' || ch === "'") {
-          quote = ch;
-          continue;
-        }
-        if (ch === "/") {
-          i = readRegexLiteral(expr, i).next - 1;
-          continue;
-        }
-        if (ch === "(") depth++;
-        else if (ch === ")") {
-          depth--;
-          if (depth === 0) {
-            end = i;
-            break;
-          }
-        }
-      }
-      if (end === expr.length - 1) expr = expr.slice(1, -1).trim();
-    }
-    return { segment: { kind: "filter", predicate: parseFilter(expr, functions) }, next };
-  }
-  const parts = splitTopLevel(inner).map((part) => part.trim());
-  if (parts.length > 1) {
-    const selectors = parts.map((part) => parseScalarSelector(part));
-    return { segment: { kind: "union", selectors }, next };
-  }
-  return { segment: parseScalarSelector(inner), next };
-}
-function parseScalarSelector(part) {
-  if (!part) throw new QueryError("Empty selector");
-  if (part[0] === '"' || part[0] === "'") {
-    const read = readString(part, 0);
-    if (read.next !== part.length) throw new QueryError("Unexpected characters after quoted key");
-    return { kind: "key", key: read.value };
-  }
-  if (/^-?\d+$/.test(part)) return { kind: "index", index: Number(part) };
-  if (/^-?\d*:-?\d*(?::-?\d*)?$/.test(part)) {
-    const bits = part.split(":");
-    const num = (text2) => text2 == null || text2 === "" ? null : Number(text2);
-    return { kind: "slice", start: num(bits[0]), end: num(bits[1]), step: num(bits[2]) };
-  }
-  if (part === "*") return { kind: "wildcard" };
-  throw new QueryError('Invalid selector "' + part + '"');
-}
-function parseQuery(expression, functions) {
-  const source = String(expression == null ? "" : expression).trim();
-  if (!source) throw new QueryError("查询表达式为空");
-  if (source[0] !== "$") throw new QueryError("查询必须以 $ 开头");
-  let i = 1;
-  const segments = [];
-  while (i < source.length) {
-    const ch = source[i];
-    if (ch === ".") {
-      const recursive = source[i + 1] === ".";
-      i += recursive ? 2 : 1;
-      if (source[i] === "[") {
-        const parsed = parseBracketSelector(source, i, functions);
-        i = parsed.next;
-        segments.push(recursive ? { kind: "descendant", selector: parsed.segment } : parsed.segment);
-        continue;
-      }
-      const { name, end } = readName(source, i);
-      if (!name) throw new QueryError("Expected property name at " + (i + 1));
-      i = end;
-      const selector = name === "*" ? { kind: "wildcard" } : { kind: "key", key: name };
-      segments.push(recursive ? { kind: "descendant", selector } : selector);
-      continue;
-    }
-    if (ch === "[") {
-      const parsed = parseBracketSelector(source, i, functions);
-      segments.push(parsed.segment);
-      i = parsed.next;
-      continue;
-    }
-    throw new QueryError('Unexpected character "' + ch + '" at ' + (i + 1));
-  }
-  if (segments.length === 0) return [];
-  return segments;
-}
-function descendantKeyMatches(item, selector, out, counter, limit) {
-  const value = item.value;
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i++) {
-      if (counter.count++ >= MAX_VISITS || out.length >= limit) return;
-      const childPath = appendJsonPathIndex(item.path, i);
-      if (selector.kind === "wildcard") out.push({ value: value[i], path: childPath });
-      if (value[i] !== null && typeof value[i] === "object")
-        descendantKeyMatches({ value: value[i], path: childPath }, selector, out, counter, limit);
-    }
-    return;
-  }
-  if (!isPlainObject2(value)) return;
-  const keys = Object.keys(value);
-  for (let i = 0; i < keys.length; i++) {
-    if (counter.count++ >= MAX_VISITS || out.length >= limit) return;
-    const key2 = keys[i];
-    const childPath = appendJsonPathKey(item.path, key2);
-    if (selector.kind === "wildcard" || key2 === selector.key) out.push({ value: value[key2], path: childPath });
-    if (value[key2] !== null && typeof value[key2] === "object") {
-      descendantKeyMatches({ value: value[key2], path: childPath }, selector, out, counter, limit);
-    }
-  }
-}
-function sliceIndexes(length, start, end, step) {
-  const out = [];
-  const stride = step == null ? 1 : step;
-  if (!Number.isInteger(stride) || stride === 0) return out;
-  if (stride > 0) {
-    const from = start == null ? 0 : start < 0 ? Math.max(0, length + start) : Math.min(start, length);
-    const to = end == null ? length : end < 0 ? Math.max(0, length + end) : Math.min(end, length);
-    for (let i = from; i < to; i += stride) out.push(i);
-  } else {
-    const from = start == null ? length - 1 : start < 0 ? length + start : Math.min(start, length - 1);
-    const to = end == null ? -1 : end < 0 ? length + end : Math.min(end, length - 1);
-    for (let i = from; i > to && i >= 0; i += stride) out.push(i);
-  }
-  return out;
-}
-function applySelector(node, selector, out, counter, root, limit = MAX_RESULTS) {
-  const value = node.value;
-  switch (selector.kind) {
-    case "key": {
-      if (isPlainObject2(value) && Object.prototype.hasOwnProperty.call(value, selector.key)) {
-        out.push({ value: value[selector.key], path: appendJsonPathKey(node.path, selector.key) });
-      }
-      break;
-    }
-    case "index": {
-      if (!Array.isArray(value)) break;
-      const index = selector.index < 0 ? value.length + selector.index : selector.index;
-      if (index >= 0 && index < value.length)
-        out.push({ value: value[index], path: appendJsonPathIndex(node.path, index) });
-      break;
-    }
-    case "wildcard": {
-      if (Array.isArray(value)) {
-        for (let i = 0; i < value.length && out.length < limit; i++) {
-          out.push({ value: value[i], path: appendJsonPathIndex(node.path, i) });
-        }
-      } else if (isPlainObject2(value)) {
-        const keys = Object.keys(value);
-        for (let i = 0; i < keys.length && out.length < limit; i++) {
-          out.push({ value: value[keys[i]], path: appendJsonPathKey(node.path, keys[i]) });
-        }
-      }
-      break;
-    }
-    case "slice": {
-      if (!Array.isArray(value)) break;
-      const indexes = sliceIndexes(value.length, selector.start, selector.end, selector.step);
-      for (let i = 0; i < indexes.length && out.length < limit; i++) {
-        out.push({ value: value[indexes[i]], path: appendJsonPathIndex(node.path, indexes[i]) });
-      }
-      break;
-    }
-    case "union": {
-      for (const sub of selector.selectors) applySelector(node, sub, out, counter, root, limit);
-      break;
-    }
-    case "filter": {
-      const entries = [];
-      if (Array.isArray(value)) {
-        for (let i = 0; i < value.length; i++)
-          entries.push({ child: value[i], path: appendJsonPathIndex(node.path, i) });
-      } else if (isPlainObject2(value)) {
-        for (const key2 of Object.keys(value))
-          entries.push({ child: value[key2], path: appendJsonPathKey(node.path, key2) });
-      }
-      for (const entry of entries) {
-        if (out.length >= limit || counter.count++ >= MAX_VISITS) break;
-        if (truthyFilter(selector.predicate, entry.child, root)) out.push({ value: entry.child, path: entry.path });
-      }
-      break;
-    }
-    default:
-      break;
-  }
-}
-function descendantApply(item, selector, out, counter, root, limit) {
-  if (out.length >= limit || counter.count >= MAX_VISITS) return;
-  applySelector(item, selector, out, counter, root, limit);
-  const value = item.value;
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i++) {
-      if (out.length >= limit || counter.count++ >= MAX_VISITS) return;
-      descendantApply(
-        { value: value[i], path: appendJsonPathIndex(item.path, i) },
-        selector,
-        out,
-        counter,
-        root,
-        limit
-      );
-    }
-  } else if (isPlainObject2(value)) {
-    const keys = Object.keys(value);
-    for (let i = 0; i < keys.length; i++) {
-      if (out.length >= limit || counter.count++ >= MAX_VISITS) return;
-      descendantApply(
-        { value: value[keys[i]], path: appendJsonPathKey(item.path, keys[i]) },
-        selector,
-        out,
-        counter,
-        root,
-        limit
-      );
-    }
-  }
-}
-function evaluateSegments(root, segments, options, startValue = root) {
-  const limit = options.limit === Infinity ? Infinity : Number.isFinite(options.limit) && options.limit > 0 ? Math.floor(options.limit) : MAX_RESULTS;
-  const counter = { count: 0 };
-  let nodes = [{ value: startValue, path: "$" }];
-  let truncated = false;
-  for (const segment2 of segments) {
-    const next = [];
-    if (segment2.kind === "descendant") {
-      for (const node of nodes) {
-        const before = next.length;
-        if (segment2.selector.kind === "wildcard" || segment2.selector.kind === "key") {
-          descendantKeyMatches(node, segment2.selector, next, counter, limit);
-        } else {
-          descendantApply(node, segment2.selector, next, counter, root, limit);
-        }
-        if (next.length >= limit) {
-          if (next.length > limit) next.length = limit;
-          truncated = true;
-          break;
-        }
-        if (next.length - before >= limit) {
-          truncated = true;
-          break;
-        }
-        if (counter.count >= MAX_VISITS) {
-          truncated = true;
-          break;
-        }
-      }
-    } else {
-      for (const node of nodes) {
-        applySelector(node, segment2, next, counter, root, limit);
-        if (next.length >= limit) {
-          if (next.length > limit) next.length = limit;
-          truncated = true;
-          break;
-        }
-        if (counter.count >= MAX_VISITS) {
-          truncated = true;
-          break;
-        }
-      }
-    }
-    nodes = next;
-    if (nodes.length === 0) break;
-  }
-  const seen = /* @__PURE__ */ new Set();
-  const dedupe = options.dedupe !== false;
-  const matches = [];
-  for (const node of nodes) {
-    if (dedupe) {
-      if (seen.has(node.path)) continue;
-      seen.add(node.path);
-    }
-    matches.push(node);
-    if (matches.length >= limit) {
-      truncated = true;
-      break;
-    }
-  }
-  return { ok: true, matches, truncated };
-}
-function evaluateJsonPath(root, expression, options = {}) {
-  try {
-    const segments = parseQuery(expression, functionTableFrom(options.functions));
-    return evaluateSegments(root, segments, options);
-  } catch (error) {
-    return { ok: false, error: error && error.message ? error.message : String(error) };
-  }
-}
-function rebaseQueryPath(rootPath, matchPath) {
-  if (typeof matchPath !== "string" || !matchPath.startsWith("$")) return matchPath;
-  if (typeof rootPath !== "string" || !rootPath || rootPath === "$") return matchPath;
-  if (matchPath === "$") return rootPath;
-  return rootPath + matchPath.slice(1);
-}
-function parseQueryAst(expression, options = {}) {
-  try {
-    return { ok: true, segments: parseQuery(expression, functionTableFrom(options.functions)) };
-  } catch (error) {
-    return { ok: false, error: error && error.message ? error.message : String(error) };
-  }
-}
-
 // src/client/download.js
 function tryDownloadFile(fileName, text2, mime) {
   try {
@@ -13473,70 +12221,8 @@ function fileBaseFromStorageKey(source, prefix, fallback) {
   return base || fallback || "document";
 }
 
-// plugins/export.js
-var MESSAGES = {
-  en: {
-    expTitle: "Export",
-    expScope: "Scope",
-    expScopeDoc: "Whole document",
-    expScopeSelection: "Selected subtree",
-    expScopeQuery: "JSONPath results",
-    expScopeTable: "Table filtered & sorted rows",
-    expFormat: "Format",
-    expPretty: "JSON (formatted)",
-    expMin: "JSON (minified)",
-    expJsonl: "JSONL (one value per line)",
-    expNdjson: "NDJSON",
-    expCsv: "CSV table",
-    expTsv: "TSV table",
-    expYaml: "YAML",
-    expFlatten: "Flatten nested objects into columns",
-    expCopy: "Copy",
-    expDownload: "Download",
-    expCopied: "Copied",
-    expDownloaded: "Downloaded",
-    expDownloadFailedCopied: "Download unavailable — copied to clipboard",
-    expError: "Export failed",
-    expNoSelection: "select a tree node first",
-    expQueryEmpty: "enter a JSONPath query first",
-    expQueryError: "JSONPath error: {error}",
-    expNoTable: "open the table view first",
-    expCsvScopeHint: "CSV/TSV need array or table rows, not a single object or scalar. Use JSON/YAML, select an array, or choose the Table scope while the table view is open.",
-    expCsvNeedsTable: "needs array/table scope",
-    expCsvScopeError: "CSV/TSV need array or table data; single objects and scalars are not supported"
-  },
-  zh: {
-    expTitle: "导出",
-    expScope: "导出范围",
-    expScopeDoc: "整份文档",
-    expScopeSelection: "选中子树",
-    expScopeQuery: "JSONPath 查询结果",
-    expScopeTable: "表格当前筛选/排序结果",
-    expFormat: "导出格式",
-    expPretty: "JSON（格式化）",
-    expMin: "JSON（压缩）",
-    expJsonl: "JSONL（每行一个值）",
-    expNdjson: "NDJSON",
-    expCsv: "CSV 表格",
-    expTsv: "TSV 表格",
-    expYaml: "YAML",
-    expFlatten: "嵌套对象拍平为列",
-    expCopy: "复制",
-    expDownload: "下载",
-    expCopied: "已复制",
-    expDownloaded: "已下载",
-    expDownloadFailedCopied: "当前环境无法下载，已复制到剪贴板",
-    expError: "导出失败",
-    expNoSelection: "请先选中一个树节点",
-    expQueryEmpty: "请先输入 JSONPath 查询",
-    expQueryError: "JSONPath 查询出错：{error}",
-    expNoTable: "请先打开表格视图",
-    expCsvScopeHint: "CSV/TSV 仅适用于数组或表格行，不支持单个对象或标量。请改用 JSON/YAML，或在树中选中数组；在表格视图中选择“表格当前筛选/排序结果”范围后导出。",
-    expCsvNeedsTable: "需数组/表格范围",
-    expCsvScopeError: "CSV/TSV 仅适用于数组或表格数据，不支持单个对象或标量"
-  }
-};
-var FORMATS = [
+// src/client/export-kit.js
+var EXPORT_FORMATS = [
   { id: "json-pretty", labelKey: "expPretty", ext: "json", mime: "application/json" },
   { id: "json-min", labelKey: "expMin", ext: "json", mime: "application/json" },
   { id: "jsonl", labelKey: "expJsonl", ext: "jsonl", mime: "application/x-ndjson" },
@@ -13545,16 +12231,8 @@ var FORMATS = [
   { id: "tsv", labelKey: "expTsv", ext: "tsv", mime: "text/tab-separated-values" },
   { id: "yaml", labelKey: "expYaml", ext: "yaml", mime: "application/yaml" }
 ];
-var SCOPES = [
-  { id: "document", labelKey: "expScopeDoc" },
-  { id: "selection", labelKey: "expScopeSelection" },
-  { id: "query", labelKey: "expScopeQuery" },
-  { id: "table", labelKey: "expScopeTable" }
-];
-function allowsDelimitedScope(scope, rootValue, selectedNode) {
-  if (scope === "query" || scope === "table") return true;
-  if (scope === "selection") return Boolean(selectedNode && Array.isArray(selectedNode.value));
-  return Array.isArray(rootValue);
+function exportFormatSpec(format2) {
+  return EXPORT_FORMATS.find((entry) => entry.id === format2) || EXPORT_FORMATS[0];
 }
 function serializeTableScope(tableData, format2) {
   const delimiterFormat = format2 === "tsv" ? "tsv" : "csv";
@@ -13574,17 +12252,85 @@ function deliverExportText(core, mode, payload) {
   if (tryDownloadFile(payload.fileName, payload.text, payload.mime)) return "downloaded";
   return core.copy(payload.text) ? "downloadCopied" : "failed";
 }
-function fileBase(context, core) {
+function exportFileBase(context, core) {
   let source = typeof context.storageKey === "string" && context.storageKey ? context.storageKey : "";
   if (!source && typeof core.getStorageKey === "function") source = String(core.getStorageKey() || "");
   return fileBaseFromStorageKey(source, core.storagePrefix, "document");
+}
+
+// plugins/export.js
+var MESSAGES = {
+  en: {
+    expTitle: "Export",
+    expScope: "Scope",
+    expScopeDoc: "Whole document",
+    expScopeSelection: "Selected subtree",
+    expScopeTable: "Table filtered & sorted rows",
+    expFormat: "Format",
+    expPretty: "JSON (formatted)",
+    expMin: "JSON (minified)",
+    expJsonl: "JSONL (one value per line)",
+    expNdjson: "NDJSON",
+    expCsv: "CSV table",
+    expTsv: "TSV table",
+    expYaml: "YAML",
+    expFlatten: "Flatten nested objects into columns",
+    expCopy: "Copy",
+    expDownload: "Download",
+    expCopied: "Copied",
+    expDownloaded: "Downloaded",
+    expDownloadFailedCopied: "Download unavailable — copied to clipboard",
+    expError: "Export failed",
+    expNoSelection: "select a tree node first",
+    expNoTable: "open the table view first",
+    expCsvScopeHint: "CSV/TSV need array or table rows, not a single object or scalar. Use JSON/YAML, select an array, or choose the Table scope while the table view is open.",
+    expCsvNeedsTable: "needs array/table scope",
+    expCsvScopeError: "CSV/TSV need array or table data; single objects and scalars are not supported"
+  },
+  zh: {
+    expTitle: "导出",
+    expScope: "导出范围",
+    expScopeDoc: "整份文档",
+    expScopeSelection: "选中子树",
+    expScopeTable: "表格当前筛选/排序结果",
+    expFormat: "导出格式",
+    expPretty: "JSON（格式化）",
+    expMin: "JSON（压缩）",
+    expJsonl: "JSONL（每行一个值）",
+    expNdjson: "NDJSON",
+    expCsv: "CSV 表格",
+    expTsv: "TSV 表格",
+    expYaml: "YAML",
+    expFlatten: "嵌套对象拍平为列",
+    expCopy: "复制",
+    expDownload: "下载",
+    expCopied: "已复制",
+    expDownloaded: "已下载",
+    expDownloadFailedCopied: "当前环境无法下载，已复制到剪贴板",
+    expError: "导出失败",
+    expNoSelection: "请先选中一个树节点",
+    expNoTable: "请先打开表格视图",
+    expCsvScopeHint: "CSV/TSV 仅适用于数组或表格行，不支持单个对象或标量。请改用 JSON/YAML，或在树中选中数组；在表格视图中选择“表格当前筛选/排序结果”范围后导出。",
+    expCsvNeedsTable: "需数组/表格范围",
+    expCsvScopeError: "CSV/TSV 仅适用于数组或表格数据，不支持单个对象或标量"
+  }
+};
+var SCOPES = [
+  { id: "document", labelKey: "expScopeDoc" },
+  { id: "selection", labelKey: "expScopeSelection" },
+  { id: "table", labelKey: "expScopeTable" }
+];
+function allowsDelimitedScope(scope, rootValue, selectedNode) {
+  if (scope === "table") return true;
+  if (scope === "selection") return Boolean(selectedNode && Array.isArray(selectedNode.value));
+  return Array.isArray(rootValue);
 }
 var export_default = {
   id: "export",
   title: { zh: "导出 / 转换", en: "Export / convert" },
   description: {
-    zh: "把整份文档、选中子树、JSONPath 查询结果或表格当前筛选/排序结果导出为 JSON、JSONL/NDJSON、CSV/TSV 或 YAML；CSV/TSV 仅用于数组或表格范围，CSV 可拍平嵌套对象，支持复制或下载。TypeScript 类型与 JSON Schema 请使用“类型生成”面板",
-    en: "Export the whole document, selected subtree, JSONPath results or current filtered/sorted table rows as JSON, JSONL/NDJSON, CSV/TSV or YAML; CSV/TSV are limited to array or table scopes, with nested-object flattening for CSV, via copy or download. Use the Type generation panel for TypeScript types and JSON Schema"
+    zh: "把整份文档、选中子树或表格当前筛选/排序结果导出为 JSON、JSONL/NDJSON、CSV/TSV 或 YAML；CSV/TSV 仅用于数组或表格范围，CSV 可拍平嵌套对象，支持复制或下载。JSONPath 查询结果请在查询结果面板内复制或导出。TypeScript 类型与 JSON Schema 请使用“类型生成”面板",
+    en: "Export the whole document, selected subtree or the current filtered/sorted table rows as JSON, JSONL/NDJSON, CSV/TSV or YAML; CSV/TSV are limited to array or table scopes, with nested-object flattening for CSV, via copy or download. JSONPath results are copied or exported from the query result panel. Use the Type generation panel for TypeScript types and JSON Schema"
   },
   activate(core) {
     const h9 = core.h;
@@ -13628,36 +12374,14 @@ var export_default = {
         setError("");
       }, [delimitedAllowed, format2]);
       if (!tree) return null;
-      const spec = FORMATS.find((entry) => entry.id === format2) || FORMATS[0];
+      const spec = EXPORT_FORMATS.find((entry) => entry.id === format2) || EXPORT_FORMATS[0];
       const flattenAvailable = format2 === "csv" && delimitedAllowed && scope !== "table";
       const formatTitle = delimitedAllowed ? core.translate("expFormat") : core.translate("expFormat") + " — " + core.translate("expCsvScopeHint");
       const resolveValue = () => {
         const tableData = readViewData(tree, "table");
-        const tableNode = tableData && typeof tableData.nodeId === "number" && tree.nodes[tableData.nodeId] ? tree.nodes[tableData.nodeId] : null;
         if (scope === "selection") {
           if (!selectedNode) return { ok: false, error: core.translate("expNoSelection") };
           return { ok: true, value: selectedNode.value };
-        }
-        if (scope === "query") {
-          const saved = core.getSavedState();
-          const expression = saved && typeof saved.jsonPathQuery === "string" ? saved.jsonPathQuery.trim() : "";
-          if (!expression) return { ok: false, error: core.translate("expQueryEmpty") };
-          const queryRoot = tableNode || (tree.nodes ? tree.nodes[tree.rootId] : null);
-          const queryScopePath = tableNode ? toJsonPath(nodePath(tree, tableNode)) : "$";
-          const result = evaluateJsonPath(queryRoot ? queryRoot.value : void 0, expression);
-          if (!result || !result.ok) {
-            return {
-              ok: false,
-              error: core.translate("expQueryError").split("{error}").join(result && result.error ? result.error : "")
-            };
-          }
-          return {
-            ok: true,
-            value: result.matches.map((match) => ({
-              path: rebaseQueryPath(queryScopePath, match.path),
-              value: match.value
-            }))
-          };
         }
         if (scope === "table") {
           const data = tableData;
@@ -13711,7 +12435,7 @@ var export_default = {
       const handleDownload = () => {
         const result = serialize();
         if (!result) return;
-        const fileName = fileBase(context, core) + "." + (result.extension || spec.ext);
+        const fileName = exportFileBase(context, core) + "." + (result.extension || spec.ext);
         const outcome = deliverExportText(core, "download", {
           text: result.text,
           fileName,
@@ -13765,7 +12489,7 @@ var export_default = {
               setError("");
             }
           },
-          FORMATS.map((entry) => {
+          EXPORT_FORMATS.map((entry) => {
             const delimited = entry.id === "csv" || entry.id === "tsv";
             const unavailable = delimited && !delimitedAllowed;
             return h9(
@@ -17493,6 +16217,164 @@ var rainbow_brackets_default = {
   }
 };
 
+// src/models/match-aggregate.js
+function formatSegments(segments, base = "$") {
+  let out = base;
+  for (const segment2 of segments) {
+    out = segment2.index !== void 0 ? appendJsonPathIndex(out, segment2.index) : appendJsonPathKey(out, segment2.key);
+  }
+  return out;
+}
+function parseMatchPath(path) {
+  if (typeof path !== "string" || path[0] !== "$") return null;
+  const segments = [];
+  let i = 1;
+  const n = path.length;
+  while (i < n) {
+    const ch = path[i];
+    if (ch === ".") {
+      i += 1;
+      const start = i;
+      while (i < n && path[i] !== "." && path[i] !== "[") i += 1;
+      if (i === start) return null;
+      segments.push({ key: path.slice(start, i) });
+    } else if (ch === "[") {
+      i += 1;
+      if (path[i] === '"' || path[i] === "'") {
+        const quote = path[i];
+        let j = i + 1;
+        let raw = "";
+        let closed = false;
+        while (j < n) {
+          const c = path[j];
+          if (c === "\\") {
+            raw += c + (j + 1 < n ? path[j + 1] : "");
+            j += 2;
+            continue;
+          }
+          if (c === quote) {
+            closed = true;
+            break;
+          }
+          raw += c;
+          j += 1;
+        }
+        if (!closed || path[j + 1] !== "]") return null;
+        let key2;
+        try {
+          key2 = quote === '"' ? JSON.parse('"' + raw + '"') : raw.replace(/\\(.)/g, "$1");
+        } catch (error) {
+          return null;
+        }
+        segments.push({ key: key2 });
+        i = j + 2;
+      } else {
+        const start = i;
+        while (i < n && path[i] !== "]") i += 1;
+        const text2 = path.slice(start, i);
+        if (!/^\d+$/.test(text2)) return null;
+        segments.push({ index: Number(text2) });
+        i += 1;
+      }
+    } else {
+      return null;
+    }
+  }
+  return segments;
+}
+function aggregateMatches(matches) {
+  const list = Array.isArray(matches) ? matches : [];
+  const parsed = [];
+  for (const match of list) {
+    if (!match) continue;
+    const segments = parseMatchPath(match.path);
+    if (!segments) continue;
+    parsed.push({ segments, value: match.value });
+  }
+  if (parsed.length === 0) return null;
+  let prefixLen = parsed[0].segments.length;
+  for (const entry of parsed) {
+    let shared = 0;
+    const max2 = Math.min(prefixLen, entry.segments.length);
+    while (shared < max2 && sameSegment(parsed[0].segments[shared], entry.segments[shared])) shared += 1;
+    prefixLen = Math.min(prefixLen, shared);
+  }
+  const prefix = formatSegments(parsed[0].segments.slice(0, prefixLen));
+  const rootNode = { children: /* @__PURE__ */ new Map(), order: [], hasValue: false, value: void 0 };
+  for (const entry of parsed) {
+    let node = rootNode;
+    for (let i = prefixLen; i < entry.segments.length; i += 1) {
+      const segment2 = entry.segments[i];
+      const id = segment2.index !== void 0 ? "i:" + segment2.index : "k:" + segment2.key;
+      let child = node.children.get(id);
+      if (!child) {
+        child = { children: /* @__PURE__ */ new Map(), order: [], hasValue: false, value: void 0, segment: segment2 };
+        node.children.set(id, child);
+        node.order.push(child);
+      }
+      node = child;
+    }
+    node.hasValue = true;
+    node.value = entry.value;
+  }
+  const locate2 = { $: prefix };
+  const value = materializeAggregate(rootNode, "$", prefix, locate2);
+  return { value, prefix, locate: locate2 };
+}
+function sameSegment(a, b) {
+  if (a.index !== void 0 || b.index !== void 0) return a.index === b.index;
+  return a.key === b.key;
+}
+function materializeAggregate(node, aggregatePath, originalPath, locate2) {
+  if (node.order.length === 0) return node.value;
+  if (node.hasValue && node.value !== null && typeof node.value === "object") return node.value;
+  const allIndexes = node.order.every((child) => child.segment.index !== void 0);
+  if (allIndexes) {
+    const sorted = node.order.slice().sort((a, b) => a.segment.index - b.segment.index);
+    const out2 = [];
+    for (let position = 0; position < sorted.length; position += 1) {
+      const child = sorted[position];
+      const childAggregate = aggregatePath + "[" + position + "]";
+      const childOriginal = originalPath + "[" + child.segment.index + "]";
+      locate2[childAggregate] = childOriginal;
+      out2.push(materializeAggregate(child, childAggregate, childOriginal, locate2));
+    }
+    return out2;
+  }
+  const out = {};
+  for (const child of node.order) {
+    const segment2 = child.segment;
+    let key2;
+    let suffix;
+    let childOriginal;
+    if (segment2.index !== void 0) {
+      key2 = String(segment2.index);
+      suffix = "[" + JSON.stringify(key2) + "]";
+      childOriginal = originalPath + "[" + segment2.index + "]";
+    } else {
+      key2 = segment2.key;
+      suffix = jsonPathKeySegment(key2);
+      childOriginal = originalPath + suffix;
+    }
+    const childAggregate = aggregatePath + suffix;
+    locate2[childAggregate] = childOriginal;
+    out[key2] = materializeAggregate(child, childAggregate, childOriginal, locate2);
+  }
+  return out;
+}
+function locateOriginalPath(locate2, aggregatePath) {
+  if (!locate2 || typeof aggregatePath !== "string") return "";
+  if (typeof locate2[aggregatePath] === "string") return locate2[aggregatePath];
+  const segments = parseMatchPath(aggregatePath);
+  if (!segments) return "";
+  for (let keep = segments.length - 1; keep >= 0; keep -= 1) {
+    const ancestor = formatSegments(segments.slice(0, keep));
+    const mapped = locate2[ancestor];
+    if (typeof mapped === "string") return formatSegments(segments.slice(keep), mapped);
+  }
+  return "";
+}
+
 // src/models/key-summary-model.js
 var KEY_SUMMARY_STORE = "json-tree-kit:key-summary:v3";
 var KEY_SUMMARY_LEGACY_STORE = "json-tree-kit:key-summary:v2";
@@ -18000,161 +16882,80 @@ function evaluateTemplate(rootValue, template, evaluate) {
   }
   return { rows, totalHits };
 }
-function formatSegments(segments, base = "$") {
-  let out = base;
-  for (const segment2 of segments) {
-    out = segment2.index !== void 0 ? appendJsonPathIndex(out, segment2.index) : appendJsonPathKey(out, segment2.key);
-  }
-  return out;
+
+// src/models/key-table-model.js
+function isPlainObject2(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
-function parseMatchPath(path) {
-  if (typeof path !== "string" || path[0] !== "$") return null;
-  const segments = [];
-  let i = 1;
-  const n = path.length;
-  while (i < n) {
-    const ch = path[i];
-    if (ch === ".") {
-      i += 1;
-      const start = i;
-      while (i < n && path[i] !== "." && path[i] !== "[") i += 1;
-      if (i === start) return null;
-      segments.push({ key: path.slice(start, i) });
-    } else if (ch === "[") {
-      i += 1;
-      if (path[i] === '"' || path[i] === "'") {
-        const quote = path[i];
-        let j = i + 1;
-        let raw = "";
-        let closed = false;
-        while (j < n) {
-          const c = path[j];
-          if (c === "\\") {
-            raw += c + (j + 1 < n ? path[j + 1] : "");
-            j += 2;
-            continue;
+function buildKeyTable(value) {
+  if (isPlainObject2(value)) {
+    return {
+      hasIndex: false,
+      columns: [
+        { key: "field", labelKey: "ksTableField", kind: "field" },
+        { key: "value", labelKey: "ksTableValue", kind: "value" }
+      ],
+      rows: Object.keys(value).map((key2) => ({
+        index: null,
+        cells: [
+          { value: key2, relativePath: appendJsonPathKey("$", key2), kind: "field", present: true },
+          {
+            value: value[key2],
+            relativePath: appendJsonPathKey("$", key2),
+            kind: isPlainObject2(value[key2]) || Array.isArray(value[key2]) ? "json" : "value",
+            present: true
           }
-          if (c === quote) {
-            closed = true;
-            break;
+        ]
+      }))
+    };
+  }
+  if (!Array.isArray(value)) return null;
+  const objectRows = value.filter(isPlainObject2).length;
+  const otherRows = value.length - objectRows;
+  if (objectRows > 0 && otherRows > 0) return null;
+  if (objectRows === 0) {
+    return {
+      hasIndex: true,
+      columns: [{ key: "value", labelKey: "ksTableValue", kind: "value" }],
+      rows: value.map((item, index) => ({
+        index,
+        cells: [
+          {
+            value: item,
+            relativePath: "$[" + index + "]",
+            kind: isPlainObject2(item) || Array.isArray(item) ? "json" : "value",
+            present: true
           }
-          raw += c;
-          j += 1;
-        }
-        if (!closed || path[j + 1] !== "]") return null;
-        let key2;
-        try {
-          key2 = quote === '"' ? JSON.parse('"' + raw + '"') : raw.replace(/\\(.)/g, "$1");
-        } catch (error) {
-          return null;
-        }
-        segments.push({ key: key2 });
-        i = j + 2;
-      } else {
-        const start = i;
-        while (i < n && path[i] !== "]") i += 1;
-        const text2 = path.slice(start, i);
-        if (!/^\d+$/.test(text2)) return null;
-        segments.push({ index: Number(text2) });
-        i += 1;
-      }
-    } else {
-      return null;
+        ]
+      }))
+    };
+  }
+  const keys = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const item of value) {
+    for (const key2 of Object.keys(item)) {
+      if (seen.has(key2)) continue;
+      seen.add(key2);
+      keys.push(key2);
     }
   }
-  return segments;
-}
-function aggregateMatches(matches) {
-  const list = Array.isArray(matches) ? matches : [];
-  const parsed = [];
-  for (const match of list) {
-    if (!match) continue;
-    const segments = parseMatchPath(match.path);
-    if (!segments) continue;
-    parsed.push({ segments, value: match.value });
-  }
-  if (parsed.length === 0) return null;
-  let prefixLen = parsed[0].segments.length;
-  for (const entry of parsed) {
-    let shared = 0;
-    const max2 = Math.min(prefixLen, entry.segments.length);
-    while (shared < max2 && sameSegment(parsed[0].segments[shared], entry.segments[shared])) shared += 1;
-    prefixLen = Math.min(prefixLen, shared);
-  }
-  const prefix = formatSegments(parsed[0].segments.slice(0, prefixLen));
-  const rootNode = { children: /* @__PURE__ */ new Map(), order: [], hasValue: false, value: void 0 };
-  for (const entry of parsed) {
-    let node = rootNode;
-    for (let i = prefixLen; i < entry.segments.length; i += 1) {
-      const segment2 = entry.segments[i];
-      const id = segment2.index !== void 0 ? "i:" + segment2.index : "k:" + segment2.key;
-      let child = node.children.get(id);
-      if (!child) {
-        child = { children: /* @__PURE__ */ new Map(), order: [], hasValue: false, value: void 0, segment: segment2 };
-        node.children.set(id, child);
-        node.order.push(child);
-      }
-      node = child;
-    }
-    node.hasValue = true;
-    node.value = entry.value;
-  }
-  const locate2 = { $: prefix };
-  const value = materializeAggregate(rootNode, "$", prefix, locate2);
-  return { value, prefix, locate: locate2 };
-}
-function sameSegment(a, b) {
-  if (a.index !== void 0 || b.index !== void 0) return a.index === b.index;
-  return a.key === b.key;
-}
-function materializeAggregate(node, aggregatePath, originalPath, locate2) {
-  if (node.order.length === 0) return node.value;
-  if (node.hasValue && node.value !== null && typeof node.value === "object") return node.value;
-  const allIndexes = node.order.every((child) => child.segment.index !== void 0);
-  if (allIndexes) {
-    const sorted = node.order.slice().sort((a, b) => a.segment.index - b.segment.index);
-    const out2 = [];
-    for (let position = 0; position < sorted.length; position += 1) {
-      const child = sorted[position];
-      const childAggregate = aggregatePath + "[" + position + "]";
-      const childOriginal = originalPath + "[" + child.segment.index + "]";
-      locate2[childAggregate] = childOriginal;
-      out2.push(materializeAggregate(child, childAggregate, childOriginal, locate2));
-    }
-    return out2;
-  }
-  const out = {};
-  for (const child of node.order) {
-    const segment2 = child.segment;
-    let key2;
-    let suffix;
-    let childOriginal;
-    if (segment2.index !== void 0) {
-      key2 = String(segment2.index);
-      suffix = "[" + JSON.stringify(key2) + "]";
-      childOriginal = originalPath + "[" + segment2.index + "]";
-    } else {
-      key2 = segment2.key;
-      suffix = jsonPathKeySegment(key2);
-      childOriginal = originalPath + suffix;
-    }
-    const childAggregate = aggregatePath + suffix;
-    locate2[childAggregate] = childOriginal;
-    out[key2] = materializeAggregate(child, childAggregate, childOriginal, locate2);
-  }
-  return out;
-}
-function locateOriginalPath(locate2, aggregatePath) {
-  if (!locate2 || typeof aggregatePath !== "string") return "";
-  if (typeof locate2[aggregatePath] === "string") return locate2[aggregatePath];
-  const segments = parseMatchPath(aggregatePath);
-  if (!segments) return "";
-  for (let keep = segments.length - 1; keep >= 0; keep -= 1) {
-    const ancestor = formatSegments(segments.slice(0, keep));
-    const mapped = locate2[ancestor];
-    if (typeof mapped === "string") return formatSegments(segments.slice(keep), mapped);
-  }
-  return "";
+  return {
+    hasIndex: true,
+    columns: keys.map((key2) => ({ key: key2, labelKey: null, kind: "value" })),
+    rows: value.map((item, index) => ({
+      index,
+      cells: keys.map((key2) => {
+        const present = Object.prototype.hasOwnProperty.call(item, key2);
+        const cellValue = item[key2];
+        return {
+          value: cellValue,
+          relativePath: appendJsonPathKey("$[" + index + "]", key2),
+          kind: isPlainObject2(cellValue) || Array.isArray(cellValue) ? "json" : "value",
+          present
+        };
+      })
+    }))
+  };
 }
 
 // src/client/compact-json-tree.js
@@ -18535,7 +17336,7 @@ function askConfirm(message) {
 
 // src/models/zipkin-path-import.js
 var PATH_STOP = /* @__PURE__ */ new Set([".", "[", "]", "(", ")", ",", ";", "|"]);
-var IDENT2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+var IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 function parseSteps(source) {
   let i = 0;
   const n = source.length;
@@ -18651,10 +17452,10 @@ function expandSteps(steps) {
 function tokensToJsonPath(tokens, root) {
   let out = root;
   for (const token of tokens) {
-    if (token.type === "key") out += IDENT2.test(token.key) ? "." + token.key : "[" + JSON.stringify(token.key) + "]";
+    if (token.type === "key") out += IDENT.test(token.key) ? "." + token.key : "[" + JSON.stringify(token.key) + "]";
     else if (token.type === "wildcard") out += "[*]";
     else if (token.type === "keys") {
-      if (token.keys.length === 1 && IDENT2.test(token.keys[0])) out += "." + token.keys[0];
+      if (token.keys.length === 1 && IDENT.test(token.keys[0])) out += "." + token.keys[0];
       else out += "[" + token.keys.map((key2) => JSON.stringify(key2)).join(",") + "]";
     }
   }
@@ -19014,76 +17815,6 @@ function selectionLabel(node, core) {
 }
 function isPlainObject3(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-function buildKeyTable(value) {
-  if (isPlainObject3(value)) {
-    return {
-      hasIndex: false,
-      columns: [
-        { key: "field", labelKey: "ksTableField", kind: "field" },
-        { key: "value", labelKey: "ksTableValue", kind: "value" }
-      ],
-      rows: Object.keys(value).map((key2) => ({
-        index: null,
-        cells: [
-          { value: key2, relativePath: appendJsonPathKey("$", key2), kind: "field", present: true },
-          {
-            value: value[key2],
-            relativePath: appendJsonPathKey("$", key2),
-            kind: isPlainObject3(value[key2]) || Array.isArray(value[key2]) ? "json" : "value",
-            present: true
-          }
-        ]
-      }))
-    };
-  }
-  if (!Array.isArray(value)) return null;
-  const objectRows = value.filter(isPlainObject3).length;
-  const otherRows = value.length - objectRows;
-  if (objectRows > 0 && otherRows > 0) return null;
-  if (objectRows === 0) {
-    return {
-      hasIndex: true,
-      columns: [{ key: "value", labelKey: "ksTableValue", kind: "value" }],
-      rows: value.map((item, index) => ({
-        index,
-        cells: [
-          {
-            value: item,
-            relativePath: "$[" + index + "]",
-            kind: isPlainObject3(item) || Array.isArray(item) ? "json" : "value",
-            present: true
-          }
-        ]
-      }))
-    };
-  }
-  const keys = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const item of value) {
-    for (const key2 of Object.keys(item)) {
-      if (seen.has(key2)) continue;
-      seen.add(key2);
-      keys.push(key2);
-    }
-  }
-  return {
-    hasIndex: true,
-    columns: keys.map((key2) => ({ key: key2, labelKey: null, kind: "value" })),
-    rows: value.map((item, index) => ({
-      index,
-      cells: keys.map((key2) => {
-        const present = Object.prototype.hasOwnProperty.call(item, key2);
-        const cellValue = item[key2];
-        return {
-          value: cellValue,
-          relativePath: appendJsonPathKey("$[" + index + "]", key2),
-          kind: isPlainObject3(cellValue) || Array.isArray(cellValue) ? "json" : "value",
-          present
-        };
-      })
-    }))
-  };
 }
 function viewModesFor(value, table) {
   if (Array.isArray(value)) return table ? ["table", "json"] : ["json"];
@@ -20577,10 +19308,1262 @@ var key_summary_default = {
   }
 };
 
+// src/client/query-model.js
+var import_json52 = __toESM(require_dist(), 1);
+var IDENT2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+var MAX_RESULTS = 2e3;
+var MAX_VISITS = 5e4;
+function parseLooseDocument(text2) {
+  if (typeof text2 !== "string") return { ok: false, error: "No document text" };
+  const source = text2.replace(/^\uFEFF/, "");
+  if (!source.trim()) return { ok: false, error: "Empty document" };
+  try {
+    return { ok: true, value: JSON.parse(source), format: "json" };
+  } catch (error) {
+  }
+  try {
+    const errors = [];
+    const value = parse2(source, errors, { allowTrailingComma: true });
+    if (errors.length === 0) return { ok: true, value, format: "jsonc" };
+  } catch (error) {
+  }
+  try {
+    return { ok: true, value: import_json52.default.parse(source), format: "json5" };
+  } catch (error) {
+  }
+  const lines = source.split(/\r?\n/).filter((line) => line.trim());
+  if (lines.length > 1) {
+    try {
+      return { ok: true, value: lines.map((line) => JSON.parse(line)), format: "jsonl" };
+    } catch (error) {
+    }
+  }
+  return { ok: false, error: "Unable to parse this document as JSON, JSONC, JSON5 or JSONL" };
+}
+function isPlainObject4(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+var QueryError = class extends Error {
+};
+var ALLOWED_REGEX_FLAGS = "imsu";
+var REGEX_FUNCTIONS = ["match", "search"];
+var BUILTIN_FUNCTIONS = Object.freeze(["length", "count", ...REGEX_FUNCTIONS, "value", "sum", "min", "max", "avg"]);
+var RESERVED_FUNCTION_NAMES = /* @__PURE__ */ new Set(["true", "false", "null", "$"]);
+var FUNCTION_REGISTRY = /* @__PURE__ */ Symbol("jsonPathFunctionRegistry");
+var CALL_IMPLEMENTATION = /* @__PURE__ */ Symbol("jsonPathCallImplementation");
+var BUILTIN_INFO = Object.freeze({
+  length: {
+    minArgs: 1,
+    maxArgs: 1,
+    description: {
+      en: "Length of a string (Unicode code points), array, or object (own keys).",
+      zh: "字符串字符数（Unicode 码点）、数组元素数或对象自有键数。"
+    },
+    example: "length(@.tags) > 0"
+  },
+  count: {
+    minArgs: 1,
+    maxArgs: 1,
+    description: {
+      en: "Number of nodes in a JSONPath query result (the nodelist itself, not the length of a value), e.g. count(@.tags[*]). Duplicate nodes count each time.",
+      zh: "统计 JSONPath 查询结果的节点数（节点列表本身，不是值的长度），例如 count(@.tags[*])；重复节点也分别计数。"
+    },
+    example: "count(@.tags[*]) == 2"
+  },
+  match: {
+    minArgs: 2,
+    maxArgs: 2,
+    description: {
+      en: "True when a string matches the whole regular expression. Also available as value.match(pattern).",
+      zh: "字符串完全匹配正则时返回 true；也可写成 value.match(pattern)。"
+    },
+    example: "match(@.name, /^A.*/)"
+  },
+  search: {
+    minArgs: 2,
+    maxArgs: 2,
+    description: {
+      en: "True when a string contains a regular expression match. Also available as value.search(pattern).",
+      zh: "字符串包含正则匹配时返回 true；也可写成 value.search(pattern)。"
+    },
+    example: "search(@.name, /Ada/)"
+  },
+  value: {
+    minArgs: 1,
+    maxArgs: 1,
+    description: {
+      en: "Returns the argument value unchanged; a missing path stays missing. == / != compare arrays and objects structurally.",
+      zh: "原样返回参数值，缺失的路径仍视为缺失；对数组和对象使用 == / != 会进行结构比较。"
+    },
+    example: "value(@.tags) == value($.expected)"
+  },
+  sum: {
+    minArgs: 1,
+    maxArgs: Infinity,
+    description: {
+      en: "Numeric sum of numbers, numeric arrays, or several numeric arguments. An empty array sums to 0.",
+      zh: "数字求和：接受数字、数字数组或若干数字参数；空数组结果为 0。"
+    },
+    example: "sum(@.prices) >= 100"
+  },
+  min: {
+    minArgs: 1,
+    maxArgs: Infinity,
+    description: {
+      en: "Numeric minimum of numbers, numeric arrays, or several numeric arguments. Empty arrays and non-numbers are missing.",
+      zh: "数字最小值：接受数字、数字数组或若干数字参数；空数组或非数字视为缺失。"
+    },
+    example: "min(@.scores) >= 60"
+  },
+  max: {
+    minArgs: 1,
+    maxArgs: Infinity,
+    description: {
+      en: "Numeric maximum of numbers, numeric arrays, or several numeric arguments. Empty arrays and non-numbers are missing.",
+      zh: "数字最大值：接受数字、数字数组或若干数字参数；空数组或非数字视为缺失。"
+    },
+    example: "max(@.scores) < 100"
+  },
+  avg: {
+    minArgs: 1,
+    maxArgs: Infinity,
+    description: {
+      en: "Arithmetic mean of numbers, numeric arrays, or several numeric arguments. Empty arrays and non-numbers are missing.",
+      zh: "数字平均值：接受数字、数字数组或若干数字参数；空数组或非数字视为缺失。"
+    },
+    example: "avg(@.scores) >= 60"
+  }
+});
+function builtinFunctionTable() {
+  const table = /* @__PURE__ */ new Map();
+  for (const name of BUILTIN_FUNCTIONS) {
+    table.set(name, Object.assign({ name, builtin: true }, BUILTIN_INFO[name]));
+  }
+  return table;
+}
+function normalizeFunctionDescription(description, name) {
+  if (description == null) return {};
+  if (typeof description === "string") return { en: description, zh: description };
+  if (typeof description !== "object" || Array.isArray(description)) {
+    throw new TypeError('JSONPath function "' + name + '": description must be a string or an { en, zh } object');
+  }
+  const normalized = {};
+  for (const lang of ["en", "zh"]) {
+    const value = description[lang];
+    if (value === void 0) continue;
+    if (typeof value !== "string") {
+      throw new TypeError('JSONPath function "' + name + '": description.' + lang + " must be a string");
+    }
+    normalized[lang] = value;
+  }
+  return normalized;
+}
+function normalizeCustomFunction(name, definition) {
+  if (typeof name !== "string" || !IDENT2.test(name) || RESERVED_FUNCTION_NAMES.has(name)) {
+    throw new TypeError('Invalid JSONPath function name "' + name + '"');
+  }
+  if (BUILTIN_FUNCTIONS.includes(name)) {
+    throw new Error('JSONPath function "' + name + '" is built in and cannot be replaced');
+  }
+  const source = typeof definition === "function" ? { fn: definition } : definition;
+  if (!source || typeof source !== "object" || Array.isArray(source) || typeof source.fn !== "function") {
+    throw new TypeError('JSONPath function "' + name + '" needs a fn function');
+  }
+  const minArgs = source.minArgs == null ? 0 : source.minArgs;
+  if (!Number.isInteger(minArgs) || minArgs < 0) {
+    throw new TypeError('JSONPath function "' + name + '": minArgs must be a non-negative integer');
+  }
+  const rawMax = source.maxArgs == null ? Infinity : source.maxArgs;
+  if (rawMax !== Infinity && (!Number.isInteger(rawMax) || rawMax < 0)) {
+    throw new TypeError('JSONPath function "' + name + '": maxArgs must be a non-negative integer or null');
+  }
+  if (rawMax < minArgs) {
+    throw new TypeError('JSONPath function "' + name + '": maxArgs must be at least minArgs');
+  }
+  if (source.example != null && typeof source.example !== "string") {
+    throw new TypeError('JSONPath function "' + name + '": example must be a string');
+  }
+  const normalized = {
+    name,
+    builtin: false,
+    custom: true,
+    minArgs,
+    maxArgs: rawMax,
+    fn: source.fn,
+    description: normalizeFunctionDescription(source.description, name)
+  };
+  if (source.example != null) normalized.example = source.example;
+  return normalized;
+}
+function functionTableFrom(source) {
+  if (source != null && (typeof source === "object" || typeof source === "function")) {
+    const getTable = source[FUNCTION_REGISTRY];
+    if (typeof getTable === "function") return getTable.call(source);
+  }
+  const table = builtinFunctionTable();
+  if (source == null) return table;
+  if (typeof source !== "object" || Array.isArray(source)) {
+    throw new TypeError("JSONPath functions must be a function registry or a map of function definitions");
+  }
+  for (const name of Object.keys(source)) {
+    const normalized = normalizeCustomFunction(name, source[name]);
+    if (table.has(normalized.name)) {
+      throw new Error('JSONPath function "' + normalized.name + '" is built in and cannot be replaced');
+    }
+    table.set(normalized.name, normalized);
+  }
+  return table;
+}
+function publicFunctionInfo(definition) {
+  const info = {
+    name: definition.name,
+    builtin: Boolean(definition.builtin),
+    minArgs: definition.minArgs,
+    maxArgs: Number.isFinite(definition.maxArgs) ? definition.maxArgs : null,
+    description: Object.assign({}, definition.description)
+  };
+  if (definition.example != null) info.example = definition.example;
+  return info;
+}
+function createJsonPathFunctionRegistry(initialFunctions) {
+  const custom = /* @__PURE__ */ new Map();
+  const listeners2 = /* @__PURE__ */ new Set();
+  let revision = 0;
+  if (initialFunctions != null) {
+    for (const name of Object.keys(initialFunctions)) {
+      custom.set(name, normalizeCustomFunction(name, initialFunctions[name]));
+    }
+  }
+  const emit = () => {
+    for (const listener of Array.from(listeners2)) {
+      try {
+        listener();
+      } catch (error) {
+      }
+    }
+  };
+  const change = () => {
+    revision += 1;
+    emit();
+  };
+  const internalTable = () => {
+    const table = builtinFunctionTable();
+    for (const [name, definition] of custom) table.set(name, definition);
+    return table;
+  };
+  const registry = {
+    registerFunction(name, definition) {
+      if (typeof name !== "string" || !IDENT2.test(name) || RESERVED_FUNCTION_NAMES.has(name)) {
+        throw new TypeError('Invalid JSONPath function name "' + String(name) + '"');
+      }
+      if (BUILTIN_FUNCTIONS.includes(name)) {
+        throw new Error('JSONPath function "' + name + '" is built in and cannot be replaced');
+      }
+      if (custom.has(name)) throw new Error('JSONPath function "' + name + '" is already registered');
+      const normalized = normalizeCustomFunction(name, definition);
+      custom.set(name, normalized);
+      change();
+      let active = true;
+      return () => {
+        if (!active) return;
+        active = false;
+        if (custom.get(name) !== normalized) return;
+        custom.delete(name);
+        change();
+      };
+    },
+    listFunctions() {
+      const result = [];
+      for (const definition of builtinFunctionTable().values()) result.push(publicFunctionInfo(definition));
+      for (const definition of custom.values()) result.push(publicFunctionInfo(definition));
+      return result;
+    },
+    getRevision() {
+      return revision;
+    },
+    subscribe(listener) {
+      if (typeof listener !== "function") throw new TypeError("JSONPath function listener must be a function");
+      listeners2.add(listener);
+      return () => listeners2.delete(listener);
+    },
+    evaluate(root, expression, options = {}) {
+      return evaluateJsonPath(root, expression, Object.assign({}, options, { functions: registry }));
+    },
+    parse(expression) {
+      return parseQueryAst(expression, { functions: registry });
+    },
+    dispose() {
+      if (custom.size > 0) {
+        custom.clear();
+        change();
+      }
+      listeners2.clear();
+    }
+  };
+  Object.defineProperty(registry, FUNCTION_REGISTRY, {
+    value: internalTable
+  });
+  return registry;
+}
+function validateJsonPathFunctions(functions) {
+  functionTableFrom(functions);
+}
+function readRegexLiteral(s, pos) {
+  let i = pos + 1;
+  let pattern = "";
+  let inClass = false;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === "\\") {
+      if (i + 1 >= s.length) break;
+      pattern += ch + s[i + 1];
+      i += 2;
+      continue;
+    }
+    if (ch === "\n" || ch === "\r") throw new QueryError("Unterminated regular expression");
+    if (ch === "[") inClass = true;
+    else if (ch === "]") inClass = false;
+    else if (ch === "/" && !inClass) {
+      i++;
+      let flags = "";
+      while (i < s.length && /[A-Za-z]/.test(s[i])) flags += s[i++];
+      return { pattern, flags, next: i };
+    }
+    pattern += ch;
+    i++;
+  }
+  throw new QueryError("Unterminated regular expression");
+}
+function compileRegex(pattern, flags, full) {
+  for (const flag of flags) {
+    if (!ALLOWED_REGEX_FLAGS.includes(flag)) {
+      throw new QueryError('Unsupported regular expression flag "' + flag + '" (use i, m, s or u)');
+    }
+  }
+  try {
+    return new RegExp(full ? "^(?:" + pattern + ")$" : pattern, flags);
+  } catch (error) {
+    const message = error && error.message ? error.message : String(error);
+    throw new QueryError(
+      /^Invalid regular expression/i.test(message) ? message : "Invalid regular expression: " + message
+    );
+  }
+}
+function regexFromNode(node, full) {
+  if (node.type === "regex") return compileRegex(node.pattern, node.flags, full);
+  if (node.type === "literal" && typeof node.value === "string") return compileRegex(node.value, "", full);
+  return null;
+}
+function readString(s, pos) {
+  const quote = s[pos];
+  let out = "";
+  let i = pos + 1;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === quote) return { value: out, next: i + 1 };
+    if (ch !== "\\") {
+      out += ch;
+      i++;
+      continue;
+    }
+    i++;
+    if (i >= s.length) break;
+    const esc = s[i++];
+    if (esc === "n") out += "\n";
+    else if (esc === "r") out += "\r";
+    else if (esc === "t") out += "	";
+    else if (esc === "b") out += "\b";
+    else if (esc === "f") out += "\f";
+    else if (esc === "u") {
+      const hex = s.slice(i, i + 4);
+      if (!/^[0-9a-fA-F]{4}$/.test(hex)) throw new QueryError("Invalid unicode escape");
+      out += String.fromCharCode(parseInt(hex, 16));
+      i += 4;
+    } else out += esc;
+  }
+  throw new QueryError("Unterminated string literal");
+}
+function readName(s, pos) {
+  let end = pos;
+  while (end < s.length && !".[]".includes(s[end]) && !/\s/.test(s[end])) end++;
+  return { name: s.slice(pos, end), end };
+}
+function findBracketEnd(s, open) {
+  let depth = 0;
+  let quote = null;
+  for (let i = open + 1; i < s.length; i++) {
+    const ch = s[i];
+    if (quote) {
+      if (ch === "\\") {
+        i++;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "/") {
+      i = readRegexLiteral(s, i).next - 1;
+      continue;
+    }
+    if (ch === "[" || ch === "(") {
+      depth++;
+      continue;
+    }
+    if (ch === ")" && depth > 0) {
+      depth--;
+      continue;
+    }
+    if (ch === "]") {
+      if (depth === 0) return i;
+      depth--;
+    }
+  }
+  throw new QueryError("Unclosed [");
+}
+function splitTopLevel(src) {
+  const parts = [];
+  let start = 0;
+  let depth = 0;
+  let quote = null;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quote) {
+      if (ch === "\\") {
+        i++;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "/") {
+      i = readRegexLiteral(src, i).next - 1;
+      continue;
+    }
+    if (ch === "(" || ch === "[") {
+      depth++;
+      continue;
+    }
+    if (ch === ")" || ch === "]") {
+      depth = Math.max(0, depth - 1);
+      continue;
+    }
+    if (ch === "," && depth === 0) {
+      parts.push(src.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(src.slice(start));
+  return parts;
+}
+function tokenizeFilter(src) {
+  const tokens = [];
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (/\s/.test(ch)) {
+      i++;
+      continue;
+    }
+    const start = i;
+    const two = src.slice(i, i + 2);
+    if (["&&", "||", "==", "!=", "<=", ">=", "=~", "!~"].includes(two)) {
+      i += 2;
+      tokens.push({ type: "op", value: two, start, end: i });
+      continue;
+    }
+    if (ch === "<" || ch === ">") {
+      i++;
+      tokens.push({ type: "op", value: ch, start, end: i });
+      continue;
+    }
+    if ("!()@.[],*:?".includes(ch)) {
+      i++;
+      tokens.push({ type: "punct", value: ch, start, end: i });
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const read = readString(src, i);
+      i = read.next;
+      tokens.push({ type: "literal", value: read.value, start, end: i });
+      continue;
+    }
+    if (ch === "/") {
+      const read = readRegexLiteral(src, i);
+      i = read.next;
+      tokens.push({ type: "regex", pattern: read.pattern, flags: read.flags, start, end: i });
+      continue;
+    }
+    if (/[0-9-]/.test(ch) && (ch !== "-" || /[0-9]/.test(src[i + 1] || ""))) {
+      const match = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(src.slice(i));
+      if (!match) throw new QueryError("Invalid number at " + (i + 1));
+      i += match[0].length;
+      tokens.push({ type: "literal", value: Number(match[0]), start, end: i });
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      let end = i;
+      while (end < src.length && /[A-Za-z0-9_$]/.test(src[end])) end++;
+      const word = src.slice(i, end);
+      i = end;
+      if (word === "true") tokens.push({ type: "literal", value: true, start, end: i });
+      else if (word === "false") tokens.push({ type: "literal", value: false, start, end: i });
+      else if (word === "null") tokens.push({ type: "literal", value: null, start, end: i });
+      else tokens.push({ type: "name", value: word, start, end: i });
+      continue;
+    }
+    throw new QueryError('Unexpected character "' + ch + '" in filter');
+  }
+  return tokens;
+}
+function parseFilter(src, functions) {
+  const tokens = tokenizeFilter(src);
+  let index = 0;
+  const peek = () => tokens[index];
+  const consume = (type, value) => {
+    const tok = tokens[index];
+    if (tok && tok.type === type && (value == null || tok.value === value)) {
+      index++;
+      return true;
+    }
+    return false;
+  };
+  const expect = (type, value) => {
+    if (!consume(type, value)) throw new QueryError('Expected "' + value + '" in filter');
+  };
+  function parseOr() {
+    let left = parseAnd();
+    while (consume("op", "||")) left = { type: "binary", op: "||", left, right: parseAnd() };
+    return left;
+  }
+  function parseAnd() {
+    let left = parseComparison();
+    while (consume("op", "&&")) left = { type: "binary", op: "&&", left, right: parseComparison() };
+    return left;
+  }
+  function parseComparison() {
+    let left = parseUnary();
+    const tok = peek();
+    if (tok && tok.type === "name" && tok.value === "in") {
+      index++;
+      return { type: "in", left, right: parseInRight() };
+    }
+    if (tok && tok.type === "op" && ["==", "!=", "<", "<=", ">", ">=", "=~", "!~"].includes(tok.value)) {
+      index++;
+      const right = parseUnary();
+      if (tok.value === "=~" || tok.value === "!~") {
+        const regex2 = regexFromNode(right, false);
+        if (!regex2) {
+          throw new QueryError(
+            'Operator "' + tok.value + '" needs a regular expression or string pattern on the right'
+          );
+        }
+        left = { type: "compare", op: tok.value, left, right, regex: regex2 };
+      } else left = { type: "compare", op: tok.value, left, right };
+    }
+    return left;
+  }
+  function parseInRight() {
+    if (peek() && peek().type === "punct" && peek().value === "[") {
+      index++;
+      const items = [];
+      if (consume("punct", "]")) return { type: "array", items };
+      while (true) {
+        const tok = peek();
+        if (!tok || tok.type !== "literal") {
+          throw new QueryError('Array literal after "in" accepts only string, number, boolean or null values');
+        }
+        index++;
+        items.push(tok.value);
+        if (consume("punct", "]")) break;
+        if (!consume("punct", ",")) throw new QueryError('Expected "," or "]" in array literal after "in"');
+      }
+      return { type: "array", items };
+    }
+    return parseUnary();
+  }
+  function parseUnary() {
+    if (consume("punct", "!")) return { type: "not", arg: parseUnary() };
+    return parsePrimary();
+  }
+  function parsePrimary() {
+    if (consume("punct", "(")) {
+      const inner = parseOr();
+      expect("punct", ")");
+      return inner;
+    }
+    if (consume("punct", "@")) {
+      return parseRef(false);
+    }
+    if (peek() && peek().type === "name" && peek().value === "$") {
+      index++;
+      return parseRef(true);
+    }
+    const tok = peek();
+    if (tok && tok.type === "name" && peekAt(1) && peekAt(1).type === "punct" && peekAt(1).value === "(") {
+      index++;
+      if (tok.value === "count") return parseCountCall();
+      return buildCall(tok.value, parseArgs(), null);
+    }
+    if (tok && tok.type === "regex") {
+      index++;
+      return { type: "regex", pattern: tok.pattern, flags: tok.flags };
+    }
+    if (tok && tok.type === "literal") {
+      index++;
+      return { type: "literal", value: tok.value };
+    }
+    throw new QueryError("Unexpected token in filter expression");
+  }
+  function peekAt(offset) {
+    return tokens[index + offset];
+  }
+  function makeCountNode(query) {
+    const definition = functions.get("count");
+    const node = { type: "call", name: "count", args: [], query };
+    Object.defineProperty(node, CALL_IMPLEMENTATION, { value: definition });
+    return node;
+  }
+  function parseCountCall() {
+    const openIndex = index;
+    let depth = 0;
+    let bracket = 0;
+    let closeIndex = -1;
+    let commas = 0;
+    for (let j = openIndex; j < tokens.length; j++) {
+      const token = tokens[j];
+      if (token.type !== "punct") continue;
+      if (token.value === "(") depth++;
+      else if (token.value === ")") {
+        depth--;
+        if (depth === 0) {
+          closeIndex = j;
+          break;
+        }
+      } else if (token.value === "[") bracket++;
+      else if (token.value === "]") bracket = Math.max(0, bracket - 1);
+      else if (token.value === "," && depth === 1 && bracket === 0) commas++;
+    }
+    if (closeIndex < 0) throw new QueryError("Unclosed count(...) call");
+    if (commas > 0 || closeIndex === openIndex + 1) {
+      throw new QueryError('Function "count" expects 1 argument(s)');
+    }
+    const first = tokens[openIndex + 1];
+    const last = tokens[closeIndex - 1];
+    const absolute = first.type === "name" && first.value === "$";
+    const relative = first.type === "punct" && first.value === "@";
+    if (!absolute && !relative) {
+      throw new QueryError('Function "count" needs a JSONPath query starting with @ or $ as its argument');
+    }
+    const raw = src.slice(first.start, last.end);
+    let segments;
+    try {
+      segments = parseQuery("$" + raw.slice(1), functions);
+    } catch (error) {
+      if (error instanceof QueryError) throw error;
+      throw new QueryError("Invalid query in count(): " + (error && error.message ? error.message : String(error)));
+    }
+    index = closeIndex + 1;
+    return makeCountNode({ root: absolute, segments });
+  }
+  function parseArgs() {
+    expect("punct", "(");
+    const args = [];
+    if (consume("punct", ")")) return args;
+    while (true) {
+      args.push(parseOr());
+      if (consume("punct", ")")) break;
+      expect("punct", ",");
+    }
+    return args;
+  }
+  function buildCall(name, args, base) {
+    const definition = functions.get(name);
+    if (!definition) {
+      throw new QueryError(
+        'Unknown function "' + name + '" (supported: ' + Array.from(functions.keys()).join(", ") + ")"
+      );
+    }
+    const finalArgs = base ? [base, ...args] : args;
+    const { minArgs, maxArgs } = definition;
+    if (finalArgs.length < minArgs || finalArgs.length > maxArgs) {
+      let expected;
+      if (minArgs === maxArgs) expected = String(minArgs);
+      else if (maxArgs === Infinity) expected = "at least " + minArgs;
+      else if (minArgs === 0) expected = "at most " + maxArgs;
+      else expected = minArgs + " to " + maxArgs;
+      throw new QueryError('Function "' + name + '" expects ' + expected + " argument(s)");
+    }
+    if (name === "count") {
+      throw new QueryError('Function "count" needs a JSONPath query starting with @ or $ as its argument');
+    }
+    const isRegexFn = REGEX_FUNCTIONS.includes(name);
+    if (isRegexFn) {
+      const regex2 = regexFromNode(finalArgs[1], name === "match");
+      if (!regex2) {
+        throw new QueryError(
+          'Function "' + name + '" needs a regular expression or string pattern as its second argument'
+        );
+      }
+      const regexNode = { type: "call", name, args: [finalArgs[0]], regex: regex2 };
+      Object.defineProperty(regexNode, CALL_IMPLEMENTATION, { value: definition });
+      return regexNode;
+    }
+    const callNode = { type: "call", name, args: finalArgs };
+    Object.defineProperty(callNode, CALL_IMPLEMENTATION, { value: definition });
+    return callNode;
+  }
+  function parseRef(root) {
+    const marker = root ? "$" : "@";
+    const segments = [];
+    while (true) {
+      if (consume("punct", ".")) {
+        const tok = peek();
+        if (tok && (tok.type === "name" || tok.type === "literal" && typeof tok.value === "string")) {
+          index++;
+          if (tok.type === "name" && peek() && peek().type === "punct" && peek().value === "(") {
+            return buildCall(
+              tok.value,
+              parseArgs(),
+              root ? { type: "ref", root: true, segments } : { type: "ref", segments }
+            );
+          }
+          segments.push({ kind: "key", key: tok.value });
+        } else {
+          throw new QueryError("Expected property name after " + marker + ".");
+        }
+      } else if (peek() && peek().type === "punct" && peek().value === "[") {
+        index++;
+        const content = [];
+        let depth = 1;
+        while (index < tokens.length && depth > 0) {
+          const tok = tokens[index++];
+          if (tok.type === "punct" && tok.value === "[") depth++;
+          if (tok.type === "punct" && tok.value === "]") {
+            depth--;
+            if (depth === 0) break;
+          }
+          content.push(tok);
+        }
+        if (content.length !== 1) throw new QueryError("Invalid subscript in filter path");
+        const only = content[0];
+        if (only.type === "literal" && (typeof only.value === "string" || typeof only.value === "number")) {
+          segments.push({ kind: "key", key: String(only.value) });
+        } else throw new QueryError("Invalid subscript in filter path");
+      } else break;
+    }
+    return root ? { type: "ref", root: true, segments } : { type: "ref", segments };
+  }
+  const ast = parseOr();
+  if (index < tokens.length) throw new QueryError("Unexpected trailing token in filter");
+  return ast;
+}
+function compareValues(op, left, right) {
+  if (op === "==") return deepEqual(left, right);
+  if (op === "!=") return !deepEqual(left, right);
+  if (left == null || right == null) return false;
+  if (op === "<") return left < right;
+  if (op === "<=") return left <= right;
+  if (op === ">") return left > right;
+  if (op === ">=") return left >= right;
+  return false;
+}
+function deepEqual(left, right) {
+  if (left === right) return true;
+  if (Number.isNaN(left) && Number.isNaN(right)) return true;
+  if (left == null || right == null) return left == null && right == null;
+  if (typeof left !== "object" || typeof right !== "object") return false;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+    for (let i = 0; i < left.length; i++) {
+      if (!deepEqual(left[i], right[i])) return false;
+    }
+    return true;
+  }
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  if (leftKeys.length !== rightKeys.length) return false;
+  for (const key2 of leftKeys) {
+    if (!Object.prototype.hasOwnProperty.call(right, key2) || !deepEqual(left[key2], right[key2])) return false;
+  }
+  return true;
+}
+function evalFilter(node, candidate, root) {
+  switch (node.type) {
+    case "literal":
+      return Boolean(node.value);
+    case "ref": {
+      return resolveRef(node, candidate, root);
+    }
+    case "call":
+      return evalCall(node, candidate, root);
+    case "not":
+      return !truthyFilter(node.arg, candidate, root);
+    case "binary": {
+      if (node.op === "&&")
+        return truthyFilter(node.left, candidate, root) && truthyFilter(node.right, candidate, root);
+      return truthyFilter(node.left, candidate, root) || truthyFilter(node.right, candidate, root);
+    }
+    case "in": {
+      const left = filterOperand(node.left, candidate, root);
+      if (!left.found) return false;
+      let values;
+      if (node.right.type === "array") values = node.right.items;
+      else {
+        const right = filterOperand(node.right, candidate, root);
+        if (!right.found || !Array.isArray(right.value)) {
+          throw new QueryError('Operator "in" needs an array on the right');
+        }
+        values = right.value;
+      }
+      return values.some((value) => deepEqual(left.value, value));
+    }
+    case "compare": {
+      if (node.regex) {
+        const left2 = filterOperand(node.left, candidate, root);
+        if (!left2.found) return node.op === "!~";
+        const matched = typeof left2.value === "string" && node.regex.test(left2.value);
+        return node.op === "=~" ? matched : !matched;
+      }
+      const left = filterOperand(node.left, candidate, root);
+      const right = filterOperand(node.right, candidate, root);
+      if (isOperandNode(node.left) && !left.found) return node.op === "!=";
+      if (isOperandNode(node.right) && !right.found) return node.op === "!=";
+      return compareValues(node.op, left.value, right.value);
+    }
+    default:
+      return false;
+  }
+}
+function isOperandNode(node) {
+  return node.type === "ref" || node.type === "call";
+}
+function resolveRef(node, candidate, root) {
+  let value = node.root ? root : candidate;
+  for (const seg of node.segments) {
+    if (value == null || typeof value !== "object") return { found: false, value: void 0 };
+    if (Array.isArray(value)) {
+      const idx = Number(seg.key);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= value.length) return { found: false, value: void 0 };
+      value = value[idx];
+    } else {
+      if (!Object.prototype.hasOwnProperty.call(value, seg.key)) return { found: false, value: void 0 };
+      value = value[seg.key];
+    }
+  }
+  return { found: true, value };
+}
+function evalCall(node, candidate, root) {
+  const definition = node[CALL_IMPLEMENTATION];
+  if (definition && definition.custom) {
+    const args = node.args.map((argNode) => filterOperand(argNode, candidate, root).value);
+    let result;
+    try {
+      result = definition.fn(args, { root, current: candidate });
+      if (result && typeof result.then === "function") {
+        throw new Error("functions must return a value synchronously");
+      }
+    } catch (error) {
+      const message = error && error.message ? error.message : String(error);
+      throw new QueryError('Function "' + node.name + '" failed: ' + message);
+    }
+    return result === void 0 ? { found: false, value: void 0 } : { found: true, value: result };
+  }
+  if (node.name === "count") {
+    const evaluated = evaluateSegments(
+      root,
+      node.query.segments,
+      { limit: Infinity, dedupe: false },
+      node.query.root ? root : candidate
+    );
+    if (evaluated.truncated) throw new QueryError('Function "count" exceeded the query evaluation limit');
+    return { found: true, value: evaluated.matches.length };
+  }
+  const operands = node.args.map((argNode) => filterOperand(argNode, candidate, root));
+  const arg = operands[0] || { found: false, value: void 0 };
+  const value = arg.value;
+  if (node.name === "match" || node.name === "search") {
+    if (!arg.found || typeof value !== "string") return { found: true, value: false };
+    return { found: true, value: node.regex.test(value) };
+  }
+  if (node.name === "value") return arg;
+  if (node.name === "sum" || node.name === "min" || node.name === "max" || node.name === "avg") {
+    const numbers = [];
+    const collect = (entry) => {
+      if (Array.isArray(entry)) {
+        for (const item of entry) if (!collect(item)) return false;
+        return true;
+      }
+      if (typeof entry === "number" && Number.isFinite(entry)) {
+        numbers.push(entry);
+        return true;
+      }
+      return false;
+    };
+    for (const operand of operands) {
+      if (!operand.found || !collect(operand.value)) return { found: false, value: void 0 };
+    }
+    if (node.name === "sum") {
+      let total2 = 0;
+      for (const number of numbers) total2 += number;
+      return { found: true, value: total2 };
+    }
+    if (numbers.length === 0) return { found: false, value: void 0 };
+    if (node.name === "min" || node.name === "max") {
+      let result = numbers[0];
+      for (let i = 1; i < numbers.length; i++) {
+        result = node.name === "min" ? Math.min(result, numbers[i]) : Math.max(result, numbers[i]);
+      }
+      return { found: true, value: result };
+    }
+    let total = 0;
+    for (const number of numbers) total += number;
+    return { found: true, value: total / numbers.length };
+  }
+  if (!arg.found) return { found: false, value: void 0 };
+  if (typeof value === "string") return { found: true, value: Array.from(value).length };
+  if (Array.isArray(value)) return { found: true, value: value.length };
+  if (isPlainObject4(value)) return { found: true, value: Object.keys(value).length };
+  return { found: false, value: void 0 };
+}
+function truthyFilter(node, candidate, root) {
+  if (isOperandNode(node)) {
+    const result = evalFilter(node, candidate, root);
+    return result.found ? Boolean(result.value) : false;
+  }
+  return Boolean(evalFilter(node, candidate, root));
+}
+function filterOperand(node, candidate, root) {
+  if (isOperandNode(node)) return evalFilter(node, candidate, root);
+  if (node.type === "literal") return { found: true, value: node.value };
+  return { found: true, value: Boolean(evalFilter(node, candidate, root)) };
+}
+function parseBracketSelector(s, open, functions) {
+  const close = findBracketEnd(s, open);
+  const inner = s.slice(open + 1, close).trim();
+  if (!inner) throw new QueryError("Empty [] selector");
+  const next = close + 1;
+  if (inner === "*") return { segment: { kind: "wildcard" }, next };
+  if (inner.startsWith("?")) {
+    let expr = inner.slice(1).trim();
+    if (expr.startsWith("(")) {
+      let depth = 0;
+      let end = -1;
+      let quote = null;
+      for (let i = 0; i < expr.length; i++) {
+        const ch = expr[i];
+        if (quote) {
+          if (ch === "\\") {
+            i++;
+            continue;
+          }
+          if (ch === quote) quote = null;
+          continue;
+        }
+        if (ch === '"' || ch === "'") {
+          quote = ch;
+          continue;
+        }
+        if (ch === "/") {
+          i = readRegexLiteral(expr, i).next - 1;
+          continue;
+        }
+        if (ch === "(") depth++;
+        else if (ch === ")") {
+          depth--;
+          if (depth === 0) {
+            end = i;
+            break;
+          }
+        }
+      }
+      if (end === expr.length - 1) expr = expr.slice(1, -1).trim();
+    }
+    return { segment: { kind: "filter", predicate: parseFilter(expr, functions) }, next };
+  }
+  const parts = splitTopLevel(inner).map((part) => part.trim());
+  if (parts.length > 1) {
+    const selectors = parts.map((part) => parseScalarSelector(part));
+    return { segment: { kind: "union", selectors }, next };
+  }
+  return { segment: parseScalarSelector(inner), next };
+}
+function parseScalarSelector(part) {
+  if (!part) throw new QueryError("Empty selector");
+  if (part[0] === '"' || part[0] === "'") {
+    const read = readString(part, 0);
+    if (read.next !== part.length) throw new QueryError("Unexpected characters after quoted key");
+    return { kind: "key", key: read.value };
+  }
+  if (/^-?\d+$/.test(part)) return { kind: "index", index: Number(part) };
+  if (/^-?\d*:-?\d*(?::-?\d*)?$/.test(part)) {
+    const bits = part.split(":");
+    const num = (text2) => text2 == null || text2 === "" ? null : Number(text2);
+    return { kind: "slice", start: num(bits[0]), end: num(bits[1]), step: num(bits[2]) };
+  }
+  if (part === "*") return { kind: "wildcard" };
+  throw new QueryError('Invalid selector "' + part + '"');
+}
+function parseQuery(expression, functions) {
+  const source = String(expression == null ? "" : expression).trim();
+  if (!source) throw new QueryError("查询表达式为空");
+  if (source[0] !== "$") throw new QueryError("查询必须以 $ 开头");
+  let i = 1;
+  const segments = [];
+  while (i < source.length) {
+    const ch = source[i];
+    if (ch === ".") {
+      const recursive = source[i + 1] === ".";
+      i += recursive ? 2 : 1;
+      if (source[i] === "[") {
+        const parsed = parseBracketSelector(source, i, functions);
+        i = parsed.next;
+        segments.push(recursive ? { kind: "descendant", selector: parsed.segment } : parsed.segment);
+        continue;
+      }
+      const { name, end } = readName(source, i);
+      if (!name) throw new QueryError("Expected property name at " + (i + 1));
+      i = end;
+      const selector = name === "*" ? { kind: "wildcard" } : { kind: "key", key: name };
+      segments.push(recursive ? { kind: "descendant", selector } : selector);
+      continue;
+    }
+    if (ch === "[") {
+      const parsed = parseBracketSelector(source, i, functions);
+      segments.push(parsed.segment);
+      i = parsed.next;
+      continue;
+    }
+    throw new QueryError('Unexpected character "' + ch + '" at ' + (i + 1));
+  }
+  if (segments.length === 0) return [];
+  return segments;
+}
+function descendantKeyMatches(item, selector, out, counter, limit) {
+  const value = item.value;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      if (counter.count++ >= MAX_VISITS || out.length >= limit) return;
+      const childPath = appendJsonPathIndex(item.path, i);
+      if (selector.kind === "wildcard") out.push({ value: value[i], path: childPath });
+      if (value[i] !== null && typeof value[i] === "object")
+        descendantKeyMatches({ value: value[i], path: childPath }, selector, out, counter, limit);
+    }
+    return;
+  }
+  if (!isPlainObject4(value)) return;
+  const keys = Object.keys(value);
+  for (let i = 0; i < keys.length; i++) {
+    if (counter.count++ >= MAX_VISITS || out.length >= limit) return;
+    const key2 = keys[i];
+    const childPath = appendJsonPathKey(item.path, key2);
+    if (selector.kind === "wildcard" || key2 === selector.key) out.push({ value: value[key2], path: childPath });
+    if (value[key2] !== null && typeof value[key2] === "object") {
+      descendantKeyMatches({ value: value[key2], path: childPath }, selector, out, counter, limit);
+    }
+  }
+}
+function sliceIndexes(length, start, end, step) {
+  const out = [];
+  const stride = step == null ? 1 : step;
+  if (!Number.isInteger(stride) || stride === 0) return out;
+  if (stride > 0) {
+    const from = start == null ? 0 : start < 0 ? Math.max(0, length + start) : Math.min(start, length);
+    const to = end == null ? length : end < 0 ? Math.max(0, length + end) : Math.min(end, length);
+    for (let i = from; i < to; i += stride) out.push(i);
+  } else {
+    const from = start == null ? length - 1 : start < 0 ? length + start : Math.min(start, length - 1);
+    const to = end == null ? -1 : end < 0 ? length + end : Math.min(end, length - 1);
+    for (let i = from; i > to && i >= 0; i += stride) out.push(i);
+  }
+  return out;
+}
+function applySelector(node, selector, out, counter, root, limit = MAX_RESULTS) {
+  const value = node.value;
+  switch (selector.kind) {
+    case "key": {
+      if (isPlainObject4(value) && Object.prototype.hasOwnProperty.call(value, selector.key)) {
+        out.push({ value: value[selector.key], path: appendJsonPathKey(node.path, selector.key) });
+      }
+      break;
+    }
+    case "index": {
+      if (!Array.isArray(value)) break;
+      const index = selector.index < 0 ? value.length + selector.index : selector.index;
+      if (index >= 0 && index < value.length)
+        out.push({ value: value[index], path: appendJsonPathIndex(node.path, index) });
+      break;
+    }
+    case "wildcard": {
+      if (Array.isArray(value)) {
+        for (let i = 0; i < value.length && out.length < limit; i++) {
+          out.push({ value: value[i], path: appendJsonPathIndex(node.path, i) });
+        }
+      } else if (isPlainObject4(value)) {
+        const keys = Object.keys(value);
+        for (let i = 0; i < keys.length && out.length < limit; i++) {
+          out.push({ value: value[keys[i]], path: appendJsonPathKey(node.path, keys[i]) });
+        }
+      }
+      break;
+    }
+    case "slice": {
+      if (!Array.isArray(value)) break;
+      const indexes = sliceIndexes(value.length, selector.start, selector.end, selector.step);
+      for (let i = 0; i < indexes.length && out.length < limit; i++) {
+        out.push({ value: value[indexes[i]], path: appendJsonPathIndex(node.path, indexes[i]) });
+      }
+      break;
+    }
+    case "union": {
+      for (const sub of selector.selectors) applySelector(node, sub, out, counter, root, limit);
+      break;
+    }
+    case "filter": {
+      const entries = [];
+      if (Array.isArray(value)) {
+        for (let i = 0; i < value.length; i++)
+          entries.push({ child: value[i], path: appendJsonPathIndex(node.path, i) });
+      } else if (isPlainObject4(value)) {
+        for (const key2 of Object.keys(value))
+          entries.push({ child: value[key2], path: appendJsonPathKey(node.path, key2) });
+      }
+      for (const entry of entries) {
+        if (out.length >= limit || counter.count++ >= MAX_VISITS) break;
+        if (truthyFilter(selector.predicate, entry.child, root)) out.push({ value: entry.child, path: entry.path });
+      }
+      break;
+    }
+    default:
+      break;
+  }
+}
+function descendantApply(item, selector, out, counter, root, limit) {
+  if (out.length >= limit || counter.count >= MAX_VISITS) return;
+  applySelector(item, selector, out, counter, root, limit);
+  const value = item.value;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      if (out.length >= limit || counter.count++ >= MAX_VISITS) return;
+      descendantApply(
+        { value: value[i], path: appendJsonPathIndex(item.path, i) },
+        selector,
+        out,
+        counter,
+        root,
+        limit
+      );
+    }
+  } else if (isPlainObject4(value)) {
+    const keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i++) {
+      if (out.length >= limit || counter.count++ >= MAX_VISITS) return;
+      descendantApply(
+        { value: value[keys[i]], path: appendJsonPathKey(item.path, keys[i]) },
+        selector,
+        out,
+        counter,
+        root,
+        limit
+      );
+    }
+  }
+}
+function evaluateSegments(root, segments, options, startValue = root) {
+  const limit = options.limit === Infinity ? Infinity : Number.isFinite(options.limit) && options.limit > 0 ? Math.floor(options.limit) : MAX_RESULTS;
+  const counter = { count: 0 };
+  let nodes = [{ value: startValue, path: "$" }];
+  let truncated = false;
+  for (const segment2 of segments) {
+    const next = [];
+    if (segment2.kind === "descendant") {
+      for (const node of nodes) {
+        const before = next.length;
+        if (segment2.selector.kind === "wildcard" || segment2.selector.kind === "key") {
+          descendantKeyMatches(node, segment2.selector, next, counter, limit);
+        } else {
+          descendantApply(node, segment2.selector, next, counter, root, limit);
+        }
+        if (next.length >= limit) {
+          if (next.length > limit) next.length = limit;
+          truncated = true;
+          break;
+        }
+        if (next.length - before >= limit) {
+          truncated = true;
+          break;
+        }
+        if (counter.count >= MAX_VISITS) {
+          truncated = true;
+          break;
+        }
+      }
+    } else {
+      for (const node of nodes) {
+        applySelector(node, segment2, next, counter, root, limit);
+        if (next.length >= limit) {
+          if (next.length > limit) next.length = limit;
+          truncated = true;
+          break;
+        }
+        if (counter.count >= MAX_VISITS) {
+          truncated = true;
+          break;
+        }
+      }
+    }
+    nodes = next;
+    if (nodes.length === 0) break;
+  }
+  const seen = /* @__PURE__ */ new Set();
+  const dedupe = options.dedupe !== false;
+  const matches = [];
+  for (const node of nodes) {
+    if (dedupe) {
+      if (seen.has(node.path)) continue;
+      seen.add(node.path);
+    }
+    matches.push(node);
+    if (matches.length >= limit) {
+      truncated = true;
+      break;
+    }
+  }
+  return { ok: true, matches, truncated };
+}
+function evaluateJsonPath(root, expression, options = {}) {
+  try {
+    const segments = parseQuery(expression, functionTableFrom(options.functions));
+    return evaluateSegments(root, segments, options);
+  } catch (error) {
+    return { ok: false, error: error && error.message ? error.message : String(error) };
+  }
+}
+function rebaseQueryPath(rootPath, matchPath) {
+  if (typeof matchPath !== "string" || !matchPath.startsWith("$")) return matchPath;
+  if (typeof rootPath !== "string" || !rootPath || rootPath === "$") return matchPath;
+  if (matchPath === "$") return rootPath;
+  return rootPath + matchPath.slice(1);
+}
+function parseQueryAst(expression, options = {}) {
+  try {
+    return { ok: true, segments: parseQuery(expression, functionTableFrom(options.functions)) };
+  } catch (error) {
+    return { ok: false, error: error && error.message ? error.message : String(error) };
+  }
+}
+
 // src/models/query-table-model.js
 var QUERY_TABLE_MAX_ROWS = 200;
 var QUERY_TABLE_VALUE_COLUMN = "@value";
-function isPlainObject4(value) {
+function isPlainObject5(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 function positiveInteger(value, fallback) {
@@ -20614,7 +20597,7 @@ var QueryRowCells = class extends Map {
     if (!Array.isArray(path) || path.length === 0) return void 0;
     let current = this.value;
     for (let i = 0; i < path.length; i++) {
-      if (!isPlainObject4(current)) return void 0;
+      if (!isPlainObject5(current)) return void 0;
       const key2 = path[i];
       if (!Object.prototype.hasOwnProperty.call(current, key2)) return void 0;
       current = current[key2];
@@ -20656,7 +20639,7 @@ function buildQueryTable(matches, options) {
   const root = { children: /* @__PURE__ */ new Map() };
   for (let i = 0; i < sources.length; i++) {
     const value = sources[i].value;
-    if (!isPlainObject4(value)) continue;
+    if (!isPlainObject5(value)) continue;
     const keys = Object.keys(value);
     const stack2 = [];
     for (let j = keys.length - 1; j >= 0; j--) {
@@ -20682,7 +20665,7 @@ function buildQueryTable(matches, options) {
       }
       schema4.presentRows += 1;
       const child = item.value[item.key];
-      if (isPlainObject4(child)) {
+      if (isPlainObject5(child)) {
         schema4.objectRows += 1;
         const childKeys = Object.keys(child);
         if (childKeys.length > 0) schema4.hasChildren = true;
@@ -20724,7 +20707,7 @@ function buildQueryTable(matches, options) {
   }
   let hasNonObjectValue = false;
   for (let i = 0; i < sources.length; i++) {
-    if (!isPlainObject4(sources[i].value) && sources[i].value !== void 0) {
+    if (!isPlainObject5(sources[i].value) && sources[i].value !== void 0) {
       hasNonObjectValue = true;
       break;
     }
@@ -20748,7 +20731,7 @@ function buildQueryTable(matches, options) {
   }
   const rows = sources.map((source, index) => {
     let cells;
-    if (isPlainObject4(source.value)) {
+    if (isPlainObject5(source.value)) {
       cells = new QueryRowCells(source.value);
     } else {
       cells = /* @__PURE__ */ new Map();
@@ -20781,6 +20764,33 @@ var MESSAGES4 = {
     qryViewLabel: "Result display",
     qryViewTree: "Tree",
     qryViewTable: "Table",
+    qryMerge: "Merge results",
+    qryMergeTitle: "Rebuild matches into merged JSON by path; off shows the standard JSONPath list of matched paths and values",
+    qryMergedRoot: "Merged root",
+    qryExportGroup: "Result actions",
+    qryLocate: "Reveal in tree",
+    qryFormat: "Format",
+    qryFmtPretty: "JSON (formatted)",
+    qryFmtMin: "JSON (minified)",
+    qryFmtJsonl: "JSONL (one value per line)",
+    qryFmtNdjson: "NDJSON",
+    qryFmtCsv: "CSV table",
+    qryFmtTsv: "TSV table",
+    qryFmtYaml: "YAML",
+    qryFlatten: "Flatten nested objects into columns",
+    qryCopy: "Copy",
+    qryDownload: "Export",
+    qryCopied: "Copied",
+    qryDownloaded: "Exported",
+    qryDownloadFailedCopied: "Download unavailable — copied to clipboard",
+    qryExportFailed: "Export failed",
+    qryExportAll: "Copy/Export includes all {n} evaluated matches.",
+    qryExportAllTruncated: "Copy/Export includes all {n} evaluated matches (the view shows the first {shown}).",
+    qryExportEvaluatorTruncated: "Evaluation reached its result limit; exported data may be incomplete.",
+    qryCsvNeedsArray: "CSV/TSV need an array result",
+    qryNoMatchesToExport: "No matches to copy or export",
+    qryTableField: "Field",
+    qryNoRows: "No rows to show",
     qryTablePath: "Path",
     qryTableValue: "value",
     qryTableRows: "rows",
@@ -20873,6 +20883,33 @@ var MESSAGES4 = {
     qryViewLabel: "结果展示方式",
     qryViewTree: "树",
     qryViewTable: "表格",
+    qryMerge: "合并结果",
+    qryMergeTitle: "按命中路径还原为合并后的 JSON；关闭时显示标准 JSONPath 的路径/值命中列表",
+    qryMergedRoot: "合并起点",
+    qryExportGroup: "结果操作",
+    qryLocate: "在树中定位",
+    qryFormat: "格式",
+    qryFmtPretty: "JSON（格式化）",
+    qryFmtMin: "JSON（压缩）",
+    qryFmtJsonl: "JSONL（每行一个值）",
+    qryFmtNdjson: "NDJSON",
+    qryFmtCsv: "CSV 表格",
+    qryFmtTsv: "TSV 表格",
+    qryFmtYaml: "YAML",
+    qryFlatten: "嵌套对象拍平为列",
+    qryCopy: "复制",
+    qryDownload: "导出",
+    qryCopied: "已复制",
+    qryDownloaded: "已导出",
+    qryDownloadFailedCopied: "当前环境无法下载，已复制到剪贴板",
+    qryExportFailed: "导出失败",
+    qryExportAll: "复制/导出包含全部 {n} 条已求得命中。",
+    qryExportAllTruncated: "复制/导出包含全部 {n} 条已求得命中（界面仅显示前 {shown} 条）。",
+    qryExportEvaluatorTruncated: "求值已达到结果上限，复制/导出的数据可能不完整。",
+    qryCsvNeedsArray: "CSV/TSV 需要数组结果",
+    qryNoMatchesToExport: "没有可复制或导出的命中",
+    qryTableField: "字段",
+    qryNoRows: "没有可展示的行",
     qryTablePath: "路径",
     qryTableValue: "值",
     qryTableRows: "行",
@@ -20953,6 +20990,15 @@ var MESSAGES4 = {
   }
 };
 var DISPLAY_LIMIT = 200;
+var QUERY_FORMAT_LABELS = {
+  "json-pretty": "qryFmtPretty",
+  "json-min": "qryFmtMin",
+  jsonl: "qryFmtJsonl",
+  ndjson: "qryFmtNdjson",
+  csv: "qryFmtCsv",
+  tsv: "qryFmtTsv",
+  yaml: "qryFmtYaml"
+};
 var HELP_GROUPS = [
   { label: "qryHelpRoot", items: ["$", "$.key", "$['key']", '$["key"]', "$.*"] },
   { label: "qryHelpArrays", items: ["[0]", "[-1]", "[*]", "[0:2]", "[::2]", "[::-1]"] },
@@ -21238,6 +21284,23 @@ var query_default = {
 .${C2}-queryview:hover{color:var(--jt-label-primary)}
 .${C2}-queryview[aria-pressed="true"]{background:var(--jt-interactive-bg-active);color:var(--jt-label-primary)}
 .${C2}-queryview:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:-2px}
+.${C2}-queryactions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 5px;padding:4px 6px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-secondary);font-size:10.5px;line-height:1.4}
+.${C2}-querymerge{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer;user-select:none}
+.${C2}-querymerge input{margin:0;accent-color:var(--jt-brand-primary)}
+.${C2}-querymerge input:disabled{cursor:default}
+.${C2}-queryactions select{height:22px;max-width:150px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:inherit;font:inherit;font-size:10.5px;padding:0 4px}
+.${C2}-queryformatcheck{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer;user-select:none}
+.${C2}-queryformatcheck input{margin:0;accent-color:var(--jt-brand-primary)}
+.${C2}-queryaction{height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.${C2}-queryaction:hover:not(:disabled){color:var(--jt-label-primary);border-color:var(--jt-border-l2,var(--jt-border-l1))}
+.${C2}-queryaction:disabled{opacity:.45;cursor:default}
+.${C2}-querymerge:focus-within,.${C2}-queryaction:focus-visible,.${C2}-queryactions select:focus-visible,.${C2}-queryformatcheck:focus-within{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-queryexportstatus{color:var(--jt-label-secondary);overflow-wrap:anywhere}
+.${C2}-queryexportstatus[data-error="true"]{color:var(--jt-state-error-primary)}
+.${C2}-queryexportnote{flex:1 1 100%;color:var(--jt-label-tertiary);font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.${C2}-querymergedinfo{display:inline-flex;align-items:baseline;gap:4px;margin-left:auto;min-width:0;color:var(--jt-label-secondary)}
+.${C2}-querymergedinfo code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-label-primary);font-family:inherit}
+.${C2}-querytable-error{color:var(--jt-state-error-primary)}
 .${C2}-querytable-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:3px 0 5px;color:var(--jt-label-secondary);font-size:10.5px}
 .${C2}-qcolmanager-wrap{position:relative;display:inline-flex;flex:none}
 .${C2}-qcolmanager-btn{height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
@@ -21292,6 +21355,9 @@ var query_default = {
 .${C2}-querytable-path{display:inline-block;max-width:240px;padding:0;border:0;background:transparent;color:var(--jt-brand-primary);font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:left;vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .${C2}-querytable-path:hover{text-decoration:underline}
 .${C2}-querytable-path:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-querytable-cellbtn{display:inline-block;max-width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.${C2}-querytable-cellbtn:hover{color:var(--jt-brand-primary);text-decoration:underline}
+.${C2}-querytable-cellbtn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C2}-querytablenote{padding:3px 8px 1px;color:var(--jt-label-secondary);font-size:10.5px}
 .${C2}-querytable-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:3px 0 5px;color:var(--jt-label-secondary);font-size:10.5px}
 .${C2}-qcolmanager-wrap{position:relative;display:inline-flex;flex:none}
@@ -21900,6 +21966,122 @@ var query_default = {
         notes.length ? h9("div", { className: C2 + "-querytablenote", "data-query-table-truncated": "true" }, notes.join(" · ")) : null
       );
     }
+    function QueryMergedResultTree({ value, aggregate }) {
+      let fallback;
+      try {
+        fallback = JSON.stringify(value, null, 2);
+      } catch (error) {
+        fallback = String(value);
+      }
+      return h9(CompactJsonTree, {
+        value,
+        ariaLabel: core.translate("qryTitle"),
+        className: C2 + "-querytree",
+        fallbackClassName: C2 + "-queryjson",
+        fallbackText: typeof fallback === "string" ? fallback : String(value),
+        nodeLimit: 5e4,
+        defaultOpenDepth: 1,
+        treeAttributes: {
+          "data-json-tree-query-json": "true",
+          "data-json-tree-query-tree": "true",
+          "data-query-merged-tree": "true"
+        },
+        fallbackAttributes: {
+          "data-json-tree-query-json": "true",
+          "data-query-merged-tree": "true"
+        },
+        locatePath: (relativePath) => locateOriginalPath(aggregate.locate, relativePath),
+        onLocate: (path) => core.selectPath(path),
+        locateLabel: core.translate("qryLocate")
+      });
+    }
+    function QueryMergedResultTable({ table, aggregate }) {
+      if (!table || table.rows.length === 0) {
+        return h9("div", { className: C2 + "-querymsg", "data-query-merged-empty": "true" }, core.translate("qryNoRows"));
+      }
+      const locateFor = (relativePath) => locateOriginalPath(aggregate.locate, relativePath);
+      const columns = [
+        ...table.hasIndex ? [{ id: "__index", isIndex: true }] : [],
+        ...table.columns.map((column, columnIndex) => Object.assign({ id: "col-" + columnIndex, columnIndex }, column))
+      ];
+      const renderHeadCell = (column) => {
+        if (column.isIndex) return h9("th", { key: column.id, scope: "col" }, "#");
+        const label = column.labelKey ? core.translate(column.kind === "field" ? "qryTableField" : "qryTableValue") : column.key;
+        return h9("th", { key: column.id, scope: "col", title: column.labelKey ? void 0 : column.key }, label);
+      };
+      const renderBodyCell = (row, column) => {
+        if (column.isIndex) {
+          const rowAbsolute = locateFor("$[" + row.index + "]");
+          return h9(
+            "td",
+            { key: column.id },
+            rowAbsolute ? h9(
+              "button",
+              {
+                type: "button",
+                className: C2 + "-querytable-cellbtn",
+                "data-locate-path": rowAbsolute,
+                title: core.translate("qryLocate"),
+                "aria-label": core.translate("qryLocate") + ": " + row.index,
+                onClick: (event) => {
+                  event.stopPropagation();
+                  core.selectPath(rowAbsolute);
+                }
+              },
+              String(row.index)
+            ) : String(row.index)
+          );
+        }
+        const cell = row.cells[column.columnIndex];
+        if (!cell || !cell.present) return h9("td", { key: column.id, "data-missing": "true" }, "—");
+        const text2 = rawCellValueText(cell.value);
+        const absolute = locateFor(cell.relativePath);
+        if (!absolute) return h9("td", { key: column.id, title: text2 }, text2);
+        return h9(
+          "td",
+          { key: column.id, title: text2 },
+          h9(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-querytable-cellbtn",
+              "data-locate-path": absolute,
+              title: core.translate("qryLocate"),
+              "aria-label": core.translate("qryLocate") + ": " + text2,
+              onClick: (event) => {
+                event.stopPropagation();
+                core.selectPath(absolute);
+              }
+            },
+            text2
+          )
+        );
+      };
+      const notes = [];
+      if (table.truncatedRows) notes.push(core.translate("qryTableRowsTruncated"));
+      return h9(
+        "div",
+        {
+          className: C2 + "-querytableresult",
+          "data-json-tree-query-table": "true",
+          "data-query-merged-table": "true"
+        },
+        h9(TableSurface, {
+          key: "table",
+          C: C2,
+          variant: "query",
+          columns,
+          rows: table.rows,
+          renderHeadCell,
+          renderCell: renderBodyCell,
+          rowKey: (row, rowPosition) => "row-" + rowPosition,
+          rowAttrs: () => ({ "data-query-merged-row": "true" }),
+          wrapAttrs: { "data-query-merged-wrap": "true" },
+          tableAttrs: { "data-json-tree-query-merged-table": "true" }
+        }),
+        notes.length ? h9("div", { className: C2 + "-querytablenote", "data-query-table-truncated": "true" }, notes.join(" · ")) : null
+      );
+    }
     function QueryPanel({ context }) {
       const query = useQuery();
       const jsonPathRevision = useJsonPathRevision();
@@ -21915,18 +22097,48 @@ var query_default = {
         if (!expression || !tree) return null;
         return core.jsonpath.evaluate(rootValue, expression);
       }, [query, rootValue, tree, jsonPathRevision]);
-      const resultValue = useMemo(() => {
+      const allMatches = useMemo(() => {
         if (!result || !result.ok) return [];
-        return result.matches.slice(0, DISPLAY_LIMIT).map((match) => ({
+        return result.matches.map((match) => ({
           path: rebaseQueryPath(scopePath, match.path),
           value: match.value
         }));
       }, [result, scopePath]);
+      const resultValue = useMemo(() => allMatches.slice(0, DISPLAY_LIMIT), [allMatches]);
       const table = useMemo(() => {
         if (!result || !result.ok) return null;
         return buildQueryTable(resultValue);
       }, [result, resultValue]);
       const [view, setView] = useState("tree");
+      const [merge2, setMerge] = useState(false);
+      const [format2, setFormat] = useState("json-pretty");
+      const [flatten, setFlatten] = useState(false);
+      const [exportStatus, setExportStatus] = useState(null);
+      const aggregate = useMemo(() => {
+        if (!merge2 || !result || !result.ok || result.matches.length === 0) return null;
+        return aggregateMatches(allMatches);
+      }, [merge2, result, allMatches]);
+      const mergedTable = useMemo(() => {
+        if (!aggregate) return null;
+        const built = buildKeyTable(aggregate.value);
+        if (!built) return null;
+        if (built.rows.length <= QUERY_TABLE_MAX_ROWS) return built;
+        return {
+          ...built,
+          rows: built.rows.slice(0, QUERY_TABLE_MAX_ROWS),
+          totalRows: built.rows.length,
+          truncatedRows: true
+        };
+      }, [aggregate]);
+      const delimitedAllowed = !merge2 || !!(aggregate && Array.isArray(aggregate.value));
+      useEffect(() => {
+        if (delimitedAllowed || format2 !== "csv" && format2 !== "tsv") return;
+        setFormat("json-pretty");
+        setExportStatus(null);
+      }, [delimitedAllowed, format2]);
+      useEffect(() => {
+        setExportStatus(null);
+      }, [query, merge2]);
       const title = core.translate("qryTitle");
       if (!result) {
         return h9(ResultPanel, {
@@ -21956,9 +22168,17 @@ var query_default = {
       }
       const matches = result.matches;
       const more = result.truncated || matches.length > DISPLAY_LIMIT;
-      const showTable = view === "table" && !!table;
+      const showMerged = merge2 && !!aggregate;
+      const activeTable = showMerged ? mergedTable : table;
+      const tableAvailable = !!activeTable;
+      const showTable = view === "table" && tableAvailable;
       const json = JSON.stringify(resultValue, null, 2);
-      const viewSwitch = table ? h9(
+      const canExport = matches.length > 0 && (!merge2 || !!aggregate);
+      const spec = exportFormatSpec(format2);
+      const formatLabel = (id) => core.translate(QUERY_FORMAT_LABELS[id] || "qryFmtPretty");
+      const formatTitle = delimitedAllowed ? core.translate("qryFormat") : core.translate("qryFormat") + " — " + core.translate("qryCsvNeedsArray");
+      const exportCountText = (key2) => core.translate(key2).replace("{n}", String(matches.length));
+      const viewSwitch = tableAvailable ? h9(
         "span",
         { className: C2 + "-queryviews", role: "group", "aria-label": core.translate("qryViewLabel") },
         h9(
@@ -21993,7 +22213,7 @@ var query_default = {
         showTable ? h9(
           "span",
           { key: "rows", "data-query-table-rows": "true" },
-          table.rowCount + " " + core.translate("qryTableRows")
+          (showMerged ? mergedTable.totalRows == null ? mergedTable.rows.length : mergedTable.totalRows : table.rowCount) + " " + core.translate("qryTableRows")
         ) : null,
         more ? h9("span", { key: "more" }, core.translate("qryTruncated")) : null
       ];
@@ -22005,8 +22225,186 @@ var query_default = {
           title: scopePath
         },
         h9("span", null, core.translate(tableScope ? "qryScopeTable" : "qryScopeDoc")),
-        h9("code", null, scopePath)
+        h9("code", null, scopePath),
+        showMerged && aggregate ? h9(
+          "span",
+          { className: C2 + "-querymergedinfo", "data-query-merged-root": "true" },
+          core.translate("qryMergedRoot"),
+          h9("code", null, aggregate.prefix)
+        ) : null
       );
+      const serializePayload = () => {
+        const value = showMerged ? aggregate.value : allMatches;
+        if (!canExport) {
+          setExportStatus({ ok: false, key: "qryExportFailed", error: core.translate("qryNoMatchesToExport") });
+          return null;
+        }
+        if ((format2 === "csv" || format2 === "tsv") && !Array.isArray(value)) {
+          setExportStatus({ ok: false, key: "qryExportFailed", error: core.translate("qryCsvNeedsArray") });
+          return null;
+        }
+        let serialized;
+        try {
+          serialized = serializeForExport(
+            value,
+            format2,
+            format2 === "csv" && delimitedAllowed ? { flattenNested: flatten } : {}
+          );
+        } catch (error) {
+          serialized = { ok: false, error: error && error.message ? error.message : String(error) };
+        }
+        if (!serialized || !serialized.ok) {
+          setExportStatus({
+            ok: false,
+            key: "qryExportFailed",
+            error: serialized && serialized.error || ""
+          });
+          return null;
+        }
+        return serialized;
+      };
+      const handleCopy = () => {
+        const serialized = serializePayload();
+        if (!serialized) return;
+        const outcome = deliverExportText(core, "copy", { text: serialized.text });
+        if (outcome === "copied") setExportStatus({ ok: true, key: "qryCopied" });
+        else setExportStatus({ ok: false, key: "qryExportFailed", error: "" });
+      };
+      const handleDownload = () => {
+        const serialized = serializePayload();
+        if (!serialized) return;
+        const fileName = exportFileBase(context, core) + (showMerged ? ".merged." : ".query.") + (serialized.extension || spec.ext);
+        const outcome = deliverExportText(core, "download", {
+          text: serialized.text,
+          fileName,
+          mime: serialized.mime || spec.mime
+        });
+        if (outcome === "downloaded") setExportStatus({ ok: true, key: "qryDownloaded" });
+        else if (outcome === "downloadCopied") setExportStatus({ ok: true, key: "qryDownloadFailedCopied" });
+        else setExportStatus({ ok: false, key: "qryExportFailed", error: "" });
+      };
+      const flattenAvailable = format2 === "csv" && delimitedAllowed && canExport;
+      const exportTitle = canExport ? exportCountText("qryExportAll") : core.translate("qryNoMatchesToExport");
+      const exportNotes = [];
+      if (matches.length > DISPLAY_LIMIT) {
+        exportNotes.push(
+          core.translate("qryExportAllTruncated").replace("{n}", String(matches.length)).replace("{shown}", String(DISPLAY_LIMIT))
+        );
+      }
+      if (result.truncated) exportNotes.push(core.translate("qryExportEvaluatorTruncated"));
+      const actionsBar = h9(
+        "div",
+        {
+          className: C2 + "-queryactions",
+          "data-query-actions": "true",
+          role: "group",
+          "aria-label": core.translate("qryExportGroup")
+        },
+        h9(
+          "label",
+          { className: C2 + "-querymerge", title: core.translate("qryMergeTitle") },
+          h9("input", {
+            type: "checkbox",
+            "data-query-merge": "true",
+            checked: merge2,
+            disabled: matches.length === 0,
+            onChange: (event) => {
+              setMerge(event.target.checked);
+              setExportStatus(null);
+            }
+          }),
+          h9("span", null, core.translate("qryMerge"))
+        ),
+        h9(
+          "select",
+          {
+            value: format2,
+            "data-query-export-format": "true",
+            "aria-label": core.translate("qryFormat"),
+            title: formatTitle,
+            onChange: (event) => {
+              const nextFormat = event.target.value;
+              if (!delimitedAllowed && (nextFormat === "csv" || nextFormat === "tsv")) return;
+              setFormat(nextFormat);
+              setExportStatus(null);
+            }
+          },
+          EXPORT_FORMATS.map((entry) => {
+            const delimited = entry.id === "csv" || entry.id === "tsv";
+            const unavailable = delimited && !delimitedAllowed;
+            return h9(
+              "option",
+              {
+                key: entry.id,
+                value: entry.id,
+                disabled: unavailable,
+                title: unavailable ? core.translate("qryCsvNeedsArray") : void 0
+              },
+              formatLabel(entry.id) + (unavailable ? " — " + core.translate("qryCsvNeedsArray") : "")
+            );
+          })
+        ),
+        flattenAvailable ? h9(
+          "label",
+          { className: C2 + "-queryformatcheck", title: core.translate("qryFlatten") },
+          h9("input", {
+            type: "checkbox",
+            "data-query-export-flatten": "true",
+            checked: flatten,
+            "aria-label": core.translate("qryFlatten"),
+            onChange: (event) => {
+              setFlatten(event.target.checked);
+              setExportStatus(null);
+            }
+          }),
+          h9("span", null, core.translate("qryFlatten"))
+        ) : null,
+        h9(
+          "button",
+          {
+            type: "button",
+            className: C2 + "-queryaction",
+            "data-query-copy": "true",
+            disabled: !canExport,
+            title: exportTitle,
+            onClick: handleCopy
+          },
+          core.translate("qryCopy")
+        ),
+        h9(
+          "button",
+          {
+            type: "button",
+            className: C2 + "-queryaction",
+            "data-query-export": "true",
+            disabled: !canExport,
+            title: exportTitle,
+            onClick: handleDownload
+          },
+          core.translate("qryDownload")
+        ),
+        exportStatus ? h9(
+          "span",
+          {
+            className: C2 + "-queryexportstatus",
+            "data-query-export-status": "true",
+            "data-error": exportStatus.ok ? "false" : "true",
+            role: exportStatus.ok ? "status" : "alert"
+          },
+          core.translate(exportStatus.key) + (exportStatus.error ? ": " + exportStatus.error : "")
+        ) : null,
+        exportNotes.length > 0 ? h9("div", { className: C2 + "-queryexportnote", "data-query-export-note": "true" }, exportNotes.join(" ")) : null
+      );
+      let body;
+      if (matches.length === 0) {
+        body = h9("div", { className: C2 + "-querymsg", "data-error": "false" }, core.translate("qryNoMatch"));
+      } else if (showTable) {
+        body = showMerged ? h9(QueryMergedResultTable, { table: mergedTable, aggregate }) : h9(QueryResultTable, { table });
+      } else if (showMerged) {
+        body = h9(QueryMergedResultTree, { value: aggregate.value, aggregate });
+      } else {
+        body = h9(QueryResultTree, { value: resultValue, json });
+      }
       return h9(
         ResultPanel,
         {
@@ -22017,11 +22415,13 @@ var query_default = {
           bodyClassName: C2 + "-querybody",
           panelAttrs: {
             "data-json-tree-query": "true",
-            "data-query-view": showTable ? "table" : "tree"
+            "data-query-view": showTable ? "table" : "tree",
+            "data-query-merged": showMerged ? "true" : "false"
           }
         },
         scopeBar,
-        matches.length === 0 ? h9("div", { className: C2 + "-querymsg", "data-error": "false" }, core.translate("qryNoMatch")) : showTable ? h9(QueryResultTable, { table }) : h9(QueryResultTree, { value: resultValue, json })
+        actionsBar,
+        body
       );
     }
     function GenerateJsonPathAction() {
@@ -26644,12 +27044,12 @@ function html(diffInput, configuration = {}) {
 var DIFF2HTML_CSS = ':host,:root{--d2h-bg-color:#fff;--d2h-border-color:#ddd;--d2h-dim-color:rgba(0,0,0,.3);--d2h-line-border-color:#eee;--d2h-file-header-bg-color:#f7f7f7;--d2h-file-header-border-color:#d8d8d8;--d2h-empty-placeholder-bg-color:#f1f1f1;--d2h-empty-placeholder-border-color:#e1e1e1;--d2h-selected-color:#c8e1ff;--d2h-ins-bg-color:#dfd;--d2h-ins-border-color:#b4e2b4;--d2h-ins-highlight-bg-color:#97f295;--d2h-ins-label-color:#399839;--d2h-del-bg-color:#fee8e9;--d2h-del-border-color:#e9aeae;--d2h-del-highlight-bg-color:#ffb6ba;--d2h-del-label-color:#c33;--d2h-change-del-color:#fdf2d0;--d2h-change-ins-color:#ded;--d2h-info-bg-color:#f8fafd;--d2h-info-border-color:#d5e4f2;--d2h-change-label-color:#d0b44c;--d2h-moved-label-color:#3572b0;--d2h-dark-color:#e6edf3;--d2h-dark-bg-color:#0d1117;--d2h-dark-border-color:#30363d;--d2h-dark-dim-color:#6e7681;--d2h-dark-line-border-color:#21262d;--d2h-dark-file-header-bg-color:#161b22;--d2h-dark-file-header-border-color:#30363d;--d2h-dark-empty-placeholder-bg-color:hsla(215,8%,47%,.1);--d2h-dark-empty-placeholder-border-color:#30363d;--d2h-dark-selected-color:rgba(56,139,253,.1);--d2h-dark-ins-bg-color:rgba(46,160,67,.15);--d2h-dark-ins-border-color:rgba(46,160,67,.4);--d2h-dark-ins-highlight-bg-color:rgba(46,160,67,.4);--d2h-dark-ins-label-color:#3fb950;--d2h-dark-del-bg-color:rgba(248,81,73,.1);--d2h-dark-del-border-color:rgba(248,81,73,.4);--d2h-dark-del-highlight-bg-color:rgba(248,81,73,.4);--d2h-dark-del-label-color:#f85149;--d2h-dark-change-del-color:rgba(210,153,34,.2);--d2h-dark-change-ins-color:rgba(46,160,67,.25);--d2h-dark-info-bg-color:rgba(56,139,253,.1);--d2h-dark-info-border-color:rgba(56,139,253,.4);--d2h-dark-change-label-color:#d29922;--d2h-dark-moved-label-color:#3572b0}.d2h-wrapper{text-align:left}.d2h-file-header{display:-webkit-box;display:-ms-flexbox;display:flex;height:35px;padding:5px 10px;border-bottom:1px solid #d8d8d8;border-bottom:1px solid var(--d2h-file-header-border-color);background-color:#f7f7f7;background-color:var(--d2h-file-header-bg-color);font-family:Source Sans Pro,Helvetica Neue,Helvetica,Arial,sans-serif}.d2h-file-header.d2h-sticky-header{position:sticky;top:0;z-index:1}.d2h-file-stats{display:-webkit-box;display:-ms-flexbox;display:flex;margin-left:auto;font-size:14px}.d2h-lines-added{text-align:right;border:1px solid #b4e2b4;border:1px solid var(--d2h-ins-border-color);border-radius:5px 0 0 5px;color:#399839;color:var(--d2h-ins-label-color);padding:2px;vertical-align:middle}.d2h-lines-deleted{text-align:left;border:1px solid #e9aeae;border:1px solid var(--d2h-del-border-color);border-radius:0 5px 5px 0;color:#c33;color:var(--d2h-del-label-color);padding:2px;vertical-align:middle;margin-left:1px}.d2h-file-name-wrapper{display:-webkit-box;display:-ms-flexbox;display:flex;-webkit-box-align:center;-ms-flex-align:center;align-items:center;width:100%;font-size:15px}.d2h-file-name{white-space:nowrap;text-overflow:ellipsis;overflow-x:hidden}.d2h-file-wrapper{position:relative;margin-bottom:1em}.d2h-file-collapse,.d2h-file-wrapper{border:1px solid #ddd;border:1px solid var(--d2h-border-color);border-radius:3px}.d2h-file-collapse{-webkit-box-pack:end;-ms-flex-pack:end;justify-content:flex-end;display:none;cursor:pointer;font-size:12px;-webkit-box-align:center;-ms-flex-align:center;align-items:center;padding:4px 8px}.d2h-file-collapse.d2h-selected{background-color:#c8e1ff;background-color:var(--d2h-selected-color)}.d2h-file-collapse-input{margin:0 4px 0 0}.d2h-diff-table{width:100%;border-collapse:collapse;font-family:Menlo,Consolas,monospace;font-size:13px}.d2h-files-diff{display:-webkit-box;display:-ms-flexbox;display:flex;width:100%}.d2h-file-diff{overflow-y:hidden}.d2h-file-diff.d2h-d-none,.d2h-files-diff.d2h-d-none{display:none}.d2h-file-side-diff{display:inline-block;overflow-x:scroll;overflow-y:hidden;width:50%}.d2h-code-line{width:calc(100% - 16em);padding:0 8em}.d2h-code-line,.d2h-code-side-line{display:inline-block;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.d2h-code-side-line{width:calc(100% - 9em);padding:0 4.5em}.d2h-code-line-ctn{display:inline-block;background:none;padding:0;word-wrap:normal;white-space:pre;-webkit-user-select:text;-moz-user-select:text;-ms-user-select:text;user-select:text;width:100%;vertical-align:middle}.d2h-code-line del,.d2h-code-side-line del{display:inline-block;margin-top:-1px;text-decoration:none;background-color:#ffb6ba;background-color:var(--d2h-del-highlight-bg-color);border-radius:.2em}.d2h-code-line ins,.d2h-code-side-line ins{display:inline-block;margin-top:-1px;text-decoration:none;background-color:#97f295;background-color:var(--d2h-ins-highlight-bg-color);border-radius:.2em;text-align:left}.d2h-code-line-prefix{display:inline;background:none;padding:0;word-wrap:normal;white-space:pre}.line-num1{float:left}.line-num1,.line-num2{-webkit-box-sizing:border-box;box-sizing:border-box;width:3.5em;overflow:hidden;text-overflow:ellipsis;padding:0 .5em}.line-num2{float:right}.d2h-code-linenumber{-webkit-box-sizing:border-box;box-sizing:border-box;width:7.5em;position:absolute;display:inline-block;background-color:#fff;background-color:var(--d2h-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);text-align:right;border:solid #eee;border:solid var(--d2h-line-border-color);border-width:0 1px 0 1px;cursor:pointer}.d2h-code-linenumber:after,.d2h-code-side-linenumber:after{content:"\\200b"}.d2h-code-side-linenumber{position:absolute;display:inline-block;-webkit-box-sizing:border-box;box-sizing:border-box;width:4em;background-color:#fff;background-color:var(--d2h-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);text-align:right;border:solid #eee;border:solid var(--d2h-line-border-color);border-width:0 1px 0 1px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;padding:0 .5em}.d2h-code-side-emptyplaceholder,.d2h-emptyplaceholder{background-color:#f1f1f1;background-color:var(--d2h-empty-placeholder-bg-color);border-color:#e1e1e1;border-color:var(--d2h-empty-placeholder-border-color)}.d2h-code-line-prefix,.d2h-code-linenumber,.d2h-code-side-linenumber,.d2h-emptyplaceholder{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.d2h-code-linenumber,.d2h-code-side-linenumber{direction:rtl}.d2h-del{background-color:#fee8e9;background-color:var(--d2h-del-bg-color);border-color:#e9aeae;border-color:var(--d2h-del-border-color)}.d2h-ins{background-color:#dfd;background-color:var(--d2h-ins-bg-color);border-color:#b4e2b4;border-color:var(--d2h-ins-border-color)}.d2h-info{background-color:#f8fafd;background-color:var(--d2h-info-bg-color);color:rgba(0,0,0,.3);color:var(--d2h-dim-color);border-color:#d5e4f2;border-color:var(--d2h-info-border-color)}.d2h-file-diff .d2h-del.d2h-change{background-color:#fdf2d0;background-color:var(--d2h-change-del-color)}.d2h-file-diff .d2h-ins.d2h-change{background-color:#ded;background-color:var(--d2h-change-ins-color)}.d2h-wrap-lines>.d2h-code-wrapper{width:100%;overflow-x:auto}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table{table-layout:fixed;min-width:16em}.d2h-files-diff.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table{min-width:24em}.d2h-files-diff.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>colgroup>col:nth-child(odd){width:4em}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td{vertical-align:top}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>.d2h-code-linenumber,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>.d2h-code-side-linenumber{position:static;display:table-cell}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line{display:block;width:auto;padding:0 .5em;white-space:break-spaces;word-wrap:anywhere}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td:not(.d2h-info)>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td:not(.d2h-info)>.d2h-code-side-line{display:-webkit-box;display:-ms-flexbox;display:flex;gap:1ch}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn{display:block;-webkit-box-flex:1;-ms-flex:1;flex:1;width:auto;min-width:0;white-space:inherit;word-wrap:inherit}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn>del,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-line>.d2h-code-line-ctn>ins,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn>del,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td>.d2h-code-side-line>.d2h-code-line-ctn>ins{display:inline}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line{white-space:normal}.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line .d2h-file-list-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-line .d2h-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line .d2h-file-list-wrapper,.d2h-wrap-lines>.d2h-code-wrapper>.d2h-diff-table>.d2h-diff-tbody>tr>td.d2h-info>.d2h-code-side-line .d2h-wrapper{white-space:normal;word-wrap:normal}.d2h-file-list-wrapper{margin-bottom:10px}.d2h-file-list-wrapper a{text-decoration:none}.d2h-file-list-wrapper a,.d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-moved-label-color)}.d2h-file-list-header{text-align:left}.d2h-file-list-title{font-weight:700}.d2h-file-list-line{display:-webkit-box;display:-ms-flexbox;display:flex;text-align:left}.d2h-file-list{display:block;list-style:none;padding:0;margin:0}.d2h-file-list>li{border-bottom:1px solid #ddd;border-bottom:var(--d2h-border-color) solid 1px;padding:5px 10px;margin:0}.d2h-file-list>li:last-child{border-bottom:none}.d2h-file-switch{display:none;font-size:10px;cursor:pointer}.d2h-icon{vertical-align:middle;margin-right:10px;fill:currentColor}.d2h-deleted{color:#c33;color:var(--d2h-del-label-color)}.d2h-added{color:#399839;color:var(--d2h-ins-label-color)}.d2h-changed{color:#d0b44c;color:var(--d2h-change-label-color)}.d2h-moved{color:#3572b0;color:var(--d2h-moved-label-color)}.d2h-tag{display:-webkit-box;display:-ms-flexbox;display:flex;font-size:10px;margin-left:5px;padding:0 2px;background-color:#fff;background-color:var(--d2h-bg-color)}.d2h-deleted-tag{border:1px solid #c33;border:var(--d2h-del-label-color) 1px solid}.d2h-added-tag{border:1px solid #399839;border:var(--d2h-ins-label-color) 1px solid}.d2h-changed-tag{border:1px solid #d0b44c;border:var(--d2h-change-label-color) 1px solid}.d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-moved-label-color) 1px solid}.d2h-file-viewer-files .d2h-file-list{max-height:40vh;overflow-y:auto}.d2h-file-viewer-files .d2h-file-list-line{cursor:pointer}.d2h-file-viewer-files .d2h-file-viewer-active{background-color:#c8e1ff;background-color:var(--d2h-selected-color)}.d2h-file-viewer-status{margin-bottom:10px;font-family:Source Sans Pro,Helvetica Neue,Helvetica,Arial,sans-serif;font-size:14px}.d2h-file-viewer-status:empty{display:none}.d2h-invisible{color:rgba(0,0,0,.3);color:var(--d2h-dim-color)}.d2h-dark-color-scheme{color:#e6edf3;color:var(--d2h-dark-color);background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-header{background-color:#161b22;background-color:var(--d2h-dark-file-header-bg-color);border-bottom:#30363d;border-bottom:var(--d2h-dark-file-header-border-color)}.d2h-dark-color-scheme .d2h-lines-added{border:1px solid rgba(46,160,67,.4);border:1px solid var(--d2h-dark-ins-border-color);color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-dark-color-scheme .d2h-lines-deleted{border:1px solid rgba(248,81,73,.4);border:1px solid var(--d2h-dark-del-border-color);color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-dark-color-scheme .d2h-code-line del,.d2h-dark-color-scheme .d2h-code-side-line del{background-color:rgba(248,81,73,.4);background-color:var(--d2h-dark-del-highlight-bg-color)}.d2h-dark-color-scheme .d2h-code-line ins,.d2h-dark-color-scheme .d2h-code-side-line ins{background-color:rgba(46,160,67,.4);background-color:var(--d2h-dark-ins-highlight-bg-color)}.d2h-dark-color-scheme .d2h-diff-tbody{border-color:#30363d;border-color:var(--d2h-dark-border-color)}.d2h-dark-color-scheme .d2h-code-side-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#6e7681;color:var(--d2h-dark-dim-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-dark-color-scheme .d2h-code-linenumber,.d2h-dark-color-scheme .d2h-info,.d2h-dark-color-scheme .d2h-invisible{color:#6e7681;color:var(--d2h-dark-dim-color)}.d2h-dark-color-scheme .d2h-files-diff .d2h-code-side-emptyplaceholder,.d2h-dark-color-scheme .d2h-files-diff .d2h-emptyplaceholder{--d2h-line-number-tint:var(--d2h-dark-empty-placeholder-bg-color);background-color:hsla(215,8%,47%,.1);background-color:var(--d2h-dark-empty-placeholder-bg-color);border-color:#30363d;border-color:var(--d2h-dark-empty-placeholder-border-color)}.d2h-dark-color-scheme .d2h-code-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-dark-color-scheme .d2h-del{--d2h-line-number-tint:var(--d2h-dark-del-bg-color);background-color:rgba(248,81,73,.1);background-color:var(--d2h-dark-del-bg-color);border-color:rgba(248,81,73,.4);border-color:var(--d2h-dark-del-border-color)}.d2h-dark-color-scheme .d2h-ins{--d2h-line-number-tint:var(--d2h-dark-ins-bg-color);background-color:rgba(46,160,67,.15);background-color:var(--d2h-dark-ins-bg-color);border-color:rgba(46,160,67,.4);border-color:var(--d2h-dark-ins-border-color)}.d2h-dark-color-scheme .d2h-info{--d2h-line-number-tint:var(--d2h-dark-info-bg-color);background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-info-bg-color);border-color:rgba(56,139,253,.4);border-color:var(--d2h-dark-info-border-color)}.d2h-dark-color-scheme .d2h-file-diff .d2h-del.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-del-color);background-color:rgba(210,153,34,.2);background-color:var(--d2h-dark-change-del-color)}.d2h-dark-color-scheme .d2h-file-diff .d2h-ins.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-ins-color);background-color:rgba(46,160,67,.25);background-color:var(--d2h-dark-change-ins-color)}.d2h-dark-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-linenumber,.d2h-dark-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-side-linenumber{background:-webkit-gradient(linear,left top,left bottom,from(transparent),to(transparent)),#0d1117;background:linear-gradient(transparent,transparent),#0d1117;background:linear-gradient(var(--d2h-line-number-tint,transparent),var(--d2h-line-number-tint,transparent)),var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-wrapper{border:1px solid #30363d;border:1px solid var(--d2h-dark-border-color)}.d2h-dark-color-scheme .d2h-file-collapse{border:1px solid #0d1117;border:1px solid var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-file-collapse.d2h-selected{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}.d2h-dark-color-scheme .d2h-file-list-wrapper a,.d2h-dark-color-scheme .d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-dark-color-scheme .d2h-file-list>li{border-bottom:1px solid #0d1117;border-bottom:var(--d2h-dark-bg-color) solid 1px}.d2h-dark-color-scheme .d2h-deleted{color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-dark-color-scheme .d2h-added{color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-dark-color-scheme .d2h-changed{color:#d29922;color:var(--d2h-dark-change-label-color)}.d2h-dark-color-scheme .d2h-moved{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-dark-color-scheme .d2h-tag{background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-dark-color-scheme .d2h-deleted-tag{border:1px solid #f85149;border:var(--d2h-dark-del-label-color) 1px solid}.d2h-dark-color-scheme .d2h-added-tag{border:1px solid #3fb950;border:var(--d2h-dark-ins-label-color) 1px solid}.d2h-dark-color-scheme .d2h-changed-tag{border:1px solid #d29922;border:var(--d2h-dark-change-label-color) 1px solid}.d2h-dark-color-scheme .d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-dark-moved-label-color) 1px solid}.d2h-dark-color-scheme .d2h-file-viewer-files .d2h-file-viewer-active{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}@media(prefers-color-scheme:dark){.d2h-auto-color-scheme{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#e6edf3;color:var(--d2h-dark-color)}.d2h-auto-color-scheme .d2h-file-header{background-color:#161b22;background-color:var(--d2h-dark-file-header-bg-color);border-bottom:#30363d;border-bottom:var(--d2h-dark-file-header-border-color)}.d2h-auto-color-scheme .d2h-lines-added{border:1px solid rgba(46,160,67,.4);border:1px solid var(--d2h-dark-ins-border-color);color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-auto-color-scheme .d2h-lines-deleted{border:1px solid rgba(248,81,73,.4);border:1px solid var(--d2h-dark-del-border-color);color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-auto-color-scheme .d2h-code-line del,.d2h-auto-color-scheme .d2h-code-side-line del{background-color:rgba(248,81,73,.4);background-color:var(--d2h-dark-del-highlight-bg-color)}.d2h-auto-color-scheme .d2h-code-line ins,.d2h-auto-color-scheme .d2h-code-side-line ins{background-color:rgba(46,160,67,.4);background-color:var(--d2h-dark-ins-highlight-bg-color)}.d2h-auto-color-scheme .d2h-diff-tbody{border-color:#30363d;border-color:var(--d2h-dark-border-color)}.d2h-auto-color-scheme .d2h-code-side-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);color:#6e7681;color:var(--d2h-dark-dim-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-auto-color-scheme .d2h-code-linenumber,.d2h-auto-color-scheme .d2h-info,.d2h-auto-color-scheme .d2h-invisible{color:#6e7681;color:var(--d2h-dark-dim-color)}.d2h-auto-color-scheme .d2h-files-diff .d2h-code-side-emptyplaceholder,.d2h-auto-color-scheme .d2h-files-diff .d2h-emptyplaceholder{--d2h-line-number-tint:var(--d2h-dark-empty-placeholder-bg-color);background-color:hsla(215,8%,47%,.1);background-color:var(--d2h-dark-empty-placeholder-bg-color);border-color:#30363d;border-color:var(--d2h-dark-empty-placeholder-border-color)}.d2h-auto-color-scheme .d2h-code-linenumber{background-color:#0d1117;background-color:var(--d2h-dark-bg-color);border-color:#21262d;border-color:var(--d2h-dark-line-border-color)}.d2h-auto-color-scheme .d2h-del{--d2h-line-number-tint:var(--d2h-dark-del-bg-color);background-color:rgba(248,81,73,.1);background-color:var(--d2h-dark-del-bg-color);border-color:rgba(248,81,73,.4);border-color:var(--d2h-dark-del-border-color)}.d2h-auto-color-scheme .d2h-ins{--d2h-line-number-tint:var(--d2h-dark-ins-bg-color);background-color:rgba(46,160,67,.15);background-color:var(--d2h-dark-ins-bg-color);border-color:rgba(46,160,67,.4);border-color:var(--d2h-dark-ins-border-color)}.d2h-auto-color-scheme .d2h-info{--d2h-line-number-tint:var(--d2h-dark-info-bg-color);background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-info-bg-color);border-color:rgba(56,139,253,.4);border-color:var(--d2h-dark-info-border-color)}.d2h-auto-color-scheme .d2h-file-diff .d2h-del.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-del-color);background-color:rgba(210,153,34,.2);background-color:var(--d2h-dark-change-del-color)}.d2h-auto-color-scheme .d2h-file-diff .d2h-ins.d2h-change{--d2h-line-number-tint:var(--d2h-dark-change-ins-color);background-color:rgba(46,160,67,.25);background-color:var(--d2h-dark-change-ins-color)}.d2h-auto-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-linenumber,.d2h-auto-color-scheme .d2h-diff-table .d2h-diff-tbody .d2h-code-side-linenumber{background:-webkit-gradient(linear,left top,left bottom,from(transparent),to(transparent)),#0d1117;background:linear-gradient(transparent,transparent),#0d1117;background:linear-gradient(var(--d2h-line-number-tint,transparent),var(--d2h-line-number-tint,transparent)),var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-file-wrapper{border:1px solid #30363d;border:1px solid var(--d2h-dark-border-color)}.d2h-auto-color-scheme .d2h-file-collapse{border:1px solid #0d1117;border:1px solid var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-file-collapse.d2h-selected{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}.d2h-auto-color-scheme .d2h-file-list-wrapper a,.d2h-auto-color-scheme .d2h-file-list-wrapper a:visited{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-auto-color-scheme .d2h-file-list>li{border-bottom:1px solid #0d1117;border-bottom:var(--d2h-dark-bg-color) solid 1px}.d2h-dark-color-scheme .d2h-deleted{color:#f85149;color:var(--d2h-dark-del-label-color)}.d2h-auto-color-scheme .d2h-added{color:#3fb950;color:var(--d2h-dark-ins-label-color)}.d2h-auto-color-scheme .d2h-changed{color:#d29922;color:var(--d2h-dark-change-label-color)}.d2h-auto-color-scheme .d2h-moved{color:#3572b0;color:var(--d2h-dark-moved-label-color)}.d2h-auto-color-scheme .d2h-tag{background-color:#0d1117;background-color:var(--d2h-dark-bg-color)}.d2h-auto-color-scheme .d2h-deleted-tag{border:1px solid #f85149;border:var(--d2h-dark-del-label-color) 1px solid}.d2h-auto-color-scheme .d2h-added-tag{border:1px solid #3fb950;border:var(--d2h-dark-ins-label-color) 1px solid}.d2h-auto-color-scheme .d2h-changed-tag{border:1px solid #d29922;border:var(--d2h-dark-change-label-color) 1px solid}.d2h-auto-color-scheme .d2h-moved-tag{border:1px solid #3572b0;border:var(--d2h-dark-moved-label-color) 1px solid}.d2h-auto-color-scheme .d2h-file-viewer-files .d2h-file-viewer-active{background-color:rgba(56,139,253,.1);background-color:var(--d2h-dark-selected-color)}}';
 
 // src/client/diff-model.js
-function isPlainObject5(value) {
+function isPlainObject6(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 function sortJsonKeys(value) {
   if (Array.isArray(value)) return value.map(sortJsonKeys);
-  if (isPlainObject5(value)) {
+  if (isPlainObject6(value)) {
     const sorted = {};
     for (const key2 of Object.keys(value).sort()) {
       Object.defineProperty(sorted, key2, {
@@ -26700,7 +27100,7 @@ function diffJson(left, right, options = {}) {
     if (Array.isArray(a) && Array.isArray(b)) {
       return a.length === b.length && a.every((item, index) => sameValue(item, b[index]));
     }
-    if (isPlainObject5(a) && isPlainObject5(b)) {
+    if (isPlainObject6(a) && isPlainObject6(b)) {
       const keys = Object.keys(a);
       return keys.length === Object.keys(b).length && keys.every((key2) => Object.prototype.hasOwnProperty.call(b, key2) && sameValue(a[key2], b[key2]));
     }
@@ -26841,8 +27241,8 @@ function diffJson(left, right, options = {}) {
     const removed = [];
     const added = [];
     changes.forEach((change, index) => {
-      if (change.type === "removed" && (isPlainObject5(change.left) || Array.isArray(change.left))) removed.push(index);
-      else if (change.type === "added" && (isPlainObject5(change.right) || Array.isArray(change.right))) {
+      if (change.type === "removed" && (isPlainObject6(change.left) || Array.isArray(change.left))) removed.push(index);
+      else if (change.type === "added" && (isPlainObject6(change.right) || Array.isArray(change.right))) {
         added.push(index);
       }
     });
@@ -27945,7 +28345,7 @@ var SINGLE_SCHEMA_KEYWORDS = [
 ];
 var ARRAY_SCHEMA_KEYWORDS = ["allOf", "anyOf", "oneOf", "prefixItems"];
 var MAP_SCHEMA_KEYWORDS = ["properties", "patternProperties", "$defs", "definitions", "dependentSchemas"];
-function isPlainObject6(value) {
+function isPlainObject7(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 function inspectJsonSchema(rootSchema) {
@@ -27970,7 +28370,7 @@ function inspectJsonSchema(rootSchema) {
       constrained = true;
       return;
     }
-    if (!isPlainObject6(rawSchema)) {
+    if (!isPlainObject7(rawSchema)) {
       addError(schemaPath, "schema must be an object or boolean");
       return;
     }
@@ -27984,8 +28384,8 @@ function inspectJsonSchema(rootSchema) {
     for (const keyword of CONSTRAINT_KEYWORDS) {
       if (!Object.prototype.hasOwnProperty.call(schema4, keyword)) continue;
       if (keyword === "required" && Array.isArray(schema4.required) && schema4.required.length === 0) continue;
-      if (keyword === "dependencies" && isPlainObject6(schema4.dependencies)) continue;
-      if (keyword === "dependentSchemas" && isPlainObject6(schema4.dependentSchemas)) continue;
+      if (keyword === "dependencies" && isPlainObject7(schema4.dependencies)) continue;
+      if (keyword === "dependentSchemas" && isPlainObject7(schema4.dependentSchemas)) continue;
       constrained = true;
     }
     if (schema4.additionalProperties === false) constrained = true;
@@ -28010,7 +28410,7 @@ function inspectJsonSchema(rootSchema) {
         const childPath = formatChildPath(schemaPath, keyword, false);
         if (typeof child === "boolean") {
           if (child === false) constrained = true;
-        } else if (!isPlainObject6(child)) {
+        } else if (!isPlainObject7(child)) {
           addError(childPath, '"' + keyword + '" must be a schema object or boolean');
         } else {
           walk(child, childPath);
@@ -28040,7 +28440,7 @@ function inspectJsonSchema(rootSchema) {
       if (!Object.prototype.hasOwnProperty.call(schema4, keyword)) continue;
       const map2 = schema4[keyword];
       const mapPath = formatChildPath(schemaPath, keyword, false);
-      if (!isPlainObject6(map2)) {
+      if (!isPlainObject7(map2)) {
         addError(mapPath, '"' + keyword + '" must be an object mapping names to schemas');
         continue;
       }
@@ -28051,7 +28451,7 @@ function inspectJsonSchema(rootSchema) {
     if (Object.prototype.hasOwnProperty.call(schema4, "dependencies")) {
       const deps = schema4.dependencies;
       const depsPath = formatChildPath(schemaPath, "dependencies", false);
-      if (!isPlainObject6(deps)) {
+      if (!isPlainObject7(deps)) {
         addError(depsPath, '"dependencies" must be an object');
       } else {
         for (const name of Object.keys(deps)) {
@@ -28068,7 +28468,7 @@ function inspectJsonSchema(rootSchema) {
       }
     }
   }
-  if (rootSchema !== true && rootSchema !== false && !isPlainObject6(rootSchema)) {
+  if (rootSchema !== true && rootSchema !== false && !isPlainObject7(rootSchema)) {
     addError("$", "a JSON Schema must be an object or boolean");
   } else {
     walk(rootSchema, "$");
@@ -29276,7 +29676,7 @@ var MESSAGES8 = {
     tgError: "生成类型失败"
   }
 };
-function fileBase2(context, core) {
+function fileBase(context, core) {
   let source = typeof context.storageKey === "string" && context.storageKey ? context.storageKey : "";
   if (!source && typeof core.getStorageKey === "function") source = String(core.getStorageKey() || "");
   const clean = source.split(/[\\/]/).pop() || "document.json";
@@ -29390,7 +29790,7 @@ var typegen_default = {
         setNotice({ ok, key: ok ? "tgCopied" : "tgCopyFailed" });
       };
       const handleDownload = () => {
-        const base = fileBase2(context, core);
+        const base = fileBase(context, core);
         let suffix = "";
         if (effectiveScope === "selected") {
           const segment2 = fileSegment(selectedNode && selectedNode.key);

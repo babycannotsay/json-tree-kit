@@ -469,7 +469,7 @@ test('JSONPath in a table follows the shown table node and locating returns to t
   assert.equal(container.querySelector('[data-json-tree-query-input]').value, '$[*]');
 });
 
-test('exported JSONPath results in a drilled subtable use the same scope as the query panel', async () => {
+test('copied JSONPath results in a drilled subtable use the same scope as the query panel', async () => {
   const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
   const writes = [];
   Object.defineProperty(navigator, 'clipboard', {
@@ -511,9 +511,8 @@ test('exported JSONPath results in a drilled subtable use the same scope as the 
     });
     assert.equal(queryPanel.querySelector('[data-query-scope]').getAttribute('data-query-scope'), 'table');
 
-    fireEvent.change(container.querySelector('[data-export-scope]'), { target: { value: 'query' } });
-    fireEvent.change(container.querySelector('[data-export-format]'), { target: { value: 'json-min' } });
-    fireEvent.click(container.querySelector('[data-export-copy]'));
+    fireEvent.change(queryPanel.querySelector('[data-query-export-format]'), { target: { value: 'json-min' } });
+    fireEvent.click(queryPanel.querySelector('[data-query-copy]'));
     await waitFor(() => assert.equal(writes.length, 1));
     const exported = JSON.parse(writes[0]);
     assert.deepEqual(exported, [

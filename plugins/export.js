@@ -1,12 +1,11 @@
-/* export — bundled plugin: copy or download the document, selection, JSONPath
-   results or current table rows in JSON, JSONL/NDJSON, CSV/TSV or YAML form. */
+/* export — bundled plugin: copy or download the document, selection or the
+   table view's current rows in JSON, JSONL/NDJSON, CSV/TSV or YAML form.
+   JSONPath results are copied/exported from the query result panel itself. */
 import { serializeForExport } from '../src/client/export-model.js';
-import { evaluateJsonPath, rebaseQueryPath } from '../src/client/query-model.js';
 import { readViewData } from '../src/client/view-bridge.js';
-import { serializeTableRows } from '../src/models/table-model.js';
-import { nodePath } from '../src/models/tree-model.js';
-import { toJsonPath } from '../src/models/json-path.js';
-import { fileBaseFromStorageKey, tryDownloadFile } from '../src/client/download.js';
+import { EXPORT_FORMATS, deliverExportText, exportFileBase, serializeTableScope } from '../src/client/export-kit.js';
+
+export { deliverExportText, serializeTableScope } from '../src/client/export-kit.js';
 
 const MESSAGES = {
   en: {
@@ -14,7 +13,6 @@ const MESSAGES = {
     expScope: 'Scope',
     expScopeDoc: 'Whole document',
     expScopeSelection: 'Selected subtree',
-    expScopeQuery: 'JSONPath results',
     expScopeTable: 'Table filtered & sorted rows',
     expFormat: 'Format',
     expPretty: 'JSON (formatted)',
@@ -32,8 +30,6 @@ const MESSAGES = {
     expDownloadFailedCopied: 'Download unavailable — copied to clipboard',
     expError: 'Export failed',
     expNoSelection: 'select a tree node first',
-    expQueryEmpty: 'enter a JSONPath query first',
-    expQueryError: 'JSONPath error: {error}',
     expNoTable: 'open the table view first',
     expCsvScopeHint:
       'CSV/TSV need array or table rows, not a single object or scalar. Use JSON/YAML, select an array, or choose the Table scope while the table view is open.',
@@ -45,7 +41,6 @@ const MESSAGES = {
     expScope: '导出范围',
     expScopeDoc: '整份文档',
     expScopeSelection: '选中子树',
-    expScopeQuery: 'JSONPath 查询结果',
     expScopeTable: '表格当前筛选/排序结果',
     expFormat: '导出格式',
     expPretty: 'JSON（格式化）',
@@ -63,8 +58,6 @@ const MESSAGES = {
     expDownloadFailedCopied: '当前环境无法下载，已复制到剪贴板',
     expError: '导出失败',
     expNoSelection: '请先选中一个树节点',
-    expQueryEmpty: '请先输入 JSONPath 查询',
-    expQueryError: 'JSONPath 查询出错：{error}',
     expNoTable: '请先打开表格视图',
     expCsvScopeHint:
       'CSV/TSV 仅适用于数组或表格行，不支持单个对象或标量。请改用 JSON/YAML，或在树中选中数组；在表格视图中选择“表格当前筛选/排序结果”范围后导出。',
@@ -73,68 +66,26 @@ const MESSAGES = {
   },
 };
 
-const FORMATS = [
-  { id: 'json-pretty', labelKey: 'expPretty', ext: 'json', mime: 'application/json' },
-  { id: 'json-min', labelKey: 'expMin', ext: 'json', mime: 'application/json' },
-  { id: 'jsonl', labelKey: 'expJsonl', ext: 'jsonl', mime: 'application/x-ndjson' },
-  { id: 'ndjson', labelKey: 'expNdjson', ext: 'ndjson', mime: 'application/x-ndjson' },
-  { id: 'csv', labelKey: 'expCsv', ext: 'csv', mime: 'text/csv' },
-  { id: 'tsv', labelKey: 'expTsv', ext: 'tsv', mime: 'text/tab-separated-values' },
-  { id: 'yaml', labelKey: 'expYaml', ext: 'yaml', mime: 'application/yaml' },
-];
-
 const SCOPES = [
   { id: 'document', labelKey: 'expScopeDoc' },
   { id: 'selection', labelKey: 'expScopeSelection' },
-  { id: 'query', labelKey: 'expScopeQuery' },
   { id: 'table', labelKey: 'expScopeTable' },
 ];
 
-/* CSV/TSV are for tables. Query results and table rows are arrays by
-   construction; a document or selected subtree is tabular only when its
-   value itself is an array. */
+/* CSV/TSV are for tables. Table rows are an array by construction; a document
+   or selected subtree is tabular only when its value itself is an array. */
 function allowsDelimitedScope(scope, rootValue, selectedNode) {
-  if (scope === 'query' || scope === 'table') return true;
+  if (scope === 'table') return true;
   if (scope === 'selection') return Boolean(selectedNode && Array.isArray(selectedNode.value));
   return Array.isArray(rootValue);
-}
-
-/* The one export implementation: serialization and delivery. The table view's
-   inline export buttons call these helpers so there is a single code path. */
-export function serializeTableScope(tableData, format) {
-  const delimiterFormat = format === 'tsv' ? 'tsv' : 'csv';
-  try {
-    return {
-      ok: true,
-      tableText: serializeTableRows(tableData.tableRows, tableData.columns, delimiterFormat),
-      extension: delimiterFormat,
-      mime: delimiterFormat === 'tsv' ? 'text/tab-separated-values' : 'text/csv',
-    };
-  } catch (error) {
-    return { ok: false, error: error && error.message ? String(error.message) : String(error) };
-  }
-}
-
-/* Deliver already serialized text: copy, or download with clipboard fallback.
-   Returns 'copied' | 'downloaded' | 'downloadCopied' | 'failed'. */
-export function deliverExportText(core, mode, payload) {
-  if (mode === 'copy') return core.copy(payload.text) ? 'copied' : 'failed';
-  if (tryDownloadFile(payload.fileName, payload.text, payload.mime)) return 'downloaded';
-  return core.copy(payload.text) ? 'downloadCopied' : 'failed';
-}
-
-function fileBase(context, core) {
-  let source = typeof context.storageKey === 'string' && context.storageKey ? context.storageKey : '';
-  if (!source && typeof core.getStorageKey === 'function') source = String(core.getStorageKey() || '');
-  return fileBaseFromStorageKey(source, core.storagePrefix, 'document');
 }
 
 export default {
   id: 'export',
   title: { zh: '导出 / 转换', en: 'Export / convert' },
   description: {
-    zh: '把整份文档、选中子树、JSONPath 查询结果或表格当前筛选/排序结果导出为 JSON、JSONL/NDJSON、CSV/TSV 或 YAML；CSV/TSV 仅用于数组或表格范围，CSV 可拍平嵌套对象，支持复制或下载。TypeScript 类型与 JSON Schema 请使用“类型生成”面板',
-    en: 'Export the whole document, selected subtree, JSONPath results or current filtered/sorted table rows as JSON, JSONL/NDJSON, CSV/TSV or YAML; CSV/TSV are limited to array or table scopes, with nested-object flattening for CSV, via copy or download. Use the Type generation panel for TypeScript types and JSON Schema',
+    zh: '把整份文档、选中子树或表格当前筛选/排序结果导出为 JSON、JSONL/NDJSON、CSV/TSV 或 YAML；CSV/TSV 仅用于数组或表格范围，CSV 可拍平嵌套对象，支持复制或下载。JSONPath 查询结果请在查询结果面板内复制或导出。TypeScript 类型与 JSON Schema 请使用“类型生成”面板',
+    en: 'Export the whole document, selected subtree or the current filtered/sorted table rows as JSON, JSONL/NDJSON, CSV/TSV or YAML; CSV/TSV are limited to array or table scopes, with nested-object flattening for CSV, via copy or download. JSONPath results are copied or exported from the query result panel. Use the Type generation panel for TypeScript types and JSON Schema',
   },
   activate(core) {
     const h = core.h;
@@ -180,47 +131,16 @@ export default {
         setError('');
       }, [delimitedAllowed, format]);
       if (!tree) return null;
-      const spec = FORMATS.find((entry) => entry.id === format) || FORMATS[0];
+      const spec = EXPORT_FORMATS.find((entry) => entry.id === format) || EXPORT_FORMATS[0];
       const flattenAvailable = format === 'csv' && delimitedAllowed && scope !== 'table';
       const formatTitle = delimitedAllowed
         ? core.translate('expFormat')
         : core.translate('expFormat') + ' — ' + core.translate('expCsvScopeHint');
       const resolveValue = () => {
         const tableData = readViewData(tree, 'table');
-        const tableNode =
-          tableData && typeof tableData.nodeId === 'number' && tree.nodes[tableData.nodeId]
-            ? tree.nodes[tableData.nodeId]
-            : null;
         if (scope === 'selection') {
           if (!selectedNode) return { ok: false, error: core.translate('expNoSelection') };
           return { ok: true, value: selectedNode.value };
-        }
-        if (scope === 'query') {
-          const saved = core.getSavedState();
-          const expression = saved && typeof saved.jsonPathQuery === 'string' ? saved.jsonPathQuery.trim() : '';
-          if (!expression) return { ok: false, error: core.translate('expQueryEmpty') };
-          /* Match the query panel: in a table view `$` is the table node
-             currently shown (the drilled subtable when nested), otherwise
-             the document root. Result paths stay document-root based. */
-          const queryRoot = tableNode || (tree.nodes ? tree.nodes[tree.rootId] : null);
-          const queryScopePath = tableNode ? toJsonPath(nodePath(tree, tableNode)) : '$';
-          const result = evaluateJsonPath(queryRoot ? queryRoot.value : undefined, expression);
-          if (!result || !result.ok) {
-            return {
-              ok: false,
-              error: core
-                .translate('expQueryError')
-                .split('{error}')
-                .join(result && result.error ? result.error : ''),
-            };
-          }
-          return {
-            ok: true,
-            value: result.matches.map((match) => ({
-              path: rebaseQueryPath(queryScopePath, match.path),
-              value: match.value,
-            })),
-          };
         }
         if (scope === 'table') {
           const data = tableData;
@@ -279,7 +199,7 @@ export default {
       const handleDownload = () => {
         const result = serialize();
         if (!result) return;
-        const fileName = fileBase(context, core) + '.' + (result.extension || spec.ext);
+        const fileName = exportFileBase(context, core) + '.' + (result.extension || spec.ext);
         const outcome = deliverExportText(core, 'download', {
           text: result.text,
           fileName,
@@ -333,7 +253,7 @@ export default {
               setError('');
             },
           },
-          FORMATS.map((entry) => {
+          EXPORT_FORMATS.map((entry) => {
             const delimited = entry.id === 'csv' || entry.id === 'tsv';
             const unavailable = delimited && !delimitedAllowed;
             return h(

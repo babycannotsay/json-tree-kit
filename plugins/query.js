@@ -2,7 +2,11 @@
 import { parseQueryAst, rebaseQueryPath } from '../src/client/query-model.js';
 import { isChineseLocale } from '../src/client/i18n.js';
 import { readViewData, subscribeViewData } from '../src/client/view-bridge.js';
-import { buildQueryTable } from '../src/models/query-table-model.js';
+import { QUERY_TABLE_MAX_ROWS, buildQueryTable } from '../src/models/query-table-model.js';
+import { aggregateMatches, locateOriginalPath } from '../src/models/match-aggregate.js';
+import { buildKeyTable } from '../src/models/key-table-model.js';
+import { serializeForExport } from '../src/client/export-model.js';
+import { EXPORT_FORMATS, deliverExportText, exportFileBase, exportFormatSpec } from '../src/client/export-kit.js';
 import {
   invertColumnsVisibility,
   setColumnVisible as applyColumnVisibility,
@@ -15,7 +19,7 @@ import {
   columnManagerAttrs,
   columnTreeState,
 } from '../src/client/table-kit.js';
-import { cellValueKind, cellValueText, cellValueTitle } from '../src/models/cell-format.js';
+import { cellValueKind, cellValueText, cellValueTitle, rawCellValueText } from '../src/models/cell-format.js';
 import { nodePath } from '../src/models/tree-model.js';
 import { toJsonPath } from '../src/models/json-path.js';
 import { createCompactJsonTree } from '../src/client/compact-json-tree.js';
@@ -36,6 +40,34 @@ const MESSAGES = {
     qryViewLabel: 'Result display',
     qryViewTree: 'Tree',
     qryViewTable: 'Table',
+    qryMerge: 'Merge results',
+    qryMergeTitle:
+      'Rebuild matches into merged JSON by path; off shows the standard JSONPath list of matched paths and values',
+    qryMergedRoot: 'Merged root',
+    qryExportGroup: 'Result actions',
+    qryLocate: 'Reveal in tree',
+    qryFormat: 'Format',
+    qryFmtPretty: 'JSON (formatted)',
+    qryFmtMin: 'JSON (minified)',
+    qryFmtJsonl: 'JSONL (one value per line)',
+    qryFmtNdjson: 'NDJSON',
+    qryFmtCsv: 'CSV table',
+    qryFmtTsv: 'TSV table',
+    qryFmtYaml: 'YAML',
+    qryFlatten: 'Flatten nested objects into columns',
+    qryCopy: 'Copy',
+    qryDownload: 'Export',
+    qryCopied: 'Copied',
+    qryDownloaded: 'Exported',
+    qryDownloadFailedCopied: 'Download unavailable — copied to clipboard',
+    qryExportFailed: 'Export failed',
+    qryExportAll: 'Copy/Export includes all {n} evaluated matches.',
+    qryExportAllTruncated: 'Copy/Export includes all {n} evaluated matches (the view shows the first {shown}).',
+    qryExportEvaluatorTruncated: 'Evaluation reached its result limit; exported data may be incomplete.',
+    qryCsvNeedsArray: 'CSV/TSV need an array result',
+    qryNoMatchesToExport: 'No matches to copy or export',
+    qryTableField: 'Field',
+    qryNoRows: 'No rows to show',
     qryTablePath: 'Path',
     qryTableValue: 'value',
     qryTableRows: 'rows',
@@ -135,6 +167,33 @@ const MESSAGES = {
     qryViewLabel: '结果展示方式',
     qryViewTree: '树',
     qryViewTable: '表格',
+    qryMerge: '合并结果',
+    qryMergeTitle: '按命中路径还原为合并后的 JSON；关闭时显示标准 JSONPath 的路径/值命中列表',
+    qryMergedRoot: '合并起点',
+    qryExportGroup: '结果操作',
+    qryLocate: '在树中定位',
+    qryFormat: '格式',
+    qryFmtPretty: 'JSON（格式化）',
+    qryFmtMin: 'JSON（压缩）',
+    qryFmtJsonl: 'JSONL（每行一个值）',
+    qryFmtNdjson: 'NDJSON',
+    qryFmtCsv: 'CSV 表格',
+    qryFmtTsv: 'TSV 表格',
+    qryFmtYaml: 'YAML',
+    qryFlatten: '嵌套对象拍平为列',
+    qryCopy: '复制',
+    qryDownload: '导出',
+    qryCopied: '已复制',
+    qryDownloaded: '已导出',
+    qryDownloadFailedCopied: '当前环境无法下载，已复制到剪贴板',
+    qryExportFailed: '导出失败',
+    qryExportAll: '复制/导出包含全部 {n} 条已求得命中。',
+    qryExportAllTruncated: '复制/导出包含全部 {n} 条已求得命中（界面仅显示前 {shown} 条）。',
+    qryExportEvaluatorTruncated: '求值已达到结果上限，复制/导出的数据可能不完整。',
+    qryCsvNeedsArray: 'CSV/TSV 需要数组结果',
+    qryNoMatchesToExport: '没有可复制或导出的命中',
+    qryTableField: '字段',
+    qryNoRows: '没有可展示的行',
     qryTablePath: '路径',
     qryTableValue: '值',
     qryTableRows: '行',
@@ -222,6 +281,15 @@ const MESSAGES = {
 };
 
 const DISPLAY_LIMIT = 200;
+const QUERY_FORMAT_LABELS = {
+  'json-pretty': 'qryFmtPretty',
+  'json-min': 'qryFmtMin',
+  jsonl: 'qryFmtJsonl',
+  ndjson: 'qryFmtNdjson',
+  csv: 'qryFmtCsv',
+  tsv: 'qryFmtTsv',
+  yaml: 'qryFmtYaml',
+};
 const HELP_GROUPS = [
   { label: 'qryHelpRoot', items: ['$', '$.key', "$['key']", '$["key"]', '$.*'] },
   { label: 'qryHelpArrays', items: ['[0]', '[-1]', '[*]', '[0:2]', '[::2]', '[::-1]'] },
@@ -532,6 +600,23 @@ export default {
 .${C}-queryview:hover{color:var(--jt-label-primary)}
 .${C}-queryview[aria-pressed="true"]{background:var(--jt-interactive-bg-active);color:var(--jt-label-primary)}
 .${C}-queryview:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:-2px}
+.${C}-queryactions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 5px;padding:4px 6px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-secondary);font-size:10.5px;line-height:1.4}
+.${C}-querymerge{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer;user-select:none}
+.${C}-querymerge input{margin:0;accent-color:var(--jt-brand-primary)}
+.${C}-querymerge input:disabled{cursor:default}
+.${C}-queryactions select{height:22px;max-width:150px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:inherit;font:inherit;font-size:10.5px;padding:0 4px}
+.${C}-queryformatcheck{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer;user-select:none}
+.${C}-queryformatcheck input{margin:0;accent-color:var(--jt-brand-primary)}
+.${C}-queryaction{height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.${C}-queryaction:hover:not(:disabled){color:var(--jt-label-primary);border-color:var(--jt-border-l2,var(--jt-border-l1))}
+.${C}-queryaction:disabled{opacity:.45;cursor:default}
+.${C}-querymerge:focus-within,.${C}-queryaction:focus-visible,.${C}-queryactions select:focus-visible,.${C}-queryformatcheck:focus-within{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C}-queryexportstatus{color:var(--jt-label-secondary);overflow-wrap:anywhere}
+.${C}-queryexportstatus[data-error="true"]{color:var(--jt-state-error-primary)}
+.${C}-queryexportnote{flex:1 1 100%;color:var(--jt-label-tertiary);font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.${C}-querymergedinfo{display:inline-flex;align-items:baseline;gap:4px;margin-left:auto;min-width:0;color:var(--jt-label-secondary)}
+.${C}-querymergedinfo code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-label-primary);font-family:inherit}
+.${C}-querytable-error{color:var(--jt-state-error-primary)}
 .${C}-querytable-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:3px 0 5px;color:var(--jt-label-secondary);font-size:10.5px}
 .${C}-qcolmanager-wrap{position:relative;display:inline-flex;flex:none}
 .${C}-qcolmanager-btn{height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
@@ -586,6 +671,9 @@ export default {
 .${C}-querytable-path{display:inline-block;max-width:240px;padding:0;border:0;background:transparent;color:var(--jt-brand-primary);font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:left;vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .${C}-querytable-path:hover{text-decoration:underline}
 .${C}-querytable-path:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C}-querytable-cellbtn{display:inline-block;max-width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.${C}-querytable-cellbtn:hover{color:var(--jt-brand-primary);text-decoration:underline}
+.${C}-querytable-cellbtn:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C}-querytablenote{padding:3px 8px 1px;color:var(--jt-label-secondary);font-size:10.5px}
 .${C}-querytable-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:3px 0 5px;color:var(--jt-label-secondary);font-size:10.5px}
 .${C}-qcolmanager-wrap{position:relative;display:inline-flex;flex:none}
@@ -1237,6 +1325,130 @@ export default {
       );
     }
 
+    function QueryMergedResultTree({ value, aggregate }) {
+      let fallback;
+      try {
+        fallback = JSON.stringify(value, null, 2);
+      } catch (error) {
+        fallback = String(value);
+      }
+      return h(CompactJsonTree, {
+        value,
+        ariaLabel: core.translate('qryTitle'),
+        className: C + '-querytree',
+        fallbackClassName: C + '-queryjson',
+        fallbackText: typeof fallback === 'string' ? fallback : String(value),
+        nodeLimit: 50000,
+        defaultOpenDepth: 1,
+        treeAttributes: {
+          'data-json-tree-query-json': 'true',
+          'data-json-tree-query-tree': 'true',
+          'data-query-merged-tree': 'true',
+        },
+        fallbackAttributes: {
+          'data-json-tree-query-json': 'true',
+          'data-query-merged-tree': 'true',
+        },
+        locatePath: (relativePath) => locateOriginalPath(aggregate.locate, relativePath),
+        onLocate: (path) => core.selectPath(path),
+        locateLabel: core.translate('qryLocate'),
+      });
+    }
+
+    function QueryMergedResultTable({ table, aggregate }) {
+      if (!table || table.rows.length === 0) {
+        return h('div', { className: C + '-querymsg', 'data-query-merged-empty': 'true' }, core.translate('qryNoRows'));
+      }
+      const locateFor = (relativePath) => locateOriginalPath(aggregate.locate, relativePath);
+      const columns = [
+        ...(table.hasIndex ? [{ id: '__index', isIndex: true }] : []),
+        ...table.columns.map((column, columnIndex) => Object.assign({ id: 'col-' + columnIndex, columnIndex }, column)),
+      ];
+      const renderHeadCell = (column) => {
+        if (column.isIndex) return h('th', { key: column.id, scope: 'col' }, '#');
+        const label = column.labelKey
+          ? core.translate(column.kind === 'field' ? 'qryTableField' : 'qryTableValue')
+          : column.key;
+        return h('th', { key: column.id, scope: 'col', title: column.labelKey ? undefined : column.key }, label);
+      };
+      const renderBodyCell = (row, column) => {
+        if (column.isIndex) {
+          const rowAbsolute = locateFor('$[' + row.index + ']');
+          return h(
+            'td',
+            { key: column.id },
+            rowAbsolute
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: C + '-querytable-cellbtn',
+                    'data-locate-path': rowAbsolute,
+                    title: core.translate('qryLocate'),
+                    'aria-label': core.translate('qryLocate') + ': ' + row.index,
+                    onClick: (event) => {
+                      event.stopPropagation();
+                      core.selectPath(rowAbsolute);
+                    },
+                  },
+                  String(row.index),
+                )
+              : String(row.index),
+          );
+        }
+        const cell = row.cells[column.columnIndex];
+        if (!cell || !cell.present) return h('td', { key: column.id, 'data-missing': 'true' }, '—');
+        const text = rawCellValueText(cell.value);
+        const absolute = locateFor(cell.relativePath);
+        if (!absolute) return h('td', { key: column.id, title: text }, text);
+        return h(
+          'td',
+          { key: column.id, title: text },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: C + '-querytable-cellbtn',
+              'data-locate-path': absolute,
+              title: core.translate('qryLocate'),
+              'aria-label': core.translate('qryLocate') + ': ' + text,
+              onClick: (event) => {
+                event.stopPropagation();
+                core.selectPath(absolute);
+              },
+            },
+            text,
+          ),
+        );
+      };
+      const notes = [];
+      if (table.truncatedRows) notes.push(core.translate('qryTableRowsTruncated'));
+      return h(
+        'div',
+        {
+          className: C + '-querytableresult',
+          'data-json-tree-query-table': 'true',
+          'data-query-merged-table': 'true',
+        },
+        h(TableSurface, {
+          key: 'table',
+          C,
+          variant: 'query',
+          columns,
+          rows: table.rows,
+          renderHeadCell,
+          renderCell: renderBodyCell,
+          rowKey: (row, rowPosition) => 'row-' + rowPosition,
+          rowAttrs: () => ({ 'data-query-merged-row': 'true' }),
+          wrapAttrs: { 'data-query-merged-wrap': 'true' },
+          tableAttrs: { 'data-json-tree-query-merged-table': 'true' },
+        }),
+        notes.length
+          ? h('div', { className: C + '-querytablenote', 'data-query-table-truncated': 'true' }, notes.join(' · '))
+          : null,
+      );
+    }
+
     function QueryPanel({ context }) {
       const query = useQuery();
       const jsonPathRevision = useJsonPathRevision();
@@ -1255,18 +1467,51 @@ export default {
         if (!expression || !tree) return null;
         return core.jsonpath.evaluate(rootValue, expression);
       }, [query, rootValue, tree, jsonPathRevision]);
-      const resultValue = useMemo(() => {
+      /* All evaluated matches with document-root paths. The raw view and
+         copying/exporting use all of them (capped only by the evaluator); the
+         on-screen raw list/table still renders at most DISPLAY_LIMIT rows. */
+      const allMatches = useMemo(() => {
         if (!result || !result.ok) return [];
-        return result.matches.slice(0, DISPLAY_LIMIT).map((match) => ({
+        return result.matches.map((match) => ({
           path: rebaseQueryPath(scopePath, match.path),
           value: match.value,
         }));
       }, [result, scopePath]);
+      const resultValue = useMemo(() => allMatches.slice(0, DISPLAY_LIMIT), [allMatches]);
       const table = useMemo(() => {
         if (!result || !result.ok) return null;
         return buildQueryTable(resultValue);
       }, [result, resultValue]);
       const [view, setView] = useState('tree');
+      const [merge, setMerge] = useState(false);
+      const [format, setFormat] = useState('json-pretty');
+      const [flatten, setFlatten] = useState(false);
+      const [exportStatus, setExportStatus] = useState(null);
+      const aggregate = useMemo(() => {
+        if (!merge || !result || !result.ok || result.matches.length === 0) return null;
+        return aggregateMatches(allMatches);
+      }, [merge, result, allMatches]);
+      const mergedTable = useMemo(() => {
+        if (!aggregate) return null;
+        const built = buildKeyTable(aggregate.value);
+        if (!built) return null;
+        if (built.rows.length <= QUERY_TABLE_MAX_ROWS) return built;
+        return {
+          ...built,
+          rows: built.rows.slice(0, QUERY_TABLE_MAX_ROWS),
+          totalRows: built.rows.length,
+          truncatedRows: true,
+        };
+      }, [aggregate]);
+      const delimitedAllowed = !merge || !!(aggregate && Array.isArray(aggregate.value));
+      useEffect(() => {
+        if (delimitedAllowed || (format !== 'csv' && format !== 'tsv')) return;
+        setFormat('json-pretty');
+        setExportStatus(null);
+      }, [delimitedAllowed, format]);
+      useEffect(() => {
+        setExportStatus(null);
+      }, [query, merge]);
       const title = core.translate('qryTitle');
       if (!result) {
         return h(ResultPanel, {
@@ -1296,9 +1541,19 @@ export default {
       }
       const matches = result.matches;
       const more = result.truncated || matches.length > DISPLAY_LIMIT;
-      const showTable = view === 'table' && !!table;
+      const showMerged = merge && !!aggregate;
+      const activeTable = showMerged ? mergedTable : table;
+      const tableAvailable = !!activeTable;
+      const showTable = view === 'table' && tableAvailable;
       const json = JSON.stringify(resultValue, null, 2);
-      const viewSwitch = table
+      const canExport = matches.length > 0 && (!merge || !!aggregate);
+      const spec = exportFormatSpec(format);
+      const formatLabel = (id) => core.translate(QUERY_FORMAT_LABELS[id] || 'qryFmtPretty');
+      const formatTitle = delimitedAllowed
+        ? core.translate('qryFormat')
+        : core.translate('qryFormat') + ' — ' + core.translate('qryCsvNeedsArray');
+      const exportCountText = (key) => core.translate(key).replace('{n}', String(matches.length));
+      const viewSwitch = tableAvailable
         ? h(
             'span',
             { className: C + '-queryviews', role: 'group', 'aria-label': core.translate('qryViewLabel') },
@@ -1336,7 +1591,13 @@ export default {
           ? h(
               'span',
               { key: 'rows', 'data-query-table-rows': 'true' },
-              table.rowCount + ' ' + core.translate('qryTableRows'),
+              (showMerged
+                ? mergedTable.totalRows == null
+                  ? mergedTable.rows.length
+                  : mergedTable.totalRows
+                : table.rowCount) +
+                ' ' +
+                core.translate('qryTableRows'),
             )
           : null,
         more ? h('span', { key: 'more' }, core.translate('qryTruncated')) : null,
@@ -1354,7 +1615,201 @@ export default {
         },
         h('span', null, core.translate(tableScope ? 'qryScopeTable' : 'qryScopeDoc')),
         h('code', null, scopePath),
+        showMerged && aggregate
+          ? h(
+              'span',
+              { className: C + '-querymergedinfo', 'data-query-merged-root': 'true' },
+              core.translate('qryMergedRoot'),
+              h('code', null, aggregate.prefix),
+            )
+          : null,
       );
+
+      const serializePayload = () => {
+        const value = showMerged ? aggregate.value : allMatches;
+        if (!canExport) {
+          setExportStatus({ ok: false, key: 'qryExportFailed', error: core.translate('qryNoMatchesToExport') });
+          return null;
+        }
+        if ((format === 'csv' || format === 'tsv') && !Array.isArray(value)) {
+          setExportStatus({ ok: false, key: 'qryExportFailed', error: core.translate('qryCsvNeedsArray') });
+          return null;
+        }
+        let serialized;
+        try {
+          serialized = serializeForExport(
+            value,
+            format,
+            format === 'csv' && delimitedAllowed ? { flattenNested: flatten } : {},
+          );
+        } catch (error) {
+          serialized = { ok: false, error: error && error.message ? error.message : String(error) };
+        }
+        if (!serialized || !serialized.ok) {
+          setExportStatus({
+            ok: false,
+            key: 'qryExportFailed',
+            error: (serialized && serialized.error) || '',
+          });
+          return null;
+        }
+        return serialized;
+      };
+      const handleCopy = () => {
+        const serialized = serializePayload();
+        if (!serialized) return;
+        const outcome = deliverExportText(core, 'copy', { text: serialized.text });
+        if (outcome === 'copied') setExportStatus({ ok: true, key: 'qryCopied' });
+        else setExportStatus({ ok: false, key: 'qryExportFailed', error: '' });
+      };
+      const handleDownload = () => {
+        const serialized = serializePayload();
+        if (!serialized) return;
+        const fileName =
+          exportFileBase(context, core) + (showMerged ? '.merged.' : '.query.') + (serialized.extension || spec.ext);
+        const outcome = deliverExportText(core, 'download', {
+          text: serialized.text,
+          fileName,
+          mime: serialized.mime || spec.mime,
+        });
+        if (outcome === 'downloaded') setExportStatus({ ok: true, key: 'qryDownloaded' });
+        else if (outcome === 'downloadCopied') setExportStatus({ ok: true, key: 'qryDownloadFailedCopied' });
+        else setExportStatus({ ok: false, key: 'qryExportFailed', error: '' });
+      };
+      const flattenAvailable = format === 'csv' && delimitedAllowed && canExport;
+      const exportTitle = canExport ? exportCountText('qryExportAll') : core.translate('qryNoMatchesToExport');
+      const exportNotes = [];
+      if (matches.length > DISPLAY_LIMIT) {
+        exportNotes.push(
+          core
+            .translate('qryExportAllTruncated')
+            .replace('{n}', String(matches.length))
+            .replace('{shown}', String(DISPLAY_LIMIT)),
+        );
+      }
+      if (result.truncated) exportNotes.push(core.translate('qryExportEvaluatorTruncated'));
+      const actionsBar = h(
+        'div',
+        {
+          className: C + '-queryactions',
+          'data-query-actions': 'true',
+          role: 'group',
+          'aria-label': core.translate('qryExportGroup'),
+        },
+        h(
+          'label',
+          { className: C + '-querymerge', title: core.translate('qryMergeTitle') },
+          h('input', {
+            type: 'checkbox',
+            'data-query-merge': 'true',
+            checked: merge,
+            disabled: matches.length === 0,
+            onChange: (event) => {
+              setMerge(event.target.checked);
+              setExportStatus(null);
+            },
+          }),
+          h('span', null, core.translate('qryMerge')),
+        ),
+        h(
+          'select',
+          {
+            value: format,
+            'data-query-export-format': 'true',
+            'aria-label': core.translate('qryFormat'),
+            title: formatTitle,
+            onChange: (event) => {
+              const nextFormat = event.target.value;
+              if (!delimitedAllowed && (nextFormat === 'csv' || nextFormat === 'tsv')) return;
+              setFormat(nextFormat);
+              setExportStatus(null);
+            },
+          },
+          EXPORT_FORMATS.map((entry) => {
+            const delimited = entry.id === 'csv' || entry.id === 'tsv';
+            const unavailable = delimited && !delimitedAllowed;
+            return h(
+              'option',
+              {
+                key: entry.id,
+                value: entry.id,
+                disabled: unavailable,
+                title: unavailable ? core.translate('qryCsvNeedsArray') : undefined,
+              },
+              formatLabel(entry.id) + (unavailable ? ' — ' + core.translate('qryCsvNeedsArray') : ''),
+            );
+          }),
+        ),
+        flattenAvailable
+          ? h(
+              'label',
+              { className: C + '-queryformatcheck', title: core.translate('qryFlatten') },
+              h('input', {
+                type: 'checkbox',
+                'data-query-export-flatten': 'true',
+                checked: flatten,
+                'aria-label': core.translate('qryFlatten'),
+                onChange: (event) => {
+                  setFlatten(event.target.checked);
+                  setExportStatus(null);
+                },
+              }),
+              h('span', null, core.translate('qryFlatten')),
+            )
+          : null,
+        h(
+          'button',
+          {
+            type: 'button',
+            className: C + '-queryaction',
+            'data-query-copy': 'true',
+            disabled: !canExport,
+            title: exportTitle,
+            onClick: handleCopy,
+          },
+          core.translate('qryCopy'),
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: C + '-queryaction',
+            'data-query-export': 'true',
+            disabled: !canExport,
+            title: exportTitle,
+            onClick: handleDownload,
+          },
+          core.translate('qryDownload'),
+        ),
+        exportStatus
+          ? h(
+              'span',
+              {
+                className: C + '-queryexportstatus',
+                'data-query-export-status': 'true',
+                'data-error': exportStatus.ok ? 'false' : 'true',
+                role: exportStatus.ok ? 'status' : 'alert',
+              },
+              core.translate(exportStatus.key) + (exportStatus.error ? ': ' + exportStatus.error : ''),
+            )
+          : null,
+        exportNotes.length > 0
+          ? h('div', { className: C + '-queryexportnote', 'data-query-export-note': 'true' }, exportNotes.join(' '))
+          : null,
+      );
+
+      let body;
+      if (matches.length === 0) {
+        body = h('div', { className: C + '-querymsg', 'data-error': 'false' }, core.translate('qryNoMatch'));
+      } else if (showTable) {
+        body = showMerged
+          ? h(QueryMergedResultTable, { table: mergedTable, aggregate })
+          : h(QueryResultTable, { table });
+      } else if (showMerged) {
+        body = h(QueryMergedResultTree, { value: aggregate.value, aggregate });
+      } else {
+        body = h(QueryResultTree, { value: resultValue, json });
+      }
       return h(
         ResultPanel,
         {
@@ -1366,14 +1821,12 @@ export default {
           panelAttrs: {
             'data-json-tree-query': 'true',
             'data-query-view': showTable ? 'table' : 'tree',
+            'data-query-merged': showMerged ? 'true' : 'false',
           },
         },
         scopeBar,
-        matches.length === 0
-          ? h('div', { className: C + '-querymsg', 'data-error': 'false' }, core.translate('qryNoMatch'))
-          : showTable
-            ? h(QueryResultTable, { table })
-            : h(QueryResultTree, { value: resultValue, json }),
+        actionsBar,
+        body,
       );
     }
 
