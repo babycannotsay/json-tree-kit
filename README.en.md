@@ -272,12 +272,42 @@ This package is host-agnostic and has no DSH dependency. DeepSeek Harness sideba
 - **Schema**: supports only JSON and a draft-07 / 2020-12 subset. Remote `$ref` reports `cannot resolve reference` — copy the definition into local `$defs` / `definitions`; `unevaluatedProperties` / `unevaluatedItems` are warned as unknown keywords and ignored, and can be replaced with `additionalProperties: false` / `items: false`. At most 200 errors and 50 unknown-keyword warnings are listed.
 - **Security and dependencies**: local plugins and `extraPlugins` run with page permissions, so only load trusted code. ESM / CJS expect the host to provide React 19; only the IIFE is a zero-dependency single file.
 
+## Publishing to npm
+
+The release command only previews by default: it does not edit files, use the network or require a token.
+
+```bash
+pnpm run release -- patch --summary "fix query focus"
+pnpm run release -- minor --summary "add merged result export"
+pnpm run release -- 1.0.0 --summary "stable public API"
+```
+
+After reviewing the preview, run it from a clean `main` checkout (it may be ahead of `origin/main`, never behind; `--summary` must be one line and the complete commit subject must fit in 72 characters):
+
+```bash
+# macOS / Linux
+NPM_TOKEN=npm_xxx pnpm run release -- patch --summary "fix query focus" --execute
+
+# Windows PowerShell
+$env:NPM_TOKEN = 'npm_xxx'; pnpm run release -- patch --summary "fix query focus" --execute
+```
+
+`NPM_TOKEN` must have write access to `json-tree-kit`; never commit it. The script updates the version references in `package.json`, both READMEs and the type declarations, rebuilds `dist`, runs `pnpm run verify` and `pnpm run test:browser`, commits as `chore(release): <version> <summary>`, creates tag `v<version>`, atomically pushes `main` and the tag, then publishes explicitly to the official npm registry. It polls the registry for up to 5 minutes and checks the published version, `latest`, `shasum`, `integrity` and `gitHead`; adjust the wait with `--verify-timeout <seconds>`. The token is passed only to `npm publish` through a temporary npm config that references the environment variable. It is never written to the repository or logs, and build / test commands do not receive it. If npm asks for an OTP, complete the prompt in the terminal.
+
+If the build or browser tests fail, version files are restored before any commit. If Git has been pushed but npm publish fails or metadata is late, fix authentication or networking and run:
+
+```bash
+NPM_TOKEN=npm_xxx pnpm run release -- --publish-only --execute
+```
+
+This mode never bumps, commits or pushes again; when the version already exists, it only verifies metadata.
+
 ## Development and Verification
 
 ```bash
 pnpm install
 pnpm run build        # rebuild unminified / minified outputs and sourcemaps in dist
-pnpm test             # Node unit / component / contract tests (306)
+pnpm test             # Node unit / component / contract tests (314)
 pnpm run test:browser # Playwright browser smoke, demo and axe accessibility checks (6)
 pnpm run test:coverage # coverage thresholds: lines 85 / branches 75 / functions 80
 pnpm run lint         # ESLint
@@ -287,4 +317,4 @@ pnpm run verify       # build, licenses, docs consistency, lint, format, coverag
 pnpm run licenses     # regenerate THIRD-PARTY-LICENSES.md after dependency changes
 ```
 
-After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; currently 312 tests cover the package (306 Node tests and 6 real-browser smoke / demo checks). npm's published entries are the minified `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js` under `dist/` (with `.map`), alongside unminified debug builds; third-party notices are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md), and the `files` whitelist in `package.json` controls what is published.
+After changing `src/` or `plugins/`, rebuild and run `pnpm run verify`; currently 320 tests cover the package (314 Node tests and 6 real-browser smoke / demo checks). npm's published entries are the minified `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js` under `dist/` (with `.map`), alongside unminified debug builds; third-party notices are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md), and the `files` whitelist in `package.json` controls what is published.

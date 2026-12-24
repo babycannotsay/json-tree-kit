@@ -272,12 +272,42 @@ const prefixPlugin = {
 - **Schema**：仅支持 JSON 与 draft-07 / 2020-12 子集。远程 `$ref` 报 `cannot resolve reference`，需把定义复制进本地 `$defs` / `definitions`；`unevaluatedProperties` / `unevaluatedItems` 按未知关键字警告并忽略，可改用 `additionalProperties: false` / `items: false`。最多列出 200 条错误与 50 条未知关键字警告。
 - **安全与依赖**：本地插件与 `extraPlugins` 以页面权限执行，只加载可信代码。ESM / CJS 需宿主提供 React 19，只有 IIFE 是零依赖单文件。
 
+## 发布到 npm
+
+脚本默认只预览，不改文件、不联网、不需要 token：
+
+```bash
+pnpm run release -- patch --summary "fix query focus"
+pnpm run release -- minor --summary "add merged result export"
+pnpm run release -- 1.0.0 --summary "stable public API"
+```
+
+确认预览后，从干净的 `main` 执行（本地可领先 `origin/main`，不能落后；`--summary` 须为单行且完整提交标题不超过 72 个字符）：
+
+```bash
+# macOS / Linux
+NPM_TOKEN=npm_xxx pnpm run release -- patch --summary "fix query focus" --execute
+
+# Windows PowerShell
+$env:NPM_TOKEN = 'npm_xxx'; pnpm run release -- patch --summary "fix query focus" --execute
+```
+
+`NPM_TOKEN` 需有 `json-tree-kit` 的写权限，不要写进仓库。脚本依次同步 `package.json`、中英文 README 与类型声明里的版本引用，重建 `dist`，运行 `pnpm run verify` 和 `pnpm run test:browser`，按 `chore(release): <version> <summary>` 提交并创建 `v<version>` 标签，原子推送 `main` 与标签，再显式发布到 npm 官方源。发布后最多轮询 5 分钟，核验注册表的版本、`latest`、`shasum`、`integrity` 和 `gitHead`，可用 `--verify-timeout <秒>` 调整等待时间。Token 只交给 `npm publish`，经由引用环境变量的临时 npm 配置使用，不写入仓库或日志，其他构建与测试命令也拿不到它；若 npm 要求 OTP，按终端提示完成验证。
+
+构建或浏览器测试失败会在提交前恢复版本文件。Git 已推送但 npm 发布失败或元数据尚未同步时，修复认证或网络后运行：
+
+```bash
+NPM_TOKEN=npm_xxx pnpm run release -- --publish-only --execute
+```
+
+该模式不会重新升版、提交或推送；版本已发布时只核验元数据。
+
 ## 开发与校验
 
 ```bash
 pnpm install
 pnpm run build        # 重建 dist 未压缩 / 压缩产物与 sourcemap
-pnpm test             # Node 单元 / 组件 / 契约测试（306 项）
+pnpm test             # Node 单元 / 组件 / 契约测试（314 项）
 pnpm run test:browser # Playwright 浏览器冒烟、demo 与 axe 可访问性检查（6 项）
 pnpm run test:coverage # 覆盖率门槛：行 85 / 分支 75 / 函数 80
 pnpm run lint         # ESLint
@@ -287,5 +317,5 @@ pnpm run verify       # 构建、许可、文档一致性、lint、格式、覆�
 pnpm run licenses     # 依赖变化后重新生成 THIRD-PARTY-LICENSES.md
 ```
 
-修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 312 项（Node 306 项、真实浏览器 6 项）。npm 发布入口为 `dist/` 下的压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时保留未压缩调试版；第三方许可详见 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)，发布内容由 `package.json` 的 `files` 白名单决定。
+修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 320 项（Node 314 项、真实浏览器 6 项）。npm 发布入口为 `dist/` 下的压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时保留未压缩调试版；第三方许可详见 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)，发布内容由 `package.json` 的 `files` 白名单决定。
 *** End Patch
