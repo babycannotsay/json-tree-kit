@@ -35445,6 +35445,7 @@ ${end.comment}` : end.comment;
       qryMergeTitle: "Rebuild matches into merged JSON by path; off shows the standard JSONPath list of matched paths and values",
       qryMergedRoot: "Merged root",
       qryExportGroup: "Result actions",
+      qryExportToggle: "Copy / Export",
       qryLocate: "Reveal in tree",
       qryFormat: "Format",
       qryFmtPretty: "JSON (formatted)",
@@ -35565,6 +35566,7 @@ ${end.comment}` : end.comment;
       qryMergeTitle: "按命中路径还原为合并后的 JSON；关闭时显示标准 JSONPath 的路径/值命中列表",
       qryMergedRoot: "合并起点",
       qryExportGroup: "结果操作",
+      qryExportToggle: "复制 / 导出",
       qryLocate: "在树中定位",
       qryFormat: "格式",
       qryFmtPretty: "JSON（格式化）",
@@ -35959,26 +35961,35 @@ ${end.comment}` : end.comment;
 .${C2}-previewnote{margin:0 0 4px;padding:5px 8px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-layer-2);color:var(--jt-label-secondary);font-size:11px;line-height:1.5}
 .${C2}-querymsg{padding:6px 6px 4px;color:var(--jt-label-secondary)}
 .${C2}-querymsg[data-error="true"]{color:var(--jt-state-error-primary)}
-.${C2}-queryviews{flex:none;margin-left:auto;display:inline-flex;align-items:stretch;border:1px solid var(--jt-border-l1);border-radius:5px;overflow:hidden;background:var(--jt-bg-base)}
+.${C2}-queryviews{flex:none;display:inline-flex;align-items:stretch;border:1px solid var(--jt-border-l1);border-radius:5px;overflow:hidden;background:var(--jt-bg-base)}
 .${C2}-queryview{height:20px;padding:0 8px;border:0;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:10.5px;line-height:20px;cursor:pointer;white-space:nowrap}
 .${C2}-queryview+.${C2}-queryview{border-left:1px solid var(--jt-border-l1)}
 .${C2}-queryview:hover{color:var(--jt-label-primary)}
 .${C2}-queryview[aria-pressed="true"]{background:var(--jt-interactive-bg-active);color:var(--jt-label-primary)}
 .${C2}-queryview:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:-2px}
-.${C2}-queryactions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 5px;padding:4px 6px;border:1px solid var(--jt-border-l1);border-radius:5px;background:var(--jt-bg-base);color:var(--jt-label-secondary);font-size:10.5px;line-height:1.4}
-.${C2}-querymerge{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer;user-select:none}
+.${C2}-querymerge{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer;user-select:none;color:var(--jt-label-secondary);font-size:10.5px;line-height:1.4}
 .${C2}-querymerge input{margin:0;accent-color:var(--jt-brand-primary)}
 .${C2}-querymerge input:disabled{cursor:default}
-.${C2}-queryactions select{height:22px;max-width:150px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:inherit;font:inherit;font-size:10.5px;padding:0 4px}
+.${C2}-queryactionsep{flex:none;width:1px;height:14px;background:var(--jt-border-l1)}
+.${C2}-queryexportmenu{position:relative;display:inline-flex;flex:none}
+.${C2}-queryexporttoggle{height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-secondary);font:inherit;font-size:10.5px;line-height:20px;cursor:pointer;white-space:nowrap}
+.${C2}-queryexporttoggle:hover,.${C2}-queryexporttoggle[aria-expanded="true"]{color:var(--jt-label-primary);border-color:var(--jt-border-l2,var(--jt-border-l1))}
+.${C2}-queryexporttoggle:focus-visible{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-queryexportpop{position:absolute;top:calc(100% + 6px);right:0;z-index:60;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:min(320px,calc(100vw - 24px));padding:8px;border:1px solid var(--jt-border-l1);border-radius:8px;background:var(--jt-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.18);color:var(--jt-label-secondary);font-size:10.5px;line-height:1.4;text-align:left;white-space:normal}
+.${C2}-queryexportfield{display:flex;align-items:center;gap:6px;min-width:0}
+.${C2}-queryexportfield>span{flex:none;color:var(--jt-label-tertiary)}
+.${C2}-queryexportfield select{flex:1 1 130px;min-width:0;height:22px;border:1px solid var(--jt-border-l1);border-radius:4px;background:var(--jt-bg-base);color:var(--jt-label-primary);font:inherit;font-size:10.5px;padding:0 4px}
+.${C2}-queryexportrow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
 .${C2}-queryformatcheck{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer;user-select:none}
 .${C2}-queryformatcheck input{margin:0;accent-color:var(--jt-brand-primary)}
 .${C2}-queryaction{height:22px;padding:0 8px;border:1px solid var(--jt-border-l1);border-radius:4px;background:transparent;color:var(--jt-label-secondary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
 .${C2}-queryaction:hover:not(:disabled){color:var(--jt-label-primary);border-color:var(--jt-border-l2,var(--jt-border-l1))}
 .${C2}-queryaction:disabled{opacity:.45;cursor:default}
-.${C2}-querymerge:focus-within,.${C2}-queryaction:focus-visible,.${C2}-queryactions select:focus-visible,.${C2}-queryformatcheck:focus-within{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
+.${C2}-querymerge:focus-within,.${C2}-queryaction:focus-visible,.${C2}-queryexportfield select:focus-visible,.${C2}-queryformatcheck:focus-within{outline:2px solid var(--jt-brand-primary);outline-offset:1px}
 .${C2}-queryexportstatus{color:var(--jt-label-secondary);overflow-wrap:anywhere}
 .${C2}-queryexportstatus[data-error="true"]{color:var(--jt-state-error-primary)}
-.${C2}-queryexportnote{flex:1 1 100%;color:var(--jt-label-tertiary);font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.${C2}-queryexportnote{color:var(--jt-label-tertiary);font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+@container (max-width:400px){.${C2}-querymerge span{display:none}.${C2}-queryexporttoggle{padding:0 6px}.${C2}-queryactionsep{display:none}}
 .${C2}-querymergedinfo{display:inline-flex;align-items:baseline;gap:4px;margin-left:auto;min-width:0;color:var(--jt-label-secondary)}
 .${C2}-querymergedinfo code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jt-label-primary);font-family:inherit}
 .${C2}-querytable-error{color:var(--jt-state-error-primary)}
@@ -36806,6 +36817,8 @@ ${end.comment}` : end.comment;
         const [format2, setFormat] = useState("json-pretty");
         const [flatten, setFlatten] = useState(false);
         const [exportStatus, setExportStatus] = useState(null);
+        const [exportOpen, setExportOpen] = useState(false);
+        const exportMenuRef = useRef(null);
         const aggregate = useMemo(() => {
           if (!merge2 || !result || !result.ok || result.matches.length === 0) return null;
           return aggregateMatches(allMatches);
@@ -36831,6 +36844,28 @@ ${end.comment}` : end.comment;
         useEffect(() => {
           setExportStatus(null);
         }, [query, merge2]);
+        useEffect(() => {
+          setExportOpen(false);
+        }, [evaluatedQuery, scopePath]);
+        useEffect(() => {
+          if (!exportOpen) return void 0;
+          const onPointer = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) setExportOpen(false);
+          };
+          const onKey = (event) => {
+            if (event.key === "Escape") setExportOpen(false);
+          };
+          document.addEventListener("mousedown", onPointer);
+          document.addEventListener("keydown", onKey);
+          return () => {
+            document.removeEventListener("mousedown", onPointer);
+            document.removeEventListener("keydown", onKey);
+          };
+        }, [exportOpen]);
+        useEffect(() => {
+          if (!exportOpen) return;
+          if (!result || !result.ok || result.matches.length === 0) setExportOpen(false);
+        }, [result, exportOpen]);
         const title = core.translate("qryTitle");
         if (!result) {
           if (query.trim()) return null;
@@ -36872,7 +36907,12 @@ ${end.comment}` : end.comment;
         const exportCountText = (key2) => core.translate(key2).replace("{n}", String(matches.length));
         const viewSwitch = tableAvailable ? h9(
           "span",
-          { className: C2 + "-queryviews", role: "group", "aria-label": core.translate("qryViewLabel") },
+          {
+            key: "views",
+            className: C2 + "-queryviews",
+            role: "group",
+            "aria-label": core.translate("qryViewLabel")
+          },
           h9(
             "button",
             {
@@ -36984,57 +37024,63 @@ ${end.comment}` : end.comment;
           );
         }
         if (result.truncated) exportNotes.push(core.translate("qryExportEvaluatorTruncated"));
-        const actionsBar = h9(
+        const mergeControl = h9(
+          "label",
+          { key: "merge", className: C2 + "-querymerge", title: core.translate("qryMergeTitle") },
+          h9("input", {
+            type: "checkbox",
+            "data-query-merge": "true",
+            "aria-label": core.translate("qryMerge"),
+            checked: merge2,
+            disabled: matches.length === 0,
+            onChange: (event) => {
+              setMerge(event.target.checked);
+              setExportStatus(null);
+            }
+          }),
+          h9("span", null, core.translate("qryMerge"))
+        );
+        const exportPopover = exportOpen ? h9(
           "div",
           {
-            className: C2 + "-queryactions",
-            "data-query-actions": "true",
-            role: "group",
-            "aria-label": core.translate("qryExportGroup")
+            className: C2 + "-queryexportpop",
+            "data-query-export-popover": "true",
+            role: "dialog",
+            "aria-label": core.translate("qryExportToggle")
           },
           h9(
             "label",
-            { className: C2 + "-querymerge", title: core.translate("qryMergeTitle") },
-            h9("input", {
-              type: "checkbox",
-              "data-query-merge": "true",
-              checked: merge2,
-              disabled: matches.length === 0,
-              onChange: (event) => {
-                setMerge(event.target.checked);
-                setExportStatus(null);
-              }
-            }),
-            h9("span", null, core.translate("qryMerge"))
-          ),
-          h9(
-            "select",
-            {
-              value: format2,
-              "data-query-export-format": "true",
-              "aria-label": core.translate("qryFormat"),
-              title: formatTitle,
-              onChange: (event) => {
-                const nextFormat = event.target.value;
-                if (!delimitedAllowed && (nextFormat === "csv" || nextFormat === "tsv")) return;
-                setFormat(nextFormat);
-                setExportStatus(null);
-              }
-            },
-            EXPORT_FORMATS.map((entry) => {
-              const delimited = entry.id === "csv" || entry.id === "tsv";
-              const unavailable = delimited && !delimitedAllowed;
-              return h9(
-                "option",
-                {
-                  key: entry.id,
-                  value: entry.id,
-                  disabled: unavailable,
-                  title: unavailable ? core.translate("qryCsvNeedsArray") : void 0
-                },
-                formatLabel(entry.id) + (unavailable ? " — " + core.translate("qryCsvNeedsArray") : "")
-              );
-            })
+            { className: C2 + "-queryexportfield" },
+            h9("span", null, core.translate("qryFormat")),
+            h9(
+              "select",
+              {
+                value: format2,
+                "data-query-export-format": "true",
+                "aria-label": core.translate("qryFormat"),
+                title: formatTitle,
+                onChange: (event) => {
+                  const nextFormat = event.target.value;
+                  if (!delimitedAllowed && (nextFormat === "csv" || nextFormat === "tsv")) return;
+                  setFormat(nextFormat);
+                  setExportStatus(null);
+                }
+              },
+              EXPORT_FORMATS.map((entry) => {
+                const delimited = entry.id === "csv" || entry.id === "tsv";
+                const unavailable = delimited && !delimitedAllowed;
+                return h9(
+                  "option",
+                  {
+                    key: entry.id,
+                    value: entry.id,
+                    disabled: unavailable,
+                    title: unavailable ? core.translate("qryCsvNeedsArray") : void 0
+                  },
+                  formatLabel(entry.id) + (unavailable ? " — " + core.translate("qryCsvNeedsArray") : "")
+                );
+              })
+            )
           ),
           flattenAvailable ? h9(
             "label",
@@ -37052,28 +37098,32 @@ ${end.comment}` : end.comment;
             h9("span", null, core.translate("qryFlatten"))
           ) : null,
           h9(
-            "button",
-            {
-              type: "button",
-              className: C2 + "-queryaction",
-              "data-query-copy": "true",
-              disabled: !canExport,
-              title: exportTitle,
-              onClick: handleCopy
-            },
-            core.translate("qryCopy")
-          ),
-          h9(
-            "button",
-            {
-              type: "button",
-              className: C2 + "-queryaction",
-              "data-query-export": "true",
-              disabled: !canExport,
-              title: exportTitle,
-              onClick: handleDownload
-            },
-            core.translate("qryDownload")
+            "div",
+            { className: C2 + "-queryexportrow" },
+            h9(
+              "button",
+              {
+                type: "button",
+                className: C2 + "-queryaction",
+                "data-query-copy": "true",
+                disabled: !canExport,
+                title: exportTitle,
+                onClick: handleCopy
+              },
+              core.translate("qryCopy")
+            ),
+            h9(
+              "button",
+              {
+                type: "button",
+                className: C2 + "-queryaction",
+                "data-query-export": "true",
+                disabled: !canExport,
+                title: exportTitle,
+                onClick: handleDownload
+              },
+              core.translate("qryDownload")
+            )
           ),
           exportStatus ? h9(
             "span",
@@ -37086,7 +37136,40 @@ ${end.comment}` : end.comment;
             core.translate(exportStatus.key) + (exportStatus.error ? ": " + exportStatus.error : "")
           ) : null,
           exportNotes.length > 0 ? h9("div", { className: C2 + "-queryexportnote", "data-query-export-note": "true" }, exportNotes.join(" ")) : null
+        ) : null;
+        const exportControl = h9(
+          "div",
+          {
+            key: "export",
+            className: C2 + "-queryexportmenu",
+            ref: exportMenuRef,
+            "data-query-export-menu": "true"
+          },
+          h9(
+            "button",
+            {
+              type: "button",
+              className: C2 + "-queryexporttoggle",
+              "data-query-export-toggle": "true",
+              "aria-haspopup": "dialog",
+              "aria-expanded": exportOpen ? "true" : "false",
+              "aria-label": core.translate("qryExportToggle"),
+              title: exportTitle,
+              onClick: () => {
+                setExportStatus(null);
+                setExportOpen((open) => !open);
+              }
+            },
+            core.translate("qryExportToggle") + " ▾"
+          ),
+          exportPopover
         );
+        const resultActions = [
+          mergeControl,
+          viewSwitch,
+          h9("span", { key: "sep", className: C2 + "-queryactionsep", "aria-hidden": "true" }),
+          exportControl
+        ];
         let body;
         if (matches.length === 0) {
           body = h9("div", { className: C2 + "-querymsg", "data-error": "false" }, core.translate("qryNoMatch"));
@@ -37103,7 +37186,7 @@ ${end.comment}` : end.comment;
             id: "query",
             title,
             summary,
-            actions: viewSwitch,
+            actions: resultActions,
             bodyClassName: C2 + "-querybody",
             panelAttrs: {
               "data-json-tree-query": "true",
@@ -37112,7 +37195,6 @@ ${end.comment}` : end.comment;
             }
           },
           scopeBar,
-          actionsBar,
           body
         );
       }

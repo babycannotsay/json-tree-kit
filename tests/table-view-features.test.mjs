@@ -511,6 +511,8 @@ test('copied JSONPath results in a drilled subtable use the same scope as the qu
     });
     assert.equal(queryPanel.querySelector('[data-query-scope]').getAttribute('data-query-scope'), 'table');
 
+    fireEvent.click(queryPanel.querySelector('[data-query-export-toggle]'));
+    await waitFor(() => assert.ok(queryPanel.querySelector('[data-query-export-popover]')));
     fireEvent.change(queryPanel.querySelector('[data-query-export-format]'), { target: { value: 'json-min' } });
     fireEvent.click(queryPanel.querySelector('[data-query-copy]'));
     await waitFor(() => assert.equal(writes.length, 1));
