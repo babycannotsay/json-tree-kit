@@ -4,7 +4,7 @@
 
 可嵌入任意页面的 JSON / JSONC / JSON5 / JSONL / YAML（安全子集）查看器，自带插件内核与 18 个内置插件。
 
-- 版本 `0.1.7`，插件 API 版本 `API_VERSION = 3`
+- 版本 `0.1.8`，插件 API 版本 `API_VERSION = 3`
 - 样式随组件以 `<style>` 注入，无独立 CSS；ESM / CJS 需宿主提供 React 19，IIFE 已内置 React
 - 完整类型声明见 [`types/api.d.ts`](types/api.d.ts)
 
@@ -75,7 +75,7 @@ const Preview = ({ text, path, onChange }) => <app.JsonTreeView text={text} path
 | `setTheme(theme)`                    | 设置当前实例主题，不持久化                   |
 | `dispose()`                          | 清理主题监听，不卸载 React 根                |
 | `pluginStore`                        | 插件内核存储                                 |
-| `version` / `apiVersion`             | `'0.1.7'` / `3`                              |
+| `version` / `apiVersion`             | `'0.1.8'` / `3`                              |
 
 ### 组件 Props
 

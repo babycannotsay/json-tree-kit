@@ -4,7 +4,7 @@ English | [简体中文](README.md)
 
 Embeddable JSON / JSONC / JSON5 / JSONL / YAML (safe subset) viewer with a plugin kernel and 18 built-in plugins.
 
-- Version `0.1.7`, plugin API version `API_VERSION = 3`
+- Version `0.1.8`, plugin API version `API_VERSION = 3`
 - Styles are injected with the components via `<style>`, with no separate CSS file; ESM / CJS expect the host to provide React 19, while the IIFE bundles React
 - Complete type declarations are in [`types/api.d.ts`](types/api.d.ts)
 
@@ -75,7 +75,7 @@ The UI includes Chinese and English; plugins can add dictionaries via `core.loca
 | `setTheme(theme)`                    | Sets the current instance theme without persisting it                    |
 | `dispose()`                          | Cleans up theme listeners; does not unmount the React root               |
 | `pluginStore`                        | Plugin kernel store                                                      |
-| `version` / `apiVersion`             | `'0.1.7'` / `3`                                                          |
+| `version` / `apiVersion`             | `'0.1.8'` / `3`                                                          |
 
 ### Component Props
 

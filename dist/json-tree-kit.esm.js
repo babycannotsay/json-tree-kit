@@ -2022,7 +2022,7 @@ var ROW_H = 20;
 var OVERSCAN = 30;
 var FALLBACK_ROWS = 60;
 var EXTENSIONS = ["json", "jsonc", "json5", "jsonl", "ndjson"];
-var VERSION = "0.1.7";
+var VERSION = "0.1.8";
 var API_VERSION = 3;
 
 // src/client/style.js
