@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site/demo _site/dist _site/assets
-          cp site/index.html site/styles.css site/app.js _site/
+          cp site/index.html site/styles.css site/app.js site/favicon.svg _site/
           cp examples/demo.html _site/demo/index.html
           cp dist/json-tree-kit.iife.js dist/json-tree-kit.iife.min.js _site/dist/
           cp .github/assets/readme-*.png _site/assets/
