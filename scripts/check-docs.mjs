@@ -49,10 +49,14 @@ for (const file of ['README.md', 'README.en.md']) {
     'returned version/apiVersion row is stale',
   );
 }
-expect('README.md', new RegExp('当前测试共 ' + actualTests + ' 项'), 'test count must be ' + actualTests);
-expect('README.en.md', new RegExp('currently ' + actualTests + ' tests'), 'test count must be ' + actualTests);
+expect('docs/development.md', new RegExp('当前测试共 ' + actualTests + ' 项'), 'test count must be ' + actualTests);
+expect(
+  'docs/development.en.md',
+  new RegExp('currently ' + actualTests + ' tests'),
+  'test count must be ' + actualTests,
+);
 
-for (const file of ['README.md', 'README.en.md']) {
+for (const file of ['docs/development.md', 'docs/development.en.md']) {
   const text = read(file);
   const count = /当前测试共 (\d+) 项|currently (\d+) tests/.exec(text);
   if (count && Number(count[1] || count[2]) !== actualTests) {
