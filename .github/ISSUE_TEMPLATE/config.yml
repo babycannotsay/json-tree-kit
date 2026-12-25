@@ -7,5 +7,5 @@ contact_links:
     url: https://babycannotsay.github.io/json-tree-kit/
     about: '先打开 Demo 看一眼；反馈问题时也方便确认最新页面上是否仍能复现。'
   - name: '🧩 DeepSeek Harness 适配包'
-    url: https://github.com/babycannotsay/json-tree-preview
+    url: https://github.com/babycannotsay/dsh-json-tree-preview
     about: '侧边栏插件的安装、侧载与插件宿主相关问题在这里反馈。'
