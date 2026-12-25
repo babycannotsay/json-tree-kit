@@ -7,3 +7,6 @@ test.json
 
 # Generated large test fixtures
 samples/large/
+
+# Assembled GitHub Pages artifact (see .github/workflows/pages.yml)
+_site/
