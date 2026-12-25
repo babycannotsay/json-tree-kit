@@ -1,0 +1,57 @@
+name: '✨ 功能建议'
+description: '有想加的功能、想改进的交互，或者现有功能没覆盖的场景。'
+title: '[Feature] '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先说场景、再说想要什么，比直接想实现方案更有用。不必写代码，也不必先想好怎么做。
+        请不要贴真实业务数据、密钥或 token；需要例子时，用脱敏后的小 JSON。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到的场景或问题
+      description: 现在怎么做、哪里不够用？这个功能会在什么场景下被用到？
+      placeholder: '例：接口返回的日志有几千行，我想只看 status >= 400 的请求，但现在……'
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 你希望它怎么工作
+      description: 描述期待的结果或交互；如果只想要一半、不确定边界，也可以写出来。
+      placeholder: '例：JSONPath 查询后能只导出命中的整行对象，最好还能选 YAML……'
+    validations:
+      required: true
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: 现在的替代办法（可选）
+      description: 没有这个功能时，你是怎么凑合解决的？
+    validations:
+      required: false
+
+  - type: textarea
+    id: references
+    attributes:
+      label: 其他参考（可选）
+      description: 其他工具的做法、链接、截图，或者你对取舍的想法。
+    validations:
+      required: false
+
+  - type: dropdown
+    id: usage
+    attributes:
+      label: 你主要怎么用
+      options:
+        - DeepSeek Harness 侧边栏插件
+        - 在线 Demo
+        - 自己嵌入的网页 / 应用
+        - 其他
+        - 还没开始用
+    validations:
+      required: false

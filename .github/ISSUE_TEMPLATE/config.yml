@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: '💬 GitHub Discussions — 聊聊用法、不确定算不算 Bug'
+    url: https://github.com/babycannotsay/json-tree-kit/discussions
+    about: '没想好怎么归类的问题、用法交流和体验都可以在这里聊；能稳定复现的 Bug 请优先走 issue 表单。'
+  - name: '🌐 在线试用（不用安装）'
+    url: https://babycannotsay.github.io/json-tree-kit/
+    about: '先打开 Demo 看一眼；反馈问题时也方便确认最新页面上是否仍能复现。'
+  - name: '🧩 DeepSeek Harness 适配包'
+    url: https://github.com/babycannotsay/json-tree-preview
+    about: '侧边栏插件的安装、侧载与插件宿主相关问题在这里反馈。'

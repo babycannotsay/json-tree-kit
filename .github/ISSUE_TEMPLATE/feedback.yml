@@ -1,0 +1,57 @@
+name: '💬 使用反馈 / 踩坑'
+description: '用了一阵子，说说哪里顺手、哪里别扭、哪里没看懂——没遇到明确 Bug 也可以写。'
+title: '[Feedback] '
+labels: ['feedback']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        比起点 Star，你的真实用法更能帮项目决定下一步做什么。没有标准答案，想到什么写什么。
+        请不要贴真实业务数据、密钥或 token；需要例子时，用脱敏后的小 JSON。
+
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 你在用它做什么
+      description: 平时拿它处理什么？为什么选了它，而不是别的工具或原来的做法？
+      placeholder: '比如：排查接口返回、看一眼 DSH 工具输出、在文档里嵌一个 JSON 查看器……'
+    validations:
+      required: true
+
+  - type: textarea
+    id: friction
+    attributes:
+      label: 哪里卡住了 / 哪里别扭
+      description: 越具体越好：当时想做什么、界面上发生了什么、你最后是怎么绕过的。没遇到具体问题也可以只写感受。
+      placeholder: '「装了没反应」「搜索入口找不到」「某个按钮不知道会做什么」「导出格式和预期不一样」都可以。'
+    validations:
+      required: true
+
+  - type: textarea
+    id: good
+    attributes:
+      label: 哪一点帮到了你（可选）
+      description: 如果有留下来的理由，也欢迎说说哪些功能最常用、哪些地方觉得刚刚好。
+    validations:
+      required: false
+
+  - type: dropdown
+    id: usage
+    attributes:
+      label: 你主要怎么用
+      options:
+        - DeepSeek Harness 侧边栏插件
+        - 在线 Demo
+        - 自己嵌入的网页 / 应用
+        - 其他
+        - 还没开始用，只是来提建议
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其他想说的
+      description: 截图、使用场景、你希望优先做的功能，或者对文档 / 文案的意见。
+    validations:
+      required: false

@@ -1,0 +1,82 @@
+name: '🐞 报告问题 / Bug report'
+description: '打开文件出错、渲染不对、搜索 / JSONPath / 导出结果不符合预期——能复现的问题走这里。'
+title: '[Bug] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢帮忙定位问题。贴之前请先**脱敏**：去掉真实业务数据、密钥、token 和个人隐私。
+        如果不确定算不算 Bug，去 [Discussions](https://github.com/babycannotsay/json-tree-kit/discussions) 聊也一样。
+
+  - type: textarea
+    id: what
+    attributes:
+      label: 问题是什么
+      description: 发生了什么？你期望看到什么，实际看到了什么？有报错文本可以直接贴。
+      placeholder: '例：在表格视图筛选 paid=false 后导出 CSV，少了……'
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 怎么复现
+      description: 按顺序写下操作步骤；说明你在哪个视图（树形 / 表格 / 源码 / 对比）、用到了哪个插件或功能。
+      placeholder: |
+        1. 打开 JSON / 选中某个示例 / 粘贴下面的数据
+        2. 切到表格视图
+        3. 在……输入……
+        4. 看到……而不是……
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: sample
+    attributes:
+      label: 最小示例数据
+      description: 请先脱敏。能稳定复现的最小 JSON / JSONL / JSONC 片段即可；与问题无关可留空。不要贴真实业务数据或密钥。
+      render: text
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本与运行环境
+      description: 查看器底部状态栏的版本号（形如 v0.1.8）、浏览器，以及使用方式。
+      placeholder: 'v0.1.8 · Chrome 131 · 在线 Demo'
+    validations:
+      required: true
+
+  - type: dropdown
+    id: usage
+    attributes:
+      label: 你是怎么用的
+      options:
+        - DeepSeek Harness 侧边栏插件
+        - 在线 Demo
+        - 自己嵌入的网页 / 应用
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息
+      description: 截图（可直接粘贴）、录屏、报错堆栈，或已经试过的绕过办法。
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已确认示例数据已经脱敏，不含密钥、token 或真实隐私。
+          required: true
+        - label: 我已搜索过现有 issue，没有找到相同的问题。
+          required: true
