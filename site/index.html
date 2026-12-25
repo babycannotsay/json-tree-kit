@@ -309,14 +309,40 @@
 
             <article class="f-card f-plugins">
               <span class="tag-row"><em>04</em>18 个内置插件</span>
-              <h3>按需开关，不塞满界面</h3>
-              <p>
-                复制值或路径、定位源码、键排序、彩虹括号、快捷键，以及转义、类型生成、Schema 校验等能力，都能单独关掉。
-              </p>
-              <div class="chips">
-                <span>类型生成</span><span>Schema 校验</span><span>值解析</span><span>关键信息</span
-                ><span>JSON 转义</span>
-              </div>
+              <h3>顺手的工具，也说清楚是干嘛的</h3>
+              <p>18 个内置插件都能按需开关。下面这几个最容易只看名字不知道用途，用大白话说清楚。</p>
+              <dl class="tool-notes">
+                <div>
+                  <dt>关键信息 <span>关注字段看板</span></dt>
+                  <dd>
+                    反复看同结构的 JSON
+                    时，把关心的字段（如订单号、状态、金额）和取值路径存成模板；下次打开同结构的数据会自动列出来，不用每次重新找。它做的是固定字段提取，不是
+                    AI 摘要。
+                  </dd>
+                </div>
+                <div>
+                  <dt>类型生成</dt>
+                  <dd>照着当前 JSON 或选中子树生成 TypeScript 类型或 JSON Schema 草稿，省得照着数据手写接口。</dd>
+                </div>
+                <div>
+                  <dt>Schema 校验</dt>
+                  <dd>拿一份 JSON Schema 检查当前 JSON 是否符合；报错点一下就能定位到具体节点。</dd>
+                </div>
+                <div>
+                  <dt>值解析</dt>
+                  <dd>
+                    选中字符串或时间戳，自动认出 Base64、URL、JWT、HTML 实体、Unix 时间等并解码，能解成 JSON
+                    的还能展开看。
+                  </dd>
+                </div>
+                <div>
+                  <dt>JSON 转义</dt>
+                  <dd>
+                    给文本加上或去掉 JSON 字符串需要的引号和转义（如
+                    <code>\n</code>、<code>\"</code>），不会写回原文档。
+                  </dd>
+                </div>
+              </dl>
             </article>
 
             <article class="f-card f-big">

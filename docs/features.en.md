@@ -6,27 +6,39 @@ All 18 plugins are enabled by default and can be turned off under "More tools �
 
 ### Tree View (core)
 
+**Purpose**: The default view. Expand JSON by level, fold what you do not care about, and jump from a node back to its original text.
+
 - Parses by `path` extension: `.json` strictly, `.jsonc` / `.json5` tolerantly, `.jsonl` / `.ndjson` per line, `.yaml` / `.yml` using the safe subset; failures show a message plus line / column. Virtual scrolling, type coloring, indentation guides and closing-bracket lines; the root is expanded by default, and the first level is expanded when there are no more than 400 nodes; the footer shows node count, size and version.
 - Objects / arrays in value decoding or JSON escape results can be opened with "Open in main tree" to switch temporarily; "Back to original document" at the top restores it, and "Locate source" is disabled in a temporary document.
 
 ### Source Editing (`source-editor`)
 
+**Purpose**: Edit the whole JSON as text for small changes; saving is left to the host application.
+
 - Switch the unified view to "Source"; edits update the tree live and fire `onChange`, while the host handles saving. The default is a textarea without syntax highlighting; the host can provide `TextEditor` or replace the plugin with the same id via `extraPlugins`.
 
 ### Table View (`table-view`)
+
+**Purpose**: When the JSON is mostly a group of similarly shaped objects (orders, users and so on), view it as a table, sort it and adjust columns instead of expanding level by level.
 
 - Available for a selected non-empty object array (otherwise falling back to the root). Nested objects collapse into dotted columns by default; click a header or ▸ to expand child columns in place (no depth or column limit). Scalar column headers or sort buttons cycle ascending / descending / original order; the header funnel filters by column; supports pinned columns, drag or `Alt+←/→` reordering, and column resizing.
 - The "Columns" menu supports search, show / hide, expand / collapse and copying the full column name; "Remember column layout" optionally saves column settings per file (sorting and filtering are not persisted). Renders the first 200 rows by default and loads more on demand; clicking a row number copies the whole row JSON and object-array cells can drill down. Export can capture all rows after the current filter and sort.
 
 ### JSON Diff (`diff`)
 
+**Purpose**: Put a second JSON beside the current one and use the text or tree view to find added, removed or changed fields.
+
 - Paste, drop or choose another JSON on the right. Text mode is a git-style line diff supporting side-by-side, differences only, ignoring key order and copying a unified patch; tree mode ignores key order (objects by key, arrays by LCS) and lists added / removed / modified / moved nodes by JSON path, up to 1000 changes, with click-to-locate in the current document. The other text and options are kept in memory only.
 
 ### Search (`search`)
 
+**Purpose**: Find content across the whole document by keyword or regex when you already know what to look for, then jump straight to matching nodes.
+
 - Toolbar "Filter" or `Ctrl/Cmd+F`; scope supports all / keys / values / paths, case sensitivity and regex. Matching nodes and their ancestors are kept, and table / diff views filter in sync. The results area shows the first 200 entries with the total count, supports click-to-locate, `Enter` / `Shift+Enter` stepping and `Esc` to clear; search text and options are kept in memory per file.
 
 ### JSONPath Query (`query`)
+
+**Purpose**: Filter nodes or values with a JSONPath expression. View the results as a tree or table in the shared dock, and copy or export them on their own.
 
 - Supports `$`, `.key` / `['key']`, `*`, indices, slices, unions, recursive `..`, filter expressions (comparisons, `=~` / `!~`, logical operators, parentheses, `@` / `$`), plus `in`, `length` / `count` / `match` / `search` / `value` / `sum` / `min` / `max` / `avg` and custom functions; see the `?` beside the input and [Limitations](limitations.en.md#limitations).
 - Results appear in the shared area; array matches can switch to a table (column tree, in-place expansion, column search / show / hide, first 200 rows only). Tables and drilled-down subtables also support querying, where `$` means the current table node; clicking switches back to tree view to locate and shows the query root. The "Generate JSONPath" panel combines operators, functions and values with a preview. The footer "Copy path" comes from the built-in `copy-path` plugin; the query plugin no longer adds a duplicate "Copy JSONPath". Evaluation runs about 140 ms after typing pauses, so the input itself stays responsive; clearing takes effect immediately. Results over 50,000 nodes are shown as a preview of the first 100,000 characters instead of an interactive tree (copy / export still covers all matches).
@@ -35,25 +47,37 @@ All 18 plugins are enabled by default and can be turned off under "More tools �
 
 ### Export / Convert (`export`)
 
+**Purpose**: Take the whole document, a selected subtree or the table's current results out in another format (JSON, JSONL, YAML, CSV / TSV and more).
+
 - "Export" takes a scope (whole document, selected subtree, or the table's current filter / sort results) and formats it as pretty or compact JSON, JSONL, NDJSON or YAML; arrays and table scopes also support CSV / TSV (CSV can flatten nested objects). JSONPath query results are copied or exported from the query result panel instead. The file name gets the scope's name plus the extension, and download failures fall back to copying. JSONL writes one compact JSON line per item (an empty array produces empty text); `.jsonl` / `.ndjson` parse per line into an array; paste auto-detection tries whole-document JSON first, then JSONL. YAML export is a simplified writer (double quotes, 2-space indentation).
 
 ### Type Generation (`typegen`)
+
+**Purpose**: Turn the current JSON or selected subtree into a TypeScript type or draft JSON Schema instead of hand-copying an interface from the data.
 
 - "Types" generates TypeScript or draft 2020-12 JSON Schema for the root or selected subtree, with copy / download. Object arrays merge by field, marking fields present in only some samples as optional; `null` is preserved as a union, non-object roots produce a type alias, and enums, format or numeric range constraints are not generated.
 
 ### JSON Escape (`escape`)
 
+**Purpose**: Add or remove the quotes and escapes a JSON string needs for a piece of plain text. The result is for viewing or copying only and never changes the original document.
+
 - "Escape" supports escape / unescape and whether to include surrounding double quotes, following strict JSON string syntax (including `\uXXXX` and surrogate pairs). It converts one layer only, never recursively, and does not do Java / HTML / URL / SQL escaping. A selected string can be used via "Use selected string"; results are read-only and never written back. Results over 100,000 characters default to a truncated preview that can be expanded, while copy and "Open in main tree" always use the full result.
 
 ### String Decoders (`strings`)
+
+**Purpose**: Select a string or number to see whether it carries an encoded or readable value (Base64, URLs, JWTs, HTML entities, timestamps and more); decoded JSON can also be opened for inspection.
 
 - Selecting a string or number automatically detects escape sequences, HTML entities, Base64 / Base64URL, Hex, URL / query parameters, Data URIs, JWTs, Unix timestamps (seconds through nanoseconds) and common ISO dates; decodable JSON appears as an embedded tree. Results are decoded recursively up to 3 layers and deduplicated; plain text previews cap at 400 characters. JWTs show only the payload plus `exp` / `iat` / `nbf`, never the header, and signatures are not verified. Detection is best-effort and does not guarantee meaning.
 
 ### JSON Schema Validation (`schema`)
 
+**Purpose**: Check the current JSON against a JSON Schema you already have; click an error to locate the tree node.
+
 - "Schema" validates the root value against a pasted or locally chosen `.json` Schema, and errors are clickable to locate the tree node. Supports a draft-07 / 2020-12 subset (boolean schemas, types / enums, common constraints, composition and conditionals, local `$ref`); remote `$ref` errors and unsupported keywords such as `unevaluated*` are listed as warnings with an alternative in place. JSON Schema only; YAML Schema is unsupported.
 
 ### Key Info (`key-summary`)
+
+**Purpose**: A **watched-fields board** for JSON you open again and again with the same shape. Save fields you care about (order ID, status, amount) and their paths as a template; the next matching document lists those values automatically and links back to the original nodes. It extracts fixed fields — it is not an AI summary and does not decide on its own what matters.
 
 - The Key Info panel centers on "template = structure signature + label → one or more JSONPaths". The signature covers the root type, root field names and value types (for an array, fields of the first non-empty element). Data loading applies matching templates automatically, preferring the most recently manually selected one when several match; non-matching templates are dimmed and tagged "No match". Templates can be created and imported at the top, and the pencil enters in-place editing (add / remove / rename labels, edit paths, refresh the signature from the current structure); configuration and the per-file manual selection are saved in `localStorage`.
 - Each label holds one ordinary JSONPath per line; results merge in order and a node is counted once. Missing hits show `0`, empty paths show `—`, and invalid paths show `!` with the error listed. On the right, hits have their common path prefix removed and array gaps compacted, then display read-only as a table / JSON tree / text (the display mode is remembered per label); cells, row numbers, JSON lines and text all locate in the original tree. Summaries are computed only while the tab is visible.
