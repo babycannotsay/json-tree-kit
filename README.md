@@ -65,12 +65,12 @@ const Preview = ({ text, path, onChange }) => <app.JsonTreeView text={text} path
 
 - **四种视图**：树形（虚拟滚动、可折叠、只读）、源码编辑、对象数组表格、与另一份文档做文本 / 树级对比。
 - **查询与定位**：全局筛选、JSONPath 查询（过滤、函数、自定义函数），查询结果在共享结果面板里以树或表格查看，可复制、导出，或回到主树定位。
-- **不止是查看**：导出 / 转换（JSON、JSONL、YAML、CSV / TSV）、TypeScript 类型与 JSON Schema 生成、JSON Schema 校验、字符串解码（Base64、URL、JWT 等）、关键信息（关注字段看板）、本地 / 自定义插件。
+- **不止是查看**：导出 / 转换（JSON、JSONL、YAML、CSV / TSV）、TypeScript 类型与 JSON Schema 生成、JSON Schema 校验、字符串解码（Base64、URL、JWT 等）、关注字段、本地 / 自定义插件。
 - **18 个内置插件**可单独开关；选型前建议先看[完整功能清单](https://github.com/babycannotsay/json-tree-kit/blob/main/docs/features.md)与[已知限制](https://github.com/babycannotsay/json-tree-kit/blob/main/docs/limitations.md)。
 
 ### 这 5 个小工具是干嘛的
 
-- **关键信息（关注字段看板）**：不是自动摘要。反复看同一结构的接口返回或日志、每次都关心订单号、状态、金额时，把「标签 → JSONPath」存成模板；下次打开匹配结构的 JSON 会自动把那些字段列出来，并可定位回原节点。也支持导入模板。
+- **关注字段**：不是自动摘要。反复看同一结构的接口返回或日志、每次都关心订单号、状态、金额时，把「标签 → JSONPath」存成模板；下次打开匹配结构的 JSON 会自动把那些字段列出来，并可定位回原节点。也支持导入模板。
 - **类型生成**：照着当前 JSON 或选中子树，生成 TypeScript 类型或 JSON Schema 草稿，省得照着数据手写接口定义。
 - **Schema 校验**：拿一份已有的 JSON Schema 检查当前 JSON 是否符合；有问题时点一下报错，可定位到树节点。
 - **值解析**：选中字符串或数字，自动识别并解码夹在里面的 Base64、URL、JWT、HTML 实体、时间戳等；能解成 JSON 的可以展开查看。

@@ -65,12 +65,12 @@ More examples and options are in the [API reference](#api) below and [`examples/
 
 - **Four views**: tree (virtual scrolling, collapsible, read-only), source editor, table for arrays of objects, and text / tree-level diff against another document.
 - **Search and locate**: global filter, JSONPath queries (filters, functions, custom functions); results appear in a shared dock as a tree or table, can be copied or exported, and link back to the main tree.
-- **More than viewing**: export / convert (JSON, JSONL, YAML, CSV / TSV), TypeScript type and JSON Schema generation, JSON Schema validation, string decoders (Base64, URL, JWT and more), Key Info (a watched-fields board), local and custom plugins.
+- **More than viewing**: export / convert (JSON, JSONL, YAML, CSV / TSV), TypeScript type and JSON Schema generation, JSON Schema validation, string decoders (Base64, URL, JWT and more), Field watchlist, local and custom plugins.
 - **18 built-in plugins** that can each be switched off. Before adopting it, skim the [full feature list](https://github.com/babycannotsay/json-tree-kit/blob/main/docs/features.en.md) and the [known limitations](https://github.com/babycannotsay/json-tree-kit/blob/main/docs/limitations.en.md).
 
 ### What the 5 small tools actually do
 
-- **Key Info (a watched-fields board)**: Not an automatic summary. For API responses or logs you keep opening with the same shape, save each field you care about — order ID, status, amount — as a label plus JSONPath. The next matching JSON lists those values automatically and links back to the original nodes. Importing templates is supported too.
+- **Field watchlist**: Not an automatic summary. For API responses or logs you keep opening with the same shape, save each field you care about — order ID, status, amount — as a label plus JSONPath. The next matching JSON lists those values automatically and links back to the original nodes. Importing templates is supported too.
 - **Type generation**: Turn the current JSON or selected subtree into a TypeScript type or draft JSON Schema instead of hand-copying an interface from the data.
 - **Schema validation**: Check the current JSON against a JSON Schema you already have; clicking an error locates the tree node.
 - **Value decoding**: Select a string or number to detect and decode embedded Base64, URLs, JWTs, HTML entities, Unix timestamps and more. Decoded JSON can be opened as a tree.

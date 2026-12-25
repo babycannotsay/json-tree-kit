@@ -258,7 +258,9 @@ test('key info scrolls inside the result dock and leaves the JSON tree visible',
     assert.equal(before.collapsed, 'false');
 
     await page.locator('[data-toolbar-more]').click();
-    await page.locator('[data-key-summary-toggle]').click();
+    const watchlistToggle = page.locator('[data-key-summary-toggle]');
+    assert.equal(await watchlistToggle.getAttribute('aria-label'), 'Field watchlist');
+    await watchlistToggle.click();
     await page.locator('[data-result-panel="key-summary"]').waitFor({ state: 'visible' });
     await page.locator('[data-result-pane="key-summary"] [data-ks-guide]').waitFor();
     let layout = await readLayout();
@@ -341,7 +343,10 @@ test('key info scrolls inside the result dock and leaves the JSON tree visible',
     assert.ok(layout.dock.bottom <= layout.root.bottom + 1);
     assert.ok(layout.dock.height < layout.root.height - 100, 'resizing should account for toolbar chrome and the tree');
 
-    await page.locator('[data-result-pane="key-summary"]').getByRole('button', { name: 'Collapse key info' }).click();
+    await page
+      .locator('[data-result-pane="key-summary"]')
+      .getByRole('button', { name: 'Collapse field watchlist' })
+      .click();
     await page.waitForFunction(
       () => document.querySelector('[data-result-dock]').getAttribute('data-collapsed') === 'true',
     );

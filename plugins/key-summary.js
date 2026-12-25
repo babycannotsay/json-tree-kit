@@ -58,7 +58,7 @@ function varValueDraft(variable) {
 
 const MESSAGES = {
   en: {
-    ksTitle: 'Key info',
+    ksTitle: 'Field watchlist',
     ksHits: '{n} matches',
     ksConfigure: 'Configure',
     ksDone: 'Done',
@@ -141,14 +141,14 @@ const MESSAGES = {
     ksTableValue: 'Value',
     ksNoRows: 'No rows to show',
     ksLocate: 'Reveal in tree',
-    ksClose: 'Collapse key info',
+    ksClose: 'Collapse field watchlist',
     ksStorageError: 'Could not save configuration to browser storage',
     ksUntitledItem: 'Untitled item',
     ksRootLabel: 'root',
     ksArrayItemLabel: 'item {n}',
   },
   zh: {
-    ksTitle: '关键信息',
+    ksTitle: '关注字段',
     ksHits: '{n} 项命中',
     ksConfigure: '配置',
     ksDone: '完成',
@@ -227,7 +227,7 @@ const MESSAGES = {
     ksTableValue: '值',
     ksNoRows: '没有可展示的行',
     ksLocate: '在树中定位',
-    ksClose: '收起关键信息',
+    ksClose: '收起关注字段',
     ksStorageError: '无法保存配置到浏览器存储',
     ksUntitledItem: '未命名条目',
     ksRootLabel: '根',
@@ -237,10 +237,10 @@ const MESSAGES = {
 
 export default {
   id: 'key-summary',
-  title: { zh: '关键信息', en: 'Key info' },
+  title: { zh: '关注字段', en: 'Field watchlist' },
   description: {
-    zh: '用结构签名自动套用「标签 → JSONPath」模板；按标签查看还原成 JSON 的关键信息，并可在树中定位节点',
-    en: 'Auto-apply label → JSONPath templates by data structure signature; browse key info as JSON per label and reveal nodes in the tree',
+    zh: '把反复要看的固定字段存成「标签 → JSONPath」模板；遇到同结构数据自动套用并列出结果，可回到树中定位（不是自动摘要）',
+    en: 'Save the fixed fields you keep checking as label → JSONPath templates; auto-apply them to matching data and reveal each result in the tree (not an automatic summary)',
   },
   activate(core) {
     const h = core.h;
