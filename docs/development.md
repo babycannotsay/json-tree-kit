@@ -15,4 +15,4 @@ pnpm run verify       # 构建、许可、文档一致性、lint、格式、覆�
 pnpm run licenses     # 依赖变化后重新生成 THIRD-PARTY-LICENSES.md
 ```
 
-修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 320 项（Node 314 项、真实浏览器 6 项）。npm 发布入口为 `dist/` 下的压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时保留未压缩调试版；第三方许可详见 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)，发布内容由 `package.json` 的 `files` 白名单决定。
+修改 `src/` 或 `plugins/` 后需重新构建并运行 `pnpm run verify`；当前测试共 322 项（Node 314 项、真实浏览器 8 项）。npm 发布入口为 `dist/` 下的压缩版 `json-tree-kit.esm.min.js` / `json-tree-kit.min.cjs` / `json-tree-kit.iife.min.js`（附 `.map`），同时保留未压缩调试版；第三方许可详见 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)，发布内容由 `package.json` 的 `files` 白名单决定。

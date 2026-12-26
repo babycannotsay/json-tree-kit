@@ -1271,6 +1271,24 @@ h2 {
   color: #fff;
 }
 
+.footer-privacy {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.72rem;
+  line-height: 1.65;
+  color: rgba(226, 238, 250, 0.48);
+}
+
+.footer-privacy a {
+  color: rgba(226, 238, 250, 0.7);
+  text-underline-offset: 2px;
+}
+
+.footer-privacy a:hover {
+  color: #fff;
+}
+
 .toast {
   position: fixed;
   left: 50%;
